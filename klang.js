@@ -1258,7 +1258,6 @@
     "schwarzesloch.auf": { s: "swl-auf" },
     "schwarzesloch.los": { d: "schwarzesloch-los" },
     "schwarzesloch.schluck": { d: "schwarzesloch-schluck" },
-    "schwarzesloch.ente": { d: "schwarzesloch-ente" },
     "schwarzesloch.riss": { d: "schwarzesloch-riss" },
     "schwarzesloch.bumm": { d: "schwarzesloch-bumm" },
     "schwarzesloch.flamme": { d: "schwarzesloch-flamme" },

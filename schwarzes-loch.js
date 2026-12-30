@@ -3,8 +3,11 @@
  *
  * Wo der Finger hält, entsteht ein schwarzes Loch. Das gemalte Bild biegt sich
  * darum, das Schiff schwingt um den Rand, und loslassen schleudert es weiter.
- * Je enger die Bahn, desto mehr Schwung und Punkte – und desto langsamer läuft
- * die Zeit. Wer zu lange hält oder zu nahe kommt, fällt hinein.
+ * Je enger die Bahn, desto mehr Schub – und desto langsamer läuft die Zeit.
+ * Wer zu lange hält oder zu nahe kommt, fällt hinein.
+ *
+ * Punkte gibt es für den Weg und für das Tempo, sonst für nichts: Jede Gegend
+ * hat einen Zähler, der herunterläuft; was am Wurmloch übrig ist, zählt dazu.
  *
  * Das Loch zieht nicht nur am Schiff: Trümmer, Flammen, Strahlen und Drohnen
  * biegen sich mit, zerreissen, fallen hinein oder fliegen um die Ecke.
@@ -45,11 +48,11 @@
     const TU = { START: 0, AUF: 1, ZIEH: 2, ZU: 3, SCHLUSS: 4 };
     const RASTER = 128;
     // Die Körper und was fest steht
-    const ART = { FELS: 1, SPASS: 2, DROHNE: 3, KOMET: 4 };
+    const ART = { FELS: 1, DROHNE: 3, KOMET: 4 };
     const ORTE = ["nebel", "mond", "sonnen", "friedhof", "pulsar", "nova"];
     const K = {
       HZ, TU, RASTER, ART, ORTE,
-      RAND: 0.66,            // so weit neben der Mitte ist man abgetrieben
+      RAND: 0.74,            // so weit neben der Mitte ist man abgetrieben
       ZURUECK: 1.15,         // so weit darf man hinter seinen besten Ort zurück
       SCHIFF: 0.023,         // Halbmesser für Treffer
       R0: 0.026, WUCHS: 0.03, RMAX: 0.2,
@@ -60,16 +63,21 @@
       SOG: 0.56, SOG_R: 0.76, SOG_W: 0.23, SOG_T: 0.05, SOG_T2: 0.16, WEIT: 0.5, RUND: 1.8, ABSTAND: 0.112, LAENGS: 0.4,
       ANLAUF: 0.32, FLINK: 0.42,           // so lange braucht der Sog, bis er voll zieht (Sekunden am Finger); das Bild reisst sofort auf
       NAH: 0.21,             // ab hier ist eine Bahn eng
-      TEMPO: 0.47, TEMPOMAX: 1.55,
+      TEMPO: 0.47, TEMPOMAX: 1.6,
       ZEIT: 0.18, ZEIT2: 0.1, ZEIT_R: 0.44, ZEIT_R2: 0.28, // mit offenem Loch läuft die Zeit langsamer, nahe am Rand noch mehr
       SCHUB: 0.35, WURF: 0.32, SCHNELL: 1.85,   // enge Bahnen machen schneller, und beim Loslassen wird man geschleudert
       VORRAT: 2.75,          // so weit voraus wird die Welt lebendig
       DURCH: 66,             // Schritte im Wurmloch
       ERSTES: 8.3, LANG: 11.6,
-      PKT_STRECKE: 10, PKT_NAH: 34,
+      // Schub: Wer knapp am Loch vorbeifliegt oder ganz herumschwingt, ist danach schneller,
+      // und zwar anhaltend – er klingt langsam ab. Als Anteil des Tempos, das die Gegend vorgibt.
+      NAH_AB: 0.11, NAH_SCHUB: 5, NAH_MAX: 0.5, UM_SCHUB: 0.7, UM_STOSS: 0.2, SCHUB_MAX: 1, SCHUB_AB: 0.3, GERADE: 3, MITTE: 4, FALSCH: 4,
+      // Punkte gibt es für den Weg und für die Zeit: Jede Gegend hat einen Zähler, der von UHR
+      // auf null läuft; was beim Wurmloch übrig ist, zählt dazu. LAHM: so langsam (als Anteil
+      // des Tempos der Gegend), dass gerade nichts übrig bleibt.
+      PKT_STRECKE: 10, UHR: 600, LAHM: 0.8,
       // Wucht: Wer weit genug ums Loch herumschwingt, glüht und bricht danach durch Fels.
       WUCHT: 3.4, WUCHT_MAX: 1.4, WUCHT_AB: 0.55, WUCHT_AUS: 0.35,
-      TOPF: 40, TOPF_U: 7,  // enge Bahnen zahlen nur, wer auch vorankommt: so viel je Bildhöhe Weg
       FOLGT: 5, ZUGMAX: 0.62, // wie schnell das Loch dem Finger nachkommt
     };
 
@@ -157,8 +165,6 @@
       }
       // Ein Komet quer durchs Bild: ab dem zweiten Durchgang, im Nebel und beim Mond
       if (runde > 0 && art < 2) for (const P of tore.filter((_, k) => k % 3 === 2)) { const v = P.q > 0 ? 1 : -1; G.koerper.push({ id: id += 1, art: ART.KOMET, s: P.s + 0.9, q: -v * 0.75, r: 0.03, vs: -0.28, vq: v * 0.3, dreh: 0, wd: 2, bild: 0, t: 0, schnell: 1, leicht: 1 }); }
-      // Etwas, das hier nicht hingehört. Es tut nichts, ausser vielleicht ins Loch fallen.
-      { const P = tore[2 + Math.floor(z() * Math.max(1, tore.length - 4))]; if (P) G.koerper.push({ id: id += 1, art: ART.SPASS, s: P.s + 0.5, q: (weg(G, P.s + 0.5) > 0 ? -1 : 1) * (0.2 + 0.1 * z()), r: 0.034, vs: 0, vq: 0, dreh: z() * TAU, wd: 0.7, bild: Math.floor(z() * 64), t: 0, schnell: 0, leicht: 1 }); }
       G.koerper.sort((a, b) => a.s - b.s || a.id - b.id); G.fest.sort((a, b) => a.s - b.s);
       W.gebiete[g] = G; return G;
     }
@@ -178,8 +184,8 @@
         W, tick: 0, zeit: 0, z: 1, aus: false, grund: "", g: 0,
         s: 0.02, q: 0.06, vs: 0.4, vq: 0, weitest: 0.02,
         loch: { an: false, s: 0, q: 0, zs: 0, zq: 0, m: 0, t: 0, u: 0, k: 0, r: K.R0, satt: 0, d: 9 },
-        durch: 0, front: -9, wellen: 0, wellenAb: 0, traegt: 0, topf: 20, koerper: [], fest: [], naechst: 0, naechstF: 0, geladen: -1,
-        strecke: 0, nah: 0, beute: 0, punkte: 0, verschluckt: 0, zerrissen: 0,  bogen: 0, enge: 0, wucht: 0, glueht: false, bricht: 0, brueche: 0, umlaeufe: 0, ereignis: [],
+        durch: 0, front: -9, wellen: 0, wellenAb: 0, traegt: 0, koerper: [], fest: [], naechst: 0, naechstF: 0, geladen: -1,
+        strecke: 0, bonus: 0, boni: 0, uhr: K.UHR, schub: 0, punkte: 0, verschluckt: 0, zerrissen: 0, bogen: 0, gewinn: 0, streift: 0, wucht: 0, glueht: false, bricht: 0, brueche: 0, umlaeufe: 0, ereignis: [],
       };
       const vz = gebiet(W, 0).pfad[1].q > 0 ? 1 : -1; S.q = -vz * 0.05; S.vq = -vz * 0.13; S.vs = wurzel(K.TEMPO * K.TEMPO - S.vq * S.vq);
       laden(S); return S;
@@ -204,17 +210,20 @@
       if (art === TU.AUF) { L.an = true; L.s = L.zs = s / RASTER; L.q = L.zq = q / RASTER;
         // Nie auf dem Schiff selbst: Es rückt so weit ab, dass man noch wegkommt.
         { let a = L.s - S.s, b = L.q - S.q, d = wurzel(a * a + b * b); if (d < K.ABSTAND) { if (d < 0.01) { const v = wurzel(S.vs * S.vs + S.vq * S.vq) || 1, k = S.q > 0 ? -1 : 1; a = -S.vq / v * k; b = S.vs / v * k; d = 1; } L.s = L.zs = S.s + a / d * K.ABSTAND; L.q = L.zq = S.q + b / d * K.ABSTAND; } }
-        L.t = 0; L.u = 0; L.k = 0; L.m = 0; L.r = K.R0; L.satt = 0; S.bogen = 0; S.enge = 0; melde(S, "auf", { s: L.s, q: L.q }); return true; }
+        L.t = 0; L.u = 0; L.k = 0; L.m = 0; L.r = K.R0; L.satt = 0; S.bogen = 0; S.gewinn = 0; S.streift = 0; melde(S, "auf", { s: L.s, q: L.q }); return true; }
       if (art === TU.ZIEH && L.an) { L.zs = s / RASTER; L.zq = q / RASTER; return true; }
       if (art === TU.ZU && L.an) { zu(S); return true; }
       return false;
     }
     function zu(S) { const L = S.loch; if (!L.an) return; L.an = false; L.k = 0;
       // Beim Loslassen schleudert es: je weiter herum, desto kräftiger.
-      const wurf = K.WURF * mischt(0.2, 1, S.weitest / 14) * clamp((S.bogen - 2.2) / 1.8, 0, 1), v = wurzel(S.vs * S.vs + S.vq * S.vq) || 1, f = Math.max(v, Math.min(tempoVon(S.g, S.s) * K.SCHNELL, v * (1 + wurf))) / v; S.vs *= f; S.vq *= f;
-      melde(S, "zu", { wurf, s: L.s, q: L.q, r: L.r, enge: S.enge, bogen: S.bogen, glueht: S.glueht }); S.enge = 0; }
+      const wurf = K.WURF * mischt(0.2, 1, S.weitest / 14) * clamp((S.bogen - 2.2) / 1.8, 0, 1), v = wurzel(S.vs * S.vs + S.vq * S.vq) || 1, f = Math.max(v, Math.min(tempoVon(S.g, S.s) * (1 + S.schub) * K.SCHNELL, K.TEMPOMAX, v * (1 + wurf))) / v; S.vs *= f; S.vq *= f;
+      melde(S, "zu", { wurf, s: L.s, q: L.q, r: L.r, schub: S.gewinn, bogen: S.bogen, glueht: S.glueht }); S.gewinn = 0; }
     function ende(S, grund, wo) { if (S.aus) return; S.aus = true; S.grund = grund; zahlen(S); melde(S, "ende", { grund, ...wo }); }
-    const zahlen = (S) => { S.punkte = Math.floor(S.strecke * K.PKT_STRECKE + S.nah + S.beute); };
+    const zahlen = (S) => { S.punkte = Math.floor(S.strecke * K.PKT_STRECKE) + S.bonus; };
+    // So viele Punkte je Sekunde (Zeit im Spiel: nahe am Loch läuft sie langsamer) verliert der Zähler einer Gegend.
+    const uhrTakt = (g) => { const von = vonG(g), bis = vonG(g + 1); return K.UHR * K.LAHM * tempoVon(g, (von + bis) / 2) / (bis - von); };
+    const schieben = (S, k) => { const vor = S.schub; S.schub = Math.min(K.SCHUB_MAX, S.schub + k); S.gewinn += S.schub - vor; };
 
     // Die Flamme einer Sonne: wie weit sie draussen ist (0 bis 1) und wo ihre
     // Punkte liegen. Ein Loch in der Nähe biegt sie zu sich.
@@ -258,7 +267,8 @@
       const dt = DT * S.z; S.zeit += dt;
       if (L.an) { L.t += dt; L.r = Math.min(K.RMAX, K.R0 + K.WUCHS * mischt(0.5, 1.1, S.weitest / 35) * L.t + L.satt); }
       // --- das Schiff
-      const v0 = tempoVon(S.g, S.s), h = dt / 2, sog = K.SOG + L.t * mischt(K.SOG_T, K.SOG_T2, S.weitest / 60), altS = S.s, altQ = S.q;
+      S.schub *= 1 - K.SCHUB_AB * dt; S.uhr = Math.max(0, S.uhr - uhrTakt(S.g) * dt);
+      const vG = tempoVon(S.g, S.s), h = dt / 2, sog = K.SOG + L.t * mischt(K.SOG_T, K.SOG_T2, S.weitest / 60), altS = S.s, altQ = S.q;
       for (let i = 0; i < 2; i += 1) {
         let vv = S.vs * S.vs + S.vq * S.vq, v = wurzel(vv);
         if (L.k > 0) {
@@ -271,23 +281,29 @@
           // Enge Bahnen reissen das Schiff mit.
           if (L.an && r < K.NAH) { const schub = K.SCHUB * L.k * (K.NAH - r) / K.NAH; S.vs += S.vs / v * schub * h; S.vq += S.vq / v * schub * h; }
         }
-        vv = S.vs * S.vs + S.vq * S.vq; v = wurzel(vv); let soll = v;
-        if (v > K.TEMPOMAX) soll = K.TEMPOMAX; else soll = v + (v0 - v) * h * (L.k > 0.3 ? (v > v0 * 1.75 ? 1.2 : 0.12) : v < v0 ? 2.4 : 1.1);
-        S.vs *= soll / v; S.vq *= soll / v; S.s += S.vs * h; S.q += S.vq * h;
+        // Der Schub zieht nach vorn: Voll wirkt er nur, wer auch vorwärts zielt.
+        vv = S.vs * S.vs + S.vq * S.vq; v = wurzel(vv); const vorn = clamp(S.vs / v, 0, 1), v0 = vG * (1 + S.schub * vorn); let soll = v;
+        if (v > K.TEMPOMAX) soll = K.TEMPOMAX; else soll = v + (v0 - v) * h * (L.k > 0.3 ? (v > v0 * 1.75 ? 1.2 : v < v0 ? 1.4 : 0.12) : v < v0 ? 2.4 : vorn < 0.5 ? K.FALSCH : 1.1);
+        S.vs *= soll / v; S.vq *= soll / v;
+        // Und er richtet die Bahn aus: Wer schnell ist, fliegt gerader und treibt nicht so rasch ab.
+        if (S.schub > 0.05 && S.vs > 0 && !L.an) { S.vq -= (S.vq * K.GERADE + S.q * K.MITTE) * S.schub * h; const w = wurzel(S.vs * S.vs + S.vq * S.vq); S.vs *= soll / w; S.vq *= soll / w; }
+        S.s += S.vs * h; S.q += S.vq * h;
       }
       if (L.m > 0) {
         rx = L.s - S.s; ry = L.q - S.q; r = wurzel(rx * rx + ry * ry); L.d = r;
         if (L.an) {
           const ax = altS - L.s, ay = altQ - L.q, k = (ax * -ry - ay * -rx) / Math.max(1e-4, r * r); const kk = k < 0 ? -k : k, vor = S.bogen; S.bogen += kk; if (L.k > 0.5) S.wucht = Math.min(K.WUCHT_MAX, S.wucht + kk / K.WUCHT * (1 + 0.6 * clamp((K.NAH - r) / K.NAH, 0, 1)));
-          if (vor < TAU && S.bogen >= TAU) { const p = Math.min(S.topf, 10); S.topf -= p; S.nah += p; S.enge += p; S.umlaeufe += 1; melde(S, "umlauf", { s: L.s, q: L.q, r }); }
-          if (r < K.NAH && L.t > 0.05) { const p = Math.min(S.topf, K.PKT_NAH * dt * ((K.NAH - r) / (K.NAH - 0.05))); S.topf -= p; S.nah += p; S.enge += p; }
+          // Einmal ganz herum: ein Stoss nach vorn, und der Schub hält an.
+          if (Math.floor(S.bogen / TAU) > Math.floor(vor / TAU)) { schieben(S, K.UM_SCHUB); S.vs *= 1 + K.UM_STOSS; S.vq *= 1 + K.UM_STOSS; S.umlaeufe += 1; melde(S, "umlauf", { s: L.s, q: L.q, r }); }
+          // Knapp am Rand: je näher, desto mehr. Antippen genügt nicht, das Loch muss ziehen.
+          { const n = 1 - (r - L.r) / K.NAH_AB; if (n > 0 && L.k > 0.6) { const p = Math.min(K.NAH_MAX - S.streift, K.NAH_SCHUB * n * n * kk); S.streift += p; schieben(S, p); } }
         }
         if (L.m > 0.45 && r < L.r + 0.006) return ende(S, "loch");
       }
       // Die Wucht: lädt beim Schwingen, verebbt danach.
       if (!L.an && S.wucht > 0) S.wucht = Math.max(0, S.wucht - K.WUCHT_AB * dt); if (S.bricht > 0) { S.bricht -= dt; if (S.bricht <= 0) { S.bricht = 0; S.glueht = false; S.wucht = 0; } }
       if (!S.glueht && S.wucht >= 1) { S.glueht = true; melde(S, "glut", { s: S.s, q: S.q }); } else if (S.glueht && S.wucht < K.WUCHT_AUS) { S.glueht = false; S.wucht = 0; melde(S, "kalt", {}); }
-      if (S.s > S.weitest) { const w = S.s - S.weitest; S.strecke += w; S.topf = Math.min(K.TOPF, S.topf + w * K.TOPF_U); S.weitest = S.s; }
+      if (S.s > S.weitest) { const w = S.s - S.weitest; S.strecke += w; S.weitest = S.s; }
       if (S.q > K.RAND || S.q < -K.RAND) return ende(S, "seite");
       if (S.s < S.weitest - K.ZURUECK) return ende(S, "zurueck");
       if (S.g % 6 === 5) welle(S, dt); else S.front = -9;
@@ -295,7 +311,7 @@
       laden(S); koerperSchritt(S, dt); if (S.aus) return undefined;
       festSchritt(S); if (S.aus) return undefined;
       // --- das Wurmloch am Ende des Gebiets
-      if (S.s >= vonG(S.g + 1) - 0.1) { zu(S); L.m = 0; S.durch = 1; S.koerper = S.koerper.filter((b) => b.s > S.s + 0.6); S.fest = S.fest.filter((f) => f.s > S.s + 0.6); melde(S, "ring", { g: S.g + 1 }); }
+      if (S.s >= vonG(S.g + 1) - 0.1) { zu(S); L.m = 0; S.durch = 1; S.koerper = S.koerper.filter((b) => b.s > S.s + 0.6); S.fest = S.fest.filter((f) => f.s > S.s + 0.6); { const b = Math.floor(S.uhr); S.bonus += b; S.boni += 1; melde(S, "ring", { g: S.g + 1, bonus: b }); } }
       zahlen(S); return undefined;
     }
     // Die Druckwelle der Supernova: Sie kommt von hinten, holt einen ein und trägt
@@ -311,10 +327,10 @@
     }
     // Durchs Wurmloch: Das Schiff wird in die Mitte gezogen und fliegt gerade weiter.
     function schrittDurch(S) {
-      S.durch += 1; S.z += (1 - S.z) * 0.2; S.zeit += DT; const v = tempoVon(S.g + 1, S.s) * 0.95, k = 0.07;
+      S.durch += 1; S.z += (1 - S.z) * 0.2; S.zeit += DT; S.schub *= 0.96; /* jede Gegend beginnt ruhig */ const v = tempoVon(S.g + 1, S.s) * 0.95, k = 0.07;
       S.vs += (v - S.vs) * k; S.vq += (-S.q * 2.2 - S.vq) * k; S.s += S.vs * DT; S.q += S.vq * DT; if (S.s > S.weitest) { S.strecke += S.s - S.weitest; S.weitest = S.s; }
       laden(S);
-      if (S.durch > K.DURCH) { S.durch = 0; S.g += 1; S.front = -9; S.wellen = 0; S.traegt = 0; const P = gebiet(S.W, S.g).pfad[1]; S.vq = (P.q > 0 ? -1 : 1) * (S.g < 3 ? 0.03 : 0.1); /* ein Schubs auf den ersten Brocken zu; in den ersten Gegenden kaum */ melde(S, "gebiet", { g: S.g }); }
+      if (S.durch > K.DURCH) { S.durch = 0; S.g += 1; S.uhr = K.UHR; S.front = -9; S.wellen = 0; S.traegt = 0; const P = gebiet(S.W, S.g).pfad[1]; S.vq = (P.q > 0 ? -1 : 1) * (S.g < 3 ? 0.03 : 0.1); /* ein Schubs auf den ersten Brocken zu; in den ersten Gegenden kaum */ melde(S, "gebiet", { g: S.g }); }
       zahlen(S);
     }
     function trifft(S, r) { const a = r + K.SCHIFF; return a * a; }
@@ -336,20 +352,20 @@
         if (b.vs || b.vq) { b.s += b.vs * dt; b.q += b.vq * dt; if (b.art !== ART.KOMET) { const br = 1 - 0.35 * dt; b.vs *= br; b.vq *= br; } }
         b.dreh += b.wd * dt; b.schnell = b.art === ART.KOMET || v2 > 0.06 ? 1 : 0; schnelle += b.schnell;
         if (b.s < hinten || b.q > 1.2 || b.q < -1.2) { b.tot = 1; weg_ = true; continue; }
-        if (b.art !== ART.SPASS) { const a = b.s - S.s, c = b.q - S.q; if (a * a + c * c < trifft(S, b.r * 0.86 + (S.glueht && b.leicht ? 0.012 : 0))) { if (S.glueht && b.leicht && b.art !== ART.KOMET) { durchbruch(S, b); weg_ = true; continue; } ende(S, b.art === ART.DROHNE ? "drohne" : b.art === ART.KOMET ? "komet" : "fels", { id: b.id }); return; } }
+        { const a = b.s - S.s, c = b.q - S.q; if (a * a + c * c < trifft(S, b.r * 0.86 + (S.glueht && b.leicht ? 0.012 : 0))) { if (S.glueht && b.leicht && b.art !== ART.KOMET) { durchbruch(S, b); weg_ = true; continue; } ende(S, b.art === ART.DROHNE ? "drohne" : b.art === ART.KOMET ? "komet" : "fels", { id: b.id }); return; } }
       }
       // Geschleudertes trifft anderes: Beide zerspringen.
       if (schnelle) for (let i = 0; i < B.length; i += 1) {
-        const b = B[i]; if (b.tot || !b.schnell || b.art === ART.SPASS) continue;
+        const b = B[i]; if (b.tot || !b.schnell) continue;
         for (let j = 0; j < B.length; j += 1) {
-          if (i === j) continue; const c = B[j]; if (c.tot || c.art === ART.SPASS || (c.schnell && j < i)) continue; if (b.stamm && b.stamm === c.stamm) continue;
+          if (i === j) continue; const c = B[j]; if (c.tot || (c.schnell && j < i)) continue; if (b.stamm && b.stamm === c.stamm) continue;
           const x = b.s - c.s, y = b.q - c.q, m = (b.r + c.r) * 0.82; if (x * x + y * y > m * m) continue;
           const ux = b.vs - c.vs, uy = b.vq - c.vq; if (ux * ux + uy * uy < 0.05) continue;
           weg_ = true; const nah = c.s < S.weitest + 1.9; if (c.leicht || c.r < b.r * 1.8) c.tot = 1; else { c.vs += b.vs * 0.12; c.vq += b.vq * 0.12; } b.tot = 1;
-          if (nah) { S.beute += c.art === ART.DROHNE || b.art === ART.DROHNE ? 12 : 3; melde(S, "bumm", { s: (b.s + c.s) / 2, q: (b.q + c.q) / 2, r: Math.max(b.r, c.r), drohne: c.art === ART.DROHNE || b.art === ART.DROHNE }); } break;
+          if (nah) melde(S, "bumm", { s: (b.s + c.s) / 2, q: (b.q + c.q) / 2, r: Math.max(b.r, c.r), drohne: c.art === ART.DROHNE || b.art === ART.DROHNE }); break;
         }
       }
-      for (const f of S.fest) if (f.art === "wrack") for (const b of B) { if (b.tot || !b.schnell || b.art === ART.SPASS) continue; const m = f.r + b.r * 0.7; if (strecke2(b.s, b.q, f.s, f.q, f.s2, f.q2) < m * m) { b.tot = 1; weg_ = true; S.beute += b.art === ART.DROHNE ? 12 : 1; melde(S, "bumm", { s: b.s, q: b.q, r: b.r, drohne: b.art === ART.DROHNE }); } }
+      for (const f of S.fest) if (f.art === "wrack") for (const b of B) { if (b.tot || !b.schnell) continue; const m = f.r + b.r * 0.7; if (strecke2(b.s, b.q, f.s, f.q, f.s2, f.q2) < m * m) { b.tot = 1; weg_ = true; melde(S, "bumm", { s: b.s, q: b.q, r: b.r, drohne: b.art === ART.DROHNE }); } }
       if (weg_) S.koerper = B.filter((b) => !b.tot);
       if (S.neu && S.neu.length) { S.koerper.push(...S.neu); S.neu.length = 0; }
     }
@@ -357,16 +373,16 @@
     // noch für alles, was unmittelbar dahinter liegt. Was daneben steht, stiebt weg.
     function durchbruch(S, b) {
       b.tot = 1; const v = wurzel(S.vs * S.vs + S.vq * S.vq) || 1, es = S.vs / v, eq = S.vq / v, gross = b.wand || !b.leicht || b.art === ART.DROHNE;
-      if (gross) { if (!S.bricht) { S.bricht = 0.34; S.brueche += 1; S.beute += b.art === ART.DROHNE ? 12 : 8; } } else { S.wucht = Math.max(K.WUCHT_AUS + 0.05, S.wucht - 0.12); S.beute += 1; }
+      if (gross) { if (!S.bricht) { S.bricht = 0.34; S.brueche += 1; } } else S.wucht = Math.max(K.WUCHT_AUS + 0.05, S.wucht - 0.12);
       melde(S, "durchbruch", { s: b.s, q: b.q, r: b.r, gross, wand: !!b.wand && !b.offen, bild: b.bild, id: b.id, drohne: b.art === ART.DROHNE });
-      if (gross) for (const c of S.koerper) { if (c.tot || c === b || c.art === ART.SPASS || (!c.leicht && c.art === ART.FELS)) continue; const x = c.s - S.s, y = c.q - S.q, d = wurzel(x * x + y * y); if (d > 0.26) continue; const f = (0.26 - d) / 0.26, u = x * -eq + y * es, sg = u < 0 ? -1 : 1; c.vs += (es * 0.9 + -eq * sg * 0.7) * f; c.vq += (eq * 0.9 + es * sg * 0.7) * f; c.wd += sg * 6 * f; }
+      if (gross) for (const c of S.koerper) { if (c.tot || c === b || (!c.leicht && c.art === ART.FELS)) continue; const x = c.s - S.s, y = c.q - S.q, d = wurzel(x * x + y * y); if (d > 0.26) continue; const f = (0.26 - d) / 0.26, u = x * -eq + y * es, sg = u < 0 ? -1 : 1; c.vs += (es * 0.9 + -eq * sg * 0.7) * f; c.vq += (eq * 0.9 + es * sg * 0.7) * f; c.wd += sg * 6 * f; }
     }
     function schlucken(S, b) {
       b.tot = 1; const L = S.loch; L.satt += b.r * 0.045; S.verschluckt += 1;
-      S.beute += b.art === ART.DROHNE ? 12 : b.art === ART.KOMET ? 15 : b.art === ART.SPASS ? 10 : 2; melde(S, "schluck", { s: b.s, q: b.q, r: b.r, was: b.art, bild: b.bild, id: b.id });
+      melde(S, "schluck", { s: b.s, q: b.q, r: b.r, was: b.art, bild: b.bild, id: b.id });
     }
     function zerreisse(S, b, a, c, d) {
-      b.tot = 1; S.zerrissen += 1; S.beute += 4; melde(S, "riss", { s: b.s, q: b.q, r: b.r, bild: b.bild, id: b.id });
+      b.tot = 1; S.zerrissen += 1; melde(S, "riss", { s: b.s, q: b.q, r: b.r, bild: b.bild, id: b.id });
       // Vier Brocken: zwei fallen hinein, zwei fliegen seitlich davon.
       S.neu ||= []; const ux = a / d, uy = c / d;
       for (let i = 0; i < 4; i += 1) { const k = i < 2 ? 0 : i === 2 ? 1 : -1, t = i === 0 ? 0.3 : i === 1 ? -0.3 : k; S.neu.push({ id: b.id * 10 + i + 1e6, stamm: b.id, art: ART.FELS, s: b.s - uy * t * b.r * 0.6, q: b.q + ux * t * b.r * 0.6, r: b.r * (i < 2 ? 0.34 : 0.42), vs: b.vs + (k ? -uy * k * 0.5 - ux * 0.12 : ux * 0.3), vq: b.vq + (k ? ux * k * 0.5 - uy * 0.12 : uy * 0.3), dreh: b.dreh + i, wd: 3 - i * 2, bild: b.bild + i + 1, t: 0, schnell: 1, leicht: 1 }); }
@@ -388,7 +404,7 @@
           const a = S.s - f.s, c = S.q - f.q; if (a * a + c * c < trifft(S, f.r * 0.95)) return ende(S, "sonne");
           const P = flamme(f, S.zeit, L, flPunkte), dick = 0.012 + 0.018 * P.aus;
           if (P.aus > 0.2) for (let i = 0; i < FLAMME - 1; i += 1) if (strecke2(S.s, S.q, P[i * 2], P[i * 2 + 1], P[i * 2 + 2], P[i * 2 + 3]) < trifft(S, dick)) return ende(S, "flamme");
-          if (P.zug > 0.75 && P.aus > 0.8 && !f.getrunken) { f.getrunken = 1; S.beute += 8; melde(S, "trunk", { s: L.s, q: L.q }); } if (P.aus < 0.05) f.getrunken = 0;
+          if (P.zug > 0.75 && P.aus > 0.8 && !f.getrunken) { f.getrunken = 1; melde(S, "trunk", { s: L.s, q: L.q }); } if (P.aus < 0.05) f.getrunken = 0;
           if (P.aus > 0.2 && !f.laut) { f.laut = 1; melde(S, "flamme", { s: f.s, q: f.q }); } else if (P.aus < 0.05) f.laut = 0;
         } else if (f.art === "pulsar") {
           const a = S.s - f.s, c = S.q - f.q; if (a * a + c * c < trifft(S, f.r)) return ende(S, "pulsar");
@@ -396,7 +412,7 @@
             const R = strahl(f, S.zeit, L, k, strahlRaus), vor = a * R.cs + c * R.cq; let quer = a * R.cq - c * R.cs; if (quer < 0) quer = -quer;
             if (vor > 0.05 && quer < 0.12 && !f.vorbei) { f.vorbei = 1; melde(S, "strahl", { s: S.s, q: S.q }); } else if (k === 1 && f.vorbei && quer > 0.3) f.vorbei = 0;
             if (vor > 0.05 && vor < R.lang && quer < 0.02 + K.SCHIFF) return ende(S, "strahl");
-            if (R.gebogen && vor > 0 && quer < 0.16 && !f.getrunken) { f.getrunken = 1; S.beute += 8; melde(S, "trunk", { s: L.s, q: L.q, strahl: 1 }); } if (f.getrunken && !L.an) f.getrunken = 0;
+            if (R.gebogen && vor > 0 && quer < 0.16 && !f.getrunken) { f.getrunken = 1; melde(S, "trunk", { s: L.s, q: L.q, strahl: 1 }); } if (f.getrunken && !L.an) f.getrunken = 0;
           }
         }
       }
@@ -408,13 +424,15 @@
     // die sich verspätet und danebengreift – je nach Güte.
     // -----------------------------------------------------------------------
     const GUETE = {
-      neuling: { hand: 0.06, takt: 0.13, spaet: 0.3, sinn: 9, mind: 0.2, voraus: 0.75, blick: 1.1, pause: 0.3, mut: 0 },
-      geuebt: { hand: 0.03, takt: 0.065, spaet: 0.2, sinn: 6, mind: 0.2, voraus: 1.05, blick: 1.7, pause: 0.2, mut: 0.5 },
-      koenner: { hand: 0.016, takt: 0.034, spaet: 0.12, sinn: 4, mind: 0.2, voraus: 1.1, blick: 1.8, pause: 0.12, mut: 0.2, eile: 2 },
-      vorfuehrung: { hand: 0, takt: 0.01, spaet: 0.1, sinn: 4, mind: 0.12, voraus: 1.1, blick: 1.8, pause: 0.3, mut: 1, eile: 0.6 },
-      perfekt: { hand: 0, takt: 0, spaet: 0.02, sinn: 3, mind: 0.03, voraus: 1.3, blick: 2, pause: 0.06, mut: 1.2 },
+      neuling: { hand: 0.06, takt: 0.13, spaet: 0.3, sinn: 9, mind: 0.2, voraus: 0.75, blick: 1.1, pause: 0.3 },
+      geuebt: { hand: 0.03, takt: 0.065, spaet: 0.2, sinn: 6, mind: 0.2, voraus: 1.05, blick: 1.7, pause: 0.2 },
+      koenner: { hand: 0.016, takt: 0.034, spaet: 0.12, sinn: 4, mind: 0.2, voraus: 1.1, blick: 1.8, pause: 0.12, eile: 2 },
+      // Derselbe Könner, aber auf Tempo: Er sucht enge Bahnen und ganze Umdrehungen.
+      flink: { hand: 0.016, takt: 0.034, spaet: 0.12, sinn: 4, mind: 0.2, voraus: 1.1, blick: 1.8, pause: 0.12, eile: 0.4, rasch: 0.6 },
+      vorfuehrung: { hand: 0, takt: 0.01, spaet: 0.1, sinn: 4, mind: 0.12, voraus: 1.1, blick: 1.8, pause: 0.3, eile: 0.5, rasch: 0.4 },
+      perfekt: { hand: 0, takt: 0, spaet: 0.02, sinn: 3, mind: 0.03, voraus: 1.3, blick: 2, pause: 0.06 },
     };
-    function kopie(S, blick) { const L = S.loch; return { ...S, loch: { ...L }, koerper: S.koerper.filter((b) => b.s > S.s - 0.5 && b.s < S.s + blick && b.art !== ART.SPASS).map((b) => ({ ...b })), fest: S.fest.filter((f) => f.s > S.s - 1.2 && f.s < S.s + blick + 0.4).map((f) => ({ ...f })), ereignis: [], neu: [], probe: true }; }
+    function kopie(S, blick) { const L = S.loch; return { ...S, loch: { ...L }, koerper: S.koerper.filter((b) => b.s > S.s - 0.5 && b.s < S.s + blick).map((b) => ({ ...b })), fest: S.fest.filter((f) => f.s > S.s - 1.2 && f.s < S.s + blick + 0.4).map((f) => ({ ...f })), ereignis: [], neu: [], probe: true }; }
     function pilotNeu({ guete = "geuebt", saat = 1 } = {}) { const G = typeof guete === "string" ? { ...GUETE[guete] } : { ...GUETE.geuebt, ...guete }; return { G, z: wuerfel((saat * 7919 + 13) >>> 0), wart: 20, plan: null, haelt: 0 }; }
     const glocke = (z) => (z() + z() + z() - 1.5) * 1.15;
     // Ein Stück Zukunft: n Schritte weit, merkt sich in T.eng, wie nahe es an Fels vorbeigeht.
@@ -427,7 +445,7 @@
       let j = 1; while (j < Gb.pfad.length - 1 && Gb.pfad[j].s < T.s + 0.12) j += 1; const Z = Gb.pfad[j], fehlt = T.vs > 0.06 ? clamp(T.q + T.vq / T.vs * (Z.s - T.s) - Z.q, -0.7, 0.7) : 0.7, ziel = Z.wand ? 0 : (fehlt < 0 ? -fehlt : fehlt) * (G.ziel ?? 1.6);
       // Vor einer Wand zählt, ob das Schiff glüht.
       const wand = Z.wand && Z.s - T.s < 1.1 && T.vs > 0 && T.koerper.some((b) => b.wand && b.s > T.s) ? (T.glueht ? 1.6 : -2.6 * (1 - clamp((Z.s - T.s) / 1.1, 0, 1)) - 0.4 * (1 - T.wucht)) : 0;
-      return (T.s - S.s) * 2.2 - ziel - Math.abs(ab) * (Z.wand ? 0.3 : 0.9) - Math.max(0, Math.abs(zq) - 0.36) * 6 + T.vs / v * 0.9 + (T.nah - S.nah + (T.beute - S.beute) * 0.6) * 0.12 * G.mut + wand - Math.max(0, (G.luft ?? 0.07) - T.eng) * 22 - Math.max(0, T.aussen - 0.54) * 10 - (ort ? G.faul ?? 1 : 0) - n / HZ * (G.eile ?? 1.2);
+      return (T.s - S.s) * 2.2 - ziel - Math.abs(ab) * (Z.wand ? 0.3 : 0.9) - Math.max(0, Math.abs(zq) - 0.36) * 6 + T.vs / v * 0.9 + (G.rasch /* Schub ist gewonnener Weg, jede Sekunde kostet */ ? ((T.schub - S.schub) / K.SCHUB_AB * 0.8 - (T.zeit - S.zeit)) * 2.2 * G.rasch * tempoVon(S.g, S.s) : 0) + wand - Math.max(0, (G.luft ?? 0.07) - T.eng) * 22 - Math.max(0, T.aussen - 0.54) * 10 - (ort ? G.faul ?? 1 : 0) - n / HZ * (G.eile ?? 1.2);
     }
     // Hält das Loch und schaut an jeder Stelle aus «halten» nach, was wird, wenn man
     // dort loslässt: ein Durchgang für alle Haltezeiten.
@@ -469,7 +487,7 @@
     function pilotSchritt(S, P) { const l = pilot(S, P); for (const e of l) if (e.art === TU.AUF) { e.s = Math.round(P.zielS * RASTER); e.q = Math.round(P.zielQ * RASTER); } if (P.plan && P.plan.fest) { P.zielS = P.plan.s; P.zielQ = P.plan.q; P.plan.fest = false; } return l; }
 
     // Für die ersten Schwünge: wo sich ein Loch jetzt lohnt, und wann man loslässt.
-    const RATG = { voraus: 0.95, blick: 1.5, mut: 0, luft: 0.12 };
+    const RATG = { voraus: 0.95, blick: 1.5, luft: 0.12 };
     function rat(S0) {
       if (S0.durch) return null; const S = kopie(S0, 1.8); for (let i = 0; i < 24 && !S.aus; i += 1) { schritt(S); S.ereignis.length = 0; } if (S.aus || S.durch) return null;
       const v = wurzel(S.vs * S.vs + S.vq * S.vq), es = S.vs / v, eq = S.vq / v; let best = zweige(S, RATG, null, [0], RATG.voraus)[0] + 0.1, wahl = null;
@@ -533,7 +551,6 @@
   const BOGEN = { drohne: [1756, 420, 203, 230], drohneaus: [6, 1083, 204, 230], eis: [1668, 764, 250, 235], ente: [389, 1083, 190, 210], fels0: [6, 420, 338, 332], fels1: [448, 6, 302, 338], fels10: [1056, 420, 338, 321], fels11: [1476, 1083, 338, 193], fels12: [356, 420, 338, 332], fels13: [706, 764, 338, 268], fels14: [6, 764, 338, 307], fels15: [1678, 6, 338, 334], fels2: [706, 420, 338, 330], fels3: [762, 6, 309, 338], fels4: [904, 1083, 338, 205], fels5: [356, 764, 338, 275], fels6: [1406, 420, 338, 313], fels7: [1328, 6, 338, 334], fels8: [1056, 764, 338, 260], fels9: [1083, 6, 233, 338], kaese: [1254, 1083, 210, 195], schiff: [6, 6, 430, 402], schirm: [1826, 1083, 210, 165], socke: [222, 1083, 155, 210], stern: [1406, 764, 250, 247], stuhl: [591, 1083, 160, 210], tasse: [6, 1852, 210, 156], uhr: [763, 1083, 129, 210], wal: [228, 1852, 300, 145], wrack0: [1027, 1325, 1009, 165], wrack1: [6, 1681, 1009, 159], wrack2: [6, 1325, 1009, 168], wrack3: [6, 1505, 1009, 164], wrack4: [1027, 1681, 1009, 157], wrack5: [1027, 1505, 1009, 163] };
   // Kantige Brocken für die grossen Felsen, Schieferplatten nur fürs Streugut
   const BROCKEN = [0, 2, 3, 6, 7, 10, 12, 14, 15, 9], PLATTEN = [8, 4, 13, 5, 11, 1, 12, 7, 10, 3];
-  const SPASS = ["wal", "socke", "tasse", "kaese", "ente", "stuhl", "uhr", "schirm"];
 
   // ---------------------------------------------------------------------------
   // Zustand
@@ -623,28 +640,28 @@
     if (!S.ereignis.length) return; const laut = (s) => clamp(1.15 - Math.abs(s - S.s) * 0.4, 0.25, 1);
     for (const e of S.ereignis) {
       if (e.art === "auf") { welle(e.s, e.q, 0.018); if (!state.stumm) { state.oeffnet = state.zeit; ton("schwarzesloch.auf", {}, 60); kids()?.vibrate?.(6); } }
-      else if (e.art === "zu") { welle(e.s, e.q, 0.02 + 0.05 * clamp(e.r * 6, 0, 1)); ton("schwarzesloch.los", { laut: 0.5 + 0.5 * clamp(Math.hypot(S.vs, S.vq) - 0.4, 0, 1), hoehe: 0.85 + 0.35 * clamp(Math.hypot(S.vs, S.vq) - 0.4, 0, 1) }, 60); if (e.enge >= 6) zahl(`+${Math.round(e.enge)}`, S.s, S.q, 1); if (!state.stumm && !state.demo) state.schwuenge += 1;
-        // Aus einer weiten Bahn wird man geschleudert: ein Stoss nach hinten, das Bild gibt nach.
-        if (e.wurf > 0.03) { const k = clamp(e.wurf / K.WURF, 0, 1), v = Math.hypot(S.vs, S.vq) || 1; ruck(0.25 + 0.3 * k); state.wurf = k; kids()?.vibrate?.(Math.round(8 + 14 * k)); for (let i = 0; i < 26 * k; i += 1) { const t = zufallig(-0.9, 0.2); teil(S.s - S.vs / v * 0.05, S.q - S.vq / v * 0.05, S.vs * t + zufallig(-0.12, 0.12), S.vq * t + zufallig(-0.12, 0.12), zufallig(0.3, 0.8), 0.008, S.glueht ? HEISS : EIS, { art: 1, zieh: 0.3 }); } } }
+      else if (e.art === "zu") { welle(e.s, e.q, 0.02 + 0.05 * clamp(e.r * 6, 0, 1)); ton("schwarzesloch.los", { laut: 0.5 + 0.5 * clamp(Math.hypot(S.vs, S.vq) - 0.4, 0, 1), hoehe: 0.85 + 0.35 * clamp(Math.hypot(S.vs, S.vq) - 0.4, 0, 1) }, 60); if (!state.stumm && !state.demo) state.schwuenge += 1;
+        // Aus einer weiten oder ganz engen Bahn wird man geschleudert: ein Stoss nach hinten, das Bild gibt nach.
+        if (e.wurf > 0.03 || e.schub > 0.1) { const k = clamp(Math.max(e.wurf / K.WURF, e.schub * 1.7), 0, 1), v = Math.hypot(S.vs, S.vq) || 1; ruck(0.25 + 0.3 * k); state.wurf = k; kids()?.vibrate?.(Math.round(8 + 14 * k)); for (let i = 0; i < 26 * k; i += 1) { const t = zufallig(-0.9, 0.2); teil(S.s - S.vs / v * 0.05, S.q - S.vq / v * 0.05, S.vs * t + zufallig(-0.12, 0.12), S.vq * t + zufallig(-0.12, 0.12), zufallig(0.3, 0.8), 0.008, S.glueht ? HEISS : EIS, { art: 1, zieh: 0.3 }); } } }
       else if (e.art === "umlauf") { RINGE.push({ s: e.s, q: e.q, r: Math.max(0.08, e.r), t: 0 }); if (RINGE.length > 4) RINGE.shift(); welle(e.s, e.q, 0.03); state.umlauf = state.zeit; ton("schwarzesloch.auf", { hoehe: 1.5, laut: 0.7 }, 120); kids()?.vibrate?.(12); }
       else if (e.art === "glut") { state.glut = state.zeit; funken(S.s, S.q, 24, 0.45, WEISS, { gr: 0.008, vs: S.vs * 0.5, vq: S.vq * 0.5 }); ton("schwarzesloch.flamme", { laut: 0.55, hoehe: 1.45 }, 120); }
       else if (e.art === "kalt") funken(S.s, S.q, 6, 0.12, GRAU, { gr: 0.012, vs: S.vs * 0.3, vq: S.vq * 0.3 });
       else if (e.art === "durchbruch") {
         funken(e.s, e.q, e.gross ? 34 : 14, 0.8, HEISS, { gr: 0.009, vs: S.vs * 0.5, vq: S.vq * 0.5 }); funken(e.s, e.q, e.gross ? 22 : 8, 0.45, GRAU, { gr: 0.014, vs: S.vs * 0.3, vq: S.vq * 0.3 });
         for (let i = 0; i < (e.gross ? 7 : 3); i += 1) { const w = Math.random() * TAU, t = zufallig(0.12, 0.6); BROECKEL.push({ s: e.s + Math.cos(w) * e.r * 0.5, q: e.q + Math.sin(w) * e.r * 0.5, vs: S.vs * zufallig(0.4, 1) + Math.cos(w) * t, vq: S.vq * zufallig(0.4, 1) + Math.sin(w) * t, dreh: w, wd: zufallig(-9, 9), t: 0, max: zufallig(0.7, 1.5), r: e.r * zufallig(0.2, 0.5), n: PLATTEN[Math.floor(Math.random() * PLATTEN.length)] }); if (BROECKEL.length > 60) BROECKEL.shift(); }
-        if (e.gross && state.zeit - (state.bruch || -9) > 0.3) { state.bruch = state.zeit; teil(e.s, e.q, 0, 0, 0.32, 0.09, WEISS, { waechst: 0.7, zieh: 0 }); welle(e.s, e.q, 0.055); ruck(0.95); if (!state.stumm) state.halt = 0.075; if (!ruhig()) state.blitz = Math.max(state.blitz, 0.45); ton("schwarzesloch.riss", { laut: 1, hoehe: 0.85 }, 0); ton("schwarzesloch.bumm", { laut: 1, hoehe: 0.8 }, 0); kids()?.vibrate?.([20, 20, 30]); zahl("+8", e.s, e.q, 1); if (e.wand && state.phase === "spiel" && !state.autopilot) ketteGelernt(); }
+        if (e.gross && state.zeit - (state.bruch || -9) > 0.3) { state.bruch = state.zeit; teil(e.s, e.q, 0, 0, 0.32, 0.09, WEISS, { waechst: 0.7, zieh: 0 }); welle(e.s, e.q, 0.055); ruck(0.95); if (!state.stumm) state.halt = 0.075; if (!ruhig()) state.blitz = Math.max(state.blitz, 0.45); ton("schwarzesloch.riss", { laut: 1, hoehe: 0.85 }, 0); ton("schwarzesloch.bumm", { laut: 1, hoehe: 0.8 }, 0); kids()?.vibrate?.([20, 20, 30]); if (e.wand && state.phase === "spiel" && !state.autopilot) ketteGelernt(); }
         else ton("schwarzesloch.bumm", { laut: 0.5, hoehe: 1.3 }, 50);
       }
-      else if (e.art === "schluck") { funken(e.s, e.q, 7 + e.r * 160, 0.25, e.was === ART.KOMET ? EIS : HEISS, { gr: 0.007 }); if (e.was === ART.SPASS) ton(e.bild % 8 === 4 ? "schwarzesloch.ente" : "schwarzesloch.schluck", { hoehe: 1.3 }, 40); else ton("schwarzesloch.schluck", { laut: clamp(0.35 + e.r * 9, 0.3, 1), hoehe: clamp(1.35 - e.r * 7, 0.7, 1.35) }, 45); if (e.was !== ART.FELS) zahl(e.was === ART.DROHNE ? "+12" : e.was === ART.KOMET ? "+15" : "+10", e.s, e.q, 0.8); }
-      else if (e.art === "riss") { funken(e.s, e.q, 30, 0.6, HEISS, { gr: 0.009 }); funken(e.s, e.q, 16, 0.35, GRAU, { gr: 0.012 }); welle(e.s, e.q, 0.03); ruck(0.35); ton("schwarzesloch.riss", { laut: laut(e.s) }, 70); kids()?.vibrate?.(14); zahl("+4", e.s, e.q, 0.7); }
-      else if (e.art === "bumm") { funken(e.s, e.q, 26, 0.7, e.drohne ? ROT : HEISS, { gr: 0.009 }); funken(e.s, e.q, 12, 0.3, GRAU, { gr: 0.014 }); teil(e.s, e.q, 0, 0, 0.35, 0.05 + e.r, WEISS, { waechst: 0.5, zieh: 0 }); if (Math.abs(e.s - S.s) < 0.9) ruck(e.drohne ? 0.5 : 0.25); ton("schwarzesloch.bumm", { laut: laut(e.s) * (e.drohne ? 1 : 0.6), hoehe: e.drohne ? 0.9 : 1.15 }, 60); if (e.drohne) zahl("+12", e.s, e.q, 0.8); }
-      else if (e.art === "trunk") { zahl("+8", e.s, e.q, 0.8); ton("schwarzesloch.schluck", { hoehe: 1.5, laut: 0.7 }, 60); }
+      else if (e.art === "schluck") { funken(e.s, e.q, 7 + e.r * 160, 0.25, e.was === ART.KOMET ? EIS : HEISS, { gr: 0.007 }); ton("schwarzesloch.schluck", { laut: clamp(0.35 + e.r * 9, 0.3, 1), hoehe: clamp(1.35 - e.r * 7, 0.7, 1.35) }, 45); }
+      else if (e.art === "riss") { funken(e.s, e.q, 30, 0.6, HEISS, { gr: 0.009 }); funken(e.s, e.q, 16, 0.35, GRAU, { gr: 0.012 }); welle(e.s, e.q, 0.03); ruck(0.35); ton("schwarzesloch.riss", { laut: laut(e.s) }, 70); kids()?.vibrate?.(14); }
+      else if (e.art === "bumm") { funken(e.s, e.q, 26, 0.7, e.drohne ? ROT : HEISS, { gr: 0.009 }); funken(e.s, e.q, 12, 0.3, GRAU, { gr: 0.014 }); teil(e.s, e.q, 0, 0, 0.35, 0.05 + e.r, WEISS, { waechst: 0.5, zieh: 0 }); if (Math.abs(e.s - S.s) < 0.9) ruck(e.drohne ? 0.5 : 0.25); ton("schwarzesloch.bumm", { laut: laut(e.s) * (e.drohne ? 1 : 0.6), hoehe: e.drohne ? 0.9 : 1.15 }, 60); }
+      else if (e.art === "trunk") ton("schwarzesloch.schluck", { hoehe: 1.5, laut: 0.7 }, 60);
       else if (e.art === "flamme") ton("schwarzesloch.flamme", { laut: laut(e.s) }, 200);
       else if (e.art === "strahl") ton("schwarzesloch.strahl", {}, 250);
       else if (e.art === "wach") ton("schwarzesloch.drohne", { laut: laut(e.s) }, 120);
       else if (e.art === "welle") ton("schwarzesloch.welle", {}, 500);
       else if (e.art === "getragen") { ruck(0.5); kids()?.vibrate?.([12, 30, 40]); }
-      else if (e.art === "ring") { ton("schwarzesloch.ring", {}, 500); kids()?.vibrate?.(20); }
+      else if (e.art === "ring") { state.gab = e.bonus; if (e.bonus) zahl(`+${e.bonus}`, S.s + 0.2, S.q, 1.5); ton("schwarzesloch.ring", {}, 500); kids()?.vibrate?.(20); }
       else if (e.art === "gebiet") { if (!state.stumm) ansagen(schau(S.g).name); for (const w of WELLEN) w.a = 0; }
       else if (e.art === "ende") schluss(S, e);
     }
@@ -942,6 +959,15 @@ void main() {
   // ---------------------------------------------------------------------------
   // Blick: Masse, Kamera, Umrechnung
   // ---------------------------------------------------------------------------
+  // Der Zähler der Gegend: wie sie heisst und was es am Wurmloch noch gibt.
+  // Beim Durchflug steht dort, was man bekommen hat.
+  let uhrEl = null, uhrName = null, uhrZahl = null, uhrG = -1, uhrText = "";
+  function uhrBauen() { uhrEl = shell.el("div", "swl-uhr"); uhrEl.setAttribute("aria-hidden", "true"); uhrName = shell.el("span", "swl-uhr-name"); uhrZahl = shell.el("span", "swl-uhr-zahl"); uhrEl.append(uhrName, uhrZahl); uhrG = -1; uhrText = ""; return uhrEl; }
+  function uhrZeigen(S) {
+    if (!uhrEl) return; const text = S.durch ? `+${state.gab || 0}` : String(Math.ceil(S.uhr));
+    if (uhrG !== S.g) { uhrG = S.g; uhrName.textContent = schau(S.g).name; }
+    if (uhrText !== text) { uhrText = text; uhrZahl.textContent = text; uhrEl.dataset.stand = S.durch ? "bonus" : S.uhr > 0 ? "laeuft" : "leer"; }
+  }
   function buildPlatz() {
     const platz = shell.el("div", "swl-platz"); feld = shell.el("div", "swl-feld");
     if (!canvas) {
@@ -950,7 +976,7 @@ void main() {
       canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); glWeg = true; G = null; if (finger.id !== null) fingerAus(finger.id); /* Das Spiel wartet, bis das Bild wieder da ist; kommt es nicht, ist Schluss. */ if (state.phase === "spiel" && !state.endet) { clearStep(); stepTimer = window.setTimeout(() => { if (glWeg && state.phase === "spiel") finish(); }, 6000); } });
       canvas.addEventListener("webglcontextrestored", () => { glWeg = false; if (state.phase === "spiel" && !state.endet) clearStep(); grafikBauen(); view.dpr = 0; messen(); });
     }
-    feld.append(canvas); platz.append(feld); return platz;
+    feld.append(canvas, uhrBauen()); platz.append(feld); return platz;
   }
   function messen() {
     if (!canvas || !feld) return;
@@ -1107,8 +1133,7 @@ void main() {
       const klein = b.leicht || b.r < 0.05, n = klein ? PLATTEN[b.bild % PLATTEN.length] : BROCKEN[b.bild % BROCKEN.length], B = BOGEN[`fels${n}`]; if (!B) return;
       // Längliche Steine so gross, dass ihre Fläche der Trefferfläche entspricht
       const k = Math.sqrt(Math.max(B[2], B[3]) / Math.min(B[2], B[3])); ding(`fels${n}`, a, q, b.r * 2.06 * k, b.dreh, an, 1, 0, zug); if (b.schnell && b.vs * b.vs + b.vq * b.vq > 0.1 && Math.random() < 0.3) teil(b.s, b.q, 0, 0, 0.45, b.r * 0.5, X.staub, { a: 0.3, zieh: 0.4 });
-    } else if (b.art === ART.SPASS) ding(SPASS[b.bild % 8], a, q + 0.008 * Math.sin(state.zeit * 1.3 + b.id), b.r * 2.6, (view.quer ? 0 : Math.PI / 2) + Math.sin(state.zeit * 0.7 + b.id) * 0.35 + (heiss > 0 ? b.dreh * heiss : 0), an, 1, 0, zug ? { ...zug, zk: zug.zk * 3 } : null);
-    else if (b.art === ART.DROHNE) {
+    } else if (b.art === ART.DROHNE) {
       const wach = b.wach || 0, blinkt = wach > 0 && wach < 0.85 ? Math.floor(wach * 9) % 2 : wach > 0; ding(blinkt ? "drohne" : "drohneaus", a, q, b.r * 3, (view.quer ? 0 : Math.PI / 2) + clamp(b.vq * 0.7, -0.5, 0.5), an, 2, 0, zug);
       if (blinkt) { glanz(a, q, 0.1, ROT, 0.85); } if (wach > 0.85 && Math.random() < 0.7) teil(b.s, b.q, -b.vs * 0.2, -b.vq * 0.2, 0.4, 0.008, ROT, { zieh: 0.5 });
     } else if (b.art === ART.KOMET) { ding("eis", a, q, b.r * 2.4, b.dreh, an, 2, 0, zug); glanz(a, q, 0.13, EIS, 0.8); const v = Math.hypot(b.vs, b.vq) || 1; licht(a - b.vs / v * 0.2, q - b.vq / v * 0.2, 0.5, 0.05, b.vs / v, b.vq / v, EIS, 0.8, 1); if (!state.endet) for (let i = 0; i < 2; i += 1) teil(b.s + zufallig(-0.01, 0.01), b.q + zufallig(-0.01, 0.01), b.vs * 0.25 + zufallig(-0.04, 0.04), b.vq * 0.25 + zufallig(-0.04, 0.04), 0.9, 0.007, EIS, { zieh: 0.6 }); }
@@ -1273,7 +1298,7 @@ void main() {
   function takt(dt) {
     state.zeit += dt; if (state.halt > 0) state.halt -= dt;
     if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt); else if (state.phase === "spiel" && !state.endet && !glWeg) { spielTakt(dt); ratTakt(dt); }
-    const S = lauf(); if (!S || !bereit) return; const vor = cam.s; kameraTakt(dt, S); cam.v = dt > 0 ? lerp(cam.v || 0, (cam.s - vor) / dt, 0.2) : 0; schauTakt(dt, S); if (!state.demo) kulissenTakt(S);
+    const S = lauf(); if (!S || !bereit) return; const vor = cam.s; kameraTakt(dt, S); cam.v = dt > 0 ? lerp(cam.v || 0, (cam.s - vor) / dt, 0.2) : 0; schauTakt(dt, S); if (!state.demo) { kulissenTakt(S); uhrZeigen(S); }
   }
   function loop(now) { frame = window.requestAnimationFrame(loop); const roh = (now - last) / 1000, dt = clamp(roh, 0, 0.1); last = now; gueteTakt(roh); messen(); takt(dt); zeichnen(); }
 
@@ -1337,9 +1362,9 @@ void main() {
     if (state.phase === "spiel" && !state.S.aus) { kern.tu(state.S, TU.SCHLUSS); meldeZug(TU.SCHLUSS); state.grund = "zeit"; state.dauer = state.S.tick / HZ; }
     state.phase = "ende"; const S = state.S, punkte = S.punkte; state.punkte = punkte; const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
-    const eng = Math.floor(S.nah), rest = S.beute; shell.showResult({
+    shell.showResult({
       label: "Punkte", points: punkte,
-      rechnung: eng || rest ? [{ was: "Strecke", punkte: punkte - eng - rest }, eng ? { was: "Enge Bahnen", punkte: eng } : null, rest ? { was: "Vom Loch geholt", punkte: rest } : null].filter(Boolean) : null,
+      rechnung: S.boni ? [{ was: "Strecke", punkte: punkte - S.bonus }, { was: S.boni > 1 ? `Zeitbonus, ${S.boni} Welten` : "Zeitbonus, 1 Welt", punkte: S.bonus }] : null,
       detail: [GRUND[state.grund], `${Math.round(state.dauer || S.tick / HZ)} s`].filter(Boolean).join(" · "),
       geist,
     });
@@ -1354,8 +1379,8 @@ void main() {
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "blackHole", fassung: "z2", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "blackHole", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "blackHole", fassung: "z3", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "blackHole", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z3", zufall }) || null; }
   view.gross = Math.max(window.innerWidth, window.innerHeight) * (window.devicePixelRatio || 1) >= 2300 && !window.matchMedia?.("(pointer: coarse)").matches;
   startRun(); if (gl && view.gross && gl.getParameter(gl.MAX_TEXTURE_SIZE) < 5120) view.gross = false;
   ersteBilder = gl ? ladeErstes() : Promise.resolve(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });

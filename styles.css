@@ -4496,6 +4496,33 @@ h2 {
 .swl-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.4s ease; text-wrap: balance; }
 .swl-feld { width: 100%; background: #05070d; }
 .swl-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* Der Zähler der Gegend: Name und Punkte, die am Wurmloch noch zu holen sind */
+.swl-uhr {
+  position: absolute;
+  top: calc(var(--cm-oben) + 4px);
+  left: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 5px 14px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  transition: opacity 0.4s ease, transform 0.28s cubic-bezier(0.23, 1, 0.32, 1), border-color 0.28s ease;
+}
+.swl-uhr-name { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; opacity: 0.85; }
+.swl-uhr-zahl { min-width: 3ch; font-size: 1.25rem; font-weight: 800; line-height: 1; text-align: right; font-variant-numeric: tabular-nums; }
+.swl-uhr[data-stand="bonus"] { transform: translateX(-50%) scale(1.16); border-color: rgb(255 208 138 / 0.7); }
+.swl-uhr[data-stand="bonus"] .swl-uhr-zahl { color: #ffd08a; }
+.swl-uhr[data-stand="leer"] .swl-uhr-zahl { opacity: 0.5; }
+.swl-stage:not([data-phase="play"]) .swl-uhr { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .swl-uhr { transition: opacity 0.4s ease; } }
 .swl-laden { position: absolute; inset: 0; display: grid; place-items: center; background: #05070d; }
 .swl-balken { position: relative; width: min(46%, 220px); height: 3px; border-radius: 3px; overflow: hidden; background: rgb(255 225 190 / 0.14); }
 .swl-balken::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #ffb763; transform: scaleX(var(--k, 0)); transform-origin: 0 50%; transition: transform 0.2s ease-out; }
