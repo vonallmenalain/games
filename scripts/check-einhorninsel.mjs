@@ -20,7 +20,8 @@
  *      geht es zusammen weiter.
  *   9. Die Tafel dazu verdeckt nirgends etwas, auf keinem Bildschirm: kein
  *      Knopf, keine Anzeige und keine Sprechblase liegt darunter.
- *  10. Der Regenbogen: grau, solange eine Etappe keine zwei Sterne hat;
+ *  10. Der Regenbogen: grau, solange eine Etappe keine zwei Sterne hat
+ *      (in der letzten des Murrturms reicht einer);
  *      dann halten beide den Finger und laufen auf die Geheime Insel – und
  *      wieder heim.
  *  11. Klanggrotte, Zauberbäckerei und Spiegelpalast zu zweit.
@@ -902,6 +903,7 @@ async function regenbogen() {
   // zeigt, wo er fehlt.
   const fast = standBis(12);
   for (const n of L.orte(1)) fast.fort[n].fill(2);
+  fast.fort[L.TURM][2] = 1;    // hier reicht einer
   fast.fort[L.REITPLATZ][1] = 1;
   const p = { a: await geraet("Ria", { stand: fast }), b: await geraet("Tom", { stand: { ...structuredClone(fast), ich: { ...fast.ich, name: 1, maehne: 1 } }, viewport: { width: 390, height: 664 } }) };
   await p.a.seite.goto(`${BASIS}/einhorninsel`);
@@ -914,7 +916,7 @@ async function regenbogen() {
   await warte(700);
   await p.a.seite.evaluate(() => document.querySelector(".ei").einhorn.szene().bu.gehe("bruecke"));
   pruefe(await bis(() => sichtbar(p.a, ".ei-brueckentafel"), { ms: 40000 }), "Das graue Tor steht auf der Insel und öffnet eine Tafel");
-  pruefe((await p.a.seite.locator(".ei-brueckenort:not(.ist-voll)").count()) === 1 && /^89 \/ 90$/.test(await p.a.seite.locator(".ei-brueckenbalken").textContent()) && (await p.a.seite.locator(".ei-brueckenort.ist-voll .ei-haken").count()) === 11, "Die Tafel zeigt, wo der letzte Stern fehlt (89 von 90), und hakt die anderen Orte ab");
+  pruefe((await p.a.seite.locator(".ei-brueckenort:not(.ist-voll)").count()) === 1 && /^88 \/ 89$/.test(await p.a.seite.locator(".ei-brueckenbalken").textContent()) && (await p.a.seite.locator(".ei-brueckenort.ist-voll .ei-haken").count()) === 11, "Die Tafel zeigt, wo der letzte Stern fehlt (88 von 89), und hakt die anderen Orte ab, auch den Murrturm mit nur einem Stern in der letzten Etappe");
   await foto(p.a, "10-grau");
   await klick(p.a, ".ei-brueckenort:not(.ist-voll)");
   pruefe(await bis(() => sichtbar(p.a, ".ei-ueber.ist-reitplatz .ei-welttafel"), { ms: 40000 }), "Ein Tipp darauf, und das Einhorn läuft hin");
@@ -924,12 +926,12 @@ async function regenbogen() {
   await klick(p.b, ".ei-ruf .ei-los:not(.ist-nein-knopf)");
   await bis(async () => (await phase(p.b)) === "kapitel");
   for (const [g, z] of [[p.a, "aS1-3-9"], [p.b, "bS1-2-9"]]) await zieh(g, z);
-  pruefe(await bis(() => sichtbar(p.b, ".ei-ergebnis-tafel.hat-regenbogen")), "Überall zwei von drei Sternen: Der Regenbogen leuchtet auf");
+  pruefe(await bis(() => sichtbar(p.b, ".ei-ergebnis-tafel.hat-regenbogen")), "Überall genug Sterne: Der Regenbogen leuchtet auf");
   await foto(p.a, "10-letzter-stern");
   await klick(p.a, ".ei-ergebnis-insel");
   await bis(async () => (await phase(p.a)) === "insel");
   await foto(p.a, "10-insel-leuchtet");
-  pruefe(L.alleSterne((await lage(p.a)).s.fort, 1) === 90, "Es sind 90 Sterne, nicht alle 135");
+  pruefe(L.alleSterne((await lage(p.a)).s.fort, 1) === 89, "Es sind 89 Sterne, nicht alle 135 – im Murrturm reicht zuletzt einer");
   // Hinüber: rufen, ja sagen, beide halten den Finger.
   await p.a.seite.evaluate(() => document.querySelector(".ei").einhorn.szene().bu.gehe("bruecke"));
   await bis(() => sichtbar(p.a, ".ei-brueckentafel .ei-welttafel-los"), { ms: 40000 });

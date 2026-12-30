@@ -114,7 +114,7 @@ export function partieZug(L, s, { ziel = [1, 0, 0], sterne = 2, magien = [0, 2, 
 export function naechstesZiel(L, fort, land = 1) {
   for (const n of L.orte(land)) for (let e = 0; e < L.etappen(n); e += 1) if (!fort[n][e] && L.etappeOffen(fort, n, e)) return [n, e, 0];
   if (land === 2) return null;
-  for (const n of L.orte(1)) for (let e = 0; e < L.etappen(n); e += 1) if (fort[n][e] < L.GENUG) return [n, e, 0];
+  for (const n of L.orte(1)) for (let e = 0; e < L.etappen(n); e += 1) if (fort[n][e] < L.sterneNoetig(n, e)) return [n, e, 0];
   return [L.BRUECKE, 0, 0];
 }
 

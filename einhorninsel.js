@@ -21,7 +21,7 @@
  * Hinter dem Regenbogen liegt eine zweite Insel, die Geheime Insel (land 2):
  * eigene Karte, dreizehn Orte, eigene Sterne. Das Tor steht von Anfang an auf
  * der ersten Insel und geht auf, wenn dort in jeder Etappe mindestens zwei
- * der drei Sterne geholt sind.
+ * der drei Sterne geholt sind (in der letzten des Murrturms reicht einer).
  *
  * Niemand sitzt fest: Fehlt die andere (wegZeigen), steht eine Tafel da, mit
  * der es weitergeht – auf die Insel, ohne sie weiter (K) oder allein mit
@@ -687,13 +687,13 @@
       feld.append(wirt);
       const saat = (s.saat ^ Math.imul(s.takt + 7, 0x9e3779b1)) >>> 0;
       const figur = ctx.zuschauer() ? null : ctx.figur();
-      // Was der Regenbogen schon hat und was er braucht: zwei je Etappe.
+      // Was der Regenbogen schon hat und was er braucht: zwei je Etappe (sterneNoetig).
       const bogenStand = () => { const l = L.orte(1); return { sterne: l.reduce((x, n) => x + L.bogenSterne(s.fort, n), 0), alle: l.reduce((x, n) => x + L.bogenBraucht(n), 0) }; };
       const ortInfo = (name) => {
         const n = L.nummer(name);
         if (n < 1) return { auf: true };
         const auf = s.alles || L.offen(s.fort, n);
-        // Der Regenbogen: grau, bis hier jede Etappe zwei Sterne hat.
+        // Der Regenbogen: grau, bis hier jede Etappe genug Sterne hat.
         if (n === L.BRUECKE) return auf ? { auf: true, offen: true, neu: !L.drueben(s.fort) } : { auf: true, offen: false, ...bogenStand() };
         const da = L.alleSterne(s.fort, L.WELTEN[n].land);
         return { auf, sterne: L.sterneVon(s.fort, n), alle: L.etappen(n) * 3, braucht: L.WELTEN[n].nach && da >= L.WELTEN[n].ab ? String(L.WELTEN[n].nach.length) : Math.max(0, L.WELTEN[n].ab - da), neu: auf && !L.sterneVon(s.fort, n), fertig: L.fertig(s.fort, n) };

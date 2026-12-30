@@ -13553,12 +13553,14 @@ ruft die andere; erst wenn sie annimmt, geht es los.
 
 *Die Geheime Insel* (seit Ende Dezember 2026). Auf der ersten Insel steht von
 Anfang an ein graues Tor. Hat dort jede der 45 Etappen mindestens zwei von drei
-Sternen – ohne Mondlicht –, leuchtet es (`GENUG` in `einhorninsel-logik.js`;
-bis Ende Dezember 2026 brauchte es alle 135 Sterne): Der Regenbogen führt
-hinüber. Beide halten den Finger drauf, dann wächst er. Fehlt noch etwas,
-zeigt die Tafel am Tor, an welchem Ort; ein Tipp darauf, und das Einhorn läuft
-hin. Gezählt werden dort höchstens zwei Sterne je Etappe («89 / 90»), die
-Zahl sagt also genau, was noch fehlt; was reicht, hat einen Haken. Die übrigen
+Sternen – ohne Mondlicht –, leuchtet es (`sterneNoetig` in
+`einhorninsel-logik.js`; bis Ende Dezember 2026 brauchte es alle 135 Sterne).
+Nur in der dritten Etappe des Murrturms, beim Murrkönig, reicht einer: Sie war
+den Kindern zu schwer und hielt sie auf. Der Regenbogen führt hinüber. Beide
+halten den Finger drauf, dann wächst er. Fehlt noch etwas, zeigt die Tafel am
+Tor, an welchem Ort; ein Tipp darauf, und das Einhorn läuft hin. Gezählt werden
+dort höchstens so viele Sterne je Etappe, wie es braucht («88 / 89»), die Zahl
+sagt also genau, was noch fehlt; was reicht, hat einen Haken. Die übrigen
 Sterne kann man jederzeit nachholen. Drüben warten 150 weitere Sterne. Die
 Königin der Nacht, die kleine Schwester des Murrkönigs, hat alle Sterne vom
 Himmel geholt, weil sie sich im Dunkeln fürchtet:
