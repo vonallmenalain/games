@@ -17715,19 +17715,18 @@ try {
     await kontext.close();
   }
 
-  // --- 4g60. Stellwerk: jeder Zug in seinen Bahnhof – und immer zu schaffen ----
-  // Der eingebaute Pilot stellt jede Weiche für den Zug, der als nächster
-  // darüber fährt: In vier festen Fahrplänen ist er nach zwei Minuten noch
-  // dabei, und derselbe Fahrplan gibt denselben Lauf. Der Fahrplan führt die
-  // Stufen der Reihe nach ein (zwei Züge über eine Weiche in zwei Bahnhöfe,
-  // dann drei und vier, dichte Züge – der erste vom elften bis zum
-  // sechzehnten –, dann der zweite Tunnel, dann Schnellzüge), beginnt flott,
-  // kommt stetig – ohne Sprung von Zug zu Zug – immer dichter und schneller
-  // und lässt an jeder Weiche zwischen zwei Zügen, die verschieden fahren,
-  // eine Lücke. Wer nichts tut, verliert den ersten Zug nach gut vier
-  // Sekunden. Steht ein Zug auf der Weiche, stellt ein Tipp nur die Scheibe,
-  // und die Zunge folgt, sobald er durch ist. Finger und Tasten treffen die
-  // richtige Weiche; am Schluss steht die Tafel mit dem Grund.
+  // --- 4g60. Stellwerk: jeder Zug in seinen Bahnhof – und das Netz wächst ------
+  // Zwölf feste Netze, jedes auch gespiegelt: elf Weichen, zwölf Bahnhöfe,
+  // alle vom Tunnel aus zu erreichen, und bis zur ersten Weiche mindestens
+  // drei Felder Weg. Der eingebaute Pilot stellt jede Weiche für den Zug, der
+  // als nächster darüber fährt: In jedem Netz ist er nach anderthalb Minuten
+  // ohne Fehler dabei – es ist also immer zu schaffen, und kein neues Gleis
+  // lenkt einen Zug ab, der schon fährt –, und derselbe Fahrplan gibt
+  // denselben Lauf. Das Netz wächst mit festen Zügen, der erste danach fährt
+  // in den neuen Bahnhof, die Züge kommen stetig dichter und schneller und
+  // nie näher als MIN_FELDER. Ein Tipp legt die Weiche sofort um, wer schon
+  // darauf ist, fährt seinen Weg zu Ende. Drei falsche Züge beenden die
+  // Runde. Finger treffen die richtige Weiche, hochkant und quer.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/stellwerk`, { waitUntil: "load" });
@@ -17738,170 +17737,173 @@ try {
       const st = W.state;
       const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
       const wuerfel = (saat) => { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
-      // Der Pilot im Spiel selbst – Bild für Bild, wie am Gerät.
+      const plan = (saat, netz = null, spiegel = 0) => {
+        const w = wuerfel(saat);
+        let n = 0;
+        return kern.neuerFahrplan(() => { n += 1; if (netz !== null && n === 1) return (netz + 0.5) / kern.NETZE.length; if (netz !== null && n === 2) return spiegel ? 0 : 0.9; return w(); }, W.FARB_GRUPPEN);
+      };
+
+      // Die Netze.
+      const netze = [];
+      for (let nr = 0; nr < kern.NETZE.length; nr += 1) {
+        for (const spiegel of [false, true]) {
+          const N = kern.netzBauen(nr, spiegel);
+          const orte = new Set(N.bahnhoefe.map((b) => b.feld));
+          const erste = Math.min(...N.wege.flatMap((w) => w.weichen.map((q) => q.L)));
+          const innen = N.felder.filter(Boolean).every((f) => f.x >= 0 && f.y >= 0 && f.x < K.BREIT && f.y < K.HOCH);
+          // Jeder Bahnhof führt über eine eigene Folge von Weichenstellungen,
+          // und Weiche i liegt auf einem Gleis, das es vor ihr schon gab.
+          const folgen = new Set(N.wege.map((w) => w.weichen.map((q) => `${q.weiche}${q.stellung}`).join(" ")));
+          const wachsend = N.weichen.every((w, i) => N.bahnhoefe.some((b) => b.nr <= i && b.strecke.includes(w.feld)));
+          if (!(N.weichen.length === K.WEICHEN && orte.size === K.WEICHEN + 1 && N.wege.every((w) => w && w.L > 5) && erste >= 3 && innen && folgen.size === orte.size && wachsend)) netze.push({ nr, spiegel, erste, orte: orte.size, folgen: folgen.size, wachsend, innen });
+        }
+      }
+
+      // Der Pilot auf jedem Netz, nur mit dem Kern.
+      const allein = (F, sek) => {
+        const S = kern.neuerLauf(F);
+        let nah = Infinity, tipps = 0;
+        while (S.tick < sek * K.HZ && !S.aus) {
+          for (const i of W.pilot(S)) { kern.tippe(S, i); tipps += 1; }
+          kern.schritt(S);
+          for (let j = 1; j < S.fahrt.length; j += 1) nah = Math.min(nah, S.fahrt[j].weg0 - S.fahrt[j - 1].weg0);
+        }
+        return { fehler: S.fehler, punkte: S.punkte, offen: S.offen, nah, tipps, meist: S.fahrt.length };
+      };
+      const jedes = kern.NETZE.map((_, nr) => allein(plan(nr * 31 + 5, nr, nr % 2), 90));
+
+      // Und im Spiel selbst – Bild für Bild, wie am Gerät.
       const pilot = (saat, sek) => {
         W.halte(saat);
         neu();
         W.autopilot(true);
         W.losGehts();
         for (let n = 0; n < 1e5 && !st.S.aus && st.S.tick < sek * K.HZ; n += 1) W.takt(1 / 60);
-        return { t: Math.round(st.S.tick / K.HZ), punkte: st.punkte, tipps: st.tipps, aus: st.S.aus, stufe: st.S.stufe, kurs: W.kursText(30) };
+        return { t: Math.round(st.S.tick / K.HZ), punkte: st.punkte, tipps: st.tipps, fehler: st.S.fehler, offen: st.S.offen, kurs: W.kursText(30) };
       };
-      const genau = [1, 2, 3, 4].map((i) => pilot(i * 7919, 120));
-      const nochmal = pilot(7919, 120);
+      const genau = [1, 2, 3].map((i) => pilot(i * 7919, 60));
+      const nochmal = pilot(7919, 60);
       W.autopilot(false);
-      // Wer nichts tut.
-      W.halte(7919);
-      neu();
-      W.losGehts();
-      for (let n = 0; n < 1e5 && !st.S.aus; n += 1) W.takt(1 / 60);
-      const nichts = { t: Math.round(st.S.endTick / K.HZ * 10) / 10, punkte: st.punkte, falsch: st.S.falsch, grund: st.grund };
 
-      // Der Fahrplan: in sechs Saaten je 120 Züge.
+      // Wer nichts tut: Der erste Zug biegt falsch ab, und bald ist Schluss.
+      const nichts = [1, 2, 3, 4, 5, 6].map((i) => {
+        const S = kern.neuerLauf(plan(i * 104729));
+        let erster = 0;
+        while (!S.aus && S.tick < 60 * K.HZ) { kern.schritt(S); if (S.fehler && !erster) erster = S.tick / K.HZ; }
+        return { aus: S.aus, fehler: S.fehler, punkte: S.punkte, erster, t: S.tick / K.HZ };
+      });
+
+      // Der Fahrplan: in sechs Saaten je 90 Züge.
       const plaene = [1, 2, 3, 4, 5, 6].map((i) => {
-        const F = kern.neuerFahrplan(wuerfel(i * 104729));
-        const Z = [];
-        for (let k = 0; k < 120; k += 1) Z.push(kern.zugNr(F, k));
-        const erste = (was) => Z.findIndex(was);
+        const F = plan(i * 104729);
+        const Z = Array.from({ length: 90 }, (_, k) => kern.zugNr(F, k));
         const abstand = (a, b) => (Z[b].tick0 - Z[a].tick0) / (b - a) / K.HZ;
-        let dreimal = 0, dreiB = 0;
-        for (let k = 2; k < Z.length; k += 1) {
-          if (Z[k].ziel === Z[k - 1].ziel && Z[k].ziel === Z[k - 2].ziel) dreimal += 1;
-          if (Z[k].tunnel && Z[k - 1].tunnel && Z[k - 2].tunnel) dreiB += 1;
-        }
         return {
-          anfang: Z.slice(0, K.STUFE2).every((z) => z.tunnel === 0 && (z.ziel === 0 || z.ziel === 3)) && [1, 2].includes(Z[K.STUFE2].ziel),
-          b: erste((z) => z.tunnel === 1), schnell: erste((z) => z.schnell), dicht1: erste((z) => z.dicht),
-          bZiel: Z.every((z) => !z.tunnel || z.ziel >= 2),
-          steigend: Z.every((z, k) => k === 0 || z.tick0 > Z[k - 1].tick0),
-          passt: Z.every((z, k) => kern.passt(z, Z.slice(0, k))),
-          frueh: Math.round(abstand(0, 4) * 100) / 100, spaet: Math.round(abstand(80, 100) * 100) / 100,
-          v: [Math.round(Z[0].v), Math.round(Z[60].v)],
-          dicht: Z.filter((z) => z.dicht).length, dreimal, dreiB,
-          stufen: [K.STUFE2, K.DICHT_AB, K.STUFE3, K.STUFE4],
+          neu: K.AB.every((k, w) => k === 0 || (Z[k].neu && Z[k].ziel === w + 1)) && Z.filter((z) => z.neu).length === K.AB.filter((k) => k > 0).length,
+          offen: Z.every((z) => z.ziel >= 0 && z.ziel <= kern.offenBei(z.k)),
+          dreimal: Z.filter((z, k) => k > 1 && !z.neu && z.ziel === Z[k - 1].ziel && z.ziel === Z[k - 2].ziel).length,
+          alle: new Set(Z.map((z) => z.ziel)).size,
+          farben: new Set(F.farben).size === K.WEICHEN + 1 && F.farben.slice(0, 3).every((f) => f <= 2),
+          frueh: abstand(0, 6), spaet: abstand(75, 88),
         };
       });
-      // Die Kurve: von Zug zu Zug ohne Sprung, der Abstand und die Lücke
-      // werden nie grösser, das Tempo nie kleiner.
-      const kurve = { abstand: 0, tempo: 0, luecke: 0, stetig: true };
+      const kurve = { stetig: true, sprung: 0 };
       for (let k = 0; k < 120; k += 1) {
-        const da = kern.abstandBei(k + 1) - kern.abstandBei(k), dt = kern.tempoBei(k + 1) - kern.tempoBei(k), dl = kern.lueckeBei(k + 1) - kern.lueckeBei(k);
-        kurve.abstand = Math.max(kurve.abstand, Math.abs(da));
-        kurve.tempo = Math.max(kurve.tempo, Math.abs(dt));
-        kurve.luecke = Math.max(kurve.luecke, Math.abs(dl));
-        if (da > 1e-9 || dt < -1e-9 || dl > 1e-9) kurve.stetig = false;
+        const da = kern.abstandBei(k + 1) - kern.abstandBei(k), dt = kern.tempoBei(k + 1) - kern.tempoBei(k);
+        if (da > 1e-9 || dt < -1e-9) kurve.stetig = false;
+        kurve.sprung = Math.max(kurve.sprung, Math.abs(da), Math.abs(dt));
       }
 
-      // Die Weiche unter einem Zug: Ein Tipp stellt nur die Scheibe, die
-      // Zunge folgt, sobald der letzte Wagen durch ist.
-      const S = kern.neuerLauf(kern.neuerFahrplan(wuerfel(99)));
+      // Ein Tipp legt sofort um; der Zug auf der Weiche fährt seinen Weg, und
+      // der dritte falsche beendet die Runde – die ersten zwei nicht.
+      const S = kern.neuerLauf(plan(99));
       const z0 = kern.zugNr(S.F, 0);
-      kern.tippe(S, 0);
-      let n = 0;
-      while (!S.w[0].gesperrt && n < 3000) { kern.schritt(S); n += 1; }
-      const lageVor = S.w[0].lage;
-      S.ereignis = [];
-      kern.tippe(S, 0);
-      const vorgemerkt = S.ereignis.map((e) => e.art).join();
-      S.ereignis = [];
-      kern.tippe(S, 0);
-      const zurueck = S.ereignis.map((e) => e.art).join();
-      kern.tippe(S, 0);
-      let gehalten = true, m = 0, umgelegt = 0;
-      while (S.w[0].gesperrt && m < 3000) {
+      const erste = S.F.netz.wege[z0.ziel].weichen.find((q) => S.w[q.weiche].aktiv);
+      const falschVor = S.w[erste.weiche].lage !== erste.stellung;
+      kern.tippe(S, erste.weiche);
+      const sofort = S.w[erste.weiche].lage === erste.stellung;
+      while (kern.kopf(S, S.fahrt[0] || { weg0: S.weg }) < erste.L + K.GNADE + 0.05 && S.tick < 3000) kern.schritt(S);
+      kern.tippe(S, erste.weiche);
+      for (let n = 0; n < 30; n += 1) kern.schritt(S);
+      const weiche = { falschVor, sofort, unterwegs: S.fahrt[0]?.k === 0 && !S.fahrt[0].falsch && S.fehler === 0, neueZu: !kern.tippe(S, K.WEICHEN - 1) };
+      const folge = [];
+      while (!S.aus && S.tick < 120 * K.HZ) {
+        for (let i = 0; i < S.offen; i += 1) { const n = kern.naechsterUeber(S, i); if (n && S.w[i].lage === n.stellung) kern.tippe(S, i); }
         kern.schritt(S);
-        m += 1;
-        if (S.w[0].gesperrt && S.w[0].lage !== lageVor) gehalten = false;
-        umgelegt += S.ereignis.filter((e) => e.art === "weiche").length;
+        for (const e of S.ereignis) if (e.art === "falsch") folge.push(S.aus);
       }
-      const zug = S.fahrt.find((z) => z.k === 0);
-      const sperre = {
-        vorgemerkt, zurueck, gehalten, umgelegt, lage: S.w[0].lage, ziel: S.w[0].ziel, lageVor,
-        sek: Math.round(m / K.HZ * 100) / 100, soll: Math.round((z0.len + K.ZUNGE) / z0.v * 100) / 100,
-        weg: zug ? zug.kanten.slice(0, 2).join() : "", route: z0.route.slice(0, 2).join(),
-      };
-
-      // Getippt wird irgendwo: Es zählt die nächste Weiche, die man stellen kann.
-      neu();
-      for (const w of st.S.w) w.aktiv = true;
-      const zonen = kern.WEICHEN.map((w) => [W.weicheBei(w.scheibe[0], w.scheibe[1]), W.weicheBei(w.x, w.y)].join("")).join(" ");
-      neu();
-      const nurEine = [W.weicheBei(25, 84), W.weicheBei(75, 90), W.weicheBei(50, 42)].join("");
       W.halte(null);
-      return { genau, nochmal, nichts, plaene, kurve, sperre, zonen, nurEine };
+      return { netze, jedes, genau, nochmal, nichts, plaene, kurve, weiche, folge, min: K.MIN_FELDER };
     });
-    pruefe(befund.genau.every((r) => r.t >= 120 && !r.aus && r.punkte >= 50 && r.stufe === 4 && r.tipps >= r.punkte / 3)
-      && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]) && new Set(befund.genau.map((r) => r.kurs)).size === 4,
-      `Stellwerk: Der Pilot kommt nicht in jedem Fahrplan durch, oder derselbe Fahrplan gibt nicht denselben Lauf: ${JSON.stringify({ genau: befund.genau.map((r) => ({ ...r, kurs: undefined })), nochmal: { ...befund.nochmal, kurs: undefined } })}`);
-    pruefe(befund.nichts.grund === "falsch" && befund.nichts.punkte === 0 && befund.nichts.falsch?.k === 0 && befund.nichts.falsch?.weiche === 0 && befund.nichts.t >= 3.5 && befund.nichts.t <= 6,
-      `Stellwerk: Wer nichts tut, verliert nicht den ersten Zug nach gut vier Sekunden: ${JSON.stringify(befund.nichts)}`);
-    pruefe(befund.plaene.every((p) => p.anfang && p.dicht1 >= p.stufen[1] && p.dicht1 <= p.stufen[1] + 5 && p.b === p.stufen[2] && p.schnell === p.stufen[3]
-      && p.bZiel && p.steigend && p.passt
-      && p.frueh >= 2.3 && p.frueh <= 3.2 && p.spaet <= 1.2 && p.spaet <= p.frueh * 0.4 && p.v[1] >= p.v[0] * 2 && p.dicht >= 12 && p.dreimal === 0 && p.dreiB === 0)
-      && befund.kurve.stetig && befund.kurve.abstand <= 0.1 && befund.kurve.tempo <= 1 && befund.kurve.luecke <= 0.05,
-      `Stellwerk: Der Fahrplan führt die Stufen nicht der Reihe nach ein, wird nicht stetig dichter und schneller, oder lässt an einer Weiche keine Lücke: ${JSON.stringify({ plaene: befund.plaene, kurve: befund.kurve })}`);
-    pruefe(befund.sperre.vorgemerkt === "vorgemerkt" && befund.sperre.zurueck === "zurueck" && befund.sperre.gehalten && befund.sperre.umgelegt === 1
-      && befund.sperre.lage === befund.sperre.ziel && befund.sperre.lage !== befund.sperre.lageVor && befund.sperre.weg === befund.sperre.route
-      && Math.abs(befund.sperre.sek - befund.sperre.soll) <= 0.05,
-      `Stellwerk: Unter einem Zug legt die Zunge um, oder sie folgt der Scheibe nicht, sobald er durch ist: ${JSON.stringify(befund.sperre)}`);
-    pruefe(befund.zonen === "00 11 22" && befund.nurEine === "000",
-      `Stellwerk: Ein Tipp trifft nicht die nächste Weiche, die man stellen kann: ${JSON.stringify({ zonen: befund.zonen, nurEine: befund.nurEine })}`);
+    pruefe(befund.netze.length === 0, `Stellwerk: Ein Gleisnetz stimmt nicht: ${JSON.stringify(befund.netze)}`);
+    pruefe(befund.jedes.length === 12 && befund.jedes.every((r) => r.fehler === 0 && r.offen === 11 && r.punkte >= 40 && r.nah >= befund.min * 0.97),
+      `Stellwerk: Der Pilot kommt nicht auf jedem Netz ohne Fehler durch, oder zwei Züge fahren zu nahe: ${JSON.stringify(befund.jedes)}`);
+    pruefe(befund.genau.every((r) => r.t >= 60 && r.fehler === 0 && r.punkte >= 20 && r.offen >= 7 && r.tipps >= r.punkte)
+      && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]) && new Set(befund.genau.map((r) => r.kurs)).size === 3,
+      `Stellwerk: Der Pilot macht im Spiel Fehler, oder derselbe Fahrplan gibt nicht denselben Lauf: ${JSON.stringify([...befund.genau, befund.nochmal].map((r) => ({ ...r, kurs: undefined })))}`);
+    pruefe(befund.nichts.every((r) => r.aus && r.fehler === 3 && r.punkte <= 8 && r.erster >= 2.5 && r.erster <= 12 && r.t <= 45),
+      `Stellwerk: Wer nichts tut, verliert nicht bald drei Züge, oder der erste kommt zu früh an die Weiche: ${JSON.stringify(befund.nichts)}`);
+    pruefe(befund.plaene.every((p) => p.neu && p.offen && p.dreimal === 0 && p.alle === 12 && p.farben && p.frueh >= 2 && p.frueh <= 3.4 && p.spaet <= 1.1) && befund.kurve.stetig && befund.kurve.sprung <= 0.1,
+      `Stellwerk: Das Netz wächst nicht mit den richtigen Zügen, oder sie kommen nicht stetig dichter: ${JSON.stringify({ plaene: befund.plaene, kurve: befund.kurve })}`);
+    pruefe(Object.values(befund.weiche).every(Boolean) && befund.folge.join() === "false,false,true",
+      `Stellwerk: Ein Tipp legt die Weiche nicht sofort um, lenkt den Zug darauf ab, oder nicht der dritte falsche Zug beendet die Runde: ${JSON.stringify({ weiche: befund.weiche, folge: befund.folge })}`);
 
-    // Mit Finger und Tasten: Der erste Tipp startet nur; danach stellt 1 (oder
-    // Pfeil hinauf) die erste Weiche, 2 und 3 tun nichts, solange die beiden
-    // anderen noch zu sind, und ein Finger irgendwo stellt die nächste.
-    await seite.evaluate(() => { const W = window.LernappStellwerk; W.autopilot(false); W.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
-    const lage = () => seite.evaluate(() => {
-      const W = window.LernappStellwerk;
-      const S = W.state.S;
-      return { phase: W.state.phase, ziel: S.w.map((w) => w.ziel).join(""), tipps: W.state.tipps };
-    });
-    const bereit = await lage();
-    await seite.keyboard.press("1");
-    const los = await lage();
-    await seite.keyboard.press("1");
-    const eins = await lage();
-    await seite.keyboard.press("2");
-    await seite.keyboard.press("ArrowRight");
-    const zu = await lage();
-    await seite.keyboard.press("ArrowUp");
-    const hinauf = await lage();
-    const ort = await seite.evaluate(() => {
-      const W = window.LernappStellwerk;
-      const r = document.querySelector(".wk-canvas").getBoundingClientRect();
-      const [x, y] = W.kern.WEICHEN[0].scheibe;
-      return { x: r.left + (W.view.ox + x * W.view.s) / W.view.dpr, y: r.top + (W.view.oy + y * W.view.s) / W.view.dpr };
-    });
-    await seite.mouse.click(ort.x, ort.y);
-    const finger = await lage();
-    await seite.mouse.click(ort.x + 120, ort.y + 200);
-    const irgendwo = await lage();
-    pruefe(bereit.phase === "bereit" && los.phase === "spiel" && los.ziel === bereit.ziel && los.tipps === 0
-      && eins.ziel[0] !== bereit.ziel[0] && eins.tipps === 1 && zu.ziel === eins.ziel && zu.tipps === 1
-      && hinauf.ziel === bereit.ziel && finger.ziel === eins.ziel && irgendwo.ziel === bereit.ziel && irgendwo.tipps === 4,
-      `Stellwerk: Finger oder Tasten stellen nicht die richtige Weiche: ${JSON.stringify({ bereit, los, eins, zu, hinauf, finger, irgendwo })}`);
+    // Mit dem Finger: Der erste Tipp startet nur; danach stellt jeder die
+    // Weiche, die er trifft, auch knapp daneben, und weit weg keine. Zuerst
+    // hochkant, dann quer – dort liegt das Netz auf der Seite.
+    const finger = [];
+    for (const groesse of [{ width: 420, height: 760 }, { width: 844, height: 390 }]) {
+      await seite.setViewportSize(groesse);
+      await seite.evaluate(() => { const W = window.LernappStellwerk; W.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+      await seite.waitForTimeout(150);
+      const lage = () => seite.evaluate(() => { const W = window.LernappStellwerk; return { phase: W.state.phase, lage: W.state.S.w.map((w) => w.lage).join(""), tipps: W.state.tipps, quer: W.view.quer }; });
+      const ort = await seite.evaluate(() => {
+        const W = window.LernappStellwerk;
+        const s = W.view.s / W.view.dpr;
+        const w = [0, 1].map((i) => W.weicheOrt(i));
+        // Eine Stelle im Netz, die von beiden Weichen weit weg ist.
+        let leer = null, weit = 0;
+        const N = W.state.S.F.netz;
+        for (const f of N.bahnhoefe) { const d = Math.min(...[0, 1].map((i) => Math.hypot(f.x - N.weichen[i].x, f.y - N.weichen[i].y))); if (d > weit) { weit = d; leer = f; } }
+        const r = document.querySelector(".wk-canvas").getBoundingClientRect();
+        const [a, b] = W.view.quer ? [leer.y, leer.x] : [leer.x, leer.y];
+        return { s, w, leer: { x: r.left + (W.view.ox + (a + 0.5) * W.view.s) / W.view.dpr, y: r.top + (W.view.oy + (b + 0.5) * W.view.s) / W.view.dpr }, weit };
+      });
+      const bereit = await lage();
+      await seite.mouse.click(ort.w[0].x, ort.w[0].y);
+      const los = await lage();
+      await seite.mouse.click(ort.w[0].x, ort.w[0].y);
+      const eins = await lage();
+      await seite.mouse.click(ort.w[1].x + ort.s * 0.35, ort.w[1].y - ort.s * 0.35);
+      const zwei = await lage();
+      await seite.mouse.click(ort.leer.x, ort.leer.y);
+      const leer = await lage();
+      const anders = (a, b) => [...a.lage].map((x, i) => (x !== b.lage[i] ? i : "")).join("");
+      finger.push({ quer: bereit.quer, gross: Math.round(ort.s), gut: bereit.phase === "bereit" && los.phase === "spiel" && los.tipps === 0 && anders(bereit, los) === "" && anders(los, eins) === "0" && anders(eins, zwei) === "1" && ort.weit > 1.2 && anders(zwei, leer) === "" && leer.tipps === 2 });
+    }
+    pruefe(finger.every((f) => f.gut && f.gross >= 44) && !finger[0].quer && finger[1].quer,
+      `Stellwerk: Ein Finger stellt nicht die Weiche, die er trifft, oder die Felder sind zu klein: ${JSON.stringify(finger)}`);
 
-    // Nun stellt niemand mehr: Ein Zug biegt falsch ab, und kurz darauf steht
-    // die Tafel da – mit dem Grund.
+    // Nun stellt niemand mehr: Der dritte falsche Zug, und kurz darauf steht
+    // die Tafel da.
     await seite.evaluate(() => { const W = window.LernappStellwerk; for (let n = 0; n < 1e5 && !W.state.S.aus; n += 1) W.takt(1 / 60); });
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
     await seite.waitForTimeout(900);
     const ende = await seite.evaluate(() => ({
       zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
       text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappStellwerk.state.phase, punkte: window.LernappStellwerk.state.punkte,
-      rollt: window.scrollY,
+      fehler: window.LernappStellwerk.state.S.fehler, rollt: window.scrollY,
     }));
-    pruefe(ende.phase === "ende" && ende.zahl === String(ende.punkte) && /Züge/.test(ende.label) && ende.rollt === 0
-      && /^Der (rote|gelbe|grüne|blaue) Zug ist falsch abgebogen · \d+ Sekunden$/.test(ende.text),
-      `Stellwerk: Nach dem Ende steht keine Tafel mit Zügen und Grund da: ${JSON.stringify(ende)}`);
+    pruefe(ende.phase === "ende" && ende.fehler === 3 && ende.zahl === String(ende.punkte) && /Züge/.test(ende.label) && ende.rollt === 0 && /^\d+ Weichen · \d+ Sekunden$/.test(ende.text),
+      `Stellwerk: Nach dem Ende steht keine Tafel mit Zügen, Weichen und Sekunden da: ${JSON.stringify(ende)}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Stellwerk: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
   }
   {
     // Ein eigener Lauf, angeschaut: Er wird mit Saat und Zügen (jeder Tipp im
-    // Schritt, in dem er wirkte) hinterlegt; wer ihn anschaut, sieht dieselben
-    // Züge, dieselben Weichen und denselben Zug, der falsch abbiegt.
+    // Schritt, in dem er wirkte) hinterlegt; wer ihn anschaut, sieht dasselbe
+    // Netz, dieselben Weichen und dieselben Züge, die falsch abbiegen.
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.addInitScript(() => {
       if (sessionStorage.getItem("__stellwerk")) return;
@@ -17910,8 +17912,8 @@ try {
     });
     await seite.goto(`${BASIS}/stellwerk`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappStellwerk?.view?.cssW > 0 && window.LernappStellwerk.state.S, null, { timeout: 8000 });
-    // Der Pilot spielt in echter Zeit, bis zwei Züge im Bahnhof sind – dann
-    // stellt er die erste Weiche falsch für den nächsten.
+    // Der Pilot spielt in echter Zeit, bis das Netz einmal gewachsen ist und
+    // zwei Züge im Bahnhof sind – dann stellt er jede Weiche falsch.
     await seite.evaluate(() => {
       const W = window.LernappStellwerk;
       const st = W.state;
@@ -17920,18 +17922,17 @@ try {
       const f = () => {
         if (st.phase !== "spiel") return;
         requestAnimationFrame(f);
-        if (st.punkte < 2) return;
+        if (st.punkte < 2 || st.S.offen < 3) return;
         W.autopilot(false);
-        const n = W.kern.naechsterUeber(st.S, 0);
-        if (n && st.S.w[0].ziel === n.stellung) W.stelle(0);
+        for (let i = 0; i < st.S.offen; i += 1) { const n = W.kern.naechsterUeber(st.S, i); if (n && st.S.w[i].lage === n.stellung) W.stelle(i); }
       };
       requestAnimationFrame(f);
     });
-    await seite.waitForSelector(".cm-result-score", { timeout: 40000 }).catch(() => {});
+    await seite.waitForSelector(".cm-result-score", { timeout: 60000 }).catch(() => {});
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("signalBox_")), null, { timeout: 4000 }).catch(() => {});
     const runde = () => {
       const S = window.LernappStellwerk.state.S;
-      return { punkte: S.punkte, endTick: S.endTick, falsch: S.falsch, weichen: S.w.map((w) => `${w.lage}${w.ziel}`).join(" ") };
+      return { punkte: S.punkte, fehler: S.fehler, endTick: S.endTick, falsch: S.falsch, offen: S.offen, weichen: S.w.map((w) => w.lage).join("") };
     };
     const gespielt = await seite.evaluate((quelle) => {
       const kennung = localStorage.getItem("mini.id");
@@ -17940,8 +17941,8 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, level: geist?.level, saat: d?.s ?? null, zuege: d?.z?.t?.length || 0, punkte: geist?.punkte || 0, kurs: window.LernappStellwerk.kursText(12), runde: new Function(`return (${quelle})()`)() };
     }, runde.toString());
-    pruefe(gespielt.kennung && gespielt.level === "z2" && Number.isInteger(gespielt.saat) && gespielt.zuege >= 3
-      && gespielt.punkte === gespielt.runde.punkte && gespielt.runde.punkte >= 2 && gespielt.runde.falsch && gespielt.runde.endTick > 0,
+    pruefe(gespielt.kennung && gespielt.level === "z3" && Number.isInteger(gespielt.saat) && gespielt.zuege >= 5
+      && gespielt.punkte === gespielt.runde.punkte && gespielt.runde.punkte >= 2 && gespielt.runde.fehler === 3 && gespielt.runde.offen >= 3 && gespielt.runde.endTick > 0,
       `Stellwerk: Die Runde wird nicht mit Zügen und Saat hinterlegt: ${JSON.stringify(gespielt)}`);
     await seite.goto(`${BASIS}/stellwerk?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappStellwerk?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
@@ -17952,17 +17953,17 @@ try {
       kurs: window.LernappStellwerk.kursText(12),
     }));
     pruefe(anfang.phase === "zuschauen" && /Vreni/.test(anfang.leiste) && /Züge/.test(anfang.leiste) && anfang.gegner === 0 && anfang.kurs === gespielt.kurs,
-      `Stellwerk: Das Anschauen beginnt nicht mit demselben Fahrplan, oder es stehen Gegner-Schalter da: ${JSON.stringify({ ...anfang, kurs: anfang.kurs === gespielt.kurs })}`);
-    // Ein Tipp und eine Taste gehören beim Anschauen nicht dem Spiel (griffen
-    // sie ein, liefe unten eine andere Runde ab).
-    await seite.mouse.click(200, 400);
-    await seite.keyboard.press("1");
+      `Stellwerk: Das Anschauen beginnt nicht mit demselben Netz und Fahrplan, oder es stehen Gegner-Schalter da: ${JSON.stringify({ ...anfang, kurs: anfang.kurs === gespielt.kurs })}`);
+    // Ein Tipp auf eine Weiche gehört beim Anschauen nicht dem Spiel (griffe
+    // er ein, liefe unten eine andere Runde ab).
+    const w0 = await seite.evaluate(() => window.LernappStellwerk.weicheOrt(0));
+    await seite.mouse.click(w0.x, w0.y);
     pruefe(await seite.evaluate(() => window.LernappStellwerk.state.phase) === "zuschauen", "Stellwerk: Ein Tipp beim Anschauen greift ins Spiel ein.");
-    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 60000 }).catch(() => {});
+    await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 80000 }).catch(() => {});
     const angeschaut = await seite.evaluate((quelle) => new Function(`return (${quelle})()`)(), runde.toString());
     pruefe(JSON.stringify(angeschaut) === JSON.stringify(gespielt.runde),
       `Stellwerk: Beim Anschauen läuft eine andere Runde ab:\n  gespielt ${JSON.stringify(gespielt.runde)}\n  angeschaut ${JSON.stringify(angeschaut)}`);
-    await seite.click(".gz-nochmal");
+    await seite.click(".gz-nochmal").catch(() => {});
     await seite.waitForTimeout(300);
     const nochmal = await seite.evaluate(() => ({ phase: window.LernappStellwerk.state.phase, punkte: window.LernappStellwerk.state.punkte }));
     pruefe(nochmal.phase === "zuschauen" && nochmal.punkte < gespielt.runde.punkte,
@@ -41638,7 +41639,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1166, `klang.js kennt nicht alle 1166 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1164, `klang.js kennt nicht alle 1164 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

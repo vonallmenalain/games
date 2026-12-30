@@ -1,39 +1,38 @@
 /*
  * stellwerk.js – Stellwerk.
  * ---------------------------------------------------------------------------
- * Eine Modellbahn-Anlage bei Nacht, von oben. Aus dem Tunnel kommen farbige
- * Züge, und jeder muss in den Bahnhof seiner Farbe. Der Weg dorthin führt
- * über Weichen: Ein Tipp stellt eine Weiche um – getippt wird irgendwo, es
- * zählt die Weiche, die am nächsten liegt (am Rechner 1, 2, 3 oder die
- * Pfeiltasten). Jeder Zug, der richtig ankommt, ist ein Punkt. Biegt einer
- * falsch ab, ist die Runde vorbei.
+ * Ein Gleisnetz von oben. Aus einem Tunnel kommen farbige Züge, und jeder
+ * muss in den Bahnhof seiner Farbe. Dazwischen liegen Weichen, über das ganze
+ * Bild verteilt: Ein Tipp auf eine Weiche stellt sie um – sofort und immer.
+ * Jeder Zug, der richtig ankommt, ist ein Punkt. Biegt einer falsch ab, geht
+ * am Tunnel eine der drei Lampen aus; ist die letzte aus, ist die Runde vorbei.
  *
- * Neben jeder Weiche steht ihre Stellscheibe: Der Pfeil zeigt, wohin sie
- * gestellt ist. Fährt gerade ein Zug darüber, kann die Zunge nicht umlegen –
- * ein Tipp stellt dann nur die Scheibe, und die Zunge folgt, sobald der
- * letzte Wagen durch ist. So lässt sich zwischen zwei Zügen umstellen, die
- * dicht hintereinander kommen.
+ * Die Runde beginnt mit zwei Weichen und drei Farben. Alle paar Züge wächst
+ * das Netz: Mitten auf einem Gleis erscheint eine neue Weiche, von ihr ein
+ * neues Gleis zu einem neuen Bahnhof in einer neuen Farbe – bis es elf
+ * Weichen und zwölf Bahnhöfe sind. Der nächste Zug aus dem Tunnel fährt
+ * gleich dorthin. Dazu kommen die Züge dichter und fahren schneller, stetig
+ * und ohne Sprung.
  *
- * Über dem Tunnel leuchtet, welcher Zug als nächster kommt. Die Anlage wächst
- * in festen Stufen: Die ersten zwei Züge fahren über eine Weiche in zwei
- * Bahnhöfe (rot und blau), ab dem dritten gibt es drei Weichen und vier
- * Bahnhöfe, ab dem elften dichte Züge, ab dem zwanzigsten einen zweiten
- * Tunnel, ab dem zweiunddreissigsten Schnellzüge – jedes Neue mit einer
- * kurzen Atempause. Dazu fahren die Züge mit jedem schneller und kommen
- * dichter, gleichmässig und ohne Sprung.
+ * Alle Züge fahren gleich schnell, darum fährt nie einer auf einen anderen
+ * auf. Bis zur ersten Weiche sind es immer mindestens vier Felder: So sieht
+ * man einen Zug lange, bevor man für ihn etwas tun muss, und die meisten
+ * Entscheide fallen unterwegs, nicht am Tunnel.
  *
- * Die Züge kommen aus dem Zufall (zufall.js – im Turnier für alle dieselben)
- * und sind so gestellt, dass es immer geht: Wer jede Weiche rechtzeitig
- * stellt, lässt keinen Zug auf einen anderen auffahren, und zwischen zwei
- * Zügen, die verschieden fahren, bleibt an der Weiche eine Lücke.
+ * Die Netze (NETZE) sind fest und einzeln ausgesucht; jede Runde nimmt eines
+ * davon, vielleicht gespiegelt, mit gemischten Farben. Netz, Farben und Züge
+ * kommen aus dem Zufall (zufall.js – im Turnier für alle dieselben).
  *
- * Gerechnet wird in festen Schritten (TAKT, 120 je Sekunde): Wo ein Zug ist,
- * folgt aus seiner Einfahrt und seinem Tempo; wohin er fährt, aus der Lage
- * der Weichen in dem Schritt, in dem er sie erreicht. Wer dieselben Weichen
- * im selben Schritt stellt, sieht dieselbe Runde – darum zeichnet die Runde
- * ihre Züge auf (geist.js, zuege): a der Schritt, c die laufende Nummer × 8
- * und was (0 der Start, 1 bis 3 die Weiche), und wer sie anschaut, stellt
- * dieselben Weichen im selben Schritt.
+ * Gerechnet wird in festen Schritten (TAKT, 120 je Sekunde): Wer dieselben
+ * Weichen im selben Schritt stellt, sieht dieselbe Runde – darum zeichnet die
+ * Runde ihre Tipps auf (geist.js, zuege): a der Schritt, c die laufende
+ * Nummer × 16 und was (0 der Start, 1 bis 11 die Weiche), und wer sie
+ * anschaut, stellt dieselben Weichen im selben Schritt.
+ *
+ * Das Bild ist vorläufig: Zuerst soll das Spiel stimmen. Alles Gezeichnete
+ * steht deshalb in einem Teil («Das Bild») und besteht aus wenigen Stücken –
+ * Haus, Lok, Wagen, Tunnel, Weiche, Gleis –, die sich später durch Bilder
+ * ersetzen lassen, ohne dass sich am Spiel etwas ändert.
  */
 (() => {
   "use strict";
@@ -49,468 +48,339 @@
   const klang = () => window.ArcadeKlang || null;
   const ruhig = () => Boolean(kids()?.prefersReducedMotion?.());
 
-  // Der Zufall: nur die Züge – Farbe, Tunnel, Länge und wann sie kommen.
-  // Dampf und Funken nehmen Math.random.
+  // Der Zufall: Netz, Farben und Züge. Funken nehmen Math.random.
   const zufall = window.LernappZufall?.fuer?.("signalBox") || {
     fest: false, neu() {}, zahl: Math.random,
   };
 
   // --- Kern: Anfang ---
   // Der Kern: Gleise, Weichen und Züge, ohne Bild und ohne Ton. Er rechnet in
-  // eigenen Einheiten (die Anlage ist 100 breit, y zeigt nach unten) und in
-  // festen Schritten.
+  // Feldern (das Netz ist 6 breit und 9 hoch) und in festen Schritten.
   function kernBauen() {
     const HZ = 120;
     const TAKT = 1 / HZ;
-    const ZUNGE = 3;            // so lang ist die Weichenzunge: so lange sperrt ein Zug sie noch
-    const LOK = 7;              // die Lok
-    const WAGEN = 6;            // ein Wagen
-    const KUPPLUNG = 1;
-    const DACH = 120;           // hier fährt ein Zug unter das Dach seines Bahnhofs: ein Punkt
-    const WEG_Y = 121;          // ist auch sein letzter Wagen hier, ist er weg
-    const PORTAL_Y = 10;        // der Ausgang beider Tunnel
-    const FARBEN = 4;
+    const BREIT = 6, HOCH = 9;
+    const LOK = 0.42;           // so lang ist die Lok (in Feldern)
+    const WAGEN = 0.32;         // und ihr Wagen
+    const KUPPLUNG = 0.06;
+    const LEBEN = 3;            // so viele Züge dürfen falsch abbiegen – der dritte beendet die Runde
+    // Ein Zug entscheidet sich nicht genau am Rand der Weiche, sondern ein
+    // klein wenig später: Bis dahin sieht man noch keinen Unterschied, und
+    // ein Tipp im letzten Moment zählt noch.
+    const GNADE = 0.12;
+    const AM_ZIEL = 0.2;        // so weit im Feld des Bahnhofs zählt der Zug
+    const VERBLASST = 1.1;      // so lange sieht man einen falschen Zug noch (Sekunden)
 
-    // Die Gleise: je Kante gerade Stücke (l) und Bögen (b, kubisch).
-    const TEILE = {
-      a: [["l", 50, -26, 50, 42]],
-      b: [["l", 88, -26, 88, 28], ["b", 88, 28, 88, 48, 75, 50, 75, 70]],
-      l1: [["b", 50, 42, 50, 56, 25, 56, 25, 70], ["l", 25, 70, 25, 84]],
-      r1: [["b", 50, 42, 50, 56, 75, 56, 75, 70]],
-      r2: [["l", 75, 70, 75, 84]],
-      s0: [["b", 25, 84, 25, 96, 12, 98, 12, 110], ["l", 12, 110, 12, 160]],
-      s1: [["b", 25, 84, 25, 96, 38, 98, 38, 110], ["l", 38, 110, 38, 160]],
-      s2: [["b", 75, 84, 75, 96, 62, 98, 62, 110], ["l", 62, 110, 62, 160]],
-      s3: [["b", 75, 84, 75, 96, 88, 98, 88, 110], ["l", 88, 110, 88, 160]],
-    };
-    // Die Weichen: welche Kante hineinführt, welche zwei hinaus (0 links, 1
-    // rechts), wo die Stellscheibe steht.
-    const WEICHEN = [
-      { name: "S1", ein: "a", aus: ["l1", "r1"], x: 50, y: 42, scheibe: [37.5, 40] },
-      { name: "S2", ein: "l1", aus: ["s0", "s1"], x: 25, y: 84, scheibe: [12, 80] },
-      { name: "S3", ein: "r2", aus: ["s2", "s3"], x: 75, y: 84, scheibe: [88, 80] },
-    ];
-    // Wohin es nach jeder Kante geht.
-    const NACH = {
-      a: { weiche: 0 }, l1: { weiche: 1 }, r2: { weiche: 2 },
-      r1: { weiter: "r2" }, b: { weiter: "r2" },
-      s0: { ende: 0 }, s1: { ende: 1 }, s2: { ende: 2 }, s3: { ende: 3 },
-    };
-    // Welche Bahnhöfe von einer Kante aus noch zu erreichen sind.
-    const ERREICHT = {
-      a: [0, 1, 2, 3], b: [2, 3], l1: [0, 1], r1: [2, 3], r2: [2, 3], s0: [0], s1: [1], s2: [2], s3: [3],
-    };
-    // Der richtige Weg: je Tunnel und Bahnhof.
-    const ROUTEN = [
-      [["a", "l1", "s0"], ["a", "l1", "s1"], ["a", "r1", "r2", "s2"], ["a", "r1", "r2", "s3"]],
-      [null, null, ["b", "r2", "s2"], ["b", "r2", "s3"]],
+    // Die Richtungen: 0 hinauf, 1 rechts, 2 hinunter, 3 links.
+    const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+    const RICHTUNG = { N: 0, O: 1, S: 2, W: 3 };
+
+    // Die Netze. Jedes ist eine Reihe von Gleisen: zwei Ziffern (Spalte und
+    // Zeile, wo es beginnt) und der Weg von Feld zu Feld. Das erste beginnt im
+    // Tunnel, jedes weitere an einer neuen Weiche auf einem Gleis davor; am
+    // Ende steht ein Bahnhof. In dieser Reihenfolge wächst das Netz.
+    const NETZE = [
+      "50SSSSWWSSOON 46SSWWWWN 44NNNNWWWW 35WWWS 10SSSS 05NN 42WWN 12WN 48O 22SS 30S 28NNW",
+      "50SSSSSWWWWNNNN 15WSSO 45SSSWW 38NNWW 13WS 54WWNNW 32NNO 30W 34WN 47O 07SO 26S",
+      "50SSSSSSSSWW 54WWWNN 24WWSSSSOO 48NNNWWW 46WWS 23OONNWW 04NNN 07O 31N 42W 02O 26W",
+      "10SSSOOOONNNWW 23SSSSSOO 38NNNOON 51WWWN 36OOSS 26WWSSO 06NNOS 45NW 43N 21S 57W 04NNNN",
+      "50SSSSWWWWSSSSW 14WNNNN 54SSSWWW 18OOOO 16WS 03OO 34NNN 32W 37NNO 35WS 01OO 56W",
+      "02OOSSOOONNWWN 34SSWWWSSO 16NNWS 52NNWWWSWW 54SSS 14NW 20WW 56W 36SS 32S 07OOS 40S",
+      "50SSSWWWWWNNNOOSSO 43SSSWWWWNN 16SSOOO 20OOSS 36SOOS 45WW 13NN 35N 41W 57NN 05O 28N",
+      "50SSSSSSSSWWWWNN 57WWWNNWWN 54WWWWNNOO 22NNOO 13OOONNW 25OOS 20WWSSS 17W 01O 37N 18W 05S",
+      "50SSSSSSSSWWW 55WWWWWNN 38NNWWS 35NNNNNWW 04OONN 16WSS 32OSS 30O 57W 36O 23WNN 12W",
+      "20SSSSSOOOSS 35SSSOO 24WWNNNOSS 55NNNNWW 04SSOO 37WW 48NN 01NO 53WWN 33SO 41S 16N",
+      "00SSSSOOOOOS 14NNNNOO 54NNNNW 20SSSOO 34SSW 33NNO 04SSSS 06OSS 17O 36SSO 38W 52W",
+      "10SSSOOONNNW 33SSSSO 35OOSSSWW 42WWNN 55NNNN 23SSS 37WWWN 25WWNN 04O 21O 40O 07SOO",
     ];
 
-    // Jede Kante als Punktreihe mit der Länge bis dorthin – nur mit Plus,
-    // Mal und Wurzel gerechnet, damit jedes Gerät dieselben Zahlen hat.
-    const KANTEN = {};
-    for (const [id, teile] of Object.entries(TEILE)) {
-      const px = [];
-      const py = [];
-      for (const t of teile) {
-        if (t[0] === "l") {
-          const n = Math.max(2, Math.ceil(Math.abs(t[3] - t[1]) + Math.abs(t[4] - t[2])));
-          for (let i = px.length ? 1 : 0; i <= n; i += 1) {
-            const u = i / n;
-            px.push(t[1] + (t[3] - t[1]) * u);
-            py.push(t[2] + (t[4] - t[2]) * u);
-          }
+    const id = (x, y) => y * BREIT + x;
+    const BOGEN = Math.PI / 4;  // so lang ist ein Viertelbogen in einem Feld (Radius ein halbes)
+
+    // Aus der Schreibweise das Netz: die Felder mit ihren Gleisen, die Weichen
+    // in der Reihenfolge, in der sie erscheinen, die Bahnhöfe und der Weg vom
+    // Tunnel zu jedem.
+    function netzBauen(nr, spiegel) {
+      const felder = new Array(BREIT * HOCH).fill(null);
+      const weichen = [];
+      const bahnhoefe = [];
+      let tunnel = null;
+      NETZE[nr].split(" ").forEach((text, i) => {
+        let x = Number(text[0]), y = Number(text[1]);
+        if (spiegel) x = BREIT - 1 - x;
+        const weg = [...text.slice(2)].map((b) => {
+          const r = RICHTUNG[b];
+          return spiegel && (r & 1) ? 4 - r : r;
+        });
+        const strecke = [id(x, y)];
+        if (i === 0) {
+          tunnel = { feld: id(x, y), x, y, r: weg[0] };
+          felder[id(x, y)] = { x, y, ein: weg[0], aus: [weg[0]], weiche: -1, bahnhof: -1, ast: 0 };
         } else {
-          const n = 64;
-          for (let i = px.length ? 1 : 0; i <= n; i += 1) {
-            const u = i / n, v = 1 - u;
-            const a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, d = u * u * u;
-            px.push(a * t[1] + b * t[3] + c * t[5] + d * t[7]);
-            py.push(a * t[2] + b * t[4] + c * t[6] + d * t[8]);
-          }
+          const f = felder[id(x, y)];
+          f.weiche = weichen.length;
+          f.aus.push(weg[0]);
+          weichen.push({ nr: weichen.length, feld: id(x, y), x, y, ein: f.ein, aus: f.aus });
         }
-      }
-      const cum = [0];
-      for (let i = 1; i < px.length; i += 1) cum.push(cum[i - 1] + Math.sqrt((px[i] - px[i - 1]) ** 2 + (py[i] - py[i - 1]) ** 2));
-      KANTEN[id] = { id, px, py, cum, len: cum[cum.length - 1] };
-    }
-
-    // Wo auf einer Kante ein Punkt liegt, der s vom Anfang entfernt ist.
-    function punktAuf(id, s) {
-      const k = KANTEN[id];
-      const { px, py, cum } = k;
-      if (s <= 0) return { x: px[0] + (px[1] - px[0]) / (cum[1] || 1) * s, y: py[0] + (py[1] - py[0]) / (cum[1] || 1) * s, i: 0 };
-      if (s >= k.len) {
-        const n = px.length - 1;
-        const f = (s - k.len) / ((cum[n] - cum[n - 1]) || 1);
-        return { x: px[n] + (px[n] - px[n - 1]) * f, y: py[n] + (py[n] - py[n - 1]) * f, i: n - 1 };
-      }
-      let lo = 0, hi = cum.length - 1;
-      while (hi - lo > 1) { const m = (lo + hi) >> 1; if (cum[m] <= s) lo = m; else hi = m; }
-      const f = (s - cum[lo]) / ((cum[hi] - cum[lo]) || 1);
-      return { x: px[lo] + (px[hi] - px[lo]) * f, y: py[lo] + (py[hi] - py[lo]) * f, i: lo };
-    }
-
-    // Wo auf einer Kante y erreicht ist (die Bahnhofsgleise laufen gerade nach unten).
-    function sBeiY(id, y) {
-      const k = KANTEN[id];
-      for (let i = 1; i < k.py.length; i += 1) {
-        if (k.py[i] >= y) {
-          const f = (y - k.py[i - 1]) / ((k.py[i] - k.py[i - 1]) || 1);
-          return k.cum[i - 1] + (k.cum[i] - k.cum[i - 1]) * f;
+        weg.forEach((r, j) => {
+          x += DX[r];
+          y += DY[r];
+          const ende = j === weg.length - 1;
+          felder[id(x, y)] = { x, y, ein: r, aus: ende ? [] : [weg[j + 1]], weiche: -1, bahnhof: ende ? i : -1, ast: i };
+          strecke.push(id(x, y));
+          if (ende) bahnhoefe.push({ nr: i, feld: id(x, y), x, y, ein: r, strecke });
+        });
+      });
+      // Der Weg vom Tunnel zu jedem Bahnhof: jede Weiche darauf mit dem
+      // Abstand vom Tunnel und wie sie stehen muss. erreicht: welche Bahnhöfe
+      // hinter einem Feld liegen.
+      const wege = bahnhoefe.map(() => null);
+      const erreicht = new Array(felder.length).fill(null);
+      const geh = (feld, L, liste) => {
+        const f = felder[feld];
+        if (f.bahnhof >= 0) {
+          wege[f.bahnhof] = { L, weichen: liste };
+          erreicht[feld] = 1 << f.bahnhof;
+          return erreicht[feld];
         }
-      }
-      return k.len;
-    }
-
-    // Die Knoten einer Route und wo sie auf ihr liegen: Tunnel, Weichen, die
-    // Einmündung und das Dach des Bahnhofs.
-    function knotenVon(route, tunnel) {
-      const liste = [{ n: `T${tunnel}`, L: 0, nach: route[0] }];
-      let L = 0;
-      for (let i = 0; i < route.length; i += 1) {
-        const id = route[i];
-        const nach = NACH[id];
-        if (nach.ende !== undefined) {
-          liste.push({ n: `Z${nach.ende}`, L: L + sBeiY(id, DACH), nach: "" });
-          break;
-        }
-        L += KANTEN[id].len;
-        const n = nach.weiche !== undefined ? WEICHEN[nach.weiche].name : "M";
-        liste.push({ n, L, nach: route[i + 1] });
-      }
-      return liste;
-    }
-    const ROUTEN_KNOTEN = ROUTEN.map((r, tunnel) => r.map((route) => (route ? knotenVon(route, tunnel) : null)));
-    const PORTAL_S = [sBeiY("a", PORTAL_Y), sBeiY("b", PORTAL_Y)];
-
-    // --- Die Stufen und die Kurve ---------------------------------------------
-    // Fest und vorhersehbar, nach der Zahl der Züge (k zählt ab 0): Die ersten
-    // zwei fahren über eine Weiche in zwei Bahnhöfe – zum Verstehen –, ab dem
-    // dritten gilt die ganze Anlage. Danach kommt eins nach dem andern dazu,
-    // jedes mit einer Atempause: dichte Züge, der zweite Tunnel, Schnellzüge.
-    const STUFE2 = 2;           // ab diesem Zug: drei Weichen, vier Bahnhöfe
-    const DICHT_AB = 10;        // ab hier kommen dichte Züge (der erste bis DICHT_AB + 5)
-    const STUFE3 = 19;          // der zweite Tunnel
-    const STUFE4 = 31;          // Schnellzüge
-    const stufeVon = (k) => (k < STUFE2 ? 1 : k < STUFE3 ? 2 : k < STUFE4 ? 3 : 4);
-    // Die Atempause: Kommt etwas Neues dazu, bleiben Abstand, Tempo, Lücke und
-    // der Anteil dichter Züge drei Züge lang, wie sie sind. lauf(k) ist der
-    // Zug, nach dem sie sich richten – stetig, nur eben eine Weile flach.
-    const PAUSE = 3;
-    const lauf = (k) => k - [DICHT_AB, STUFE3, STUFE4].reduce((p, n) => p + Math.min(PAUSE, Math.max(0, k - n)), 0);
-    // Von 0 sanft auf 1 (ohne Knick am Anfang und am Ende).
-    const sanft = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
-    // Das Tempo in Einheiten je Sekunde: mit jedem Zug ein wenig schneller,
-    // gegen Ende etwas rascher.
-    const tempoBei = (k) => { const x = lauf(k); return 20 + 0.36 * x + 0.002 * x * x; };
-    const SCHNELL = 1.45;
-    // Wie dicht sie kommen (Sekunden von Einfahrt zu Einfahrt, im Mittel):
-    // zuerst 2,8, dann kommen je Sekunde mehr Züge – in der Mitte sanft,
-    // gegen Ende rascher, bis 0,75.
-    const abstandBei = (k) => {
-      const x = Math.max(0, lauf(k) - 3);
-      return Math.max(0.75, 1 / (1 / 2.8 + 0.0086 * x + 0.00026 * x * x));
-    };
-    // Die Lücke an einer Weiche zwischen zwei Zügen, die verschieden fahren:
-    // vom letzten Wagen des einen bis zur Lok des anderen – bei den ersten
-    // dichten Zügen grosszügig, dann allmählich knapper.
-    const lueckeBei = (k) => 0.24 + 0.56 * (1 - sanft((lauf(k) - 8) / 24));
-    const FOLGE = 0.3;          // Abstand hinter einem Zug, der gleich fährt (Sekunden)
-    // Wie oft einer dicht hinter dem vorigen kommt, wie oft aus dem zweiten
-    // Tunnel, wie oft ein Schnellzug: zuerst selten, dann allmählich öfter.
-    const dichtBei = (k) => (k < DICHT_AB ? 0 : 0.1 + 0.18 * sanft((lauf(k) - DICHT_AB) / 20));
-    const tunnelBei = (k) => (k < STUFE3 ? 0 : 0.2 + 0.16 * sanft((k - STUFE3) / 12));
-    const schnellBei = (k) => (k < STUFE4 ? 0 : 0.12 + 0.15 * sanft((k - STUFE4) / 12));
-
-    const laengeVon = (wagen, schnell) => LOK + wagen * (WAGEN + KUPPLUNG) + (schnell ? -1 : 0);
-
-    // Wann ein Zug mit dem Kopf an einem Knoten ist, und wann er ihn (samt
-    // Zunge) ganz freigibt – in Schritten.
-    const kopfBei = (z, L) => z.tick0 + L / z.vt;
-    const freiBei = (z, L) => z.tick0 + (L + z.len + ZUNGE) / z.vt;
-
-    // Passt Zug X hinter (oder vor) die Züge davor? An jedem gemeinsamen
-    // Knoten in derselben Reihenfolge, mit Abstand – und mit Lücke, wo sie
-    // verschieden weiterfahren.
-    function passt(X, liste) {
-      const von = Math.max(0, liste.length - 14);
-      for (let j = von; j < liste.length; j += 1) {
-        const Y = liste[j];
-        let reihe = 0;
-        for (const kx of X.knoten) {
-          const ky = Y.knoten.find((q) => q.n === kx.n);
-          if (!ky) continue;
-          const hx = kopfBei(X, kx.L), hy = kopfBei(Y, ky.L);
-          const ersterY = hy <= hx;
-          const r = ersterY ? 1 : -1;
-          if (reihe && r !== reihe) return false;
-          reihe = r;
-          const verschieden = kx.nach !== ky.nach && kx.n.startsWith("S");
-          const k = Math.max(X.k, Y.k);
-          const noetig = (verschieden ? lueckeBei(k) : FOLGE) * HZ;
-          if (ersterY ? hx < freiBei(Y, ky.L) + noetig : hy < freiBei(X, kx.L) + noetig) return false;
-        }
-      }
-      return true;
-    }
-
-    // Die Züge: einer nach dem andern gewürfelt, so viele wie gebraucht.
-    function neuerFahrplan(zahl) {
-      return { zahl, zuege: [], erstDicht: -1 };
-    }
-
-    function zugBauen(F, k) {
-      const z = F.zahl;
-      const liste = F.zuege;
-      const vor = liste[k - 1] || null;
-      const stufe = stufeVon(k);
-      // Der Tunnel: ab Stufe 3 kommt zuerst jeder fünfte aus dem zweiten,
-      // bald etwa jeder dritte – der erste dort ist der zwanzigste, nie drei
-      // nacheinander von dort.
-      let tunnel = 0;
-      if (stufe >= 3) {
-        const zuletztB = liste.slice(-2).every((q) => q.tunnel === 1);
-        tunnel = k === STUFE3 ? 1 : (!zuletztB && z() < tunnelBei(k) ? 1 : 0);
-      }
-      // Dicht hinter dem vorigen (der Kern: umstellen in der Lücke)? Der
-      // erste kommt irgendwann vom elften bis zum sechzehnten Zug – sicher
-      // vor dem zweiten Tunnel –, danach zuerst etwa jeder zehnte, mit der
-      // Zeit gut jeder vierte.
-      if (k === DICHT_AB) F.erstDicht = DICHT_AB + Math.floor(z() * 6);
-      const dicht = k >= DICHT_AB && (k === F.erstDicht || (k > F.erstDicht && z() < dichtBei(k)));
-      // Der Bahnhof: in Stufe 1 rot oder blau, danach alle; der erste Zug
-      // jeder neuen Stufe fährt dorthin, wo es neu ist. Nie dreimal derselbe.
-      const moeglich = tunnel === 1 ? [2, 3] : stufe === 1 ? [0, 3] : [0, 1, 2, 3];
-      let ziel;
-      if (k === STUFE2) ziel = z() < 0.5 ? 1 : 2;
-      else {
-        const gleich = liste.length >= 2 && liste[k - 1].ziel === liste[k - 2].ziel ? liste[k - 1].ziel : -1;
-        let wahl = moeglich.filter((m) => m !== gleich);
-        // Dicht hinter einem aus demselben Tunnel: an der ersten Weiche
-        // andersherum – sonst wäre es nicht dicht, nur nah.
-        if (dicht && vor && vor.tunnel === tunnel) {
-          const erst = (q) => ROUTEN[tunnel][q][tunnel === 0 ? 1 : 2];
-          const anders = wahl.filter((m) => erst(m) !== erst(vor.ziel));
-          if (anders.length) wahl = anders;
-        }
-        ziel = wahl[Math.min(wahl.length - 1, Math.floor(z() * wahl.length))];
-      }
-      // Länge und Tempo.
-      const schnell = stufe >= 4 && (k === STUFE4 || z() < schnellBei(k));
-      let wagen = 2;
-      if (schnell) wagen = 2;
-      else if (stufe >= 4) wagen = 2 + Math.floor(z() * 3);
-      else if (stufe >= 3) wagen = 2 + Math.floor(z() * 2);
-      const v = tempoBei(k) * (schnell ? SCHNELL : 1);
-      const route = ROUTEN[tunnel][ziel];
-      const X = {
-        k, tunnel, ziel, wagen, schnell, dicht, v, vt: v * TAKT, len: laengeVon(wagen, schnell),
-        route, knoten: ROUTEN_KNOTEN[tunnel][ziel], tick0: 0,
+        let alle = 0;
+        f.aus.forEach((r, j) => {
+          const lang = feld === tunnel.feld ? 0.5 : r === f.ein ? 1 : BOGEN;
+          const weiter = f.weiche >= 0 ? [...liste, { weiche: f.weiche, L, stellung: j }] : liste;
+          alle |= geh(id(f.x + DX[r], f.y + DY[r]), L + lang, weiter);
+        });
+        erreicht[feld] = alle;
+        return alle;
       };
-      // Wann er einfährt: der Abstand nach dem vorigen, gestreut – dicht
-      // heisst: so früh, wie es geht. Dann so lange später, bis er passt.
-      const streu = 0.78 + 0.44 * z();
-      if (!vor) X.tick0 = Math.round(0.6 * HZ);
-      else X.tick0 = vor.tick0 + (dicht ? 1 : Math.round(abstandBei(k) * streu * HZ));
-      for (let n = 0; n < 6000 && !passt(X, liste); n += 1) X.tick0 += 2;
-      return X;
+      geh(tunnel.feld, 0, []);
+      return { nr, spiegel, felder, weichen, bahnhoefe, tunnel, wege, erreicht };
     }
+
+    // Wo man auf einem Feld ist, das man in Richtung ein betritt und in
+    // Richtung aus verlässt, nach der Strecke s: Ort und Fahrtrichtung.
+    // Gerade oder ein Viertelbogen. (Nur fürs Bild.)
+    function ortIn(x, y, ein, aus, s, raus = { x: 0, y: 0, dx: 0, dy: 0 }) {
+      const ex = DX[ein], ey = DY[ein];
+      if (aus < 0 || aus === ein || s <= 0) {
+        raus.x = x + ex * (s - 0.5);
+        raus.y = y + ey * (s - 0.5);
+        raus.dx = ex;
+        raus.dy = ey;
+        return raus;
+      }
+      const ax = DX[aus], ay = DY[aus];
+      const w = Math.min(s, BOGEN) * 2;
+      const c = Math.cos(w), t = Math.sin(w), rest = Math.max(0, s - BOGEN);
+      raus.x = x + (ax - ex) * 0.5 - ax * 0.5 * c + ex * 0.5 * t + ax * rest;
+      raus.y = y + (ay - ey) * 0.5 - ay * 0.5 * c + ey * 0.5 * t + ay * rest;
+      raus.dx = ex * c + ax * t;
+      raus.dy = ey * c + ay * t;
+      return raus;
+    }
+
+    // --- Die Kurve ------------------------------------------------------------
+    // Fest und vorhersehbar, nach der Zahl der Züge (k zählt ab 0).
+    // AB[i]: Mit diesem Zug kommt Weiche i dazu.
+    const AB = [0, 0, 4, 8, 12, 17, 22, 28, 34, 41, 48];
+    const VORHER = 1.1;         // so lange vor seinem ersten Zug erscheint ein Bahnhof (Sekunden)
+    const PAUSE = 0.9;          // die Atempause, wenn das Netz wächst (Sekunden mehr Abstand)
+    // Das Tempo in Feldern je Sekunde, nach der Zeit: für alle Züge dasselbe.
+    const tempoBei = (sek) => Math.min(2, 1.1 + 0.0065 * sek);
+    // Der Abstand von Zug zu Zug (Sekunden, im Mittel): Je Sekunde kommen
+    // stetig mehr.
+    const abstandBei = (k) => Math.max(0.72, 1 / (1 / 2.6 + 0.0075 * k + 0.0001 * k * k));
+    const STREU = 0.22;         // so weit weicht ein Abstand vom Mittel ab
+    const MIN_FELDER = 1.15;    // so weit liegen zwei Züge immer mindestens auseinander
+
+    // Der Fahrplan: das Netz, die Farben und die Züge – einer nach dem andern
+    // gewürfelt, so viele wie gebraucht. Er hängt nicht davon ab, wie gestellt wird.
+    function neuerFahrplan(zahl, farbGruppen) {
+      const netz = netzBauen(Math.min(NETZE.length - 1, Math.floor(zahl() * NETZE.length)), zahl() < 0.5);
+      // Die Farben: in jeder Gruppe gemischt, die Gruppen der Reihe nach –
+      // zuerst die, die man am leichtesten unterscheidet.
+      const farben = [];
+      for (const gruppe of farbGruppen) {
+        const rest = [...gruppe];
+        while (rest.length) farben.push(rest.splice(Math.min(rest.length - 1, Math.floor(zahl() * rest.length)), 1)[0]);
+      }
+      return { zahl, netz, farben, zuege: [] };
+    }
+
+    const offenBei = (k) => { let n = 0; while (n < AB.length && AB[n] <= k) n += 1; return n; };
 
     function zugNr(F, k) {
-      while (F.zuege.length <= k) F.zuege.push(zugBauen(F, F.zuege.length));
+      while (F.zuege.length <= k) {
+        const n = F.zuege.length;
+        const vor = F.zuege[n - 1] || null;
+        const offen = offenBei(n);
+        const neu = n > 0 && offen > offenBei(n - 1);
+        // Der erste Zug nach einer neuen Weiche fährt in ihren Bahnhof; sonst
+        // irgendeiner, nur nie dreimal nacheinander derselbe.
+        let ziel = Math.min(offen, Math.floor(F.zahl() * (offen + 1)));
+        const gleich = n >= 2 && vor.ziel === F.zuege[n - 2].ziel ? vor.ziel : -1;
+        if (ziel === gleich) ziel = (ziel + 1 + Math.min(offen - 1, Math.floor(F.zahl() * offen))) % (offen + 1);
+        if (neu) ziel = offen;
+        const streu = 1 - STREU + 2 * STREU * F.zahl();
+        let tick0 = Math.round(0.35 * HZ);
+        if (vor) {
+          const min = MIN_FELDER / tempoBei(vor.tick0 / HZ);
+          tick0 = vor.tick0 + Math.round(Math.max(min, abstandBei(n) * streu + (neu ? PAUSE : 0)) * HZ);
+        }
+        F.zuege.push({ k: n, ziel, tick0, neu });
+      }
       return F.zuege[k];
     }
 
     // --- Ein Lauf --------------------------------------------------------------
     function neuerLauf(F) {
-      const erster = zugNr(F, 0);
-      // Die erste Weiche steht falsch für den ersten Zug: Er lehrt das Tippen.
-      const s1 = ROUTEN[0][erster.ziel][1] === "l1" ? 1 : 0;
+      // Jede Weiche steht zuerst geradeaus, auf dem Gleis, das schon da war –
+      // nur die erste auf dem Weg des ersten Zuges steht falsch für ihn: Er
+      // lehrt das Tippen.
+      const w = F.netz.weichen.map((_, i) => ({ lage: 0, aktiv: AB[i] === 0 }));
+      const erste = F.netz.wege[zugNr(F, 0).ziel].weichen.find((q) => w[q.weiche].aktiv);
+      if (erste) w[erste.weiche].lage = 1 - erste.stellung;
       return {
         F,
         tick: 0,
+        weg: 0,                 // so weit ist ein Zug gefahren, der am Anfang losfuhr (Felder)
+        tempo: tempoBei(0),
         punkte: 0,
-        // Die Weichen: lage ist die Zunge (danach fahren die Züge), ziel die
-        // Scheibe (das hat der Spieler gestellt). aktiv: ab welcher Stufe.
-        w: [
-          { lage: s1, ziel: s1, aktiv: true, gesperrt: false },
-          { lage: 0, ziel: 0, aktiv: false, gesperrt: false },
-          { lage: 1, ziel: 1, aktiv: false, gesperrt: false },
-        ],
-        offen: [true, false, false, true],
-        tunnelB: false,
-        stufe: 1,
-        naechster: 0,           // der nächste Zug, der noch nicht eingefahren ist
-        fahrt: [],              // die Züge auf der Anlage
+        fehler: 0,
+        w,
+        offen: offenBei(0),     // so viele Weichen gibt es schon
+        naechster: 0,           // der nächste Zug, der noch nicht losgefahren ist
+        fahrt: [],              // die Züge auf dem Netz
         aus: false,
-        falsch: null,           // { k, weiche, ziel } – der Zug, der falsch abbog
+        falsch: null,           // { k, weiche, ziel } – der letzte Zug, der falsch abbog
         endTick: 0,
         ereignis: [],
       };
     }
 
-    // Ein Tipp auf Weiche i: Die Scheibe dreht um. Die Zunge folgt, sobald
-    // kein Zug mehr darauf steht.
+    // Ein Tipp auf Weiche i: Sie liegt sofort anders herum. Wer schon darauf
+    // ist, fährt seinen Weg zu Ende.
     function tippe(S, i) {
       const w = S.w[i];
       if (!w || !w.aktiv || S.aus) return false;
-      w.ziel = 1 - w.ziel;
-      S.ereignis.push({ art: w.ziel === w.lage ? "zurueck" : w.gesperrt ? "vorgemerkt" : "tipp", weiche: i });
+      w.lage = 1 - w.lage;
+      S.ereignis.push({ art: "tipp", weiche: i });
       return true;
     }
 
-    // Wo der Kopf eines Zuges steht (Einheiten vom Anfang seiner Route).
-    const kopf = (S, z) => (S.tick - z.tick0) * z.vt;
-
-    // Wie weit ein Zug auf seinen Kanten ist: Kante und Stelle für eine
-    // Stelle d seiner Route (d kann vor dem Anfang liegen: im Tunnel).
-    function ortAuf(z, d) {
-      let L = 0;
-      for (let i = 0; i < z.kanten.length; i += 1) {
-        const k = KANTEN[z.kanten[i]];
-        if (d < L + k.len || i === z.kanten.length - 1) return { id: k.id, s: d - L };
-        L += k.len;
-      }
-      return { id: z.kanten[0], s: d };
+    // Das nächste Feld eines Zuges, hinter seinem letzten Stück.
+    function anhaengen(S, z, feld, aus) {
+      const f = S.F.netz.felder[feld];
+      const L = z.stuecke.length ? z.bis : 0;
+      let lang = 1;
+      if (z.stuecke.length === 0) lang = 0.5;        // aus der Mitte des Tunnels
+      else if (aus < 0) lang = 0.5;                  // bis in die Mitte des Bahnhofs
+      else if (aus !== f.ein) lang = BOGEN;
+      z.stuecke.push({ feld, ein: f.ein, aus, L, lang });
+      z.bis = L + lang;
+      z.dann = aus < 0 ? -1 : id(f.x + DX[aus], f.y + DY[aus]);
     }
 
-    function sperren(S) {
-      for (let i = 0; i < 3; i += 1) S.w[i].gesperrt = false;
-      for (const z of S.fahrt) {
-        const d = kopf(S, z);
-        let L = 0;
-        for (let j = 0; j < z.kanten.length - 1; j += 1) {
-          L += KANTEN[z.kanten[j]].len;
-          const nach = NACH[z.kanten[j]];
-          if (nach.weiche === undefined) continue;
-          if (d >= L && d - z.len <= L + ZUNGE) S.w[nach.weiche].gesperrt = true;
-        }
-      }
-    }
+    const kopf = (S, z) => S.weg - z.weg0;
 
     function schritt(S) {
       S.ereignis = [];
       if (S.aus) return;
       S.tick += 1;
-      // Zungen, die frei sind, folgen ihrer Scheibe.
-      sperren(S);
-      for (let i = 0; i < 3; i += 1) {
-        const w = S.w[i];
-        if (!w.gesperrt && w.lage !== w.ziel) {
-          w.lage = w.ziel;
-          S.ereignis.push({ art: "weiche", weiche: i });
-        }
+      S.tempo = tempoBei(S.tick / HZ);
+      S.weg += S.tempo * TAKT;
+      const { netz } = S.F;
+      // Das Netz wächst, kurz bevor der erste Zug dorthin losfährt.
+      while (S.offen < AB.length && S.tick >= zugNr(S.F, AB[S.offen]).tick0 - VORHER * HZ) {
+        S.w[S.offen].aktiv = true;
+        S.ereignis.push({ art: "neu", weiche: S.offen, bahnhof: S.offen + 1 });
+        S.offen += 1;
       }
-      // Neue Züge fahren in den Tunnel ein – und mit ihnen die neue Stufe.
-      for (;;) {
+      // Neue Züge.
+      while (zugNr(S.F, S.naechster).tick0 <= S.tick) {
         const z = zugNr(S.F, S.naechster);
-        if (z.tick0 > S.tick) break;
+        const neu = { k: z.k, ziel: z.ziel, weg0: S.weg, stuecke: [], bis: 0, dann: -1, falsch: 0, angekommen: false };
+        anhaengen(S, neu, netz.tunnel.feld, netz.tunnel.r);
+        S.fahrt.push(neu);
         S.naechster += 1;
-        S.fahrt.push({ ...z, kanten: [z.route[0]], gezaehlt: false });
-        const stufe = stufeVon(z.k);
-        if (stufe > S.stufe) {
-          S.stufe = stufe;
-          if (stufe === 2) { S.w[1].aktiv = true; S.w[2].aktiv = true; S.offen = [true, true, true, true]; }
-          if (stufe === 3) S.tunnelB = true;
-          S.ereignis.push({ art: "stufe", stufe });
-        }
-        S.ereignis.push({ art: "ansage", k: z.k, tunnel: z.tunnel });
+        S.ereignis.push({ art: "zug", k: z.k, ziel: z.ziel });
       }
-      // Die Züge fahren: An jeder Weiche nehmen sie die Lage der Zunge.
+      // Die Züge fahren. An jeder Weiche nehmen sie die Lage, die sie hat.
       for (const z of S.fahrt) {
         const d = kopf(S, z);
-        let L = 0;
-        for (const id of z.kanten) L += KANTEN[id].len;
-        const letzte = z.kanten[z.kanten.length - 1];
-        const nach = NACH[letzte];
-        if (d >= L && nach.ende === undefined) {
-          let weiter;
-          if (nach.weiche !== undefined) {
-            const w = S.w[nach.weiche];
-            weiter = WEICHEN[nach.weiche].aus[w.lage];
-            S.ereignis.push({ art: "ueber", weiche: nach.weiche, k: z.k });
-          } else weiter = nach.weiter;
-          z.kanten.push(weiter);
-          if (!ERREICHT[weiter].includes(z.ziel)) {
-            S.aus = true;
-            S.endTick = S.tick;
-            S.falsch = { k: z.k, weiche: nach.weiche, ziel: z.ziel, kante: weiter };
-            S.ereignis.push({ art: "falsch", k: z.k, weiche: nach.weiche });
-            return;
+        const f = z.dann >= 0 ? netz.felder[z.dann] : null;
+        if (f) {
+          const w = f.weiche >= 0 && S.w[f.weiche].aktiv ? S.w[f.weiche] : null;
+          if (d >= z.bis + (w ? GNADE : 0)) {
+            const feld = z.dann;
+            const aus = f.bahnhof >= 0 ? -1 : f.aus[w ? w.lage : 0];
+            anhaengen(S, z, feld, aus);
+            if (w && !z.falsch) {
+              if ((netz.erreicht[z.dann] >> z.ziel) & 1) S.ereignis.push({ art: "ueber", weiche: f.weiche, k: z.k });
+              else {
+                z.falsch = S.tick;
+                S.fehler += 1;
+                S.falsch = { k: z.k, weiche: f.weiche, ziel: z.ziel };
+                S.ereignis.push({ art: "falsch", k: z.k, weiche: f.weiche, ziel: z.ziel });
+                if (S.fehler >= LEBEN) {
+                  S.aus = true;
+                  S.endTick = S.tick;
+                  return;
+                }
+              }
+            }
           }
-        }
-        if (d >= PORTAL_S[z.tunnel] && !z.draussen) {
-          z.draussen = true;
-          S.ereignis.push({ art: "portal", k: z.k, tunnel: z.tunnel, schnell: z.schnell });
-        }
-        // Unter dem Dach: ein Punkt.
-        if (nach.ende !== undefined && !z.gezaehlt) {
-          const o = ortAuf(z, d);
-          if (punktAuf(o.id, o.s).y >= DACH) {
-            z.gezaehlt = true;
-            S.punkte += 1;
-            S.ereignis.push({ art: "ankunft", k: z.k, ziel: z.ziel });
-          }
+        } else if (!z.falsch && !z.angekommen && d >= z.bis - 0.5 + AM_ZIEL) {
+          z.angekommen = true;
+          S.punkte += 1;
+          S.ereignis.push({ art: "ankunft", k: z.k, ziel: z.ziel });
         }
       }
-      // Wer ganz unter dem Dach ist, ist weg.
-      S.fahrt = S.fahrt.filter((z) => {
-        if (!z.gezaehlt) return true;
-        const o = ortAuf(z, kopf(S, z) - z.len);
-        return punktAuf(o.id, o.s).y < WEG_Y;
-      });
+      // Wer im Bahnhof verschwunden ist, und wer falsch fuhr und verblasst ist, ist weg.
+      const lang = LOK + KUPPLUNG + WAGEN;
+      S.fahrt = S.fahrt.filter((z) => (z.falsch ? S.tick - z.falsch < VERBLASST * HZ : !(z.angekommen && kopf(S, z) - lang >= z.bis - 0.3)));
     }
 
-    // Welcher Zug als nächster über Weiche i fährt, und wie sie für ihn
-    // stehen muss – oder null. Für den Piloten und den Hinweis.
+    // Welcher Zug als nächster über Weiche i fährt und wie sie für ihn stehen
+    // muss – oder null. wann in Sekunden. Für den Piloten und den Hinweis.
     function naechsterUeber(S, i) {
-      const W = WEICHEN[i];
       let best = null;
-      const pruefe = (z, d) => {
-        const r = z.route;
-        const j = r.indexOf(W.ein);
-        if (j < 0 || j === r.length - 1) return;
-        let L = 0;
-        for (let q = 0; q <= j; q += 1) L += KANTEN[r[q]].len;
-        if (d >= L) return;
-        const wann = z.tick0 + L / z.vt;
-        if (!best || wann < best.wann) best = { k: z.k, wann, stellung: W.aus.indexOf(r[j + 1]), L, d };
+      const pruefe = (k, ziel, d, spaeter) => {
+        for (const q of S.F.netz.wege[ziel].weichen) {
+          if (q.weiche !== i) continue;
+          const noch = q.L + GNADE - d;
+          if (noch <= 0) return;
+          const wann = spaeter + noch / S.tempo;
+          if (!best || wann < best.wann) best = { k, wann, stellung: q.stellung };
+        }
       };
-      for (const z of S.fahrt) {
-        // Schon falsch auf dem Weg? Dann zählt seine Route nicht mehr.
-        if (z.kanten.some((id, q) => id !== z.route[q])) continue;
-        pruefe(z, kopf(S, z));
+      for (const z of S.fahrt) if (!z.falsch && !z.angekommen) pruefe(z.k, z.ziel, kopf(S, z), 0);
+      if (!best) {
+        const z = zugNr(S.F, S.naechster);
+        pruefe(z.k, z.ziel, 0, (z.tick0 - S.tick) / HZ);
       }
-      // Auch die, die noch kommen (im Fahrplan schon gewürfelt).
-      for (let k = S.naechster; k < S.naechster + 4; k += 1) pruefe(zugNr(S.F, k), kopf(S, zugNr(S.F, k)));
       return best;
     }
 
     return {
-      K: {
-        HZ, TAKT, ZUNGE, LOK, WAGEN, KUPPLUNG, DACH, WEG_Y, PORTAL_Y, FARBEN,
-        STUFE2, DICHT_AB, STUFE3, STUFE4, SCHNELL, FOLGE,
-      },
-      KANTEN, WEICHEN, NACH, ERREICHT, ROUTEN, PORTAL_S,
-      punktAuf, sBeiY, ortAuf, kopf, tempoBei, abstandBei, lueckeBei, dichtBei, stufeVon, kopfBei, freiBei, passt,
-      neuerFahrplan, zugNr, neuerLauf, tippe, schritt, sperren, naechsterUeber,
+      K: { HZ, TAKT, BREIT, HOCH, LOK, WAGEN, KUPPLUNG, LEBEN, GNADE, AM_ZIEL, VERBLASST, BOGEN, AB, VORHER, PAUSE, MIN_FELDER, WEICHEN: AB.length },
+      NETZE, DX, DY, netzBauen, ortIn, tempoBei, abstandBei, offenBei,
+      neuerFahrplan, zugNr, neuerLauf, tippe, schritt, kopf, naechsterUeber,
     };
   }
   // --- Kern: Ende ---
 
   const kern = kernBauen();
   const K = kern.K;
-  const { KANTEN, WEICHEN, NACH } = kern;
-  const { HZ, LOK, WAGEN, KUPPLUNG } = K;
+  const { HZ, LOK, WAGEN, KUPPLUNG, WEICHEN, LEBEN } = K;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
   const lerp = (a, b, k) => a + (b - a) * k;
   const TAU = Math.PI * 2;
 
   const TOP_COUNT = 5;
-  const STURZ_MS = 1700;          // so lange sieht man den falschen Zug, bevor die Tafel kommt
+  const STURZ_MS = 1800;          // so lange sieht man den letzten falschen Zug, bevor die Tafel kommt
   const AUFHOLEN_MAX = 12;        // so viele Schritte holt ein Bild höchstens auf
-  const ZUG_VORHER = 6;           // im Multiplayer: so viele Züge davor reisen mit (b)
+  const ZUG_VORHER = 5;           // im Multiplayer: so viele Tipps davor reisen mit (b)
+  const ZUG_STELLE = 512;         // jeder davon in einer Stelle zu 512
   const store = cloudApi
     ? cloudApi.register({ key: "lernapp.stellwerk", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) })
     : {
@@ -520,43 +390,52 @@
       onChange() { return () => {}; },
     };
 
-  // Die vier Bahnhöfe: Farbe und Zeichen – das Zeichen auch für alle, die
-  // Rot und Grün schlecht unterscheiden.
+  // Die Farben der Züge und Bahnhöfe – nur Farben, keine Zeichen darauf: Die
+  // verwirrten beim Spielen mehr, als sie halfen. a ist die Lok und das Dach,
+  // b der Wagen und die Wand.
   const FARBE = [
-    { name: "rote", hell: "#ff5d4f", tief: "#9a2a20", rgb: "255,93,79", zeichen: "kreis" },
-    { name: "gelbe", hell: "#ffd23a", tief: "#9a7a12", rgb: "255,210,58", zeichen: "dreieck" },
-    { name: "grüne", hell: "#3fdc9c", tief: "#16784f", rgb: "63,220,156", zeichen: "quadrat" },
-    { name: "blaue", hell: "#5f8fff", tief: "#24409a", rgb: "95,143,255", zeichen: "raute" },
+    { name: "rot", a: "#e0243c", b: "#e0243c" },
+    { name: "blau", a: "#25a0ff", b: "#25a0ff" },
+    { name: "gelb", a: "#ffde26", b: "#ffde26" },
+    { name: "grün", a: "#25b34b", b: "#25b34b" },
+    { name: "weiss", a: "#f2f4f5", b: "#f2f4f5" },
+    { name: "schwarz", a: "#20262c", b: "#20262c" },
+    { name: "violett", a: "#9a3fe0", b: "#9a3fe0" },
+    { name: "orange", a: "#ff8c1a", b: "#ff8c1a" },
+    { name: "rot-weiss", a: "#e0243c", b: "#f2f4f5" },
+    { name: "blau-gelb", a: "#25a0ff", b: "#ffde26" },
+    { name: "schwarz-grün", a: "#20262c", b: "#25b34b" },
+    { name: "weiss-violett", a: "#f2f4f5", b: "#9a3fe0" },
   ];
-  const BAHNHOF_X = [12, 38, 62, 88];
+  // Die einfarbigen zuerst, die zweifarbigen zuletzt; innerhalb einer Gruppe
+  // mischt der Fahrplan.
+  const FARB_GRUPPEN = [[0, 1, 2], [3, 4, 5], [6, 7], [8, 9, 10, 11]];
 
   // ---------------------------------------------------------------------------
   // Zustand
   // ---------------------------------------------------------------------------
+  const viele = (n, wert) => new Array(n).fill(wert);
   const state = {
     phase: "bereit",        // bereit | spiel | zuschauen | ende
     S: null,                // der Lauf des Kerns: Weichen, Züge, Punkte
     punkte: 0,
     tipps: 0,
     grund: "",
-    endet: 0,               // die Bildzeit, zu der der Zug falsch abbog
+    endet: 0,               // die Bildzeit, zu der der letzte Zug falsch abbog
     dauer: 0,               // die Spielzeit dann (Sekunden)
     zeit: 0,                // die Bildzeit – läuft immer
     losMs: 0,               // wann die Runde begann (performance.now)
-    neuling: false,         // die ersten Runden: ein Hinweis an der Weiche
-    gestartet: false,       // hat der erste Tipp die Runde schon begonnen?
-    zungeSeit: [-9, -9, -9], // wann jede Zunge zuletzt umlegte (Bildzeit)
-    welle: [],              // Tipps: ein Ring um die Scheibe
-    blitz: [-9, -9, -9, -9], // je Bahnhof: wann zuletzt einer ankam
-    ansageSeit: [-9, -9],   // je Tunnel: wann zuletzt einer einfuhr
-    torSeit: -9,            // wann der zweite Tunnel aufging
-    stufeSeit: -9,
-    stufe: 1,
-    dampf: [],
+    neuling: false,         // die ersten Runden: mehr Hinweise an den Weichen
+    gestellt: [],           // je Weiche: wann zuletzt umgestellt (Bildzeit)
+    daSeit: [],             // je Weiche: wann sie erschien
+    ankunft: [],            // je Bahnhof: wann zuletzt einer ankam
+    gesucht: [],            // je Bahnhof: wann zuletzt ein Zug hierher falsch abbog
+    lampe: [],              // je Lampe: wann sie ausging
+    fehlerRing: [],         // { weiche, seit } – wo einer falsch abbog
     funken: [],
-    stoss: 0,
+    maus: -1,               // die Weiche unter dem Mauszeiger
     autopilot: false,       // spielt der eingebaute Pilot? (Vorführung, Prüfskripte)
-    zugNr: 0,               // die Züge der Aufzeichnung (geist.js, zuege)
+    zugNr: 0,               // die Tipps der Aufzeichnung (geist.js, zuege)
     zugVerlauf: [],
     stumm: false,           // beim Neuaufbau einer angeschauten Runde: kein Ton, kein Bild
   };
@@ -595,7 +474,7 @@
   }
 
   function kulissenAn() {
-    klNacht = klang()?.kulisse?.("stellwerk.nacht", { laut: 0.5 }) || null;
+    klNacht = klang()?.kulisse?.("stellwerk.nacht", { laut: 0.4 }) || null;
     klFahrt = klang()?.kulisse?.("stellwerk.fahrt", { laut: 0 }) || null;
   }
 
@@ -607,87 +486,70 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Was auf der Anlage geschieht
+  // Was auf dem Netz geschieht
   // ---------------------------------------------------------------------------
-  function funke(x, y, vx, vy, leben, farbe = "255,214,150") {
-    if (state.funken.length > (ruhig() ? 30 : 120)) return;
-    state.funken.push({ x, y, vx, vy, leben, max: leben, farbe });
-  }
-
-  function funkenStoss(x, y, n, tempo, farbe) {
+  function funkenStoss(x, y, n, farbe) {
     const zahl = ruhig() ? Math.ceil(n / 3) : n;
-    for (let i = 0; i < zahl; i += 1) {
-      const w = Math.random() * TAU;
-      const v = tempo * (0.3 + Math.random() * 0.7);
-      funke(x, y, Math.cos(w) * v, Math.sin(w) * v, 0.3 + Math.random() * 0.4, farbe);
+    for (let i = 0; i < zahl && state.funken.length < 120; i += 1) {
+      const w = Math.random() * TAU, v = 0.8 + Math.random() * 1.6, leben = 0.3 + Math.random() * 0.35;
+      state.funken.push({ x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v, leben, max: leben, farbe });
     }
   }
-
-  const STUFE_TEXT = { 2: "Drei Weichen, vier Bahnhöfe", 3: "Ein zweiter Tunnel", 4: "Schnellzüge" };
 
   function ereignisse(S) {
-    if (state.stumm) {
-      for (const e of S.ereignis) if (e.art === "falsch") sturz(true);
-      return;
-    }
     for (const e of S.ereignis) {
-      if (e.art === "weiche") {
-        state.zungeSeit[e.weiche] = state.zeit;
-        ton("stellwerk.weiche", { laut: 0.8, hoehe: 0.94 + e.weiche * 0.06 }, 20);
-      } else if (e.art === "tipp" || e.art === "vorgemerkt" || e.art === "zurueck") {
-        state.welle.push({ weiche: e.weiche, seit: state.zeit, art: e.art });
-        if (e.art !== "tipp") ton("stellwerk.vorgemerkt", { laut: 0.55 }, 20);
-      } else if (e.art === "ansage") {
-        state.ansageSeit[e.tunnel] = state.zeit;
-        ton("stellwerk.ansage", { laut: 0.25, hoehe: e.tunnel ? 1.12 : 1 }, 80);
-      } else if (e.art === "portal") {
-        if (e.schnell) ton("stellwerk.pfeife", { laut: 0.65 }, 300);
-      } else if (e.art === "stufe") {
-        state.stufe = e.stufe;
-        state.stufeSeit = state.zeit;
-        if (e.stufe === 3) state.torSeit = state.zeit;
-        ton("stellwerk.stufe", { laut: 0.7 }, 0);
+      if (e.art === "tipp") {
+        state.gestellt[e.weiche] = state.stumm ? -9 : state.zeit;
+        ton("stellwerk.weiche", { laut: 0.8, hoehe: 0.92 + (e.weiche % 5) * 0.04 }, 20);
+      } else if (e.art === "zug") {
+        ton("stellwerk.ansage", { laut: 0.2 }, 80);
+      } else if (e.art === "neu") {
+        state.daSeit[e.weiche] = state.stumm ? -9 : state.zeit;
+        ton("stellwerk.stufe", { laut: 0.6 }, 0);
       } else if (e.art === "ankunft") {
         state.punkte = S.punkte;
+        if (state.stumm) continue;
         shell.setCount(state.punkte);
-        state.blitz[e.ziel] = state.zeit;
-        ton("stellwerk.ankunft", { laut: 0.75, hoehe: [0.89, 1, 1.12, 1.26][e.ziel] }, 0);
-        kids()?.vibrate?.(8);
-        funkenStoss(BAHNHOF_X[e.ziel], K.DACH - 8, 10, 26, FARBE[e.ziel].rgb);
+        state.ankunft[e.ziel] = state.zeit;
+        const b = S.F.netz.bahnhoefe[e.ziel];
+        funkenStoss(b.x, b.y, 10, FARBE[S.F.farben[e.ziel]].a);
+        ton("stellwerk.ankunft", { laut: 0.6, hoehe: 0.89 + (e.ziel % 6) * 0.07 }, 0);
         gegner?.takt(state.punkte);
-      } else if (e.art === "falsch") sturz(state.phase === "zuschauen");
+      } else if (e.art === "falsch") {
+        state.lampe[S.fehler - 1] = state.stumm ? -9 : state.zeit;
+        if (!state.stumm) {
+          state.gesucht[e.ziel] = state.zeit;
+          state.fehlerRing.push({ weiche: e.weiche, seit: state.zeit });
+          ton("stellwerk.falsch", { laut: 0.8 }, 0);
+          kids()?.vibrate?.([30, 40, 60]);
+        }
+        if (S.aus) schluss(state.phase === "zuschauen");
+      }
     }
   }
 
-  // Ein Zug ist falsch abgebogen: Er bremst, die Anlage hält an – und kurz
-  // darauf die Tafel.
-  function sturz(nurBild = false) {
+  // Die letzte Lampe ist aus: Die Züge bremsen, und kurz darauf kommt die Tafel.
+  function schluss(nurBild = false) {
     if (state.endet) return;
-    const S = state.S;
     state.endet = state.zeit || 1e-3;
-    state.dauer = S.endTick / HZ;
+    state.dauer = state.S.endTick / HZ;
     state.grund = "falsch";
-    state.stoss = 1;
-    if (!state.stumm) {
-      ton("stellwerk.halt", { laut: 0.9 }, 0);
-      ton("stellwerk.falsch", { laut: 0.8, verzoegerung: 0.25 }, 0);
-      kids()?.vibrate?.([30, 40, 60]);
-    }
+    ton("stellwerk.halt", { laut: 0.9 }, 0);
     if (nurBild) return;
     clearStep();
     stepTimer = window.setTimeout(finish, STURZ_MS);
   }
 
   // ---------------------------------------------------------------------------
-  // Die Züge der Aufzeichnung (geist.js, zuege) und des Multiplayers
+  // Die Tipps der Aufzeichnung (geist.js, zuege) und des Multiplayers
   // ---------------------------------------------------------------------------
   /*
    * Jeder Tipp ist ein Zug: { a, b, c } mit
    *   a   der Schritt, in dem er wirkt
-   *   c   die laufende Nummer × 8 + was: 0 der Start, 1 bis 3 die Weiche
-   *   b   im Multiplayer die bis zu sechs Züge davor, wenn sie höchstens 15
-   *       Schritte zurückliegen: je 1 + was + 8 × wie viele Schritte davor,
-   *       in Stellen zu 256 – dort werden Züge, die innert 40 ms kommen, zu
+   *   c   die laufende Nummer × 16 + was: 0 der Start, 1 bis 11 die Weiche
+   *   b   im Multiplayer die bis zu fünf Tipps davor, wenn sie höchstens 15
+   *       Schritte zurückliegen: je 1 + was + 16 × wie viele Schritte davor,
+   *       in Stellen zu 512 – dort werden Tipps, die innert 40 ms kommen, zu
    *       einem (live-spiel.js, zug). In der Hall of Fame ist b null.
    *   p   die Züge im Bahnhof bis dahin
    */
@@ -699,10 +561,10 @@
     for (let i = 1; i <= ZUG_VORHER; i += 1) {
       const e = state.zugVerlauf[state.zugVerlauf.length - i];
       if (!e || T - e.tick > 15) break;
-      b += (1 + e.was + 8 * (T - e.tick)) * stelle;
-      stelle *= 256;
+      b += (1 + e.was + 16 * (T - e.tick)) * stelle;
+      stelle *= ZUG_STELLE;
     }
-    const ort = { a: T, b, c: state.zugNr * 8 + was };
+    const ort = { a: T, b, c: state.zugNr * 16 + was };
     state.zugVerlauf.push({ tick: T, was });
     if (state.zugVerlauf.length > ZUG_VORHER) state.zugVerlauf.shift();
     state.zugNr += 1;
@@ -711,10 +573,11 @@
     if (shell?.live && live?.zug && live.gestartet?.()) live.zug(state.punkte, ort);
   }
 
-  // Ein Tipp auf Weiche i – vom Finger, von der Taste oder vom Piloten.
+  // Ein Tipp auf Weiche i – vom Finger oder vom Piloten.
   function stelle(i) {
     const S = state.S;
     if (!S || S.aus || state.phase !== "spiel") return;
+    S.ereignis = [];
     if (kern.tippe(S, i)) {
       state.tipps += 1;
       meldeZug(1 + i);
@@ -723,18 +586,13 @@
     }
   }
 
-  // ---------------------------------------------------------------------------
   // Der Pilot: Er stellt jede Weiche für den Zug, der als nächster darüber
-  // fährt – sobald er weiss, welcher das ist. Für die Vorführung und die
-  // Prüfskripte.
-  // ---------------------------------------------------------------------------
+  // fährt. Für die Vorführung und die Prüfskripte.
   function pilot(S) {
     const tipps = [];
-    for (let i = 0; i < 3; i += 1) {
-      const w = S.w[i];
-      if (!w.aktiv) continue;
+    for (let i = 0; i < S.offen; i += 1) {
       const n = kern.naechsterUeber(S, i);
-      if (n && w.ziel !== n.stellung) tipps.push(i);
+      if (n && S.w[i].lage !== n.stellung) tipps.push(i);
     }
     return tipps;
   }
@@ -750,7 +608,7 @@
   }
 
   // Die Runde folgt der echten Zeit seit dem Start (losMs) in festen
-  // Schritten – so passen die Züge, die mit der echten Zeit aufgezeichnet
+  // Schritten – so passen die Tipps, die mit der echten Zeit aufgezeichnet
   // werden, zur Runde. Hängt ein Bild, holt sie höchstens AUFHOLEN_MAX
   // Schritte auf; der Rest fällt weg.
   function aufholen() {
@@ -773,42 +631,30 @@
     nebenbei(dt);
   }
 
-  // Wie weit das Bild die Züge zeigt: die Schritte der Runde – und nach dem
-  // Ende ein kurzes Ausrollen.
-  function bildTick() {
+  // Wie weit die Züge im Bild sind: der Weg der Runde, zwischen zwei
+  // Schritten weitergerechnet – und nach dem Ende ein kurzes Ausrollen.
+  function bildWeg() {
     const S = state.S;
-    if (!S.aus) {
-      if (state.phase === "spiel" && !state.autopilot) {
-        const echt = (performance.now() - state.losMs) / (1000 / HZ);
-        return S.tick + clamp(echt - S.tick, 0, 1);
-      }
-      return S.tick;
+    if (S.aus) {
+      const n = clamp(state.zeit - state.endet, 0, 0.7);
+      return S.weg + S.tempo * (n - (n * n) / 1.4);
     }
-    const n = clamp(state.zeit - state.endet, 0, 0.8);
-    return S.endTick + HZ * (n - (n * n) / 1.6);
+    if (state.phase !== "spiel" || state.autopilot) return S.weg;
+    const echt = (performance.now() - state.losMs) / (1000 / HZ);
+    return S.weg + clamp(echt - S.tick, 0, 1) * S.tempo * K.TAKT;
   }
 
   function nebenbei(dt) {
-    state.stoss = Math.max(0, state.stoss - dt * 2.5);
     for (let i = state.funken.length - 1; i >= 0; i -= 1) {
       const f = state.funken[i];
       f.leben -= dt;
       if (f.leben <= 0) { state.funken.splice(i, 1); continue; }
-      f.vx *= 1 - dt * 2;
-      f.vy *= 1 - dt * 2;
       f.x += f.vx * dt;
       f.y += f.vy * dt;
+      f.vx *= 1 - dt * 2.5;
+      f.vy *= 1 - dt * 2.5;
     }
-    for (let i = state.dampf.length - 1; i >= 0; i -= 1) {
-      const d = state.dampf[i];
-      d.leben -= dt / d.dauer;
-      if (d.leben <= 0) { state.dampf.splice(i, 1); continue; }
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      d.vx *= 1 - dt * 1.2;
-      d.vy *= 1 - dt * 1.2;
-    }
-    state.welle = state.welle.filter((w) => state.zeit - w.seit < 0.6);
+    if (state.fehlerRing.length && !state.endet) state.fehlerRing = state.fehlerRing.filter((r) => state.zeit - r.seit < 1.2);
   }
 
   function loop(now) {
@@ -820,22 +666,22 @@
     if (state.phase === "spiel") aufholen();
     else if (state.phase === "zuschauen") zuschauenTakt();
     nebenbei(dt);
-    dampfen(dt);
     // Das Rollen: lauter, je mehr Züge fahren.
-    const fahren = state.S && !state.S.aus ? state.S.fahrt.filter((z) => z.draussen).length : 0;
-    klFahrt?.laut(clamp(fahren * 0.22, 0, 0.75));
-    klFahrt?.setze?.(clamp(0.4 + state.stufe * 0.15, 0, 1));
+    const S = state.S;
+    klFahrt?.laut(S && !S.aus ? clamp(S.fahrt.length * 0.1, 0, 0.65) : 0);
+    klFahrt?.setze?.(S ? clamp(0.4 + S.offen * 0.05, 0, 1) : 0.4);
     zeichnen();
   }
 
   // ---------------------------------------------------------------------------
   // Die Fläche
   // ---------------------------------------------------------------------------
-  const Y_OBEN = -12;             // so viel vom Hügel über den Tunneln ist mindestens zu sehen
-  const Y_UNTEN = 142;            // so weit sind die Bahnhofshallen zu sehen
-  const view = { dpr: 1, cssW: 0, cssH: 0, frei: 0, s: 4, ox: 0, oy: 0, pw: 0, ph: 0 };
-  let X = (x) => view.ox + x * view.s;
-  let Y = (y) => view.oy + y * view.s;
+  // Hochkant steht das Netz, wie es ist (6 breit, 9 hoch); im Querformat liegt
+  // es auf der Seite: Spalten und Zeilen sind vertauscht. s ist die Breite
+  // eines Feldes in Bildpunkten.
+  const view = { dpr: 1, cssW: 0, cssH: 0, frei: 0, s: 40, ox: 0, oy: 0, pw: 0, ph: 0, quer: false };
+  const PX = (x, y) => view.ox + ((view.quer ? y : x) + 0.5) * view.s;
+  const PY = (x, y) => view.oy + ((view.quer ? x : y) + 0.5) * view.s;
 
   function buildPlatz() {
     const platz = shell.el("div", "wk-platz");
@@ -849,8 +695,6 @@
     return platz;
   }
 
-  let hinten = null;
-  let vorn = null;
   function messen() {
     if (!canvas || !feld) return;
     const cssW = Math.max(80, feld.clientWidth);
@@ -865,1013 +709,443 @@
     const pw = Math.round(cssW * dpr);
     const ph = Math.round(cssH * dpr);
     const sicher = parseFloat(getComputedStyle(host).getPropertyValue("--safe-bottom")) || 0;
-    const oben = (frei + 4) * dpr;
-    const unten = (4 + sicher * 0.5) * dpr;
-    // Die Anlage füllt die Breite – im Querformat die Höhe, und daneben geht
-    // die Landschaft weiter.
-    view.s = Math.min(pw / 103, (ph - oben - unten) / (Y_UNTEN - Y_OBEN));
-    view.ox = (pw - 100 * view.s) / 2;
-    view.oy = ph - unten - Y_UNTEN * view.s;
+    const oben = (frei + 6) * dpr;
+    const unten = (6 + sicher) * dpr;
+    const rand = 6 * dpr;
+    const w = pw - 2 * rand, h = ph - oben - unten;
+    const hoch = Math.min(w / K.BREIT, h / K.HOCH), quer = Math.min(w / K.HOCH, h / K.BREIT);
+    view.quer = quer > hoch;
+    view.s = Math.max(8, view.quer ? quer : hoch);
+    view.ox = (pw - (view.quer ? K.HOCH : K.BREIT) * view.s) / 2;
+    view.oy = oben + (h - (view.quer ? K.BREIT : K.HOCH) * view.s) / 2;
     view.pw = pw;
     view.ph = ph;
     if (canvas.width !== pw) canvas.width = pw;
     if (canvas.height !== ph) canvas.height = ph;
-    X = (x) => view.ox + x * view.s;
-    Y = (y) => view.oy + y * view.s;
-    hinten = null;
-    vorn = null;
+    grund.stand = "";
+    stuecke.clear();
   }
 
-  // Welche Stelle der Anlage unter einem Punkt des Bildes liegt (CSS-Pixel).
-  function anlageBei(cx, cy) {
+  // Welche Stelle des Netzes unter einem Punkt des Bildes liegt (CSS-Pixel) –
+  // in Feldern, ganze Zahlen sind die Mitten.
+  function netzBei(cx, cy) {
     const r = canvas.getBoundingClientRect();
-    const px = (cx - r.left) * view.dpr;
-    const py = (cy - r.top) * view.dpr;
-    return { x: (px - view.ox) / view.s, y: (py - view.oy) / view.s };
+    const a = ((cx - r.left) * view.dpr - view.ox) / view.s - 0.5;
+    const b = ((cy - r.top) * view.dpr - view.oy) / view.s - 0.5;
+    return view.quer ? { x: b, y: a } : { x: a, y: b };
   }
 
-  // Die Weiche, die einem Punkt am nächsten liegt (unter denen, die man
-  // stellen kann): Getippt wird irgendwo.
-  const ZONE = WEICHEN.map((w) => ({ x: (w.x + w.scheibe[0]) / 2, y: (w.y + w.scheibe[1]) / 2 }));
+  // Die Weiche, die einem Punkt am nächsten liegt – wer daneben tippt, trifft
+  // sie bis ein Feld weit; weiter weg gehört der Tipp keiner.
+  const GRIFF = 1;
   function weicheBei(x, y) {
     const S = state.S;
-    let best = -1, bestD = Infinity;
-    for (let i = 0; i < 3; i += 1) {
-      if (!S.w[i].aktiv) continue;
-      const d = (x - ZONE[i].x) ** 2 + (y - ZONE[i].y) ** 2;
+    let best = -1, bestD = GRIFF * GRIFF;
+    for (let i = 0; i < S.offen; i += 1) {
+      const w = S.F.netz.weichen[i];
+      const d = (x - w.x) ** 2 + (y - w.y) ** 2;
       if (d < bestD) { bestD = d; best = i; }
     }
     return best;
   }
 
   // ---------------------------------------------------------------------------
-  // Vorgemaltes: die Landschaft mit den Gleisen (hinten) und was darüber
-  // liegt – der Hügel mit den Tunneln und die Dächer der Bahnhöfe (vorn).
-  // Einmal je Bildgrösse gemalt, dann nur noch eins zu eins aufgelegt.
+  // Das Bild
   // ---------------------------------------------------------------------------
-  const hash01 = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  function zufallsReihe(saat) { let a = saat >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
+  // Vorläufig: flache Formen, einmal je Grösse vorgemalt (stueck) und dann nur
+  // noch aufgelegt. Später treten hier Bilder an ihre Stelle.
+  const BODEN = "#24333d", BETT = "#17222a", SCHWELLE = "#33454f", SCHIENE = "#8ea3b0";
+  const SCHEIBE = "#48667a", SCHEIBE_RAND = "#17222a", WEG_HELL = "#d9f2ff", LINIE = "#ffffff";
+  const ERSCHEINEN = 0.8;         // so lange wächst ein neues Gleis (Sekunden)
 
-  // Die Punkte einer Kante mit der Normalen – für Schotter, Schwellen, Schienen.
-  const NORMALEN = {};
-  for (const [id, k] of Object.entries(KANTEN)) {
-    const nx = [], ny = [];
-    for (let i = 0; i < k.px.length; i += 1) {
-      const a = Math.max(0, i - 1), b = Math.min(k.px.length - 1, i + 1);
-      const dx = k.px[b] - k.px[a], dy = k.py[b] - k.py[a];
-      const l = Math.hypot(dx, dy) || 1;
-      nx.push(-dy / l);
-      ny.push(dx / l);
+  // Ein Stück, w × h Felder gross, vorgemalt mit der Mitte in (0, 0).
+  const stuecke = new Map();
+  function stueck(name, w, h, malen) {
+    let c = stuecke.get(name);
+    if (!c) {
+      c = document.createElement("canvas");
+      c.width = Math.max(1, Math.ceil(w * view.s));
+      c.height = Math.max(1, Math.ceil(h * view.s));
+      const q = c.getContext("2d");
+      q.translate(c.width / 2, c.height / 2);
+      q.scale(view.s, view.s);
+      q.lineJoin = "round";
+      q.lineCap = "round";
+      malen(q);
+      stuecke.set(name, c);
     }
-    NORMALEN[id] = { nx, ny };
-  }
-
-  function kantenPfad(q, id, versatz = 0, bisY = 999) {
-    const k = KANTEN[id], n = NORMALEN[id];
-    q.beginPath();
-    let erst = true;
-    for (let i = 0; i < k.px.length; i += 1) {
-      if (k.py[i] > bisY && i > 0) break;
-      const x = X(k.px[i] + n.nx[i] * versatz), y = Y(k.py[i] + n.ny[i] * versatz);
-      if (erst) { q.moveTo(x, y); erst = false; } else q.lineTo(x, y);
-    }
-  }
-
-  // Die Ränder der Gleise: Bäume und Häuser halten Abstand.
-  const GLEIS_PUNKTE = [];
-  for (const k of Object.values(KANTEN)) for (let i = 0; i < k.px.length; i += 2) GLEIS_PUNKTE.push([k.px[i], k.py[i]]);
-  const abstandGleis = (x, y) => { let m = Infinity; for (const [a, b] of GLEIS_PUNKTE) m = Math.min(m, (a - x) ** 2 + (b - y) ** 2); return Math.sqrt(m); };
-
-  const LAMPEN = [[58, 34], [31, 90], [69, 90], [50, 74], [4, 66], [96, 62], [50, 108], [20, 40], [-36, 96], [136, 92], [-44, 58], [146, 70]];
-  const TEICH = { x: 9, y: 50, rx: 9, ry: 6.5 };
-  const HAEUSER = [
-    [44, 88, 7, 5, 0.2], [56, 94, 6, 5, -0.15], [48, 100, 5, 4, 0.05], [96, 92, 6, 4.5, 0.4], [4, 96, 6, 5, -0.3],
-    [-14, 70, 8, 6, 0.1], [114, 40, 7, 6, -0.2], [-12, 20, 6, 5, 0.3], [112, 110, 8, 6, 0.15],
-    // Im Querformat: das Dorf links und rechts der Anlage.
-    [-34, 104, 9, 6, -0.05], [-46, 92, 7, 5, 0.25], [-30, 50, 8, 6, -0.3], [-60, 66, 7, 5, 0.1], [-52, 118, 8, 6, 0.2],
-    [134, 100, 9, 6, 0.1], [146, 84, 7, 5, -0.2], [130, 62, 8, 6, 0.3], [160, 48, 7, 5, -0.1], [152, 120, 8, 6, -0.25],
-  ];
-
-  function hintergrundMalen() {
-    const c = document.createElement("canvas");
-    c.width = view.pw;
-    c.height = view.ph;
-    const q = c.getContext("2d");
-    const s = view.s;
-    const zr = zufallsReihe(4711);
-    // Der Grund: Gras bei Nacht, mit Flecken heller und dunkler.
-    q.fillStyle = "#0b1611";
-    q.fillRect(0, 0, view.pw, view.ph);
-    for (let i = 0; i < 70; i += 1) {
-      const x = X(-260 + zr() * 620), y = Y(-40 + zr() * 210), r = (14 + zr() * 30) * s;
-      const gr = q.createRadialGradient(x, y, 0, x, y, r);
-      const hell = zr() < 0.5;
-      gr.addColorStop(0, hell ? "rgba(40,64,44,0.35)" : "rgba(4,10,8,0.4)");
-      gr.addColorStop(1, "rgba(0,0,0,0)");
-      q.fillStyle = gr;
-      q.fillRect(x - r, y - r, r * 2, r * 2);
-    }
-    // Grashalme.
-    const halme = Math.min(9000, Math.round(view.pw * view.ph / 260));
-    for (let i = 0; i < halme; i += 1) {
-      const x = zr() * view.pw, y = zr() * view.ph;
-      const t = zr();
-      q.fillStyle = t < 0.5 ? "rgba(52,84,58,0.35)" : t < 0.85 ? "rgba(20,36,26,0.5)" : "rgba(90,120,96,0.25)";
-      q.fillRect(x, y, Math.max(1, s * 0.25), Math.max(1, s * 0.5));
-    }
-    // Ein Weg zwischen den Bahnhöfen und den Häusern.
-    q.strokeStyle = "rgba(70,62,50,0.55)";
-    q.lineWidth = 2.4 * s;
-    q.lineCap = "round";
-    q.beginPath();
-    q.moveTo(X(-40), Y(108));
-    q.bezierCurveTo(X(10), Y(104), X(30), Y(110), X(50), Y(104));
-    q.bezierCurveTo(X(70), Y(98), X(90), Y(108), X(140), Y(104));
-    q.stroke();
-    // Der Teich mit dem Mond darin.
-    {
-      const { x, y, rx, ry } = TEICH;
-      q.save();
-      q.translate(X(x), Y(y));
-      q.scale(1, ry / rx);
-      const gr = q.createRadialGradient(-rx * 0.3 * s, -rx * 0.3 * s, 0, 0, 0, rx * s);
-      gr.addColorStop(0, "#1d3550");
-      gr.addColorStop(0.7, "#0e1d30");
-      gr.addColorStop(1, "#08121c");
-      q.fillStyle = gr;
-      q.beginPath();
-      q.arc(0, 0, rx * s, 0, TAU);
-      q.fill();
-      q.strokeStyle = "rgba(120,150,110,0.35)";
-      q.lineWidth = 0.8 * s;
-      q.stroke();
-      q.restore();
-      const mx = X(x + 2.5), my = Y(y - 1.5);
-      const mond = q.createRadialGradient(mx, my, 0, mx, my, 3.2 * s);
-      mond.addColorStop(0, "rgba(230,240,255,0.85)");
-      mond.addColorStop(0.25, "rgba(200,220,255,0.35)");
-      mond.addColorStop(1, "rgba(200,220,255,0)");
-      q.fillStyle = mond;
-      q.fillRect(mx - 3.2 * s, my - 3.2 * s, 6.4 * s, 6.4 * s);
-    }
-    // Häuser mit erleuchteten Fenstern.
-    for (const [hx, hy, hw, hh, dreh] of HAEUSER) {
-      q.save();
-      q.translate(X(hx), Y(hy));
-      q.rotate(dreh);
-      q.fillStyle = "rgba(0,0,0,0.45)";
-      q.fillRect((-hw / 2 + 0.8) * s, (-hh / 2 + 1) * s, hw * s, hh * s);
-      q.fillStyle = "#3a2a26";
-      q.fillRect((-hw / 2) * s, (-hh / 2) * s, hw * s, hh * s);
-      q.fillStyle = "#4e3832";
-      q.fillRect((-hw / 2) * s, (-hh / 2) * s, hw * s, (hh / 2) * s);
-      q.strokeStyle = "rgba(0,0,0,0.5)";
-      q.lineWidth = 0.3 * s;
-      q.beginPath();
-      q.moveTo((-hw / 2) * s, 0);
-      q.lineTo((hw / 2) * s, 0);
-      q.stroke();
-      // Das Licht, das aus den Fenstern auf den Boden fällt.
-      q.globalCompositeOperation = "lighter";
-      for (let f = 0; f < 2; f += 1) {
-        const fx = (-hw / 4 + f * hw / 2) * s, fy = (hh / 2 + 1.2) * s;
-        const gr = q.createRadialGradient(fx, fy, 0, fx, fy, 3.2 * s);
-        gr.addColorStop(0, "rgba(255,190,110,0.28)");
-        gr.addColorStop(1, "rgba(255,190,110,0)");
-        q.fillStyle = gr;
-        q.fillRect(fx - 3.2 * s, fy - 3.2 * s, 6.4 * s, 6.4 * s);
-      }
-      q.globalCompositeOperation = "source-over";
-      q.restore();
-    }
-    // Die Gleise: Schotter, Schwellen, Schienen.
-    const ids = Object.keys(KANTEN);
-    q.lineCap = "round";
-    q.lineJoin = "round";
-    for (const id of ids) {
-      kantenPfad(q, id);
-      q.strokeStyle = "rgba(0,0,0,0.45)";
-      q.lineWidth = 6.4 * s;
-      q.stroke();
-    }
-    for (const id of ids) {
-      kantenPfad(q, id);
-      q.strokeStyle = "#3b3631";
-      q.lineWidth = 5 * s;
-      q.stroke();
-      kantenPfad(q, id);
-      q.strokeStyle = "#4a443d";
-      q.lineWidth = 3.6 * s;
-      q.stroke();
-    }
-    // Schotterkörner.
-    for (const id of ids) {
-      const k = KANTEN[id], n = NORMALEN[id];
-      for (let i = 0; i < k.px.length; i += 1) {
-        for (let j = 0; j < 3; j += 1) {
-          const o = (zr() - 0.5) * 4.6;
-          q.fillStyle = zr() < 0.5 ? "rgba(120,110,98,0.35)" : "rgba(20,18,16,0.4)";
-          q.fillRect(X(k.px[i] + n.nx[i] * o) - s * 0.2, Y(k.py[i] + n.ny[i] * o) - s * 0.2, s * 0.4, s * 0.4);
-        }
-      }
-    }
-    for (const id of ids) {
-      const k = KANTEN[id], n = NORMALEN[id];
-      let naechste = 0.8;
-      for (let i = 1; i < k.px.length; i += 1) {
-        if (k.cum[i] < naechste) continue;
-        naechste += 1.7;
-        const cx = k.px[i], cy = k.py[i], ax = n.nx[i], ay = n.ny[i];
-        const tx = -ay, ty = ax;
-        q.fillStyle = "#2b1f17";
-        q.beginPath();
-        q.moveTo(X(cx + ax * 2.3 + tx * 0.4), Y(cy + ay * 2.3 + ty * 0.4));
-        q.lineTo(X(cx - ax * 2.3 + tx * 0.4), Y(cy - ay * 2.3 + ty * 0.4));
-        q.lineTo(X(cx - ax * 2.3 - tx * 0.4), Y(cy - ay * 2.3 - ty * 0.4));
-        q.lineTo(X(cx + ax * 2.3 - tx * 0.4), Y(cy + ay * 2.3 - ty * 0.4));
-        q.closePath();
-        q.fill();
-      }
-    }
-    for (const id of ids) {
-      for (const seite of [-1.05, 1.05]) {
-        kantenPfad(q, id, seite);
-        q.strokeStyle = "#5d636b";
-        q.lineWidth = 0.55 * s;
-        q.stroke();
-        kantenPfad(q, id, seite - 0.12);
-        q.strokeStyle = "rgba(200,210,225,0.55)";
-        q.lineWidth = 0.18 * s;
-        q.stroke();
-      }
-    }
-    // Bäume: Kronen mit Mondlicht von links oben – nie auf den Gleisen.
-    const baeume = [];
-    for (let i = 0; i < 800 && baeume.length < 200; i += 1) {
-      const x = -260 + zr() * 620, y = -30 + zr() * 200;
-      if (abstandGleis(x, y) < 8) continue;
-      if (Math.hypot((x - TEICH.x) / (TEICH.rx + 3), (y - TEICH.y) / (TEICH.ry + 3)) < 1) continue;
-      if (y > 110 && x > -4 && x < 104) continue;
-      if (HAEUSER.some(([hx, hy, hw]) => Math.hypot(x - hx, y - hy) < hw + 3)) continue;
-      baeume.push([x, y, 2.6 + zr() * 3.2]);
-    }
-    baeume.sort((a, b) => a[1] - b[1]);
-    for (const [x, y, r] of baeume) {
-      q.fillStyle = "rgba(0,0,0,0.4)";
-      q.beginPath();
-      q.arc(X(x + r * 0.35), Y(y + r * 0.45), r * s, 0, TAU);
-      q.fill();
-      const gr = q.createRadialGradient(X(x - r * 0.35), Y(y - r * 0.4), r * 0.1 * s, X(x), Y(y), r * s);
-      gr.addColorStop(0, "#2f5a3e");
-      gr.addColorStop(0.6, "#173323");
-      gr.addColorStop(1, "#0b1c13");
-      q.fillStyle = gr;
-      q.beginPath();
-      q.arc(X(x), Y(y), r * s, 0, TAU);
-      q.fill();
-    }
-    // Laternen: ein warmer Lichtkreis auf Gras und Schotter.
-    q.globalCompositeOperation = "lighter";
-    for (const [lx, ly] of LAMPEN) {
-      const r = 13 * s;
-      const gr = q.createRadialGradient(X(lx), Y(ly), 0, X(lx), Y(ly), r);
-      gr.addColorStop(0, "rgba(255,196,120,0.34)");
-      gr.addColorStop(0.4, "rgba(255,170,90,0.12)");
-      gr.addColorStop(1, "rgba(255,170,90,0)");
-      q.fillStyle = gr;
-      q.fillRect(X(lx) - r, Y(ly) - r, r * 2, r * 2);
-    }
-    q.globalCompositeOperation = "source-over";
-    for (const [lx, ly] of LAMPEN) {
-      q.fillStyle = "#1a1612";
-      q.beginPath();
-      q.arc(X(lx), Y(ly), 0.9 * s, 0, TAU);
-      q.fill();
-      q.fillStyle = "#ffe2b0";
-      q.beginPath();
-      q.arc(X(lx), Y(ly), 0.45 * s, 0, TAU);
-      q.fill();
-    }
-    // Ein kühler Schleier vom Mond, zum Rand hin dunkler.
-    const vig = q.createRadialGradient(X(50), Y(70), 20 * s, X(50), Y(70), Math.max(view.pw, view.ph) * 0.75);
-    vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, "rgba(0,4,10,0.55)");
-    q.fillStyle = vig;
-    q.fillRect(0, 0, view.pw, view.ph);
     return c;
   }
+  function auflegen(c, px, py, dreh = 0, gross = 1) {
+    if (!dreh && gross === 1) { g.drawImage(c, Math.round(px - c.width / 2), Math.round(py - c.height / 2)); return; }
+    g.save();
+    g.translate(px, py);
+    if (dreh) g.rotate(dreh);
+    if (gross !== 1) g.scale(gross, gross);
+    g.drawImage(c, -c.width / 2, -c.height / 2);
+    g.restore();
+  }
 
-  // Der Hügel mit den beiden Tunneln und die Dächer der Bahnhöfe.
-  const PORTALE = [50, 88];
-  function vordergrundMalen() {
-    const c = document.createElement("canvas");
-    c.width = view.pw;
-    c.height = view.ph;
-    const q = c.getContext("2d");
-    const s = view.s;
-    const zr = zufallsReihe(815);
-    // Der Hügel: Fels und Wald, unten die Stützmauer mit den Portalen.
-    const kante = (x) => 8.2 + Math.sin(x * 0.21) * 1.4 + Math.sin(x * 0.53 + 1) * 0.8;
-    // So breit wie das Bild – im Querformat geht der Hügel links und rechts weiter.
-    const links = Math.floor(-view.ox / s) - 6, rechts = Math.ceil((view.pw - view.ox) / s) + 6;
+  function eckig(q, x, y, w, h, r) {
     q.beginPath();
-    q.moveTo(X(links), Y(-300));
-    for (let x = links; x <= rechts; x += 2) {
-      let y = kante(x);
-      for (const p of PORTALE) y = Math.max(y, lerp(y, 11.2, clamp(1 - Math.abs(x - p) / 9, 0, 1)));
-      q.lineTo(X(x), Y(y));
-    }
-    q.lineTo(X(rechts), Y(-300));
+    q.moveTo(x + r, y);
+    q.arcTo(x + w, y, x + w, y + h, r);
+    q.arcTo(x + w, y + h, x, y + h, r);
+    q.arcTo(x, y + h, x, y, r);
+    q.arcTo(x, y, x + w, y, r);
     q.closePath();
-    const gr = q.createLinearGradient(0, Y(-30), 0, Y(12));
-    gr.addColorStop(0, "#0d1a12");
-    gr.addColorStop(0.75, "#1b2a1f");
-    gr.addColorStop(1, "#2c3328");
-    q.fillStyle = gr;
+  }
+
+  const hausBild = (f) => stueck(`haus${f}`, 1, 1, (q) => {
+    const F = FARBE[f];
+    const form = () => { q.beginPath(); q.moveTo(-0.3, 0.36); q.lineTo(-0.3, -0.06); q.lineTo(-0.39, -0.06); q.lineTo(0, -0.4); q.lineTo(0.39, -0.06); q.lineTo(0.3, -0.06); q.lineTo(0.3, 0.36); q.closePath(); };
+    form();
+    q.lineWidth = 0.1;
+    q.strokeStyle = LINIE;
+    q.stroke();
+    q.fillStyle = F.b;
     q.fill();
     q.save();
     q.clip();
-    // Wald auf dem Hügel.
-    for (let i = 0; i < 380; i += 1) {
-      const x = -260 + zr() * 620, y = -60 + zr() * 66, r = 2.4 + zr() * 3;
-      if (x < links - 6 || x > rechts + 6 || Y(y) < -r * s) continue;
-      const gr2 = q.createRadialGradient(X(x - r * 0.3), Y(y - r * 0.3), 0, X(x), Y(y), r * s);
-      gr2.addColorStop(0, "#284a33");
-      gr2.addColorStop(1, "#0a170f");
-      q.fillStyle = gr2;
-      q.beginPath();
-      q.arc(X(x), Y(y), r * s, 0, TAU);
-      q.fill();
-    }
-    // Fels über der Mauer.
-    for (let i = 0; i < 160; i += 1) {
-      const x = -260 + zr() * 620, y = 2 + zr() * 8;
-      q.fillStyle = zr() < 0.5 ? "rgba(90,92,84,0.5)" : "rgba(30,32,30,0.6)";
-      q.beginPath();
-      q.ellipse(X(x), Y(y), (0.8 + zr() * 1.6) * s, (0.5 + zr() * 0.9) * s, zr() * 3, 0, TAU);
-      q.fill();
-    }
+    q.fillStyle = "rgba(0,0,0,0.13)";
+    q.fillRect(0.1, -0.06, 0.3, 0.5);
     q.restore();
-    // Die Mauer und die Portale aus Stein.
-    for (const p of PORTALE) {
-      q.fillStyle = "#4b4a45";
-      q.beginPath();
-      q.moveTo(X(p - 8), Y(11.6));
-      q.lineTo(X(p + 8), Y(11.6));
-      q.lineTo(X(p + 8), Y(8.6));
-      q.lineTo(X(p - 8), Y(8.6));
-      q.closePath();
-      q.fill();
-      q.fillStyle = "#5f5d57";
-      q.fillRect(X(p - 8), Y(8.6), 16 * s, 0.8 * s);
-      // Der Bogen über dem Gleis, darunter das Dunkel des Tunnels.
-      q.fillStyle = "#050404";
-      q.beginPath();
-      q.moveTo(X(p - 4), Y(11.7));
-      q.lineTo(X(p - 4), Y(10.2));
-      q.quadraticCurveTo(X(p), Y(7.4), X(p + 4), Y(10.2));
-      q.lineTo(X(p + 4), Y(11.7));
-      q.closePath();
-      q.fill();
-      q.strokeStyle = "#77746b";
-      q.lineWidth = 0.7 * s;
-      q.beginPath();
-      q.moveTo(X(p - 4.6), Y(11.7));
-      q.lineTo(X(p - 4.6), Y(10.1));
-      q.quadraticCurveTo(X(p), Y(6.8), X(p + 4.6), Y(10.1));
-      q.lineTo(X(p + 4.6), Y(11.7));
-      q.stroke();
-    }
-    // Die Bahnhöfe: eine Halle über jedem Gleis, das Glas im First
-    // erleuchtet, vorn ein Band in der Farbe des Bahnhofs.
-    for (let i = 0; i < 4; i += 1) {
-      const bx = BAHNHOF_X[i];
-      const f = FARBE[i];
-      q.fillStyle = "rgba(0,0,0,0.5)";
-      q.fillRect(X(bx - 10.4 + 0.8), Y(114 + 1), 20.8 * s, 60 * s);
-      // Die Bahnsteige vor der Halle, links und rechts des Gleises.
-      q.fillStyle = "#4a4640";
-      q.fillRect(X(bx - 9.8), Y(111.5), 6.2 * s, 4 * s);
-      q.fillRect(X(bx + 3.6), Y(111.5), 6.2 * s, 4 * s);
-      q.fillStyle = "rgba(255,240,200,0.35)";
-      q.fillRect(X(bx - 3.9), Y(111.5), 0.3 * s, 4 * s);
-      q.fillRect(X(bx + 3.6), Y(111.5), 0.3 * s, 4 * s);
-      // Das Dach: zwei Flächen mit dem First in der Mitte.
-      const dachL = q.createLinearGradient(X(bx - 10), 0, X(bx), 0);
-      dachL.addColorStop(0, "#262b33");
-      dachL.addColorStop(1, "#3e4754");
-      q.fillStyle = dachL;
-      q.fillRect(X(bx - 10), Y(115), 10 * s, 60 * s);
-      const dachR = q.createLinearGradient(X(bx), 0, X(bx + 10), 0);
-      dachR.addColorStop(0, "#313844");
-      dachR.addColorStop(1, "#1b1f26");
-      q.fillStyle = dachR;
-      q.fillRect(X(bx), Y(115), 10 * s, 60 * s);
-      q.strokeStyle = "rgba(0,0,0,0.3)";
-      q.lineWidth = 0.2 * s;
-      for (let y = 117; y < 175; y += 1.8) {
-        q.beginPath();
-        q.moveTo(X(bx - 10), Y(y));
-        q.lineTo(X(bx - 3), Y(y));
-        q.moveTo(X(bx + 3), Y(y));
-        q.lineTo(X(bx + 10), Y(y));
-        q.stroke();
-      }
-      // Das Glas im First: warmes Licht aus der Halle.
-      const glas = q.createLinearGradient(X(bx - 3), 0, X(bx + 3), 0);
-      glas.addColorStop(0, "rgba(255,200,120,0.25)");
-      glas.addColorStop(0.5, "rgba(255,226,170,0.85)");
-      glas.addColorStop(1, "rgba(255,200,120,0.25)");
-      q.fillStyle = glas;
-      q.fillRect(X(bx - 3), Y(116.4), 6 * s, 60 * s);
-      q.strokeStyle = "rgba(40,34,26,0.7)";
-      q.lineWidth = 0.25 * s;
-      for (let y = 117.6; y < 175; y += 2.4) {
-        q.beginPath();
-        q.moveTo(X(bx - 3), Y(y));
-        q.lineTo(X(bx + 3), Y(y));
-        q.stroke();
-      }
-      q.fillStyle = "#4f5a68";
-      q.fillRect(X(bx - 0.2), Y(116.4), 0.4 * s, 60 * s);
-      q.globalCompositeOperation = "lighter";
-      const schein = q.createRadialGradient(X(bx), Y(122), 0, X(bx), Y(122), 14 * s);
-      schein.addColorStop(0, "rgba(255,200,120,0.22)");
-      schein.addColorStop(1, "rgba(255,200,120,0)");
-      q.fillStyle = schein;
-      q.fillRect(X(bx - 14), Y(108), 28 * s, 28 * s);
-      q.globalCompositeOperation = "source-over";
-      // Vorn das Band in der Farbe des Bahnhofs.
-      q.fillStyle = "#14161b";
-      q.fillRect(X(bx - 10.3), Y(114.1), 20.6 * s, 2.3 * s);
-      q.fillStyle = f.tief;
-      q.fillRect(X(bx - 10.3), Y(114.5), 20.6 * s, 1.5 * s);
-      // Die Lampen am Bahnsteig.
-      for (const lx of [bx - 8, bx + 8]) {
-        q.globalCompositeOperation = "lighter";
-        const gr2 = q.createRadialGradient(X(lx), Y(112.6), 0, X(lx), Y(112.6), 5 * s);
-        gr2.addColorStop(0, "rgba(255,220,160,0.5)");
-        gr2.addColorStop(1, "rgba(255,220,160,0)");
-        q.fillStyle = gr2;
-        q.fillRect(X(lx - 5), Y(107.6), 10 * s, 10 * s);
-        q.globalCompositeOperation = "source-over";
-        q.fillStyle = "#fff1d0";
-        q.beginPath();
-        q.arc(X(lx), Y(112.6), 0.45 * s, 0, TAU);
-        q.fill();
-      }
-    }
-    return c;
-  }
-
-  // Leuchtende Flecken: einmal je Farbe gemalt.
-  const scheine = new Map();
-  function scheinBild(rgb) {
-    let c = scheine.get(rgb);
-    if (c) return c;
-    c = document.createElement("canvas");
-    c.width = 64;
-    c.height = 64;
-    const q = c.getContext("2d");
-    const gr = q.createRadialGradient(32, 32, 0, 32, 32, 32);
-    gr.addColorStop(0, `rgba(${rgb},1)`);
-    gr.addColorStop(0.35, `rgba(${rgb},0.35)`);
-    gr.addColorStop(1, `rgba(${rgb},0)`);
-    q.fillStyle = gr;
-    q.fillRect(0, 0, 64, 64);
-    scheine.set(rgb, c);
-    return c;
-  }
-
-  // Der Lichtkegel der Lok: nach vorn, weich.
-  let kegel = null;
-  function kegelBild() {
-    if (kegel) return kegel;
-    kegel = document.createElement("canvas");
-    kegel.width = 128;
-    kegel.height = 64;
-    const q = kegel.getContext("2d");
-    const gr = q.createRadialGradient(0, 32, 0, 0, 32, 128);
-    gr.addColorStop(0, "rgba(255,238,200,0.75)");
-    gr.addColorStop(0.5, "rgba(255,228,180,0.18)");
-    gr.addColorStop(1, "rgba(255,228,180,0)");
-    q.fillStyle = gr;
     q.beginPath();
-    q.moveTo(0, 26);
-    q.lineTo(128, 0);
-    q.lineTo(128, 64);
-    q.lineTo(0, 38);
+    q.moveTo(-0.39, -0.06);
+    q.lineTo(0, -0.4);
+    q.lineTo(0.39, -0.06);
     q.closePath();
+    q.fillStyle = F.a;
     q.fill();
-    return kegel;
-  }
+    q.lineWidth = 0.025;
+    q.strokeStyle = "rgba(0,0,0,0.35)";
+    q.stroke();
+    // Das Tor: so dunkel wie ein Schatten, damit die Farbe die Farbe bleibt.
+    q.fillStyle = F.b === "#20262c" ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.3)";
+    eckig(q, -0.1, 0.1, 0.2, 0.3, 0.05);
+    q.save();
+    q.clip();
+    q.fillRect(-0.1, 0.1, 0.2, 0.26);
+    q.restore();
+  });
+  // Lok und Wagen fahren nach rechts.
+  const lokBild = (f) => stueck(`lok${f}`, 0.6, 0.45, (q) => {
+    const F = FARBE[f];
+    eckig(q, -LOK / 2, -0.145, LOK, 0.29, 0.07);
+    q.lineWidth = 0.075;
+    q.strokeStyle = LINIE;
+    q.stroke();
+    q.fillStyle = F.a;
+    q.fill();
+    q.fillStyle = "rgba(0,0,0,0.28)";
+    q.fillRect(-LOK / 2 + 0.02, -0.12, 0.05, 0.24);
+    q.fillStyle = "#fff6c8";
+    q.fillRect(LOK / 2 - 0.045, -0.1, 0.045, 0.06);
+    q.fillRect(LOK / 2 - 0.045, 0.04, 0.045, 0.06);
+  });
+  const wagenBild = (f) => stueck(`wagen${f}`, 0.5, 0.42, (q) => {
+    const F = FARBE[f];
+    eckig(q, -WAGEN / 2, -0.13, WAGEN, 0.26, 0.045);
+    q.lineWidth = 0.075;
+    q.strokeStyle = LINIE;
+    q.stroke();
+    q.fillStyle = F.b;
+    q.fill();
+    q.fillStyle = "rgba(0,0,0,0.2)";
+    q.fillRect(-WAGEN / 2 + 0.05, -0.035, WAGEN - 0.1, 0.07);
+  });
 
-  // ---------------------------------------------------------------------------
-  // Zeichnen – alles in Bildpunkten der Leinwand
-  // ---------------------------------------------------------------------------
-  function licht(x, y, r, rgb, a) {
-    if (a <= 0.003) return;
-    const px = r * view.s;
-    g.globalAlpha = clamp(a, 0, 1);
-    g.drawImage(scheinBild(rgb), X(x) - px, Y(y) - px, px * 2, px * 2);
-    g.globalAlpha = 1;
-  }
-
-  function zeichenPfad(art, x, y, r) {
-    g.beginPath();
-    if (art === "kreis") g.arc(x, y, r, 0, TAU);
-    else if (art === "dreieck") { g.moveTo(x, y - r * 1.05); g.lineTo(x + r * 0.95, y + r * 0.7); g.lineTo(x - r * 0.95, y + r * 0.7); g.closePath(); }
-    else if (art === "quadrat") g.rect(x - r * 0.8, y - r * 0.8, r * 1.6, r * 1.6);
-    else { g.moveTo(x, y - r * 1.1); g.lineTo(x + r * 0.85, y); g.lineTo(x, y + r * 1.1); g.lineTo(x - r * 0.85, y); g.closePath(); }
-  }
-
-  // Wo ein Zug sein Stück d hat – auch hinter der letzten gestellten Weiche
-  // (beim Ausrollen nach dem Ende): dann so, wie die Zungen liegen.
-  function stelleAuf(z, d) {
-    const S = state.S;
-    let L = 0;
-    let id = z.kanten[0];
-    for (let i = 1; ; i += 1) {
-      const k = KANTEN[id];
-      const nach = NACH[id];
-      if (d < L + k.len || nach.ende !== undefined) return kern.punktAuf(id, d - L);
-      L += k.len;
-      if (i < z.kanten.length) id = z.kanten[i];
-      else id = nach.weiche !== undefined ? WEICHEN[nach.weiche].aus[S.w[nach.weiche].lage] : nach.weiter;
-    }
-  }
-
-  // Ein Fahrzeug: von seinem Kopf (vorn) bis zum Ende (hinten).
-  function fahrzeug(z, dVorn, dHinten, lok, glanz) {
-    const a = stelleAuf(z, dVorn);
-    const b = stelleAuf(z, dHinten);
-    if (a.y < K.PORTAL_Y - 1.5 && b.y < K.PORTAL_Y - 1.5) return null;
-    const dx = a.x - b.x, dy = a.y - b.y;
-    const l = Math.hypot(dx, dy) || 1;
-    const w = Math.atan2(dy, dx);
-    const f = FARBE[z.ziel];
-    const s = view.s;
-    g.save();
-    g.translate(X((a.x + b.x) / 2), Y((a.y + b.y) / 2));
-    g.rotate(w);
-    const L2 = (l / 2) * s, B2 = (z.schnell ? 1.75 : 1.85) * s;
-    // Schatten.
-    g.fillStyle = "rgba(0,0,0,0.45)";
-    g.fillRect(-L2 + 0.5 * s, -B2 + 0.7 * s, L2 * 2, B2 * 2);
-    if (lok) {
-      g.fillStyle = z.schnell ? "#dfe4ea" : f.tief;
-      rundRechteck(-L2, -B2, L2 * 2, B2 * 2, (z.schnell ? 1.6 : 0.8) * s);
-      g.fill();
-      g.fillStyle = z.schnell ? f.hell : f.hell;
-      if (z.schnell) {
-        g.fillRect(-L2, -B2 * 0.32, L2 * 2, B2 * 0.64);
-      } else {
-        rundRechteck(-L2 + 0.6 * s, -B2 + 0.45 * s, L2 * 2 - 1.2 * s, B2 * 2 - 0.9 * s, 0.6 * s);
-        g.fill();
-        // Der Kessel mit dem Schlot vorn.
-        g.fillStyle = "#1d1a18";
-        g.beginPath();
-        g.arc(L2 - 1.6 * s, 0, 0.75 * s, 0, TAU);
-        g.fill();
+  // Die Punkte eines Weges über mehrere Felder, bis zur Länge bis (in Feldern).
+  const T1 = { x: 0, y: 0, dx: 0, dy: 0 };
+  function wegPunkte(teile, bis = Infinity) {
+    const punkte = [];
+    let rest = bis;
+    for (const t of teile) {
+      const lang = t.lang;
+      const n = t.aus < 0 || t.aus === t.ein ? 2 : 8;
+      for (let i = punkte.length ? 1 : 0; i <= n; i += 1) {
+        const s = Math.min((lang * i) / n, rest);
+        kern.ortIn(t.x, t.y, t.ein, t.aus, s + (t.ab || 0), T1);
+        punkte.push([T1.x, T1.y, T1.dx, T1.dy]);
+        if (s >= rest) return punkte;
       }
-      // Das Zeichen auf dem Dach.
-      g.fillStyle = z.schnell ? f.tief : "rgba(255,255,255,0.92)";
-      zeichenPfad(f.zeichen, -L2 * 0.25, 0, 1.05 * s);
-      g.fill();
-      // Die Lampe vorn.
-      g.fillStyle = "#fff6dc";
-      g.beginPath();
-      g.arc(L2 - 0.15 * s, 0, 0.45 * s, 0, TAU);
-      g.fill();
-    } else {
-      // Die Wagen in der Farbe ihres Bahnhofs (die Schnellzüge silbern mit
-      // farbigem Band).
-      g.fillStyle = z.schnell ? "#c9cfd6" : f.tief;
-      rundRechteck(-L2, -B2, L2 * 2, B2 * 2, 0.6 * s);
-      g.fill();
-      g.fillStyle = z.schnell ? f.hell : "rgba(0,0,0,0.35)";
-      g.fillRect(-L2 + 0.5 * s, -B2, L2 * 2 - 1 * s, z.schnell ? 0.55 * s : 0.5 * s);
-      g.fillRect(-L2 + 0.5 * s, B2 - (z.schnell ? 0.55 : 0.5) * s, L2 * 2 - 1 * s, z.schnell ? 0.55 * s : 0.5 * s);
-      // Das Oberlicht: warm erleuchtet.
-      g.fillStyle = `rgba(255,214,140,${0.55 + 0.25 * glanz})`;
-      g.fillRect(-L2 + 1 * s, -0.4 * s, L2 * 2 - 2 * s, 0.8 * s);
+      rest -= lang;
     }
-    g.restore();
-    return { a, b, w };
+    return punkte;
+  }
+  // Das Gleis von Ast i: vom Tunnel oder von seiner Weiche bis in den Bahnhof.
+  function astTeile(netz, i) {
+    const b = netz.bahnhoefe[i];
+    const teile = b.strecke.map((nr) => ({ ...netz.felder[nr] }));
+    return teile.map((f, j) => {
+      const aus = j === 0 ? (i === 0 ? netz.tunnel.r : f.aus[1]) : j === teile.length - 1 ? -1 : f.aus[0];
+      const tunnel = i === 0 && j === 0;
+      return { x: f.x, y: f.y, ein: f.ein, aus, ab: tunnel ? 0.5 : 0, lang: tunnel || aus < 0 ? 0.5 : aus === f.ein ? 1 : K.BOGEN };
+    });
+  }
+  function linie(q, punkte, seite = 0) {
+    q.beginPath();
+    punkte.forEach(([x, y, dx, dy], i) => {
+      const a = x - dy * seite, b = y + dx * seite;
+      if (i) q.lineTo(PX(a, b), PY(a, b));
+      else q.moveTo(PX(a, b), PY(a, b));
+    });
+    q.stroke();
+  }
+  function gleise(q, wege) {
+    const s = view.s;
+    q.lineCap = "butt";
+    q.lineJoin = "round";
+    q.strokeStyle = BETT;
+    q.lineWidth = 0.36 * s;
+    for (const w of wege) linie(q, w);
+    q.strokeStyle = SCHWELLE;
+    q.lineWidth = 0.26 * s;
+    q.setLineDash([0.055 * s, 0.085 * s]);
+    for (const w of wege) linie(q, w);
+    q.setLineDash([]);
+    q.strokeStyle = SCHIENE;
+    q.lineWidth = Math.max(1, 0.032 * s);
+    for (const w of wege) { linie(q, w, 0.08); linie(q, w, -0.08); }
   }
 
-  function rundRechteck(x, y, w, h, r) {
-    g.beginPath();
-    g.moveTo(x + r, y);
-    g.arcTo(x + w, y, x + w, y + h, r);
-    g.arcTo(x + w, y + h, x, y + h, r);
-    g.arcTo(x, y + h, x, y, r);
-    g.arcTo(x, y, x + w, y, r);
-    g.closePath();
+  // Der Grund mit den fertigen Gleisen: neu gemalt, wenn eines dazukommt.
+  const grund = { bild: null, stand: "" };
+  function grundMalen(fertig) {
+    const stand = `${fertig}`;
+    if (grund.stand === stand && grund.netz === state.S.F.netz) return;
+    if (!grund.bild) grund.bild = document.createElement("canvas");
+    const c = grund.bild;
+    if (c.width !== view.pw || c.height !== view.ph) { c.width = view.pw; c.height = view.ph; }
+    const q = c.getContext("2d");
+    q.setTransform(1, 0, 0, 1, 0, 0);
+    const v = q.createRadialGradient(view.pw / 2, view.ph / 2, 0, view.pw / 2, view.ph / 2, Math.hypot(view.pw, view.ph) / 2);
+    v.addColorStop(0, "#2c3e49");
+    v.addColorStop(1, BODEN);
+    q.fillStyle = v;
+    q.fillRect(0, 0, view.pw, view.ph);
+    gleise(q, Array.from({ length: fertig + 1 }, (_, i) => wegPunkte(astTeile(state.S.F.netz, i))));
+    grund.stand = stand;
+    grund.netz = state.S.F.netz;
   }
 
-  // Dampf aus dem Schlot jeder Dampflok, die fährt.
-  function dampfen(dt) {
-    const S = state.S;
-    if (!S || ruhig() || state.phase === "bereit") return;
-    const t = bildTick();
-    for (const z of S.fahrt) {
-      if (z.schnell || !z.draussen) continue;
-      const d = (t - z.tick0) * z.vt;
-      if (Math.random() > dt * 9) continue;
-      const p = stelleAuf(z, d - 1.6);
-      const q = stelleAuf(z, d - 3);
-      if (p.y > K.DACH - 4) continue;
-      const vx = (p.x - q.x) * 2, vy = (p.y - q.y) * 2;
-      state.dampf.push({ x: p.x, y: p.y, vx: -vx * 0.4 + (Math.random() - 0.5) * 3, vy: -vy * 0.4 + (Math.random() - 0.5) * 3, r: 1 + Math.random() * 0.8, leben: 1, dauer: 1.1 + Math.random() * 0.6 });
+  // Wo eine Stelle d eines Zuges ist (Felder ab dem Tunnel). Über sein
+  // letztes Stück hinaus: dorthin, wohin die Weiche gerade zeigt.
+  const O1 = { x: 0, y: 0, dx: 0, dy: 0 }, O2 = { x: 0, y: 0, dx: 0, dy: 0 };
+  function stelleAuf(z, d, raus) {
+    const { felder } = state.S.F.netz;
+    if (d >= z.bis && z.dann >= 0) {
+      const f = felder[z.dann];
+      const w = f.weiche >= 0 && state.S.w[f.weiche].aktiv ? state.S.w[f.weiche].lage : 0;
+      return kern.ortIn(f.x, f.y, f.ein, f.bahnhof >= 0 ? -1 : f.aus[w], d - z.bis, raus);
     }
-    if (state.dampf.length > 70) state.dampf.splice(0, state.dampf.length - 70);
-  }
-
-  // Die Lage einer Weiche als Richtung: vom Knoten bis ans Ende des Bogens –
-  // quer verstärkt, damit links und rechts auf einen Blick verschieden sind.
-  function richtung(i, stellung) {
-    const w = WEICHEN[i];
-    const p = kern.punktAuf(w.aus[stellung], 26);
-    return { x: (p.x - w.x) * 1.6, y: p.y - w.y };
+    let i = z.stuecke.length - 1;
+    while (i > 0 && z.stuecke[i].L > d) i -= 1;
+    const t = z.stuecke[i], f = felder[t.feld];
+    return kern.ortIn(f.x, f.y, t.ein, t.aus, d - t.L + (i === 0 ? 0.5 : 0), raus);
   }
 
   function zeichneWeichen() {
     const S = state.S;
     const s = view.s;
-    for (let i = 0; i < 3; i += 1) {
-      const W = WEICHEN[i];
-      const w = S.w[i];
-      if (!w.aktiv) {
-        // Noch zugesperrt: eine Klammer über der Zunge.
-        g.fillStyle = "#6b5a2a";
-        g.fillRect(X(W.x - 2.2), Y(W.y + 1.2), 4.4 * s, 1.1 * s);
-        continue;
-      }
-      // Die Fahrstrasse, wie die Zunge liegt: ein Stück leuchtet.
-      const umlegen = clamp((state.zeit - state.zungeSeit[i]) / 0.12, 0, 1);
-      g.globalCompositeOperation = "lighter";
+    const { netz } = S.F;
+    for (let i = 0; i < S.offen; i += 1) {
+      const w = netz.weichen[i];
+      const px = PX(w.x, w.y), py = PY(w.x, w.y);
+      const da = clamp((state.zeit - state.daSeit[i]) / 0.35, 0, 1);
+      const k = clamp((state.zeit - state.gestellt[i]) / 0.16, 0, 1);
+      const r = 0.41 * s * (da < 1 ? 1.35 * Math.sin(da * 2.1) / Math.sin(2.1) * (1 - da * 0.26) : 1) * (1 + 0.1 * (1 - k));
+      g.fillStyle = state.maus === i ? "#587b91" : SCHEIBE;
+      g.beginPath();
+      g.arc(px, py, r, 0, TAU);
+      g.fill();
+      g.strokeStyle = SCHEIBE_RAND;
+      g.lineWidth = 0.05 * s;
+      g.stroke();
+      if (da < 1) continue;
       g.lineCap = "round";
-      const id = W.aus[w.lage];
-      const k = KANTEN[id];
-      g.beginPath();
-      let erst = true;
-      for (let j = 0; j < k.px.length && k.cum[j] <= 13; j += 1) {
-        if (erst) { g.moveTo(X(k.px[j]), Y(k.py[j])); erst = false; } else g.lineTo(X(k.px[j]), Y(k.py[j]));
-      }
-      g.strokeStyle = `rgba(255,232,170,${0.16 + 0.22 * umlegen})`;
-      g.lineWidth = 2.6 * s;
-      g.stroke();
-      g.globalCompositeOperation = "source-over";
-      // Die Zunge selbst.
-      const ziel = kern.punktAuf(id, 4.5);
-      const alt = kern.punktAuf(W.aus[1 - w.lage], 4.5);
-      const zx = lerp(alt.x, ziel.x, umlegen), zy = lerp(alt.y, ziel.y, umlegen);
-      g.strokeStyle = "#e9edf2";
-      g.lineWidth = 0.6 * s;
-      g.beginPath();
-      g.moveTo(X(W.x), Y(W.y - 0.5));
-      g.lineTo(X(zx), Y(zy));
-      g.stroke();
-    }
-  }
-
-  // Die Stellscheiben: Der Pfeil zeigt, wie gestellt ist – blinkt er orange,
-  // wartet die Zunge noch, bis der Zug darüber ist.
-  function zeichneScheiben() {
-    const S = state.S;
-    const s = view.s;
-    for (let i = 0; i < 3; i += 1) {
-      const W = WEICHEN[i];
-      const w = S.w[i];
-      const [sx, sy] = W.scheibe;
-      const r = 4.3;
-      // Das Gestänge zur Weiche.
-      g.strokeStyle = "rgba(150,140,120,0.5)";
-      g.lineWidth = 0.35 * s;
-      g.beginPath();
-      g.moveTo(X(sx), Y(sy));
-      g.lineTo(X(W.x), Y(W.y + 1));
-      g.stroke();
-      g.fillStyle = "rgba(0,0,0,0.5)";
-      g.beginPath();
-      g.arc(X(sx + 0.5), Y(sy + 0.7), r * s, 0, TAU);
-      g.fill();
-      g.fillStyle = w.aktiv ? "#17191d" : "#121315";
-      g.beginPath();
-      g.arc(X(sx), Y(sy), r * s, 0, TAU);
-      g.fill();
-      g.strokeStyle = w.aktiv ? "#b89650" : "#4c4535";
-      g.lineWidth = 0.55 * s;
-      g.stroke();
-      if (!w.aktiv) continue;
-      const wartet = w.lage !== w.ziel;
-      const blink = wartet ? 0.5 + 0.5 * Math.sin(state.zeit * 18) : 1;
-      const rgb = wartet ? "255,170,60" : "160,255,190";
-      licht(sx, sy, r * 1.6, rgb, 0.22 * blink);
-      // Der Pfeil.
-      const d = richtung(i, w.ziel);
-      const wi = Math.atan2(d.y, d.x);
-      g.save();
-      g.translate(X(sx), Y(sy));
-      g.rotate(wi);
-      g.fillStyle = `rgba(${rgb},${0.55 + 0.45 * blink})`;
-      g.beginPath();
-      g.moveTo(2.9 * s, 0);
-      g.lineTo(0.2 * s, -2 * s);
-      g.lineTo(0.2 * s, -0.75 * s);
-      g.lineTo(-2.4 * s, -0.75 * s);
-      g.lineTo(-2.4 * s, 0.75 * s);
-      g.lineTo(0.2 * s, 0.75 * s);
-      g.lineTo(0.2 * s, 2 * s);
-      g.closePath();
-      g.fill();
-      g.restore();
-      // Steht ein Zug darauf: ein rotes Lämpchen.
-      if (w.gesperrt && !S.aus) {
-        g.fillStyle = "#ff3b2f";
-        g.beginPath();
-        g.arc(X(sx + r * 0.72), Y(sy - r * 0.72), 0.75 * s, 0, TAU);
-        g.fill();
-        licht(sx + r * 0.72, sy - r * 0.72, 2.2, "255,60,40", 0.5);
-      }
-    }
-    // Die Ringe der Tipps.
-    for (const t of state.welle) {
-      const k = (state.zeit - t.seit) / 0.6;
-      const [sx, sy] = WEICHEN[t.weiche].scheibe;
-      g.strokeStyle = `rgba(255,240,200,${0.55 * (1 - k)})`;
-      g.lineWidth = 0.5 * s;
-      g.beginPath();
-      g.arc(X(sx), Y(sy), (4.6 + k * 5) * s, 0, TAU);
-      g.stroke();
-    }
-  }
-
-  // Über jedem Tunnel: welche Züge darin sind, der vorderste gross.
-  function zeichneAnsagen(t) {
-    const S = state.S;
-    const s = view.s;
-    for (let tunnel = 0; tunnel < 2; tunnel += 1) {
-      const px = PORTALE[tunnel];
-      const offen = tunnel === 0 || S.tunnelB;
-      // Im Tunnel – und wer in der nächsten Sekunde einfährt (der Fahrplan
-      // steht schon).
-      const drin = S.fahrt.filter((z) => z.tunnel === tunnel && (t - z.tick0) * z.vt < kern.PORTAL_S[tunnel]);
-      if (!S.aus) {
-        for (let k = S.naechster; k < S.naechster + 3; k += 1) {
-          const z = kern.zugNr(S.F, k);
-          if (z.tunnel === tunnel && z.tick0 - t < HZ * 1) drin.push(z);
+      // Das Gleis, das gerade nicht gilt, dunkel; das gestellte hell, mit
+      // einem Pfeil am Ausgang.
+      for (const [j, hell] of [[1 - S.w[i].lage, false], [S.w[i].lage, true]]) {
+        const aus = w.aus[j];
+        const lang = aus === w.ein ? 1 : K.BOGEN;
+        const von = lang * 0.13, bis = lang * (hell ? lerp(0.45, 0.8, k) : 0.87);
+        const punkte = [];
+        for (let n = 0; n <= 8; n += 1) { kern.ortIn(w.x, w.y, w.ein, aus, von + ((bis - von) * n) / 8, T1); punkte.push([T1.x, T1.y, T1.dx, T1.dy]); }
+        g.strokeStyle = hell ? WEG_HELL : "#33495a";
+        g.lineWidth = (hell ? 0.17 : 0.13) * s;
+        linie(g, punkte);
+        if (hell) {
+          const e = punkte[8];
+          const vx = view.quer ? e[3] : e[2], vy = view.quer ? e[2] : e[3];
+          const ex = PX(e[0], e[1]), ey = PY(e[0], e[1]);
+          g.fillStyle = WEG_HELL;
+          g.beginPath();
+          g.moveTo(ex + vx * 0.17 * s, ey + vy * 0.17 * s);
+          g.lineTo(ex - vy * 0.17 * s, ey + vx * 0.17 * s);
+          g.lineTo(ex + vy * 0.17 * s, ey - vx * 0.17 * s);
+          g.closePath();
+          g.fill();
         }
       }
-      drin.sort((a, b) => a.tick0 - b.tick0);
-      // Die Tafel.
-      g.fillStyle = "rgba(0,0,0,0.55)";
-      rundRechteck(X(px - 5.2), Y(-1.2), 10.4 * s, 6.6 * s, 1.2 * s);
-      g.fill();
-      g.fillStyle = "#16181c";
-      rundRechteck(X(px - 5.4), Y(-1.6), 10.4 * s, 6.6 * s, 1.2 * s);
-      g.fill();
-      g.strokeStyle = offen ? "#8a7442" : "#3c362a";
-      g.lineWidth = 0.4 * s;
-      g.stroke();
-      if (!offen) continue;
-      const erster = drin[0], zweiter = drin[1];
-      if (erster) {
-        const f = FARBE[erster.ziel];
-        const neu = clamp((state.zeit - state.ansageSeit[tunnel]) / 0.35, 0, 1);
-        const puls = 0.75 + 0.25 * Math.sin(state.zeit * 9);
-        licht(px - 1.6, 1.7, 5.5, f.rgb, 0.5 * puls + 0.3 * (1 - neu));
-        g.fillStyle = f.hell;
-        zeichenPfad(f.zeichen, X(px - 1.6), Y(1.7), 2 * s);
-        g.fill();
-        if (erster.schnell) {
-          g.strokeStyle = "#ffffff";
-          g.lineWidth = 0.4 * s;
-          zeichenPfad(f.zeichen, X(px - 1.6), Y(1.7), 2.6 * s);
-          g.stroke();
-        }
-      }
-      if (zweiter) {
-        const f = FARBE[zweiter.ziel];
-        g.globalAlpha = 0.8;
-        g.fillStyle = f.hell;
-        zeichenPfad(f.zeichen, X(px + 3), Y(1.7), 1.1 * s);
-        g.fill();
-        g.globalAlpha = 1;
-      }
-    }
-    // Das Tor des zweiten Tunnels: zu, bis er aufgeht.
-    const auf = S.tunnelB ? clamp((state.zeit - state.torSeit) / 0.8, 0, 1) : 0;
-    if (auf < 1) {
-      const px = PORTALE[1];
-      g.fillStyle = "#3a2716";
-      const breit = 3.9 * (1 - auf);
-      g.fillRect(X(px - 4), Y(9.8), breit * s, 2 * s);
-      g.fillRect(X(px + 4 - breit), Y(9.8), breit * s, 2 * s);
-      g.strokeStyle = "rgba(0,0,0,0.5)";
-      g.lineWidth = 0.25 * s;
-      g.strokeRect(X(px - 4), Y(9.8), breit * s, 2 * s);
-      g.strokeRect(X(px + 4 - breit), Y(9.8), breit * s, 2 * s);
+      // Ein Ring zeigt, dass der Tipp angekommen ist – und wo etwas neu ist.
+      const ring = clamp((state.zeit - state.gestellt[i]) / 0.35, 0, 1);
+      if (ring < 1) kreis(px, py, (0.42 + 0.2 * ring) * s, `rgba(217,242,255,${0.8 * (1 - ring)})`, 0.05 * s);
+      const neu = (state.zeit - state.daSeit[i]) / 1.6;
+      if (neu < 1 && state.daSeit[i] > 0) kreis(px, py, (0.42 + 0.5 * ((neu * 2) % 1)) * s, `rgba(255,225,120,${0.9 * (1 - ((neu * 2) % 1))})`, 0.06 * s);
     }
   }
 
-  // Die Schilder über den Bahnhöfen – und die Schranke vor einem, der noch zu ist.
+  function kreis(px, py, r, farbe, dick) {
+    g.strokeStyle = farbe;
+    g.lineWidth = dick;
+    g.beginPath();
+    g.arc(px, py, r, 0, TAU);
+    g.stroke();
+  }
+
   function zeichneBahnhoefe() {
     const S = state.S;
     const s = view.s;
-    const falsch = S.falsch;
-    for (let i = 0; i < 4; i += 1) {
-      const bx = BAHNHOF_X[i];
-      const f = FARBE[i];
-      const offen = S.offen[i];
-      const ankunft = clamp(1 - (state.zeit - state.blitz[i]) / 0.7, 0, 1);
-      // Nach dem Ende blinkt der Bahnhof, in den der falsche Zug gehört hätte.
-      const gesucht = falsch && falsch.ziel === i ? 0.5 + 0.5 * Math.sin(state.zeit * 14) : 0;
-      const hell = offen ? 0.55 + 0.45 * ankunft + gesucht * 0.6 : 0.08;
-      if (offen) licht(bx, 112, 9 + 6 * ankunft, f.rgb, 0.3 * hell);
-      // Kommt einer an, leuchtet die Halle in seiner Farbe auf.
-      if (ankunft > 0) licht(bx, 126, 14, f.rgb, 0.4 * ankunft);
-      g.fillStyle = "#0e0f12";
-      g.beginPath();
-      g.arc(X(bx), Y(112), 4.4 * s, 0, TAU);
-      g.fill();
-      g.strokeStyle = offen ? f.hell : "#3a3a3a";
-      g.globalAlpha = offen ? 0.9 : 0.6;
-      g.lineWidth = 0.5 * s;
-      g.stroke();
-      g.globalAlpha = offen ? clamp(0.85 + 0.15 * hell, 0, 1) : 0.25;
-      g.fillStyle = offen ? f.hell : "#555";
-      zeichenPfad(f.zeichen, X(bx), Y(112), 2.3 * s);
-      g.fill();
-      g.globalAlpha = 1;
-      if (!offen) {
-        // Eine Schranke quer über dem Gleis.
-        g.fillStyle = "#e9e3d8";
-        g.fillRect(X(bx - 4), Y(105.6), 8 * s, 0.9 * s);
-        g.fillStyle = "#d83a2e";
-        for (let j = 0; j < 4; j += 1) g.fillRect(X(bx - 4 + j * 2), Y(105.6), 1 * s, 0.9 * s);
-      }
+    for (let i = 0; i <= S.offen; i += 1) {
+      const b = S.F.netz.bahnhoefe[i];
+      const px = PX(b.x, b.y), py = PY(b.x, b.y);
+      // Ein neuer Bahnhof springt auf, wenn sein Gleis da ist.
+      const seit = i === 0 ? 9 : state.zeit - state.daSeit[i - 1] - (state.daSeit[i - 1] > 0 ? ERSCHEINEN * 0.75 : 0);
+      if (seit <= 0) continue;
+      const auf = clamp(seit / 0.4, 0, 1);
+      const an = clamp((state.zeit - state.ankunft[i]) / 0.35, 0, 1);
+      const gross = (auf < 1 ? 1 + 2.7 * (auf - 1) ** 3 + 1.7 * (auf - 1) ** 2 : 1) * (1 + 0.16 * Math.sin(an * Math.PI));
+      auflegen(hausBild(S.F.farben[i]), px, py, 0, Math.max(0.01, gross));
+      if (i > 0 && state.daSeit[i - 1] > 0 && seit < 1.8) { const k = (seit / 0.6) % 1; kreis(px, py, (0.5 + 0.4 * k) * s, `rgba(255,225,120,${0.9 * (1 - k)})`, 0.07 * s); }
+      // Hierher hätte der falsche Zug gehört.
+      const g1 = state.zeit - state.gesucht[i];
+      if (g1 < 1.2) kreis(px, py, 0.56 * s, `rgba(255,90,70,${(0.55 + 0.45 * Math.sin(g1 * 16)) * (1 - g1 / 1.2)})`, 0.08 * s);
     }
   }
 
-  function zeichneZuege(t) {
+  function zeichneZuege(weg) {
+    const S = state.S;
+    const { farben } = S.F;
+    for (const z of S.fahrt) {
+      const d = weg - z.weg0;
+      const f = farben[z.ziel];
+      const alt = z.falsch ? (S.aus && S.falsch.k === z.k ? 0 : (S.tick - z.falsch) / HZ) : 0;
+      if (z.falsch) g.globalAlpha = clamp(1.1 - alt / K.VERBLASST, 0, 1) * (0.65 + 0.35 * Math.cos(state.zeit * 22));
+      for (const [bild, mitte, lang] of [[wagenBild(f), d - LOK - KUPPLUNG - WAGEN / 2, WAGEN], [lokBild(f), d - LOK / 2, LOK]]) {
+        if (mitte < -0.3) continue;
+        const v = stelleAuf(z, mitte + lang * 0.36, O1), h = stelleAuf(z, mitte - lang * 0.36, O2);
+        const vx = PX(v.x, v.y), vy = PY(v.x, v.y), hx = PX(h.x, h.y), hy = PY(h.x, h.y);
+        auflegen(bild, (vx + hx) / 2, (vy + hy) / 2, Math.atan2(vy - hy, vx - hx) || 1e-6);
+      }
+      g.globalAlpha = 1;
+    }
+  }
+
+  // Der Tunnel: ein Hügel über dem Feld, aus dem die Züge kommen, und darauf
+  // die drei Lampen – so viele Züge dürfen noch falsch abbiegen.
+  function zeichneTunnel() {
     const S = state.S;
     const s = view.s;
-    // Zuerst die Lichtkegel, unter allem.
-    g.globalCompositeOperation = "lighter";
-    for (const z of S.fahrt) {
-      const d = (t - z.tick0) * z.vt;
-      const a = stelleAuf(z, d), b = stelleAuf(z, d - 1.5);
-      if (a.y < K.PORTAL_Y) continue;
-      const w = Math.atan2(a.y - b.y, a.x - b.x);
-      const lang = (z.schnell ? 22 : 16) * s;
-      g.save();
-      g.translate(X(a.x), Y(a.y));
-      g.rotate(w);
-      g.globalAlpha = z.schnell ? 0.55 : 0.4;
-      g.drawImage(kegelBild(), 0, -lang * 0.32, lang, lang * 0.64);
-      g.restore();
-    }
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = "source-over";
-    const falsch = S.falsch;
-    for (const z of S.fahrt) {
-      const d = (t - z.tick0) * z.vt;
-      const wagenL = z.schnell ? WAGEN - 0.5 : WAGEN;
-      let hinten = d;
-      const glanz = 0.5 + 0.5 * Math.sin(state.zeit * 2 + z.k);
-      const lok = fahrzeug(z, d, d - LOK, true, glanz);
-      hinten = d - LOK;
-      for (let j = 0; j < z.wagen; j += 1) {
-        const vorn = hinten - KUPPLUNG;
-        fahrzeug(z, vorn, vorn - wagenL, false, glanz);
-        hinten = vorn - wagenL;
-      }
-      // Der falsche Zug blinkt rot und sprüht Funken beim Bremsen.
-      if (falsch && falsch.k === z.k && lok) {
-        const blink = 0.5 + 0.5 * Math.sin(state.zeit * 16);
-        licht((lok.a.x + lok.b.x) / 2, (lok.a.y + lok.b.y) / 2, 9, "255,50,30", 0.55 * blink);
-        if (state.zeit - state.endet < 0.8 && Math.random() < 0.6) funke(lok.b.x, lok.b.y, (Math.random() - 0.5) * 30, (Math.random() - 0.5) * 30, 0.25, "255,200,120");
-      }
-    }
-    // Der Dampf.
-    if (state.dampf.length) {
-      for (const p of state.dampf) {
-        const k = 1 - p.leben;
-        g.globalAlpha = 0.22 * p.leben;
-        g.fillStyle = "#cfd6dc";
-        g.beginPath();
-        g.arc(X(p.x), Y(p.y), (p.r + k * 2.6) * s, 0, TAU);
-        g.fill();
-      }
-      g.globalAlpha = 1;
+    const t = S.F.netz.tunnel;
+    const px = PX(t.x, t.y), py = PY(t.x, t.y);
+    const dx = view.quer ? kern.DY[t.r] : kern.DX[t.r], dy = view.quer ? kern.DX[t.r] : kern.DY[t.r];
+    auflegen(stueck("tunnel", 1.1, 1.1, (q) => {
+      eckig(q, -0.5, -0.46, 0.66, 0.92, 0.2);
+      q.fillStyle = "#59707e";
+      q.fill();
+      q.lineWidth = 0.05;
+      q.strokeStyle = LINIE;
+      q.stroke();
+      eckig(q, 0.02, -0.27, 0.17, 0.54, 0.05);
+      q.fillStyle = "#0c1216";
+      q.fill();
+      q.fillStyle = "#16212a";
+      eckig(q, -0.41, -0.38, 0.3, 0.76, 0.15);
+      q.fill();
+    }), px, py, Math.atan2(dy, dx) || 1e-6);
+    for (let i = 0; i < LEBEN; i += 1) {
+      // Von hinten nach vorn gezählt: Die letzte Lampe ist die, die am längsten brennt.
+      const an = i >= S.fehler;
+      const quer1 = (i - (LEBEN - 1) / 2) * 0.24;
+      const x = px - dx * 0.26 * s - dy * quer1 * s, y = py - dy * 0.26 * s + dx * quer1 * s;
+      const aus = state.zeit - state.lampe[i];
+      g.fillStyle = an ? "#7dff9a" : "#4b2a2a";
+      g.beginPath();
+      g.arc(x, y, 0.085 * s, 0, TAU);
+      g.fill();
+      if (!an && aus < 1.2) kreis(x, y, (0.1 + 0.5 * (aus / 1.2)) * s, `rgba(255,80,60,${1 - aus / 1.2})`, 0.07 * s);
     }
   }
 
-  function zeichneFunken() {
-    if (!state.funken.length) return;
-    g.globalCompositeOperation = "lighter";
-    g.lineCap = "round";
+  function zeichneRinge() {
+    const S = state.S;
+    const s = view.s;
+    for (const r of state.fehlerRing) {
+      const w = S.F.netz.weichen[r.weiche];
+      const t = state.zeit - r.seit;
+      const bleibt = S.aus && r === state.fehlerRing[state.fehlerRing.length - 1];
+      const a = bleibt ? 0.7 + 0.3 * Math.sin(t * 12) : clamp(1 - t / 1.2, 0, 1);
+      kreis(PX(w.x, w.y), PY(w.x, w.y), (0.46 + 0.12 * clamp(t / 0.3, 0, 1)) * s, `rgba(255,80,60,${a})`, 0.09 * s);
+    }
     for (const f of state.funken) {
       g.globalAlpha = clamp(f.leben / f.max, 0, 1);
-      g.strokeStyle = `rgb(${f.farbe})`;
-      g.lineWidth = 0.4 * view.s;
+      g.fillStyle = f.farbe;
       g.beginPath();
-      g.moveTo(X(f.x), Y(f.y));
-      g.lineTo(X(f.x - f.vx * 0.04), Y(f.y - f.vy * 0.04));
-      g.stroke();
+      g.arc(PX(f.x, f.y), PY(f.x, f.y), 0.05 * s, 0, TAU);
+      g.fill();
     }
     g.globalAlpha = 1;
-    g.globalCompositeOperation = "source-over";
   }
 
-  // Für die ersten Runden: Steht die Weiche falsch für den Zug, der als
-  // nächster darüber fährt, zeigt ein Ring, wohin getippt wird.
+  // Bis zum ersten Tipp – in den ersten Runden bis zum fünften Zug –: Steht
+  // eine Weiche falsch für den Zug, der gleich darüber fährt, zeigt ein Ring,
+  // wohin getippt wird.
   function zeichneHinweis() {
     const S = state.S;
-    if (!state.neuling || S.aus || state.phase !== "spiel" || S.naechster > 7) return;
+    if (state.phase !== "spiel" || S.aus || !(state.neuling ? S.naechster <= 5 : state.tipps === 0 && S.naechster <= 2)) return;
     const s = view.s;
-    for (let i = 0; i < 3; i += 1) {
-      const w = S.w[i];
-      if (!w.aktiv) continue;
+    for (let i = 0; i < S.offen; i += 1) {
       const n = kern.naechsterUeber(S, i);
-      if (!n || n.stellung === w.ziel) continue;
-      const noch = (n.wann - S.tick) / HZ;
-      if (noch > 2.6 || noch < 0) continue;
-      const [sx, sy] = WEICHEN[i].scheibe;
+      if (!n || n.stellung === S.w[i].lage || n.k >= S.naechster || n.wann > 2.8) continue;
+      const w = S.F.netz.weichen[i];
+      const px = PX(w.x, w.y), py = PY(w.x, w.y);
       const k = (state.zeit * 1.4) % 1;
-      g.strokeStyle = `rgba(255,255,255,${0.8 * (1 - k)})`;
-      g.lineWidth = 0.6 * s;
-      g.beginPath();
-      g.arc(X(sx), Y(sy), (5 + k * 6) * s, 0, TAU);
-      g.stroke();
-      g.font = `700 ${Math.round(3.2 * s)}px system-ui, sans-serif`;
+      kreis(px, py, (0.45 + 0.45 * k) * s, `rgba(255,255,255,${0.95 * (1 - k)})`, 0.08 * s);
+      g.font = `800 ${Math.round(0.27 * s)}px system-ui, sans-serif`;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.fillStyle = "rgba(0,0,0,0.6)";
-      g.fillText("Tippen", X(sx) + 0.25 * s, Y(sy + 8.6) + 0.25 * s);
-      g.fillStyle = "#fff";
-      g.fillText("Tippen", X(sx), Y(sy + 8.6));
+      g.lineWidth = 0.08 * s;
+      g.lineJoin = "round";
+      g.strokeStyle = BETT;
+      g.strokeText("Tippen", px, py - 0.62 * s);
+      g.fillStyle = "#ffffff";
+      g.fillText("Tippen", px, py - 0.62 * s);
     }
-  }
-
-  // Eine neue Stufe: kurz, oben über der Anlage.
-  function zeichneStufe() {
-    const k = (state.zeit - state.stufeSeit) / 2.6;
-    const text = STUFE_TEXT[state.stufe];
-    if (!text || k < 0 || k > 1 || state.phase === "bereit") return;
-    const a = k < 0.15 ? k / 0.15 : k > 0.75 ? (1 - k) / 0.25 : 1;
-    const s = view.s;
-    g.globalAlpha = a;
-    g.font = `800 ${Math.round(4 * s)}px system-ui, sans-serif`;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    const breit = g.measureText(text).width + 6 * s;
-    g.fillStyle = "rgba(10,12,16,0.78)";
-    rundRechteck(X(50) - breit / 2, Y(26) - 3.6 * s, breit, 7.2 * s, 3.6 * s);
-    g.fill();
-    g.strokeStyle = "rgba(255,214,140,0.5)";
-    g.lineWidth = 0.3 * s;
-    g.stroke();
-    g.fillStyle = "#ffe6a8";
-    g.fillText(text, X(50), Y(26) + 0.2 * s);
-    g.globalAlpha = 1;
   }
 
   function zeichnen() {
     if (!g || !state.S || !view.pw) return;
-    if (!hinten) hinten = hintergrundMalen();
-    if (!vorn) vorn = vordergrundMalen();
-    const wackel = ruhig() ? 0 : state.stoss * 1.2 * view.dpr;
-    const dx = wackel ? Math.round(Math.sin(state.zeit * 61) * wackel) : 0;
-    const dy = wackel ? Math.round(Math.cos(state.zeit * 47) * wackel) : 0;
-    g.setTransform(1, 0, 0, 1, dx, dy);
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = "source-over";
-    g.drawImage(hinten, 0, 0);
-    const t = bildTick();
-    zeichneWeichen();
-    zeichneZuege(t);
-    g.drawImage(vorn, 0, 0);
-    zeichneBahnhoefe();
-    zeichneAnsagen(t);
-    zeichneScheiben();
-    zeichneFunken();
-    zeichneHinweis();
-    zeichneStufe();
-    // Am Ende: ein roter Ring um die Weiche, an der es geschah.
     const S = state.S;
-    if (S.falsch && S.falsch.weiche !== undefined) {
-      const W = WEICHEN[S.falsch.weiche];
-      const k = clamp((state.zeit - state.endet) / 0.5, 0, 1);
-      g.strokeStyle = `rgba(255,70,50,${0.85 * (0.6 + 0.4 * Math.sin(state.zeit * 12))})`;
-      g.lineWidth = 0.7 * view.s;
-      g.beginPath();
-      g.arc(X(W.x), Y(W.y), (4 + 3 * k) * view.s, 0, TAU);
-      g.stroke();
-    }
+    // Neue Gleise wachsen aus ihrer Weiche; fertige stehen im Grund.
+    let fertig = S.offen;
+    while (fertig > 0 && state.zeit - state.daSeit[fertig - 1] < ERSCHEINEN && state.daSeit[fertig - 1] > 0) fertig -= 1;
+    grundMalen(fertig);
     g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.drawImage(grund.bild, 0, 0);
+    for (let i = fertig; i < S.offen; i += 1) {
+      const teile = astTeile(S.F.netz, i + 1);
+      const lang = teile.reduce((l, t) => l + t.lang, 0);
+      const k = clamp((state.zeit - state.daSeit[i]) / ERSCHEINEN, 0, 1);
+      gleise(g, [wegPunkte(teile, Math.max(0.05, lang * (1 - (1 - k) * (1 - k))))]);
+    }
+    zeichneWeichen();
+    zeichneZuege(bildWeg());
+    zeichneBahnhoefe();
+    zeichneTunnel();
+    zeichneRinge();
+    zeichneHinweis();
   }
 
   // ---------------------------------------------------------------------------
@@ -1888,18 +1162,18 @@
 
   const mod = (a, n) => ((a % n) + n) % n;
   function zugAuspacken(z) {
-    const nr = Math.floor(z.c / 8);
-    const was = mod(z.c, 8);
+    const nr = Math.floor(z.c / 16);
+    const was = mod(z.c, 16);
     const raus = [];
     if (nr > zugErwartet) {
       const fehlen = nr - zugErwartet;
       const vorher = [];
       let rest = Math.max(0, Math.round(z.b || 0));
       for (let i = 1; i <= ZUG_VORHER && rest > 0; i += 1) {
-        const code = rest % 256;
-        rest = Math.floor(rest / 256);
+        const code = rest % ZUG_STELLE;
+        rest = Math.floor(rest / ZUG_STELLE);
         if (!code) break;
-        vorher.push({ was: (code - 1) % 8, a: z.a - Math.floor((code - 1) / 8) });
+        vorher.push({ was: (code - 1) % 16, a: z.a - Math.floor((code - 1) / 16) });
       }
       for (let i = Math.min(fehlen, vorher.length); i >= 1; i -= 1) {
         const v = vorher[i - 1];
@@ -1918,7 +1192,8 @@
     while (zugNaechster < zugListe.length && zugListe[zugNaechster].a <= S.tick) {
       const e = zugListe[zugNaechster];
       zugNaechster += 1;
-      if (e.was >= 1 && e.was <= 3) {
+      if (e.was >= 1 && e.was <= WEICHEN) {
+        S.ereignis = [];
         kern.tippe(S, e.was - 1);
         ereignisse(S);
         S.ereignis = [];
@@ -1939,11 +1214,11 @@
     // neuer Lauf darauf.
     state.S = kern.neuerLauf(state.S.F);
     state.endet = 0;
+    state.fehlerRing = [];
     zugNaechster = 0;
     while (state.S.tick < bis && !state.S.aus) zuschauSchritt();
     state.stumm = false;
     state.punkte = state.S.punkte;
-    state.stufe = state.S.stufe;
     shell.setCount(state.punkte);
   }
 
@@ -1968,7 +1243,7 @@
     const ziel = Math.floor(anker ? anker.a + (jetztMs - anker.t) * (HZ / 1000) : jetztMs * (HZ / 1000)) - verzug;
     for (let n = 0; n < 2400 && state.S.tick < ziel && !state.S.aus; n += 1) zuschauSchritt();
     if (!state.S.aus) zuegeAnwenden();
-    // Eine Runde aus der Hall of Fame: am Schluss die Tafel – und die Anlage
+    // Eine Runde aus der Hall of Fame: am Schluss die Tafel – und das Netz
     // schweigt.
     if (zuschauer.weiter?.() === false && state.S.aus) kulissenAus();
   }
@@ -1997,7 +1272,6 @@
   function losGehts() {
     if (state.phase !== "bereit") return;
     state.phase = "spiel";
-    state.gestartet = true;
     state.losMs = performance.now();
     shell.setPhase("play");
     gegner?.los();
@@ -2027,7 +1301,7 @@
     shell.closeOverlay();
     zufall.neu();
     shell.setPhase("intro");
-    state.S = kern.neuerLauf(kern.neuerFahrplan(() => zufall.zahl()));
+    state.S = kern.neuerLauf(kern.neuerFahrplan(() => zufall.zahl(), FARB_GRUPPEN));
     state.phase = "bereit";
     state.punkte = 0;
     state.tipps = 0;
@@ -2036,17 +1310,14 @@
     state.dauer = 0;
     state.zeit = 0;
     state.losMs = performance.now();
-    state.gestartet = false;
-    state.zungeSeit = [-9, -9, -9];
-    state.welle = [];
-    state.blitz = [-9, -9, -9, -9];
-    state.ansageSeit = [-9, -9];
-    state.torSeit = -9;
-    state.stufeSeit = -9;
-    state.stufe = 1;
-    state.dampf = [];
+    state.gestellt = viele(WEICHEN, -9);
+    state.daSeit = viele(WEICHEN, -9);
+    state.ankunft = viele(WEICHEN + 1, -9);
+    state.gesucht = viele(WEICHEN + 1, -9);
+    state.lampe = viele(LEBEN, -9);
+    state.fehlerRing = [];
     state.funken = [];
-    state.stoss = 0;
+    state.maus = -1;
     state.zugNr = 0;
     state.zugVerlauf = [];
     state.stumm = false;
@@ -2055,7 +1326,7 @@
     gegner?.runde();
 
     shell.clear();
-    const prompt = shell.el("p", "cm-prompt wk-prompt", "Tippen startet. Dann stellt jeder Tipp die nächste Weiche – jeder Zug in den Bahnhof seiner Farbe.");
+    const prompt = shell.el("p", "cm-prompt wk-prompt", "Tippen startet. Jeder Tipp stellt eine Weiche: alle Züge in den Bahnhof ihrer Farbe. Beim dritten falschen ist Schluss.");
     shell.play.append(prompt, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;
@@ -2081,12 +1352,6 @@
     window.requestAnimationFrame(lauf);
   }
 
-  function grundText() {
-    const S = state.S;
-    if (state.grund === "falsch" && S.falsch) return `Der ${FARBE[S.falsch.ziel].name} Zug ist falsch abgebogen`;
-    return "";
-  }
-
   function finish() {
     if (state.phase === "zuschauen") return;
     clearStep();
@@ -2106,7 +1371,7 @@
     shell.showResult({
       label: "Deine Züge",
       points: punkte,
-      detail: [grundText(), sekunden].filter(Boolean).join(" · "),
+      detail: `${state.S.offen} Weichen · ${sekunden}`,
       geist,
     });
     zaehleHoch(punkte);
@@ -2126,57 +1391,65 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "signalBox", fassung: "z2", zufall, zuege: true, einheit: "Züge", nochmal: zuschauenStarten,
+    host, spiel: "signalBox", fassung: "z3", zufall, zuege: true, einheit: "Züge", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
     gegner = window.LernappGeist?.fuer?.({ spiel: "signalBox", host, art: "ziel" }) || null;
-    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null;
+    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z3", zufall }) || null;
   }
 
   startRun();
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
 
-  // Getippt wird irgendwo: Es zählt die Weiche, die am nächsten liegt.
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input")) return;
     if (!canvas || !state.S) return;
-    const p = anlageBei(event.clientX, event.clientY);
+    const p = netzBei(event.clientX, event.clientY);
     tipp(weicheBei(p.x, p.y));
   });
+  // Mit der Maus leuchtet die Weiche auf, die ein Klick stellen würde.
+  host.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse" || !canvas || !state.S || state.phase !== "spiel") return;
+    const p = netzBei(event.clientX, event.clientY);
+    const i = event.target === canvas ? weicheBei(p.x, p.y) : -1;
+    if (i === state.maus) return;
+    state.maus = i;
+    canvas.style.cursor = i >= 0 ? "pointer" : "";
+  });
 
-  const TASTE_WEICHE = {
-    1: 0, ArrowUp: 0, w: 0, W: 0, " ": 0,
-    2: 1, ArrowLeft: 1, a: 1, A: 1,
-    3: 2, ArrowRight: 2, d: 2, D: 2,
-  };
   document.addEventListener("keydown", (event) => {
-    const i = TASTE_WEICHE[event.key];
-    if (i === undefined) return;
-    if (document.activeElement?.tagName === "BUTTON") return;
+    if (event.key !== " " && event.key !== "Enter") return;
+    if (document.activeElement?.tagName === "BUTTON" || document.activeElement?.tagName === "A") return;
+    if (state.phase !== "bereit" || event.repeat) return;
     event.preventDefault();
-    if (event.repeat) return;
-    if (state.S && !state.S.w[i].aktiv && state.phase === "spiel") return;
-    tipp(i);
+    tipp(-1);
   });
 
   window.addEventListener("resize", messen);
   window.addEventListener("orientationchange", messen);
   window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
 
-  // Die Züge als Text: die ersten n – für die Prüfung «derselbe Lauf».
+  // Der Fahrplan als Text: das Netz, die Farben und die ersten n Züge – für
+  // die Prüfung «derselbe Lauf».
   function kursText(n = 20) {
-    const F = state.S.F;
-    const zeilen = [];
+    const { F } = state.S;
+    const zeilen = [`Netz ${F.netz.nr}${F.netz.spiegel ? " gespiegelt" : ""} · ${F.farben.join(" ")}`];
     for (let k = 0; k < n; k += 1) {
       const z = kern.zugNr(F, k);
-      zeilen.push(`${k} ${z.tunnel ? "B" : "A"}${z.ziel} ${z.tick0} w${z.wagen}${z.schnell ? " S" : ""}`);
+      zeilen.push(`${k} ${z.ziel} ${z.tick0}`);
     }
     return zeilen.join("\n");
   }
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappStellwerk = {
-    K, kern, state, view, takt, zeichnen, losGehts, kursText, pilot, stelle, tipp, weicheBei, anlageBei,
+    K, kern, state, view, FARBE, FARB_GRUPPEN, takt, zeichnen, losGehts, kursText, pilot, stelle, tipp, weicheBei, netzBei,
+    // Wo Weiche i im Fenster liegt (CSS-Pixel).
+    weicheOrt(i) {
+      const w = state.S.F.netz.weichen[i];
+      const r = canvas.getBoundingClientRect();
+      return { x: r.left + PX(w.x, w.y) / view.dpr, y: r.top + PY(w.x, w.y) / view.dpr };
+    },
     // Der eingebaute Pilot spielt (true) oder die Finger (false).
     autopilot(an) { state.autopilot = Boolean(an); },
     halte: (saat) => zufall.halte?.(saat),
