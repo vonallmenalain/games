@@ -762,7 +762,7 @@
       for (let i = 0; i < n; i += 1) {
         const x = x0 + (i + 0.5) * b;
         const rand = Math.min(1, (x - x0) / (90 * k), (x1 - x) / (90 * k));
-        g.drawImage(kahl, (LANG.schnitt - 2) * q, 0, 4 * q, 360 * q, x - b / 2 - 0.5, y + Math.sin(x * 0.014 - uhr * 3.4) * welle * rand, b + 1, 360 * k);
+        g.drawImage(kahl, Math.round(LANG.schnitt * q), 0, 1, 360 * q, x - b / 2 - 0.5, y + Math.sin(x * 0.014 - uhr * 3.4) * welle * rand, b + 1, 360 * k);
       }
     }
 
@@ -784,8 +784,9 @@
       const k = S.m;
       const x0 = S.vorne ? -30 : S.x + c * k;
       const x1 = S.vorne ? S.x + c * k : m.b + 30;
-      g.fillStyle = "rgba(50, 28, 60, 0.2)";
-      g.fillRect(Math.max(-30, x0 - 40), 398 * k, x1 - x0 + 80, 16 * k);
+      // Der Schatten: zwei Lagen, damit sein Rand weich ist
+      g.fillStyle = "rgba(50, 28, 60, 0.1)";
+      for (const d of [0, 5 * k]) { W.rund(g, Math.max(-60, x0 - 40) + d, 396 * k + d, x1 - x0 + 80 - 2 * d, 22 * k - 2 * d, 11 * k); g.fill(); }
       // Die Beine unter dem langen Bauch
       const b = da.einhorn;
       if (b) {
