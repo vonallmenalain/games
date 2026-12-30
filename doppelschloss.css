@@ -1,0 +1,2 @@
+/* Schloss mit zwei Stockwerken (doppelschloss.js). Die Klassen fangen mit ds- an. */
+.ds-haus { height: clamp(58px, 14vmin, 128px); width: auto; display: block; }

@@ -98,8 +98,8 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                           Zufall aus der Saat, die Simulation
     vier-werk.js          ihre Werkzeuge: Tiere, Finger, Funken, Klang, Stimme
     vier.css              das Aussehen des Rahmens
-    vierhufe*.js, zauberkueche*.js, einhornsalon*.js, schwungtuch*.js
-                          die vier Spiele: <seite>-logik.js ohne Bild,
+    vierhufe*.js, zauberkueche*.js, einhornsalon*.js, schwungtuch*.js,
+    doppelschloss*.js     die fünf Spiele: <seite>-logik.js ohne Bild,
                           <seite>.js Bild und Finger, <seite>.css
     vorlesen.js           Vorlesen auf Wunsch: ein Lautsprecher neben den
                           Texten der Spiele zu zweit (Sprachausgabe des
@@ -14064,6 +14064,7 @@ Punkte für Einzelne.
 | Zauberküche | `/zauberkueche` | `zauberkueche-logik.js`, `zauberkueche.js` |
 | Einhornsalon | `/einhornsalon` | `einhornsalon-logik.js`, `einhornsalon.js` |
 | Schwungtuch | `/schwungtuch` | `schwungtuch-logik.js`, `schwungtuch.js` |
+| Schloss mit zwei Stockwerken | `/doppelschloss` | `doppelschloss-logik.js`, `doppelschloss.js` |
 
 **Wo sie stehen.** Sie sind Spiele zu zweit für alles, was darum herum ist –
 Seite, Code, Raum, Regeln (`zweiSpielerSpiele`), Startseite, Turnier –, mit
@@ -14149,6 +14150,21 @@ sich rechnet (`netzSchritt`). In einigen Etappen sieht das Ziel nur ein
 Tablet, das andere zeigt ein Fragezeichen. Dauert es lange, hilft das Tuch
 immer mehr (`hilfe`). Heruntergefallenes bringt der Pelikan zurück, verlieren
 kann man nicht.
+
+**Schloss mit zwei Stockwerken** (`doppelschloss*.js`): Tablet a zeigt das obere
+Stockwerk im Mondlicht, Tablet b den Keller im Fackelschein, beide mit
+demselben Grundriss. Jedes Kind zieht sein eigenes Tier mit dem Finger. Was
+oben gedrückt oder gekurbelt wird, öffnet unten ein Tor, und umgekehrt. Was
+drüben ist, sieht man wie durch Glas: Geister und Pupskissen sieht nur das
+andere Stockwerk, also muss man reden. Zehn Etappen zu je zwei Sälen bringen
+nach und nach Neues: Platten, Kurbeln, fliegende Schlüssel, Geister, Lampen,
+den Lift, Kissen, den Drachen, die Badewanne und den Zaubersaal. Die Truhe
+geht erst auf, wenn alle vier am Ziel stehen. Die Säle stehen als
+Buchstabenbilder in `doppelschloss-logik.js`. Ein Löser geht jeden möglichen
+Stand durch; `scripts/check-doppelschloss.mjs` beweist damit, dass es keine
+Sackgasse gibt und jeder Kristall erreichbar ist. Denselben Löser fragt Robi,
+und auch der Hinweis, wenn lange nichts geht. Wo ein Tier steht, sagt sein
+eigenes Tablet; alles andere rechnet Tablet a.
 
 
 ## Die eigenen Spiele
