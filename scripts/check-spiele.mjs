@@ -34095,11 +34095,14 @@ try {
     });
     await seite.goto(`${BASIS}/hosenlupf`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappHosenlupf?.view?.cssW > 0 && window.LernappHosenlupf.state.S, null, { timeout: 8000 });
-    // Mit den Knöpfen gespielt: zwei Gänge gut, danach nichts mehr.
+    // Mit den Knöpfen gespielt: zwei Gänge gut, danach nichts mehr. Die Uhr geht mit dem
+    // Spiel mit: Im Zeitraffer schluckte die Klangsperre (90 ms) sonst den zweiten Aufprall.
     const spur = await seite.evaluate(() => {
-      const H = window.LernappHosenlupf, st = H.state, l = [];
+      const H = window.LernappHosenlupf, st = H.state, l = [], uhr = performance.now.bind(performance); let dazu = 0;
+      performance.now = () => uhr() + dazu;
       H.losGehts();
       for (let n = 0; n < 1e5 && st.phase === "spiel" && !st.endet; n += 1) {
+        dazu += 1000 / 60;
         const S = st.S, [li, re] = S.gang < 2 ? H.kern.lotse(S) : [false, false];
         for (const [s, an] of [["links", li], ["rechts", re]]) if (an) H.druecken(s); else H.loslassen(s);
         H.takt(1 / 60);
@@ -37738,7 +37741,7 @@ try {
     const sicht = []; for (const [width, height] of [[320, 568], [390, 844], [820, 1180], [844, 390], [1440, 900], [2560, 1080]]) { await seite.setViewportSize({ width, height }); await seite.waitForTimeout(60); sicht.push(await seite.evaluate(() => { const L = window.LernappSchlafwandler, v = L.view; L.messen(); return { b: v.cssW, kopf: Math.round(v.boden - 2.35 * v.U), hinten: Math.round(v.anker), voraus: +((v.cssW - v.anker) / v.U).toFixed(2), unten: Math.round(v.cssH - v.boden) }; })); }
     pruefe(sicht.every((s) => s.kopf > 40 && s.hinten > 30 && s.voraus >= K.SIEHT - 0.01 && s.unten > 60), `Schlafwandler: Auf einem Bildschirm fehlt sein Kopf oder die Welt vor ihm: ${JSON.stringify(sicht)}`);
 
-    // Zwei Finger zugleich, die rechte Maustaste, eine gehaltene Taste
+    // Zwei Finger zugleich, der zweite Knopf eines Stifts, eine gehaltene Taste
     await seite.setViewportSize({ width: 420, height: 760 }); await seite.waitForTimeout(100);
     const griffe = await seite.evaluate(() => {
       const L = window.LernappSchlafwandler, st = L.state, r = {}, cv = document.querySelector(".slw-stage canvas"), b = cv.getBoundingClientRect(), ev = (x, id, mehr = {}) => cv.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, clientX: b.left + b.width * x, clientY: b.top + b.height * 0.7, pointerId: id, button: 0, ...mehr }));
@@ -37747,6 +37750,17 @@ try {
       neu(); taste("Space"); r.leertaste = st.phase === "spiel"; taste("ArrowLeft"); taste("ArrowLeft", true); taste("ArrowLeft", true); r.halten = st.S.tipps === 1; taste("KeyA"); taste("ArrowRight"); taste("KeyD"); r.tasten = st.S.tipps === 4; taste("KeyX"); r.andere = st.S.tipps === 4; return r;
     });
     pruefe(Object.values(griffe).every(Boolean), `Schlafwandler: Ein Griff tut nicht, was er soll: ${JSON.stringify(griffe)}`);
+
+    // Mit der Maus zählt die Taste, nicht der Ort: links der Boden, rechts das Hindernis – auch
+    // wenn die andere Taste noch unten ist. Ein Finger tippt weiter auf seine Bildhälfte, einmal.
+    const maus = {}, neueRunde = () => seite.evaluate(() => { const L = window.LernappSchlafwandler; L.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); L.stopLoop(); L.messen(); });
+    const taten = () => seite.evaluate(() => { const L = window.LernappSchlafwandler, S = L.state.S; return { phase: L.state.phase, tipps: S.tipps, store: S.dinge.some((d) => d.art === "store" && d.auf > -9), topf: S.dinge.some((d) => d.art === "topf" && d.auf > -9) }; });
+    const vorTopf = () => seite.evaluate(() => { const L = window.LernappSchlafwandler, S = L.state.S; if (L.state.phase === "bereit") L.losGehts(); S.x = S.dinge.find((d) => d.art === "topf").k - 4; for (const d of S.dinge) d.auf = -99; });
+    await neueRunde(); await seite.mouse.click(90, 400, { button: "right" }); maus.start = await taten();
+    for (const [name, x, button] of [["rechtsAussenLinks", 60, "right"], ["rechtsAussenRechts", 360, "right"], ["linksAussenLinks", 60, "left"], ["linksAussenRechts", 360, "left"]]) { await neueRunde(); await vorTopf(); await seite.mouse.click(x, 400, { button }); maus[name] = await taten(); }
+    await neueRunde(); await vorTopf(); await seite.mouse.move(200, 400); await seite.mouse.down(); await seite.mouse.down({ button: "right" }); await seite.mouse.up({ button: "right" }); await seite.mouse.up(); maus.beide = await taten();
+    pruefe(maus.start.phase === "spiel" && maus.start.tipps === 0 && ["rechtsAussenLinks", "rechtsAussenRechts"].every((n) => maus[n].tipps === 1 && maus[n].topf && !maus[n].store) && ["linksAussenLinks", "linksAussenRechts"].every((n) => maus[n].tipps === 1 && !maus[n].topf)
+      && maus.beide.tipps === 2 && maus.beide.topf && /^Linke Maustaste: .*Rechte Maustaste: /.test(satz), `Schlafwandler: Eine Maustaste tut nicht, was sie soll, oder der Satz nennt sie nicht: ${JSON.stringify([maus, satz])}`);
 
     // Jeder Ort wird gemalt, auch nachdem die Grafikkarte ihr Gedächtnis verloren hat – bis dahin wartet er.
     const orte = () => seite.evaluate(() => {
