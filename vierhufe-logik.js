@@ -83,20 +83,22 @@
   const eins = (rnd) => (rnd() < 0.5 ? 0 : 1);
   const WEGE = {
     // 1 Gehen lernen: Blumen zeigen, wo ein Huf hin könnte.
-    wiese(b) { b.frei(150).blumen(70).frei(230).zone("pf", 34).frei(200).blumen(62).frei(190).zone("pf", 40).frei(180).blumen(58).frei(210); },
+    wiese(b) { b.frei(150).blumen(70).frei(230).zone("pf", 34).frei(200).blumen(62).frei(190).zone("pf", 40).frei(180).blumen(60).frei(150).zone("pf", 44).frei(100).zone("pf", 44).frei(170).blumen(58).frei(200); },
     pfuetzen(b, rnd) {
       const s = eins(rnd);
       b.frei(40).zone("pf", 44).frei(150).neben("pf", 60, s).frei(150).neben("pf", 60, 1 - s).frei(170).blumen(62).frei(120).zone("pf", 62);
-      b.frei(110).zone("pf", 46).frei(66).zone("pf", 46).frei(150).neben("pf", 74, s).neben("pf", 60, 1 - s, 110).frei(270).blumen(58).frei(110).zone("pf", 70).frei(78).zone("pf", 52).frei(160);
+      b.frei(110).zone("pf", 46).frei(66).zone("pf", 46).frei(150).neben("pf", 74, s).neben("pf", 60, 1 - s, 110).frei(270).blumen(58).frei(110).zone("pf", 70).frei(78).zone("pf", 52);
+      b.frei(130).neben("pf", 66, 1 - s).neben("pf", 66, s, 105).neben("pf", 66, 1 - s, 210).frei(370).blumen(56).frei(110).zone("pf", 40).frei(56).zone("pf", 40).frei(56).zone("pf", 40).frei(160);
     },
     stangen(b, rnd) {
       const s = eins(rnd);
       b.frei(40).stange(24).frei(120).stange(24).frei(130).neben("ka", 46, s).frei(180).stange(50).frei(150).blumen(60).frei(120).stange(26).frei(84).stange(26).frei(84).stange(26);
-      b.frei(150).neben("ka", 46, 1 - s).frei(150).stange(58).frei(130).zone("pf", 50).frei(90).stange(40).frei(170).blumen(56).frei(120).stange(62).frei(150);
+      b.frei(150).neben("ka", 46, 1 - s).frei(150).stange(58).frei(130).zone("pf", 50).frei(90).stange(40).frei(170).blumen(56).frei(120).stange(62);
+      b.frei(150).stange(24).frei(60).zone("pf", 44).frei(60).stange(24).frei(140).neben("ka", 46, s).frei(140).blumen(56).frei(110).stange(30).frei(80).stange(48).frei(80).stange(64).frei(170);
     },
     zauber(b, rnd) {
-      for (let i = 0; i < 4; i += 1) { b.frei(i ? 120 : 30).blumen(64 - i * 3); if (i < 3) b.frei(110).zone("pf", 40 + i * 8); }
-      b.frei(110).neben("ig", 34, eins(rnd)).frei(150);
+      for (let i = 0; i < 6; i += 1) { b.frei(i ? 110 : 30).blumen(64 - i * 2); if (i % 2 === 0) b.frei(110).zone("pf", 40 + i * 5); else if (i < 5) b.frei(100).neben(i === 1 ? "ig" : "pf", 40, eins(rnd)).frei(50); }
+      b.frei(160);
     },
     bach(b, rnd) {
       b.frei(50).bach(2, 46, 44).frei(150).blumen(60).frei(120).bach(4, 44, 40, [1]).frei(170).neben("pf", 60, eins(rnd)).frei(170).bach(5, 42, 42, [1, 3]).frei(150).blumen(60).frei(130).bach(3, 40, 46, [0, 1, 2]).frei(170);
@@ -107,28 +109,30 @@
     },
     nebel(b, rnd) {
       const s = eins(rnd);
-      b.frei(60).zone("pf", 50).frei(130).neben("ig", 36, s).frei(150).zone("pf", 60).frei(120).blumen(62).frei(110).zone("pf", 46).frei(80).zone("pf", 46).frei(160);
-      b.stange(30).frei(130).neben("ig", 36, 1 - s).frei(140).zone("pf", 62).frei(130).blumen(60).frei(120).bach(3, 46, 40).frei(170);
+      b.frei(60).zone("pf", 50).frei(130).neben("ig", 36, s).frei(150).zone("pf", 60).frei(120).blumen(62).frei(110).zone("pf", 46).frei(80).zone("pf", 46).frei(140).neben("pf", 70, 1 - s).frei(150);
+      b.stange(30).frei(130).blumen(58).frei(110).neben("ig", 36, 1 - s).frei(140).zone("pf", 62).frei(130).blumen(60).frei(120).bach(3, 46, 40).frei(140).neben("ig", 36, s).frei(130).zone("pf", 54).frei(170);
     },
     turm(b, rnd) {
       b.frei(40);
       const s = eins(rnd);
-      for (let i = 0; i < 14; i += 1) {
+      for (let i = 0; i < 18; i += 1) {
         b.o.push({ a: "tr", x: b.hier(), b: 0, s: 2, h: 21 });
-        if (i === 3 || i === 10) b.neben("ig", 30, i === 3 ? s : 1 - s, 40);
-        if (i === 6) b.neben("ka", 40, s, 34);
-        b.frei(96);
+        if (i === 3 || i === 13) b.neben("ig", 30, i === 3 ? s : 1 - s, 40);
+        if (i === 7) b.neben("ka", 40, s, 34);
+        b.frei(i === 9 ? 384 : 96);
+        if (i === 9) FOLGE_TURM.forEach((p, k) => b.o.push({ a: "bl", x: b.hier() - 336 + k * 62, b: 15, s: spurVon(p), p }));
       }
       b.frei(120).blumen(58).frei(110);
-      b.o.push({ a: "ru", x: b.hier(), b: 0, s: 2, h: 14 * 21, l: 1150 });
-      b.frei(1150 + 170).zone("pf", 60).frei(150);
+      b.o.push({ a: "ru", x: b.hier(), b: 0, s: 2, h: 18 * 21, l: 1350 });
+      b.frei(1350 + 170).zone("pf", 60).frei(150);
     },
     nacht(b, rnd) {
       const s = eins(rnd);
       b.frei(60).zone("pf", 46).frei(130).blumen(62).frei(120).stange(34).frei(120).neben("ka", 44, s).frei(150).bach(3, 46, 42, [1]).frei(150);
-      b.neben("ig", 36, 1 - s).frei(140).blumen(60).frei(110).zone("pf", 60).frei(84).zone("pf", 44).frei(150).stange(52).frei(140).bach(2, 44, 44, [0]).frei(170);
+      b.neben("ig", 36, 1 - s).frei(140).blumen(60).frei(110).zone("pf", 60).frei(84).zone("pf", 44).frei(150).stange(52).frei(140).bach(2, 44, 44, [0]).frei(140).neben("ig", 36, s).frei(130).blumen(58).frei(110).stange(40).frei(100).zone("pf", 54).frei(170);
     },
   };
+  const FOLGE_TURM = [2, 1, 0, 3];
 
   /*
    * t3, t2: so lange brauchen die Schildkröte und die Schnecke bis ins Ziel
@@ -136,15 +140,15 @@
    * Schnecke schlägt, zwei. Jede getroffene Blume lässt beide kurz schnuppern.
    */
   const etappen = [
-    { name: "Wiese", symbol: "\u{1F331}", weg: "wiese", t3: 40, t2: 62, satz: "e-wiese", bild: "tag" },
-    { name: "Pfützen", symbol: "\u{1F4A7}", weg: "pfuetzen", t3: 60, t2: 90, satz: "e-pfuetzen", bild: "tag" },
-    { name: "Stangen", symbol: "\u{1F6A7}", weg: "stangen", t3: 60, t2: 90, satz: "e-stangen", bild: "tag" },
-    { name: "Zauberblumen", symbol: "\u{1F338}", weg: "zauber", t3: 60, t2: 90, satz: "e-zauber", bild: "tag", zauber: true },
-    { name: "Bach", symbol: "\u{1F30A}", weg: "bach", t3: 70, t2: 105, satz: "e-bach", bild: "wald" },
-    { name: "Kürbisse", symbol: "\u{1F383}", weg: "kugeln", t3: 60, t2: 90, satz: "e-kugeln", bild: "tag" },
-    { name: "Nebelwald", symbol: "\u{1F32B}\uFE0F", weg: "nebel", t3: 65, t2: 100, satz: "e-nebel", bild: "wald", nebel: true },
-    { name: "Turm", symbol: "\u{1F3F0}", weg: "turm", t3: 60, t2: 90, satz: "e-turm", bild: "tag" },
-    { name: "Nachtritt", symbol: "\u{1F319}", weg: "nacht", t3: 70, t2: 105, satz: "e-nacht", bild: "nacht", nacht: true },
+    { name: "Wiese", symbol: "\u{1F331}", weg: "wiese", t3: 36, t2: 72, satz: "e-wiese", bild: "tag" },
+    { name: "Pfützen", symbol: "\u{1F4A7}", weg: "pfuetzen", t3: 56, t2: 100, satz: "e-pfuetzen", bild: "tag" },
+    { name: "Stangen", symbol: "\u{1F6A7}", weg: "stangen", t3: 53, t2: 94, satz: "e-stangen", bild: "tag" },
+    { name: "Zauberblumen", symbol: "\u{1F338}", weg: "zauber", t3: 54, t2: 100, satz: "e-zauber", bild: "tag", zauber: true },
+    { name: "Bach", symbol: "\u{1F30A}", weg: "bach", t3: 71, t2: 121, satz: "e-bach", bild: "wald" },
+    { name: "Kürbisse", symbol: "\u{1F383}", weg: "kugeln", t3: 60, t2: 103, satz: "e-kugeln", bild: "tag" },
+    { name: "Nebelwald", symbol: "\u{1F32B}\uFE0F", weg: "nebel", t3: 70, t2: 117, satz: "e-nebel", bild: "wald", nebel: true },
+    { name: "Turm", symbol: "\u{1F3F0}", weg: "turm", t3: 50, t2: 92, satz: "e-turm", bild: "tag" },
+    { name: "Nachtritt", symbol: "\u{1F319}", weg: "nacht", t3: 73, t2: 122, satz: "e-nacht", bild: "nacht", nacht: true },
     { name: "Hufetanz", symbol: "\u{1F3AA}", tanz: true, satz: "e-tanz", bild: "zirkus" },
   ];
   const saetze = {
@@ -411,10 +415,10 @@
     const vorn = auf[0] && auf[1];
     const hinten = auf[2] && auf[3];
     if (vorn && hinten) {
-      if (!w.ho) { w.ho = 0.001; w.wv = 0; w.wh = 0; K.effekt(w, "hopp", Math.round(w.x)); if (w.sp < 1.5) w.sp = 1.5; }
+      if (!w.ho) { w.ho = 0.001; w.wv = 0; w.wh = 0; K.effekt(w, "hopp", Math.round(w.x)); if (w.sp < 0.8) w.sp = 0.8; }
       w.ho += dt;
     } else if (!vorn && !hinten) w.ho = 0;
-    const grenze = (i) => (p.stufen[i] ? 0.7 : 1.05);
+    const grenze = (i) => (p.stufen[i] ? 0.62 : 0.9);
     const kippen = (an, wert, i) => (an && !(w.ho && w.ho < HOPP) ? wert + dt / ((grenze(i) + grenze(i + 1)) / 2) : Math.max(0, wert - dt * 3.2));
     w.wv = kippen(vorn, w.wv, 0);
     w.wh = kippen(hinten, w.wh, 2);
@@ -429,7 +433,8 @@
     let mitte = 0;
     let weit = Infinity;
     for (let i = 0; i < 4; i += 1) { mitte += (f[i][2] - VERSATZ[i]) / 4; weit = Math.min(weit, f[i][4] - VERSATZ[i] + R); }
-    const ziel = Math.min(mitte + 7, weit);
+    // Geht es nicht weiter, lehnt es sich vor: So kommt jeder Huf über alles hinweg.
+    const ziel = Math.min(mitte + 7 + klemm((w.st - 0.9) * 22, 0, 28), weit);
     const v = klemm((ziel - w.x) * 5.5, 0, 260);
     w.v += (v - w.v) * Math.min(1, dt * 12);
     w.x = Math.min(Math.max(w.x, weit), w.x + w.v * dt);
@@ -490,7 +495,7 @@
       f[4] = neuerX;
       K.effekt(w, "tritt", i, Math.round(neuerX), g || 0);
       const o = g ? p.o[g - 1] : null;
-      if (o?.a === "bl" && o.p === i && !hat(w.bl, p.blumen, o)) { w.bl |= 1 << p.blumen.indexOf(o); w.sp += 1.6; K.effekt(w, "blume", i, o.i); }
+      if (o?.a === "bl" && o.p === i && !hat(w.bl, p.blumen, o)) { w.bl |= 1 << p.blumen.indexOf(o); w.sp += 1.2; K.effekt(w, "blume", i, o.i); }
       if (o?.a === "ka" && !hat(w.ka, p.sperren, o)) { w.ka |= 1 << p.sperren.indexOf(o); }
     }
     f[1] = n;

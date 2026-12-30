@@ -10,7 +10,7 @@
  */
 (() => {
   "use strict";
-  const STAND = "?v=1";
+  const STAND = "?v=2";
   const L = window.LernappVierLogik;
   if (document.body?.dataset?.page !== "vierhufe" || !L || !window.LernappVier) return;
   const W = window.LernappVierWerk;
@@ -34,7 +34,7 @@
     const c = W.leinwand(w, h);
     const g = c.getContext("2d");
     g.drawImage(b, x, y, w, h, 0, 0, w, h);
-    if (tief) { g.globalCompositeOperation = "source-atop"; g.fillStyle = `rgba(66,32,58,${tief})`; g.fillRect(0, 0, w, h); }
+    if (tief) { g.globalCompositeOperation = "source-atop"; g.fillStyle = tief > 0.5 ? `rgba(24,22,66,${tief})` : `rgba(66,32,58,${tief})`; g.fillRect(0, 0, w, h); }
     return c;
   };
   // Ein Teil in einer Farbe: hell gemalt, mit der Farbe malgenommen.
@@ -87,7 +87,7 @@
     }));
     const [bx, by, bw, bh] = DINGE.blume;
     blueten = W.FARBEN.map((F) => gefaerbt(dinge, DINGE.blume, mische(F.farbe, "#ffffff", 0.18), (g) => { g.save(); g.beginPath(); g.ellipse(94, 73, 34, 30, 0, 0, 7); g.clip(); g.drawImage(dinge, bx, by, bw, bh, 0, 0, bw, bh); g.restore(); }));
-    blatt = { pferd, dinge };
+    blatt = { pferd, dinge, dunkel: null };
   });
   function mische(a, b, f) {
     const z = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
@@ -95,6 +95,7 @@
     return `rgb(${x.map((v, i) => Math.round(v + (y[i] - v) * f)).join(",")})`;
   }
   // Ein Ding, unten in der Mitte verankert.
+  let dinge = null;             // das Blatt, von dem gerade gemalt wird (nachts ein dunkles)
   function ding(g, name, x, y, breite, { kipp = 0, sx = 1, sy = 1, deck = 1, mitte = false } = {}) {
     const q = DINGE[name];
     const h = (breite * q[3]) / q[2];
@@ -103,7 +104,7 @@
     if (kipp) g.rotate(kipp);
     if (sx !== 1 || sy !== 1) g.scale(sx, sy);
     if (deck < 1) g.globalAlpha *= deck;
-    g.drawImage(blatt.dinge, q[0], q[1], q[2], q[3], -breite / 2, mitte ? -h / 2 : -h, breite, h);
+    g.drawImage(dinge || blatt.dinge, q[0], q[1], q[2], q[3], -breite / 2, mitte ? -h / 2 : -h, breite, h);
     g.restore();
   }
 
@@ -138,7 +139,7 @@
       // Reicht das Bein nicht, streckt es sich ein wenig: Der Huf bleibt, wo er ist.
       const zug = d > lang ? d / lang : 1;
       const a = klemm((OBEN * OBEN + lang * lang - UNTEN * UNTEN) / (2 * OBEN * lang), -1, 1);
-      const beuge = Math.acos(a) * (i < 2 ? 1 : -1);
+      const beuge = Math.acos(a) * (i < 2 || z.sitzt ? 1 : -1);
       const zum = Math.atan2(dy, dx);
       const kx = hx + Math.cos(zum - beuge) * OBEN * zug;
       const ky = hy + Math.sin(zum - beuge) * OBEN * zug;
@@ -201,15 +202,21 @@
   }
   // Ein stehendes Pferd, von dem nur ein Bein seine Farbe hat – die Aufgabe.
   function aufgabe(platz, plan) {
-    const c = W.leinwand(300, 230);
+    const c = W.leinwand(400, 330);
     c.className = "vh-aufgabe";
     c.setAttribute("aria-hidden", "true");
     geladen.then(() => {
       if (!teil) return;
+      const F = W.FARBEN[plan.leute[platz].farbe] || W.FARBEN[0];
       const g = c.getContext("2d");
-      g.translate(138, 218);
-      g.scale(0.82, 0.82);
-      const hufe = L.VERSATZ.map((x, i) => [x + (i === platz ? 26 : 0), (i % 2 ? SPUR * 0.6 : 0) + (i === platz ? 24 : 0)]);
+      g.translate(176, 306);
+      g.scale(1.2, 1.2);
+      const hoch = platz % 2 ? 34 : 24;
+      const hufe = L.VERSATZ.map((x, i) => [x + (i === platz ? 34 : 0), (i % 2 ? SPUR * 0.6 : 0) + (i === platz ? hoch : 0)]);
+      const [x, y] = [hufe[platz][0] + 4, -hufe[platz][1] - 8];
+      g.fillStyle = F.hell;
+      g.beginPath(); g.arc(x, y, 33, 0, 7); g.fill();
+      g.lineWidth = 5; g.strokeStyle = F.farbe; g.stroke();
       pferdMalen(g, { x: 0, y: HUEFTE, kipp: 0, hufe, farben: hufe.map((_, i) => (i === platz ? plan.leute[i].farbe : -1)), nick: 0, schweif: 0, froh: false });
     });
     return c;
@@ -394,7 +401,7 @@
     const druck = { 0: new Set(), 1: new Set() };
     const huf = L.VERSATZ.map((x) => ({ x, h: 0, luft: false }));
     const reiter = [0, 1, 2, 3].map(() => ({ h: 0, v: 0, k: 0 }));
-    const koerper = { y: HUEFTE, kipp: 0, sitz: 0, nick: 0, schweif: 0, vs: 0, hopp: 0, boden: 0 };
+    const koerper = { y: HUEFTE, kipp: 0, sitz: 0, nick: 0, schweif: 0, vs: 0, hopp: 0, dreh: 0 };
     const katzen = new Map();        // aufgeweckte Katzen: wann
     const rufe = [];                 // { art, t, x … }: kurze Bilder in der Welt
     const schritte = {};             // wie oft jede schon richtig aufgesetzt hat
@@ -453,7 +460,7 @@
       if (nacht) { const g = m.boden.getContext("2d"); g.fillStyle = "rgba(24,22,66,0.5)"; g.fillRect(0, 0, m.boden.width, m.boden.height); }
       if (plan.stufe.length) m.stufe = stufeMalen(m.S, 96, dpr);
       if (E.nebel) m.bausch = bausch(Math.round(150 * m.S), "236,243,240");
-      if (nacht) m.dunkel = dunkelMalen(m);
+      if (nacht) { m.dunkel = dunkelMalen(m); blatt.dunkel ||= ausschnitt(blatt.dinge, [0, 0, blatt.dinge.width, 1012], 0.62); }
       m.schatten = bausch(64, "40,24,40", 0.1);
       return m;
     }
@@ -463,7 +470,9 @@
       const f = 0.5;
       const c = W.leinwand(m.b * 2 * f, m.h * f);
       const g = c.getContext("2d");
-      g.fillStyle = "rgba(14,12,44,0.965)";
+      const tuch = g.createLinearGradient(0, (m.yG - 190 * m.S) * f, 0, (m.yG - 62 * m.S) * f);
+      tuch.addColorStop(0, "rgba(14,12,44,0)"); tuch.addColorStop(1, "rgba(14,12,44,0.97)");
+      g.fillStyle = tuch;
       g.fillRect(0, 0, c.width, c.height);
       g.globalCompositeOperation = "destination-out";
       const [x, y, r] = [m.b * f, m.yG * f, 128 * m.S * f];
@@ -538,7 +547,7 @@
       const o = plan.glocken[i];
       W.klang("glocke", { hoehe: [1, 1.19, 1.335, 1.5][p] });
       gespielt.set(i, jetztT);
-      funken.streu({ x: inWelt(o.x), y: bodenY(o.x) - 150 * (M?.S || 1), zahl: 16, farben: [F(p).farbe, F(p).hell, "#ffe27a"], form: ["stern", "funke"], tempo: 180, gross: 7 });
+      funken.streu({ x: inWelt(o.x), y: bodenY(o.x) - 250 * (M?.S || 1), zahl: 16, farben: [F(p).farbe, F(p).hell, "#ffe27a"], form: ["stern", "funke"], tempo: 180, gross: 7 });
     }
     function stampf(p) {
       W.klang("huf", { hoehe: 0.8 + p * 0.1, laut: 0.7 });
@@ -578,6 +587,7 @@
         funken.streu({ x: inWelt(o.x), y: bodenY(o.x) - 6, zahl: 26, farben: [fb.farbe, fb.hell, "#ffe27a", "#ffffff"], form: ["herz", "stern", "funke"], tempo: 210, gross: 8, dauer: 1.1, hoch: 1 });
       } else if (art === "plumps") {
         W.klang("plumps");
+        froh = 1.5;
         window.setTimeout(() => wiehern(0.35), 160);
         reiter.forEach((r, i) => { r.v = 250 + i * 18; });
         rufe.push({ art: "sterne", t: jetztT });
@@ -602,6 +612,7 @@
         W.klang(d[0] === 4 ? "fertig" : "zauber");
         reiter.forEach((r) => { r.v = 260; });
         koerper.hopp = 1;
+        if (d[0] < 4 && !ruhig) koerper.dreh = 1;
         froh = 2;
         if (M) for (let i = 0; i < 4; i += 1) vorne.streu({ x: M.b * (0.2 + i * 0.2), y: M.h * 0.28, zahl: 22, farben: W.FARBEN.map((x) => x.farbe).concat("#ffe27a"), form: ["stern", "herz", "funke"], tempo: 300, gross: 9, dauer: 1.3 });
       } else if (art === "ziel") {
@@ -656,14 +667,20 @@
       const sitzt = w.si > 0 && w.ru !== 1 && !tanz ? 1 : 0;
       koerper.sitz += (sitzt - koerper.sitz) * Math.min(1, dt * (sitzt ? 16 : 7));
       koerper.hopp = Math.max(0, koerper.hopp - dt * 1.4);
+      koerper.dreh = Math.max(0, koerper.dreh - dt * 1.5);
       const sprung = w.ho > 0 ? Math.sin(Math.min(1, w.ho / L.HOPP) * PI) * 40 : koerper.hopp > 0 ? Math.sin(koerper.hopp * PI) * 34 : 0;
       const wackel = ruhig ? 0 : Math.sin(jetzt / 45) * 0.02;
       let zielK = Math.atan2(hh - hv, 120) - w.wv * 0.32 + w.wh * 0.26 + (w.wv + w.wh > 0.35 ? wackel : 0);
       let zielY = (hv + hh) / 2 + sprung + w.wv * 10 + w.wh * 6;
       if (w.ru === 1) { zielK = Math.atan2(L.hoehe(plan, w.x - 40) - L.hoehe(plan, w.x + 40), 80) - 0.24; zielY = L.hoehe(plan, w.x) + 66; }
       zielK = misch(zielK, -0.44, koerper.sitz);
-      zielY = misch(zielY, (bv + bh) / 2 + 64, koerper.sitz);
-      if (tanz) { const v = verbeugung(w); zielK += v * 0.36; zielY -= v * 16; }
+      zielY = misch(zielY, (bv + bh) / 2 + 60, koerper.sitz);
+      if (tanz) {
+        const v = verbeugung(w);
+        const s_ = (w.t / 1000 / tanz.schlag) * PI;
+        zielK += v * 0.36 + (1 - v) * Math.sin(s_ / 2) * 0.045;
+        zielY += (1 - v) * (Math.abs(Math.sin(s_)) * 9 - 6) - v * 16;
+      }
       const zug = Math.min(1, dt * 13);
       koerper.kipp += (zielK - koerper.kipp) * zug;
       koerper.y += (zielY - koerper.y) * zug;
@@ -674,9 +691,15 @@
     const verbeugung = (w) => { const n = tanz.noten.find((x) => x.a === 4); return klemm((w.t / 1000 - n.t - 0.5) / 0.7, 0, 1) * (w.ak?.[4] === 15 ? 1 : 0.35); };
 
     function pferdHier(g, w, x) {
-      const hufe = huf.map((a, i) => [a.x, L.hoehe(plan, a.x) + a.h + (i % 2 ? SPUR : 0) * (w.ru === 1 ? 0.3 : 1)]);
+      // Im Sitzen streckt es die Hinterbeine nach vorn, die Vorderhufe zappeln.
+      const zappel = (i) => (ruhig ? 0 : Math.sin(jetztT * 17 + i * 2) * 7);
+      const hufe = huf.map((a, i) => {
+        const y = L.hoehe(plan, a.x) + a.h + (i % 2 ? SPUR : 0) * (w.ru === 1 ? 0.3 : 1);
+        if (koerper.sitz < 0.02) return [a.x, y];
+        return i < 2 ? [misch(a.x, x + 98 + i * 16, koerper.sitz), misch(y, y + 34 + zappel(i), koerper.sitz)] : [misch(a.x, x + 36 + (i - 2) * 22, koerper.sitz), misch(y, y + 9 + zappel(i) * 0.6, koerper.sitz)];
+      });
       return pferdMalen(g, {
-        x, y: koerper.y, kipp: koerper.kipp, hufe, farben: [0, 1, 2, 3].map(farbe), nick: koerper.nick, schweif: koerper.schweif, froh: froh > 0,
+        x, y: koerper.y, kipp: koerper.kipp, sitzt: koerper.sitz > 0.4, hufe, farben: [0, 1, 2, 3].map(farbe), nick: koerper.nick, schweif: koerper.schweif + koerper.sitz * 1.25, froh: froh > 0,
         reiter: [0, 1, 2, 3].map((i) => ({ tier: plan.leute[i].tier, farbe: farbe(i), x: [36, 10, -17, -45][i], hoch: reiter[i].h, kipp: reiter[i].k })),
       });
     }
@@ -704,12 +727,14 @@
         if (((i % 2) + 2) % 2) { g.translate(x + fb, 0); g.scale(-1, 1); } else g.translate(x, 0);
         if (oben > 0) g.drawImage(M.fern, 0, 0, M.fern.width, 2, 0, 0, fb, oben + 1);
         g.drawImage(M.fern, 0, oben, fb, M.fernH);
+        if (oben + M.fernH < h) g.drawImage(M.fern, 0, M.fern.height - 3, M.fern.width, 2, 0, oben + M.fernH - 1, fb, h - oben - M.fernH + 2);
         g.restore();
       }
       // Bäume und Büsche dahinter
       const halb = 0.55;
       const yB = yG - (HINTEN - 1) * S + kamY * S * 0.45;
       if (!plan.stufe.length || w.x > plan.rutsche.x) {
+        if (nacht) dinge = blatt.dunkel;
         for (let i = Math.floor((links * halb - 200) / 170); i * 170 < links * halb + rand + 200; i += 1) {
           const r = K.zufall(i * 71 + 13);
           const x = (i * 170 + r() * 90 - links * halb) * S;
@@ -718,8 +743,9 @@
           else if (art < 0.85) ding(g, "busch", x, yB + 5, (62 + r() * 34) * S);
           else ding(g, "pilze", x, yB + 5, 40 * S);
         }
+        dinge = null;
       }
-      if (nacht) { g.fillStyle = "rgba(20,18,58,0.45)"; g.fillRect(0, yB - 190 * S, b, 200 * S); }
+      
 
       // Boden
       if (plan.stufe.length) turmMalen(g, X, Y);
@@ -799,10 +825,9 @@
       const band = (von, bis, farbe) => {
         g.fillStyle = farbe;
         g.beginPath();
-        for (let x = r.x; x <= r.x + r.l; x += 24) g.lineTo(X(x), Y(L.hoehe(plan, x)) + von * S);
-        g.lineTo(X(r.x + r.l), Y(0) + von * S);
-        g.lineTo(X(r.x + r.l), Y(0) + bis * S);
-        for (let x = r.x + r.l; x >= r.x; x -= 24) g.lineTo(X(x), Y(L.hoehe(plan, x)) + bis * S);
+        const n = 48;
+        for (let i = 0; i <= n; i += 1) { const x = r.x + (r.l * i) / n; g.lineTo(X(x), Y(L.hoehe(plan, x)) + von * S); }
+        for (let i = n; i >= 0; i -= 1) { const x = r.x + (r.l * i) / n; g.lineTo(X(x), Y(L.hoehe(plan, x)) + bis * S); }
         g.fill();
       };
       for (let x = r.x + 90; x < r.x + r.l - 80; x += 190) { g.fillStyle = "#a9805a"; g.fillRect(X(x) - 6 * S, Y(L.hoehe(plan, x)) + 10 * S, 12 * S, Math.max(0, L.hoehe(plan, x) * S)); g.fillStyle = "rgba(75,33,64,0.3)"; g.fillRect(X(x) + 2 * S, Y(L.hoehe(plan, x)) + 10 * S, 4 * S, Math.max(0, L.hoehe(plan, x) * S)); }
@@ -814,10 +839,11 @@
         if (X(o.x) < -80 || X(o.x) > M.b + 80) return;
         const t = gespielt.get(i);
         const kipp = t ? Math.sin((jetztT - t) * 16) * 0.5 * Math.exp(-(jetztT - t) * 2) : 0;
-        const y = Y(L.hoehe(plan, o.x) + 232);
+        const y = Y(L.hoehe(plan, o.x) + 282);
+        const mein = ctx.allein || meine.includes(o.p);
         g.strokeStyle = "#8a6a4a"; g.lineWidth = 3 * S; g.beginPath(); g.moveTo(X(o.x), y); g.lineTo(X(o.x), 0); g.stroke();
         g.save(); g.translate(X(o.x), y); g.rotate(kipp);
-        g.fillStyle = F(o.p).farbe; g.beginPath(); g.arc(0, 24 * S, 30 * S, 0, 7); g.globalAlpha = t ? 0.25 : 0.55; g.fill(); g.globalAlpha = 1;
+        g.fillStyle = F(o.p).farbe; g.beginPath(); g.arc(0, 24 * S, 30 * S, 0, 7); g.globalAlpha = t ? 0.2 : mein ? 0.8 : 0.35; g.fill(); g.globalAlpha = 1;
         ding(g, "glocke", 0, 50 * S, 54 * S);
         g.restore();
       });
@@ -1117,13 +1143,16 @@
         const { x, y } = M.pads[i];
         const an = kind(p) ? haelt(p) || (automat() && w.f[p][1] % 2) : w.f[p][1] % 2 === 1;
         const c = M.knopf[i][an ? 1 : 0];
-        const wartet = w.hi === p && !an;
-        const gross = wartet ? 1 + Math.abs(Math.sin(jetztT * 4)) * 0.09 : 1;
+        // An der Rutsche: Jetzt läutet meine Glocke.
+        const laeutet = w.ru === 1 && plan.glocken.some((o, k) => o.p === p && !gespielt.has(k) && Math.abs(o.x - w.x) < 95);
+        const wartet = (w.hi === p && !an) || laeutet;
+        const gross = laeutet ? 1.16 : wartet ? 1 + Math.abs(Math.sin(jetztT * 4)) * 0.09 : 1;
         const bw = (c.width / M.dpr) * gross;
         const bh = (c.height / M.dpr) * gross;
         g.globalAlpha = kind(p) ? 1 : 0.45;
         g.drawImage(c, x - bw / 2, y - M.r * gross - 6, bw, bh);
         g.globalAlpha = 1;
+        if (w.ru === 1 && kind(p)) ding(g, "glocke", x, y - M.r * 0.9, M.r * (laeutet ? 1.15 : 0.8), { kipp: laeutet ? Math.sin(jetztT * 20) * 0.2 : 0 });
         // Die ersten Schritte: eine Hand macht vor, wie es geht.
         if (kind(p) && !tanz && (schritte[p] || 0) < 2 && plan.etappe === 0 && !an) hand(g, x, y);
         W.figurMalen(g, plan.leute[p].tier, farbe(p), x + (i ? -1 : 1) * M.r * 1.5, y + M.r * 1.02, M.r * 1.25, {});
@@ -1198,7 +1227,9 @@
       g.globalAlpha = 1;
       g.save();
       g.translate(mx, yG);
-      g.scale(S, S);
+      // Pirouette: einmal um sich selbst, wie eine Papierfigur.
+      const dreh = Math.cos(koerper.dreh * koerper.dreh * (3 - 2 * koerper.dreh) * PI * 2);
+      g.scale(S * (Math.abs(dreh) < 0.06 ? 0.06 : dreh), S);
       pferdHier(g, w, 0);
       g.restore();
 
@@ -1273,6 +1304,8 @@
       tanz.noten.forEach((x, i) => { if (x.frei && x.t <= t && x.t > t - 0.3 && !verpasst.has(i)) { verpasst.add(i); ton(x.ton, { laut: 0.09, lang: 0.4 }); } });
     }
 
+    // Für scripts/check-vierhufe.mjs: was dieses Tablet gerade zeigt.
+    window.LernappVierHufe = { stand: () => ({ huf, eigen, reiter, koerper, knoepfe: M?.pads, r: M?.r, nebel }) };
     return {
       zeichne, effekt,
       start() { W.klangLaden("reitplatzferien/k-wieher"); },
