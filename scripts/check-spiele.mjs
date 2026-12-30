@@ -38173,13 +38173,17 @@ try {
 
     // Zuerst einfach, dann immer schwerer: Die Lücken werden nur enger, das Tempo nur höher.
     const s0 = bis(120).map((n) => n * 100), enger = s0.every((s) => kern.luecke(s) < kern.luecke(s - 100) && kern.tempo(s) > kern.tempo(s - 100) && kern.pause(s) < kern.pause(s - 100)), leicht = [];
-    for (const i of bis(40)) { const W = welt(i); while (W.bis < 3000) kern.nachlegen(W, W.bis + 1); const frueh = W.H.filter((h) => h.s0 < 640); if (frueh.some((h) => h.art !== "tor" || h.hi - h.lo < 7) || frueh[0].s0 < 45) leicht.push(i); for (const [n, ab] of [["kolben", 1360], ["lift", 2180], ["schacht", 2180]]) if (W.H.some((h) => h.art === n && h.s0 < ab)) leicht.push([i, n]); }
+    for (const i of bis(40)) { const W = welt(i); while (W.bis < 3000) kern.nachlegen(W, W.bis + 1); const frueh = W.H.filter((h) => h.s0 < 640); if (frueh.some((h) => h.weit || h.hub || h.frei.some(([u, o]) => o - u < 6)) || frueh[0].s0 < 45 || frueh.slice(0, 3).some((h) => h.n !== 1)) leicht.push(i); for (const [n, ab] of [["drei", 300], ["kolben", 1360], ["platte", 1360], ["lift", 2180], ["schacht", 2180]]) if (W.H.some((h) => h.art === n && h.s0 < ab)) leicht.push([i, n]); }
     pruefe(enger && !leicht.length && K.R * 6 < kern.luecke(1e6), `Tunnelflug 2: Der Anfang ist zu schwer, etwas Bewegtes kommt zu früh, oder es wird unterwegs wieder leichter: ${JSON.stringify([enger, leicht.slice(0, 5)])}`);
     const T = Object.fromEntries(["neu", "mittel", "gut", "stark"].map((g) => { const l = bis(120).map((i) => lauf(i, pilot(g, i))); return [g, [mitte(l.map((S) => S.punkte)), mitte(l.map((S) => Math.round(S.tick / HZ)))]]; }));
-    pruefe(T.neu[0] >= 180 && T.neu[0] <= 420 && T.mittel[0] >= 380 && T.mittel[0] <= 700 && T.gut[0] >= 750 && T.gut[0] <= 1400 && T.stark[0] >= 1500 && T.stark[0] <= 2800, `Tunnelflug 2: Die Flüge dauern nicht so lange wie gedacht (Meter, Sekunden): ${JSON.stringify(T)}`);
+    pruefe(T.neu[0] >= 180 && T.neu[0] <= 420 && T.mittel[0] >= 380 && T.mittel[0] <= 700 && T.gut[0] >= 750 && T.gut[0] <= 1400 && T.stark[0] >= 2200 && T.stark[0] <= 4400, `Tunnelflug 2: Die Flüge dauern nicht so lange wie gedacht (Meter, Sekunden): ${JSON.stringify(T)}`);
+    // Quer liegt, was im Weg ist: Säulen von unten und oben nur zwischendurch, nie zwei nacheinander, und oft hat man die Wahl.
+    { const H = [], fremd = []; for (const i of bis(40)) { const W = welt(i); while (W.bis < 4980) kern.nachlegen(W, W.bis + 1); H.push(...W.H); W.H.forEach((h, k) => { if (!h.n && W.H[k + 1] && !W.H[k + 1].n && W.H[k + 1].w === h.w) fremd.push([i, h.nr]); }); } const teil = (f) => H.filter(f).length / H.length;
+      pruefe(teil((h) => !h.n) <= 0.18 && teil((h) => h.frei.length > 1) >= 0.5 && teil((h) => h.frei.length > 2) >= 0.18 && !fremd.length, `Tunnelflug 2: Zu viele Säulen oder zu selten eine Wahl (Säulen, zwei Wege und mehr, drei Wege): ${JSON.stringify([teil((h) => !h.n), teil((h) => h.frei.length > 1), teil((h) => h.frei.length > 2), fremd.slice(0, 3)])}`); }
     // Wer nicht steuert, kommt nicht weit.
     const blind = { nichts: bis(40).map((i) => lauf(i, () => []).punkte), auf: bis(40).map((i) => lauf(i, (S) => (S.tick ? [] : [TU.AUF])).punkte), takt: bis(40).map((i) => lauf(i, (S) => (S.tick % 30 ? [] : [S.halten ? TU.AB : TU.AUF])).punkte) };
-    pruefe(Object.values(blind).every((l) => Math.max(...l) <= 260 && mitte(l) <= 130), `Tunnelflug 2: Wer nicht steuert, kommt zu weit: ${JSON.stringify(Object.entries(blind).map(([n, l]) => [n, mitte(l), Math.max(...l)]))}`);
+    // Im Takt gedrückt hält sie sich eine Weile in der Luft; spätestens an der ersten Röhre ist Schluss.
+    pruefe(Object.entries(blind).every(([n, l]) => Math.max(...l) <= (n === "takt" ? 530 : 280) && mitte(l) <= 190), `Tunnelflug 2: Wer nicht steuert, kommt zu weit: ${JSON.stringify(Object.entries(blind).map(([n, l]) => [n, mitte(l), Math.max(...l)]))}`);
 
     const { kontext, seite } = await neueSeite({ width: 320, height: 480 });
     await seite.goto(`${BASIS}/tunnelflug-2`, { waitUntil: "load" });
@@ -38191,12 +38195,21 @@ try {
     const schief = await seite.evaluate(() => {
       const G = window.LernappTunnelflug2, l = [], arten = new Set(), W = G.kern.neueWelt(G.kern.wuerfel(77)); while (W.bis < 9000) G.kern.nachlegen(W, W.bis + 1);
       for (const h of W.H) { arten.add(h.art); const q = [-0.3, 0.03, 0.3].map((x) => G.kanten(h, x)), nah = (v, soll, frei) => v >= soll - 0.2 && v <= soll + frei; let gut;
-        if (h.art === "balken") gut = nah(-Math.min(...q.map((e) => e.fest[0])), -h.a, 0.02) && nah(Math.max(...q.map((e) => e.fest[1])), h.b, 0.02);
+        const balken = (n, a, b) => (a < 0 || nah(-Math.min(...q.map((e) => e[n][0])), -a, 0.02)) && (b > 24 || nah(Math.max(...q.map((e) => e[n][1])), b, 0.02));
+        if (h.n) gut = balken("unten", h.a, h.b) && (h.n < 2 || balken("oben", h.c, h.d)) && !q.some((e) => e.fest);
         else gut = (h.lo < 0.5 || nah(Math.max(...q.map((e) => e.unten[1])), h.lo, 0.05)) && nah(-Math.min(...q.map((e) => e.oben[0])), -h.hi, 0.05) && !q.some((e) => e.fest && e.fest[0] < h.hi && e.fest[1] > h.lo);
-        if (!gut) l.push([h.w, h.art, h.lo, h.hi, h.a, h.b, q[1]]); }
+        if (!gut) l.push([h.w, h.art, h.lo, h.hi, h.a, h.b, h.c, h.d, q[1]]); }
       return { l: l.slice(0, 3), zahl: l.length, arten: [...arten].sort().join() };
     });
-    pruefe(schief.zahl === 0 && schief.arten === "balken,kolben,lift,schacht,tor", `Tunnelflug 2: Ein Hindernis steht im Bild anders, als es zählt: ${JSON.stringify(schief)}`);
+    pruefe(schief.zahl === 0 && schief.arten === "balken,drei,kolben,lift,platte,schacht,tor", `Tunnelflug 2: Ein Hindernis steht im Bild anders, als es zählt: ${JSON.stringify(schief)}`);
+
+    // Durch das Ende der Röhre leuchtet schon die nächste Welt: Der Dunst ist zu, solange dahinter der Himmel
+    // wechselt, und lichtet sich dann stetig. Vorher war der Ausgang erst weiss und sprang dann um.
+    const dunst = await seite.evaluate(async () => {
+      const G = window.LernappTunnelflug2, st = G.state, aus = []; G.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); const w = st.S.W, A = w.A[0], bilder = G.ladeWelt(1), takt = setInterval(() => G.einAuftrag(), 4); await bilder; clearInterval(takt);
+      G.autopilot({ guete: "perfekt", saat: 6 }); G.losGehts(); st.stumm = true; for (let s = A.r0 - 20; s < A.s1; s += 1) { while (st.S.s < s && !st.S.aus) { for (const e of G.kern.pilot(st.S, st.autopilot)) G.kern.tu(st.S, e.art); G.kern.schritt(st.S); } st.S.ereignis.length = 0; G.CAM.neu = true; G.takt(1e-6); aus.push([A.s1 - G.CAM.s, G.dunst(), G.CAM.s - A.r0]); } st.stumm = false; G.autopilot(false); return aus;
+    });
+    pruefe(dunst.length > 100 && dunst.every(([d, a, r]) => (d < 101 || a === 1) && (d > 39 || a === 0) && (Math.abs(r - 4) > 8 || a === 1)) && dunst.every(([, a], i) => !i || (dunst[i - 1][1] - a >= 0 && dunst[i - 1][1] - a < 0.06)), `Tunnelflug 2: Im Ausgang der Röhre springt das Bild um (Meter bis zum Ende, Dunst): ${JSON.stringify(dunst.filter((_, i) => i % 12 === 0).map((x) => x.slice(0, 2).map((v) => Math.round(v * 100) / 100)))}`);
 
     // Dieselbe Saat und dieselben Griffe geben denselben Flug, mit Finger und Taste, auf jedem Bildschirm.
     const vonHand = (art) => seite.evaluate((art) => {
@@ -38287,10 +38300,10 @@ try {
       const st = window.LernappTunnelflug2.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`rocketFlight_${kennung}`) || null, z = window.LernappGeist.entpackeZuege(geist?.bahn);
       return { kennung, saat: z?.s ?? null, level: geist?.level || "", zuege: z?.proben.length || 0, punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, kurs: window.LernappTunnelflug2.kursText(40) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z1" && gespielt.zuege > 30 && gespielt.punkte >= 900, `Tunnelflug 2: Der Flug wird nicht mit Saat und Griffen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z2" && gespielt.zuege > 30 && gespielt.punkte >= 900, `Tunnelflug 2: Der Flug wird nicht mit Saat und Griffen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined })}`);
     // Auch der längste gemessene Flug passt in die Datenbank, ohne Verlust.
     const lang = await seite.evaluate(() => {
-      const { kern } = window.LernappTunnelflug2, G = window.LernappGeist, S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(12))), P = kern.pilotNeu({ guete: "perfekt", saat: 12 }), a = G.zuege({ fassung: "z1", zufall: { saat: () => 4294967295 } }), l = []; window.__uhr = 1000; a.los();
+      const { kern } = window.LernappTunnelflug2, G = window.LernappGeist, S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(12))), P = kern.pilotNeu({ guete: "perfekt", saat: 12 }), a = G.zuege({ fassung: "z2", zufall: { saat: () => 4294967295 } }), l = []; window.__uhr = 1000; a.los();
       while (!S.aus && S.s < 9000) { for (const e of kern.pilot(S, P)) if (kern.tu(S, e.art)) { const z = { a: S.tick, b: e.art, c: Math.min(4095, l.length) }; l.push(z); window.__uhr = 1000 + S.tick * 1000 / 120; a.zug(S.punkte, z); } kern.schritt(S); S.ereignis.length = 0; }
       const g = a.ende(null), z = G.entpackeZuege(g?.bahn); window.__uhr = null; return { meter: S.punkte, zuege: l.length, zeichen: String(g?.bahn || "").length, gleich: Boolean(z) && z.proben.length === l.length && z.proben.every((q, i) => q.a === l[i].a && q.b === l[i].b && q.c === l[i].c) };
     });
