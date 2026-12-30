@@ -1424,6 +1424,8 @@
         if (w.ph === 3) { paradeMalen(g, w, dt); funken.male(g, dt); return; }
         grund ||= grundMalen();
         g.drawImage(grund, 0, 0, m.b, m.h);
+        // Wer schon drückt, wenn das Seil kommt, hält es auch.
+        if (w.ph === 4) finger.alle().forEach((f) => { const p = meine[f.halb]; if (f.modus !== "seil" && plan.leute[p].art === "kind") { f.modus = "seil"; ctx.setze(p, 1); } });
         if (w.ph === 4) { hauruckMalen(g, w); mitteMalen(g, w); funken.male(g, dt); return; }
         if (w.ph === 2) trabMalen(g, w);
         else if (riese) langMalen(g, w);

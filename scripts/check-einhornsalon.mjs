@@ -151,7 +151,7 @@ if (TEILE.includes("2")) {
     const q = kitzelt.q;
     const g = q < 2 ? a : b;
     const d = q < 2 ? b : a;
-    pruefe((await lage(d, (q + 2) % 4)).nasenruf, "Die Feder sieht man am anderen Tablet");
+    pruefe(await bis(async () => (await lage(d, (q + 2) % 4)).nasenruf, { ms: 1000, schritt: 40 }), "Die Feder sieht man am anderen Tablet");
     const bild = d.foto("salon-2-nase");
     const n = (await lage(g, q)).nase;
     await g.ab(7, ...n);
