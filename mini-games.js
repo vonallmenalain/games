@@ -1039,6 +1039,12 @@
     { id: "raumschiff", seite: "raumschiff", titel: "Raumschiff-Crew" },
     { id: "garten", seite: "garten", titel: "Gemüsegarten" },
     { id: "einhorninsel", seite: "einhorninsel", titel: "Einhorninsel", zusammen: true },
+    // Zu viert an zwei Tablets, zwei Kinder an jedem (vier.js).
+    { id: "vierhufe", seite: "vierhufe", titel: "Vier Hufe", zusammen: true, vier: true },
+    { id: "zauberkueche", seite: "zauberkueche", titel: "Zauberküche", zusammen: true, vier: true },
+    { id: "einhornsalon", seite: "einhornsalon", titel: "Einhornsalon", zusammen: true, vier: true },
+    { id: "schwungtuch", seite: "schwungtuch", titel: "Schwungtuch", zusammen: true, vier: true },
+    { id: "doppelschloss", seite: "doppelschloss", titel: "Schloss mit zwei Stockwerken", zusammen: true, vier: true },
   ];
   const ZWEI_NACH_ID = new Map(ZWEI_SPIELER.map((s) => [s.id, s]));
   // Die eigenen Spiele (EIGENE in scripts/seiten-bauen.mjs): allein gespielt,
@@ -5631,6 +5637,11 @@
    * Das Bild ist gezeichnet, nicht aufgenommen (ZWEI_KUNST). Ein neues Spiel
    * bringt hier sein Bild mit; ohne steht nur der Grund in Violett da.
    */
+  function vierKachelbild(ordner) {
+    const b = el("span", "ar-v4-bild");
+    b.style.backgroundImage = `url("bilder/${ordner}/kachel.webp?v=1")`;
+    return b;
+  }
   const ZWEI_KUNST = {
     viererreihe(bild) {
       bild.classList.add("ist-brett");
@@ -5848,6 +5859,21 @@
       platz.style.backgroundImage = 'url("bilder/reitplatzferien/kachel.webp?v=1")';
       bild.append(platz);
     },
+    vierhufe(bild) {
+      bild.append(vierKachelbild("vierhufe"));
+    },
+    zauberkueche(bild) {
+      bild.append(vierKachelbild("zauberkueche"));
+    },
+    einhornsalon(bild) {
+      bild.append(vierKachelbild("einhornsalon"));
+    },
+    schwungtuch(bild) {
+      bild.append(vierKachelbild("schwungtuch"));
+    },
+    doppelschloss(bild) {
+      bild.append(vierKachelbild("doppelschloss"));
+    },
     garten(bild) {
       const garten = el("span", "ar-gg-garten");
       ["\u{1F955}", "\u{1F331}", "\u{1F345}", "\u{1F33F}"].forEach((z) => garten.append(el("span", "ar-gg-beet", z)));
@@ -5864,19 +5890,20 @@
     const k = el("a", `ar-vr-kachel zw-kachel-${id}${gross ? " ist-gross" : ""}`);
     k.dataset.zwei = id;
     k.href = turnierId ? `/${spiel.seite}?turnier=${encodeURIComponent(turnierId)}` : `/${spiel.seite}`;
-    k.title = `${spiel.titel} – ${eigen ? "ein selbst erfundenes Spiel" : spiel.zusammen ? "ein Abenteuer zu zweit" : spiel.stufen === false ? "zu zweit" : "gegen den Computer oder live zu zweit"}`;
+    k.title = `${spiel.titel} – ${eigen ? "ein selbst erfundenes Spiel" : spiel.vier ? "zu viert an zwei Tablets" : spiel.zusammen ? "ein Abenteuer zu zweit" : spiel.stufen === false ? "zu zweit" : "gegen den Computer oder live zu zweit"}`;
     k.setAttribute("aria-label", k.title);
     const bild = el("span", "ar-vr-bild");
     bild.setAttribute("aria-hidden", "true");
     ZWEI_KUNST[id]?.(bild);
-    const marke = el("span", "ar-vr-neu", eigen ? "selbst erfunden" : "zu zweit");
+    const zuWieviert = spiel.vier ? "zu viert" : "zu zweit";
+    const marke = el("span", "ar-vr-neu", eigen ? "selbst erfunden" : zuWieviert);
     k.append(bild, el("span", "ar-vr-titel", spiel.titel), marke);
     if (gross) k.append(el("span", "mini-knopf mini-knopf-voll ar-vr-los", "Spielen"));
     k.wartende = (namen = []) => {
       const liste = [...new Set(namen.filter(Boolean))];
       if (eigen) return;
       k.classList.toggle("ist-wartet", liste.length > 0);
-      marke.textContent = !liste.length ? "zu zweit"
+      marke.textContent = !liste.length ? zuWieviert
         : liste.length === 1 ? `${liste[0]} wartet!`
           : `${liste.slice(0, -1).join(", ")} und ${liste[liste.length - 1]} warten!`;
       k.setAttribute("aria-label", liste.length ? `${spiel.titel} – ${marke.textContent}` : k.title);

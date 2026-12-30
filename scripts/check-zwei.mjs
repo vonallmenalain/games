@@ -1186,8 +1186,9 @@ if (!(KK_SIEG.punkte.a > KK_SIEG.punkte.b)) befundeVorab.push(`Käsekästchen: D
 if (!KK_REMIS) befundeVorab.push("Käsekästchen: Kein Unentschieden gefunden");
 
 const GEWAEHLT = process.argv.slice(2);
-// Diese haben ihre eigene Prüfung (check-<seite>.mjs).
-const EIGENE_PRUEFUNG = ["viererreihe", "einhorninsel"];
+// Diese haben ihre eigene Prüfung (check-<seite>.mjs; die Spiele zu viert:
+// check-vier.mjs).
+const EIGENE_PRUEFUNG = ["viererreihe", "einhorninsel", ...ZWEI.filter((z) => z.vier).map((z) => z.seite)];
 const ZU_PRUEFEN = ZWEI.filter((z) => !EIGENE_PRUEFUNG.includes(z.seite) && (!GEWAEHLT.length || GEWAEHLT.includes(z.seite)));
 
 // --- Innen ------------------------------------------------------------------------

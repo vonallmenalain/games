@@ -1,0 +1,173 @@
+/* ==========================================================================
+   Spiele zu viert (vier.js): Plätze, Karte, Bereit, Ergebnis.
+   Links und rechts sitzt je ein Kind – jede Hälfte gehört einem.
+   Die Klassen fangen mit v4- an; jedes Spiel bringt sein eigenes Blatt mit.
+   ========================================================================== */
+.v4 {
+  --papier: #fff8ea;
+  --papier-tief: #ead9b8;
+  --tinte: #46305f;
+  --gold: #ffc53d;
+  --rand: max(12px, var(--safe-left));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #35275a;
+  color: var(--tinte);
+  font-family: inherit;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+body:has(.v4) { overscroll-behavior: none; }
+.v4 [hidden] { display: none !important; }
+/* :where hält diese Regel schwach: Jede Klasse darf sie überschreiben. */
+:where(.v4) button { font: inherit; color: inherit; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; touch-action: none; }
+.v4 button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.v4 .confetti-layer { z-index: 45; }
+.v4-grund, .v4-feld, .v4-buehne, .v4-tafel, .v4-schirm { position: absolute; inset: 0; }
+.v4-grund { background: #5b4a92 center / cover no-repeat; }
+.v4[data-phase="platz"] .v4-grund, .v4[data-phase="bereit"] .v4-grund { filter: brightness(0.82); }
+.v4[data-phase="runde"] .v4-grund { visibility: hidden; }
+.v4-feld { z-index: 1; }
+.v4-tafel { z-index: 10; pointer-events: none; }
+.v4-tafel > * { pointer-events: auto; }
+.v4-leinwand { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.v4-figur { display: block; width: 100%; height: 100%; object-fit: contain; }
+.vr-seite:has(.v4-held) .vr-stufen { grid-template-columns: 1fr; }
+.v4-held { aspect-ratio: 3 / 2; width: min(100%, 460px); margin: 0 auto; border-radius: 26px; background: #63a4b5 center / cover; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 255, 255, 0.14); }
+
+/* --- Knöpfe ---------------------------------------------------------------- */
+.v4-los { display: inline-grid; place-items: center; min-width: 150px; min-height: 72px; padding: 10px 30px; border-radius: 40px; background: linear-gradient(#5fd07f, #2fa85c); color: #fff; font-size: clamp(24px, 3.4vmin, 34px); font-weight: 800; box-shadow: 0 7px 0 #1f7c41, 0 14px 26px rgba(20, 10, 40, 0.42); text-shadow: 0 2px 0 rgba(0, 60, 20, 0.35); transition: transform 0.1s ease-out, box-shadow 0.1s ease-out; }
+.v4-los:active { transform: translateY(5px); box-shadow: 0 2px 0 #1f7c41, 0 6px 12px rgba(20, 10, 40, 0.42); }
+.v4-los:disabled { background: linear-gradient(#cfc7d8, #b1a7bf); box-shadow: 0 7px 0 #93889f; text-shadow: none; opacity: 0.85; }
+.v4-rund { display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: var(--papier); font-size: 34px; line-height: 1; box-shadow: 0 6px 0 var(--papier-tief), 0 12px 22px rgba(20, 10, 40, 0.4); }
+.v4-rund:active { transform: translateY(4px); }
+.v4-klein { min-height: 52px; padding: 8px 22px; border-radius: 26px; background: #2fa85c; color: #fff; font-size: 19px; font-weight: 800; box-shadow: 0 4px 0 #1f7c41; }
+.v4-klein.ist-still { background: #8a7aa8; box-shadow: 0 4px 0 #665783; }
+.v4-zeile { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 30px); }
+.v4-leise { font-size: 17px; opacity: 0.8; }
+
+/* --- Zwei Hälften ------------------------------------------------------------ */
+.v4-platz, .v4-bereit { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(8px, 1.4vw, 18px); padding: calc(66px + var(--safe-top)) calc(10px + var(--safe-right)) calc(118px + var(--vr-unten, 0px)) calc(10px + var(--safe-left)); }
+.v4-halb { --farbe: #8a7aa8; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1.4vh, 16px); min-width: 0; min-height: 0; padding: clamp(8px, 1.4vmin, 18px); border-radius: 32px; background: rgba(255, 248, 234, 0.94); box-shadow: 0 0 0 5px var(--farbe), 0 14px 34px rgba(20, 10, 40, 0.42); }
+.v4-gross { flex: 1 1 0; min-height: 60px; width: 100%; display: grid; place-items: center; }
+.v4-gross > .v4-figur { width: auto; height: 100%; max-width: 100%; max-height: min(38vh, 340px); aspect-ratio: 1; }
+.v4-halb.ist-da .v4-gross > .v4-figur { animation: v4-da 0.45s ease-out; }
+.v4-frei { display: grid; place-items: center; width: clamp(70px, 17vmin, 150px); aspect-ratio: 1; border-radius: 50%; border: 5px dashed rgba(70, 48, 95, 0.35); font-size: clamp(36px, 9vmin, 80px); font-weight: 800; color: rgba(70, 48, 95, 0.45); }
+.v4-frei.ist-klein, .v4-figur.ist-klein { width: 46px; height: 46px; font-size: 22px; border-width: 3px; flex: none; }
+.v4-tiere { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(4px, 1vmin, 12px); width: min(100%, 460px); }
+.v4-tier { position: relative; aspect-ratio: 1; min-width: 0; border-radius: 24%; padding: 5%; background: #fff; box-shadow: 0 4px 0 var(--papier-tief); transition: transform 0.1s ease-out; }
+.v4-tier:active { transform: scale(0.94); }
+.v4-tier.ist-gewaehlt { box-shadow: 0 0 0 5px var(--farbe); }
+.v4-tier:disabled { opacity: 0.22; }
+.v4-stufen { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; min-height: 54px; }
+.v4-stufe { display: inline-flex; align-items: center; gap: 7px; min-height: 50px; padding: 4px 16px; border-radius: 26px; background: #efe5d2; font-size: 18px; font-weight: 700; opacity: 0.75; }
+.v4-stufe-zeichen { font-size: 22px; }
+.v4-stufe.ist-gewaehlt { background: var(--farbe); color: #fff; opacity: 1; }
+.v4-robi { padding: 2px 10px; }
+.v4-mitte { position: absolute; left: 50%; bottom: calc(14px + var(--vr-unten, 0px)); transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: clamp(14px, 3vw, 34px); max-width: calc(100% - 20px); }
+.v4-drueben, .v4-team, .v4-tausch, .v4-warte { display: flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 34px; background: rgba(255, 248, 234, 0.94); box-shadow: 0 8px 20px rgba(20, 10, 40, 0.35); }
+.v4-warte { margin: 0; min-height: 60px; padding: 8px 24px; font-size: 20px; font-weight: 700; }
+.v4-haken { font-size: 26px; font-weight: 900; color: #2fa85c; }
+.v4-voll { display: grid; place-items: center; }
+
+/* --- Karte ------------------------------------------------------------------- */
+.v4-karte svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.v4-karte polyline { fill: none; stroke: rgba(255, 248, 234, 0.92); stroke-width: 10; stroke-dasharray: 2 20; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.v4-ort { --g: clamp(74px, 15vmin, 124px); position: absolute; width: var(--g); height: var(--g); margin: calc(var(--g) / -2) 0 0 calc(var(--g) / -2); border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fffdf6, #ffe9b8); box-shadow: 0 0 0 6px #fff8ea, 0 0 0 10px rgba(70, 48, 95, 0.35), 0 12px 22px rgba(20, 10, 40, 0.42); transition: transform 0.12s ease-out; }
+.v4-ort:active { transform: scale(0.94); }
+.v4-ort-bild { display: grid; place-items: center; height: 100%; font-size: calc(var(--g) * 0.5); line-height: 1; }
+.v4-ort > .v4-sterne { position: absolute; left: 50%; bottom: calc(var(--g) * -0.17); transform: translateX(-50%); padding: 1px 9px; border-radius: 14px; background: #46305f; }
+.v4-ort.ist-zu { background: #b9aecb; }
+.v4-ort.ist-zu .v4-ort-bild { opacity: 0.6; font-size: calc(var(--g) * 0.36); }
+.v4-ort.ist-zu > .v4-sterne { display: none; }
+.v4-ort.ist-naechste { animation: v4-puls 1.3s ease-in-out infinite; }
+.v4-ort.ist-nein { animation: v4-nein 0.35s ease-out; }
+.v4-band { position: absolute; left: 50%; top: calc(10px + var(--safe-top)); transform: translateX(-50%); display: flex; align-items: center; gap: 14px; max-width: calc(100% - 150px); padding: 8px 24px; border-radius: 30px; background: rgba(255, 248, 234, 0.95); font-size: clamp(18px, 2.8vmin, 28px); font-weight: 800; white-space: nowrap; box-shadow: 0 8px 20px rgba(20, 10, 40, 0.35); }
+.v4-band > span { overflow: hidden; text-overflow: ellipsis; }
+.v4-band-sterne { color: #b8790a; flex: none; }
+.v4-band-bild { flex: none; font-size: 1.2em; }
+.v4-fuss { position: absolute; left: calc(14px + var(--safe-left)); right: calc(14px + var(--safe-right)); bottom: calc(12px + var(--vr-unten, 0px)); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
+.v4-fuss > * { pointer-events: auto; }
+
+/* --- Sterne ------------------------------------------------------------------- */
+.v4-sterne { display: inline-flex; gap: 2px; font-size: 20px; line-height: 1.2; }
+.v4-stern { color: rgba(255, 255, 255, 0.28); }
+.v4-stern.ist-an { color: var(--gold); text-shadow: 0 1px 0 #a86a00; }
+
+/* --- Bereit -------------------------------------------------------------------- */
+.v4-rolle { display: flex; align-items: center; gap: 12px; padding: 8px 18px; border-radius: 24px; background: #fff; font-size: clamp(18px, 2.7vmin, 27px); font-weight: 700; text-align: center; box-shadow: inset 0 0 0 3px var(--hell, #eee); }
+.v4-rolle-bild { font-size: 1.9em; line-height: 1; }
+.v4-hand { min-width: min(260px, 90%); min-height: clamp(70px, 12vh, 104px); background: linear-gradient(var(--farbe), var(--tief, #444)); box-shadow: 0 7px 0 var(--tief, #333), 0 14px 26px rgba(20, 10, 40, 0.42); text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); animation: v4-puls 1.5s ease-in-out infinite; }
+.v4-hand.ist-an { animation: none; background: linear-gradient(#5fd07f, #2fa85c); box-shadow: 0 3px 0 #1f7c41; transform: translateY(4px); }
+.v4-hand.ist-robi { animation: none; font-size: 20px; min-height: 60px; background: #a99cc0; box-shadow: 0 5px 0 #80739a; }
+.v4-halb.ist-bereit .v4-gross > .v4-figur { animation: v4-huepf 0.6s ease-in-out infinite alternate; }
+.v4-halb.ist-neu { animation: v4-neu 0.8s ease-out; }
+.v4-team-eins { display: block; padding: 3px; border-radius: 50%; opacity: 0.45; }
+.v4-team-eins.ist-bereit { opacity: 1; background: #bff0cd; }
+.v4-tausch { background: var(--gold); font-size: 21px; font-weight: 800; animation: v4-puls 0.9s ease-in-out 4; }
+.v4-tausch-pfeil { font-size: 28px; }
+
+/* --- Ergebnis und Pause ----------------------------------------------------------- */
+.v4-ergebnis { display: grid; place-items: center; padding: 66px 16px calc(16px + var(--vr-unten, 0px)); background: rgba(35, 20, 60, 0.42); }
+.v4-tafelbild { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 2vh, 20px); width: min(100%, 680px); max-height: 100%; padding: clamp(14px, 3vmin, 32px); border-radius: 38px; background: var(--papier); box-shadow: 0 0 0 6px #fff, 0 22px 60px rgba(20, 10, 40, 0.5); animation: v4-auf 0.35s ease-out; }
+.v4-tafelbild.ist-klein { width: auto; min-width: 300px; }
+.v4-titel { margin: 0; font-size: clamp(28px, 5.4vmin, 50px); line-height: 1.1; color: var(--tinte); }
+.v4-grosse-sterne { display: flex; align-items: flex-end; gap: 6px; font-size: clamp(56px, 13vmin, 120px); line-height: 1; }
+.v4-grosse-sterne .v4-stern { color: #e4d8c2; }
+.v4-grosse-sterne .v4-stern:nth-child(2) { font-size: 1.22em; }
+.v4-grosse-sterne .v4-stern.ist-an { color: var(--gold); text-shadow: 0 4px 0 #c78200; animation: v4-stern 0.5s calc(0.35s + var(--n) * 0.32s) cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.v4-jubel { display: flex; justify-content: center; gap: 2%; width: 100%; }
+.v4-jubel > span { width: 21%; max-width: 128px; }
+.v4-jubel > .ist-froh { animation: v4-huepf 0.5s calc(var(--n) * 0.12s) ease-in-out infinite alternate; }
+.v4-frage { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(35, 20, 60, 0.5); }
+.v4-oben { position: absolute; z-index: 38; left: 50%; top: calc(66px + var(--safe-top)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px 24px; border-radius: 28px; background: var(--papier); box-shadow: 0 0 0 5px var(--gold), 0 14px 34px rgba(20, 10, 40, 0.5); }
+.v4-oben-text { margin: 0; font-size: 21px; font-weight: 800; white-space: nowrap; }
+
+/* --- Drei, zwei, eins --------------------------------------------------------------- */
+.v4-zahl { position: absolute; z-index: 20; inset: 0; display: grid; place-items: center; pointer-events: none; font-size: min(46vh, 40vw); font-weight: 900; color: #fff; text-shadow: 0 0 0 #46305f, 0 8px 0 rgba(70, 48, 95, 0.85), 0 0 40px rgba(20, 10, 40, 0.55); opacity: 0; }
+.v4-zahl.ist-an { animation: v4-zahl 1s ease-out both; }
+
+@keyframes v4-da { 0% { transform: scale(0.6); } 60% { transform: scale(1.08); } 100% { transform: none; } }
+@keyframes v4-puls { 50% { transform: scale(1.06); } }
+@keyframes v4-nein { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@keyframes v4-huepf { from { transform: translateY(0); } to { transform: translateY(-9%); } }
+@keyframes v4-neu { 0% { transform: scale(0.8) rotate(-3deg); } 60% { transform: scale(1.03) rotate(1deg); } 100% { transform: none; } }
+@keyframes v4-auf { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes v4-stern { from { transform: scale(0) rotate(-50deg); } to { transform: none; } }
+@keyframes v4-zahl { 0% { transform: scale(1.5); opacity: 0; } 25% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(0.85); opacity: 0.6; } }
+
+/* Hochkant und auf dem Handy bleibt alles in zwei Hälften, nur enger. */
+@media (max-width: 720px) {
+  .v4-platz, .v4-bereit { gap: 8px; padding-left: calc(6px + var(--safe-left)); padding-right: calc(6px + var(--safe-right)); }
+  .v4-halb { border-radius: 24px; padding: 8px; }
+  .v4-tiere { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 220px; }
+  .v4-stufe { padding: 4px 10px; font-size: 15px; min-height: 46px; }
+  .v4-mitte { gap: 8px; }
+  .v4-band { padding: 7px 14px; gap: 8px; }
+  .v4-leise { font-size: 14px; text-align: center; }
+  .v4-los { min-width: 110px; min-height: 60px; padding: 8px 18px; font-size: 22px; }
+  .v4-rolle { padding: 6px 10px; gap: 8px; font-size: 16px; }
+}
+/* Flach (Handy quer): das Tier neben den Knöpfen. */
+@media (max-height: 520px) {
+  .v4-platz, .v4-bereit { padding-top: calc(56px + var(--safe-top)); padding-bottom: calc(74px + var(--vr-unten, 0px)); }
+  .v4-halb { flex-flow: row wrap; gap: 6px 12px; align-content: center; }
+  .v4-gross { flex: 0 1 26%; height: 100%; min-height: 0; max-height: 42vh; }
+  .v4-tiere { grid-template-columns: repeat(4, minmax(0, 1fr)); width: auto; flex: 1 1 50%; max-width: 46%; }
+  .v4-stufen { min-height: 44px; }
+  .v4-stufe { min-height: 42px; }
+  .v4-los { min-height: 52px; font-size: 21px; }
+  .v4-mitte { bottom: calc(8px + var(--vr-unten, 0px)); }
+  .v4-rund { width: 56px; height: 56px; font-size: 26px; }
+  .v4-warte { min-height: 46px; font-size: 16px; }
+  .v4-jubel > span { max-width: 70px; }
+  .v4-grosse-sterne { font-size: 52px; }
+  .v4-tafelbild { gap: 6px; padding: 12px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .v4 *, .v4 *::before, .v4 *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}

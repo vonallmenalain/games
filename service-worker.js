@@ -174,6 +174,11 @@ const CORE_ASSETS = [
   "./raumschiff.html",
   "./garten.html",
   "./einhorninsel.html",
+  "./vierhufe.html",
+  "./zauberkueche.html",
+  "./einhornsalon.html",
+  "./schwungtuch.html",
+  "./doppelschloss.html",
   "./himmelszauber.html",
   "./reitplatzferien.html",
   "./vollbild.js?v=2026-12-30-11",
@@ -229,6 +234,19 @@ const CORE_ASSETS = [
   "./einhorninsel-fahrt.js?v=2026-12-30-11",
   "./einhorninsel-stall.js?v=2026-12-30-11",
   "./einhorninsel.js?v=2026-12-30-11",
+  "./vier-kern.js?v=2026-12-30-11",
+  "./vier-werk.js?v=2026-12-30-11",
+  "./vier.js?v=2026-12-30-11",
+  "./vierhufe-logik.js?v=2026-12-30-11",
+  "./vierhufe.js?v=2026-12-30-11",
+  "./zauberkueche-logik.js?v=2026-12-30-11",
+  "./zauberkueche.js?v=2026-12-30-11",
+  "./einhornsalon-logik.js?v=2026-12-30-11",
+  "./einhornsalon.js?v=2026-12-30-11",
+  "./schwungtuch-logik.js?v=2026-12-30-11",
+  "./schwungtuch.js?v=2026-12-30-11",
+  "./doppelschloss-logik.js?v=2026-12-30-11",
+  "./doppelschloss.js?v=2026-12-30-11",
   "./himmelszauber-bild.js?v=2026-12-30-11",
   "./himmelszauber-flug.js?v=2026-12-30-11",
   "./himmelszauber.js?v=2026-12-30-11",
@@ -373,6 +391,12 @@ const CORE_ASSETS = [
   "./boxenstopp.js?v=2026-12-30-11",
   "./tunnelflug-2.js?v=2026-12-30-11",
   "./styles.css?v=2026-12-30-11",
+  "./vier.css?v=2026-12-30-11",
+  "./vierhufe.css?v=2026-12-30-11",
+  "./zauberkueche.css?v=2026-12-30-11",
+  "./einhornsalon.css?v=2026-12-30-11",
+  "./schwungtuch.css?v=2026-12-30-11",
+  "./doppelschloss.css?v=2026-12-30-11",
   "./app.webmanifest?v=2026-12-30-11",
   "./icons/icon-32.png",
   "./icons/icon-180.png",
@@ -2028,6 +2052,46 @@ const GROSSE_DATEIEN = {
       "./bilder/einhorninsel/zutaten.webp"
     ]
   },
+  "vierhufe": {
+    "ordner": "/bilder/vierhufe/",
+    "stand": "?v=1",
+    "dateien": [
+      "./bilder/vierhufe/kachel.webp",
+      "./bilder/vierhufe/karte.webp"
+    ]
+  },
+  "zauberkueche": {
+    "ordner": "/bilder/zauberkueche/",
+    "stand": "?v=1",
+    "dateien": [
+      "./bilder/zauberkueche/kachel.webp",
+      "./bilder/zauberkueche/karte.webp"
+    ]
+  },
+  "einhornsalon": {
+    "ordner": "/bilder/einhornsalon/",
+    "stand": "?v=1",
+    "dateien": [
+      "./bilder/einhornsalon/kachel.webp",
+      "./bilder/einhornsalon/karte.webp"
+    ]
+  },
+  "schwungtuch": {
+    "ordner": "/bilder/schwungtuch/",
+    "stand": "?v=1",
+    "dateien": [
+      "./bilder/schwungtuch/kachel.webp",
+      "./bilder/schwungtuch/karte.webp"
+    ]
+  },
+  "doppelschloss": {
+    "ordner": "/bilder/doppelschloss/",
+    "stand": "?v=1",
+    "dateien": [
+      "./bilder/doppelschloss/kachel.webp",
+      "./bilder/doppelschloss/karte.webp"
+    ]
+  },
   "himmelszauber": {
     "ordner": "/bilder/himmelszauber/",
     "stand": "?v=3",
@@ -2404,6 +2468,24 @@ const GROSSE_DATEIEN = {
       "./bilder/reitplatzferien/s-zimmer.webp",
       "./bilder/reitplatzferien/s-zu-wenig.mp3",
       "./bilder/reitplatzferien/s-zwei-1.mp3"
+    ]
+  },
+  "vier": {
+    "ordner": "/bilder/vier/",
+    "stand": "?v=1",
+    "dateien": [
+      "./bilder/vier/s-bereit.mp3",
+      "./bilder/vier/s-fehlt.mp3",
+      "./bilder/vier/s-gut-0.mp3",
+      "./bilder/vier/s-gut-1.mp3",
+      "./bilder/vier/s-gut-2.mp3",
+      "./bilder/vier/s-gut-3.mp3",
+      "./bilder/vier/s-karte.mp3",
+      "./bilder/vier/s-platz-warten.mp3",
+      "./bilder/vier/s-platz.mp3",
+      "./bilder/vier/s-tausch.mp3",
+      "./bilder/vier/tiere.webp",
+      "./bilder/vier/tuch.webp"
     ]
   }
 };
