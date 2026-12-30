@@ -347,7 +347,7 @@
     hedgeRun: 1,
     // Flipperturm: links und rechts die Flipper, Halten fängt – durch die Klappe in die nächste Etage, der Boden rückt nach.
     flipperTower: 1,
-    // Stellwerk: ein Tipp stellt die Weiche – jeder Zug in den Bahnhof seiner Farbe, umstellen in der Lücke.
+    // Stellwerk: ein Tipp auf eine Weiche stellt sie um – jeder Zug in den Bahnhof seiner Farbe, und das Netz wächst.
     signalBox: 1,
     // Drehwelt: links und rechts drehen die Kammer, die Murmel fällt immer nach unten – Stacheln, und der Zähler gibt bis zu 10 Punkte je Kammer, bevor der Sand sie füllt.
     spinWorld: 1,
@@ -908,7 +908,7 @@
     mindsEye: { fassung: "z3" },
     iceStock: { fassung: "z3" },
     // Die Züge sind die Tipps auf die Weichen, a der Schritt (120 je Sekunde) – stellwerk.js, meldeZug.
-    signalBox: { fassung: "z2" },
+    signalBox: { fassung: "z3" },
     // Döner: Die Züge sind die Handgriffe, a der Schritt (60 je Sekunde), c Nummer und Handgriff –
     // doener.js, meldeZug. Aus Saat und Handgriffen entsteht derselbe Abend neu.
     kebabStand: { fassung: "z1" },

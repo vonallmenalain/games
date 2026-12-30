@@ -2667,7 +2667,7 @@ h2 {
 }
 .wk-stage:not([data-phase="intro"]) .wk-prompt { opacity: 0; }
 .wk-prompt { transition: opacity 0.4s ease; }
-.wk-feld { background: #0b1611; }
+.wk-feld { background: #24333d; }
 .wk-canvas { display: block; width: 100%; height: 100%; }
 /* === Stellwerk – Ende =========================================================== */
 
