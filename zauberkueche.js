@@ -465,7 +465,11 @@
     }
 
     // --- Vormalen ------------------------------------------------------------------
-    function vormalen(b, h, dpr) {
+    function vormalen(b0, h0, dpr) {
+      // Beim Wechsel der Seite ist der Platz kurz ein Punkt gross.
+      const winzig = b0 < 200 || h0 < 200;
+      if (winzig && lay) return;
+      const [b, h] = winzig ? [1000, 700] : [b0, h0];
       lay = legen(b, h);
       const c = W.fuellend(kueche, b, h, dpr, { y: 0.45 });
       const g = c.getContext("2d");
