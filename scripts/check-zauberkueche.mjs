@@ -31,29 +31,27 @@ if (TEILE.includes("1")) {
     let kocht = 0;
     let karten = 0;
     let selbst = 0;
-    const taten = [0, 0, 0, 0];
+    const auftraege = [0, 0, 0, 0];
     const zeiten = [];
     for (const saat of [1, 2, 3]) for (const st of [[0, 0, 0, 0], [1, 1, 1, 1], [0, 1, 1, 0]]) {
       const ohne = [0, 0, 0, 0];
       const gesehen = new Set();
-      let fn = 0;
       const r = K.probe(L, { etappe, saat: saat * 977 + etappe, stufen: st, beiSchritt: (w) => {
-        for (const [nr, art, wer] of w.fx || []) if (nr > fn) { fn = nr; if (art === "ok") taten[wer] += 1; }
         if (w.ph !== 0) { ohne.fill(0); return; }
         kocht += 1;
         for (let y = 0; y < 4; y += 1) {
           if (L.last(w, y)) ohne[y] = 0; else { ohne[y] += 1 / 30; leer += 1; ohneMax = Math.max(ohneMax, ohne[y]); }
           const a = w.a[y];
-          if (a && !gesehen.has(a[6])) { gesehen.add(a[6]); karten += 1; if (L.besitzer(w, a[0]) === y) selbst += 1; }
+          if (a && !gesehen.has(a[6])) { gesehen.add(a[6]); karten += 1; const wer = L.besitzer(w, a[0]); auftraege[wer] += 1; if (wer === y) selbst += 1; }
         }
       } });
       zeiten.push(r.sekunden);
     }
-    const gerecht = Math.min(...taten) / Math.max(...taten);
-    console.log(`  ${String(etappe + 1).padStart(2)}  ${Math.min(...zeiten)}–${Math.max(...zeiten)} s · ohne Auftrag höchstens ${ohneMax.toFixed(1)} s, ${Math.round((leer / 4 / kocht) * 100)} % der Zeit · Karte für sich selbst ${Math.round((selbst / karten) * 100)} % · Taten ${taten.join("/")}`);
-    if (ohneMax > 3 || selbst / karten > 0.12 || gerecht < 0.7) schlimm += 1;
+    const gerecht = Math.min(...auftraege) / Math.max(...auftraege);
+    console.log(`  ${String(etappe + 1).padStart(2)}  ${Math.min(...zeiten)}–${Math.max(...zeiten)} s · ohne Auftrag höchstens ${ohneMax.toFixed(1)} s, ${Math.round((leer / 4 / kocht) * 100)} % der Zeit · Karte für sich selbst ${Math.round((selbst / karten) * 100)} % · Aufträge ${auftraege.join("/")}`);
+    if (ohneMax > 3 || selbst / karten > 0.12 || gerecht < 0.75) schlimm += 1;
   }
-  pruefe(!schlimm, "Niemand ist länger als 3 s ohne Auftrag, fast jede Karte ist für eine andere, alle vier tun gleich viel");
+  pruefe(!schlimm, "Niemand ist länger als 3 s ohne Auftrag, fast jede Karte ist für eine andere, alle vier bekommen etwa gleich viele");
 }
 
 // ---------------------------------------------------------------------------
@@ -146,7 +144,7 @@ if (TEILE.includes("2")) {
   await warte(400);
   vorher = await welt(a);
   await Promise.all([geste(b, 2, 1, 1), geste(b, 7, 1, 2), geste(a, 4, 2, 3), geste(a, 10, 1, 4)]);
-  pruefe(await bis(async () => (await welt(a)).ok === vorher.ok + 4, { ms: 2500 }), "Vier Kinder zugleich: rühren, zapfen, pumpen, werfen – alles zählt");
+  pruefe(await bis(async () => (await welt(a)).ok === vorher.ok + 4, { ms: 2500 }), `Vier Kinder zugleich: rühren, zapfen, pumpen, werfen – alles zählt (offen: ${JSON.stringify((await welt(a)).a)})`);
   // Falsches Gerät: Es pufft, der Auftrag bleibt.
   await legen(a, [0, 1], 2);
   vorher = await welt(a);

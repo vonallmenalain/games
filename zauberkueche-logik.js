@@ -223,7 +223,8 @@
   // Das hat niemand gerufen: Es pufft und russt. Der Kessel verliert ein
   // wenig – wer einfach alles drückt, kommt also nicht schneller voran.
   function falsch(p, w, platz, d) {
-    if (w.eb.some(([x, t]) => x === d && w.u - t < 1600)) return;
+    // Einmal zu viel gerührt, weil es so schön ist: Das zählt nicht als Fehler.
+    if (w.eb.some(([x, t]) => x === d && w.u - t < 2400)) return;
     w.m = Math.max(0, w.m - p.abzug * (p.leute[platz].stufe ? 1 : 0.6));
     w.zu = [...w.zu.filter(([x, bis]) => x !== d && bis > w.u), [d, Math.round(w.u + 1600)]];
     K.effekt(w, "puff", platz, d);

@@ -270,7 +270,7 @@
       case "tipp": {
         const q = (t * 1.25) % 1;
         z.wipp = q > 0.25 ? 1 - (q - 0.25) / 0.75 : 0;
-        return [z, 0.2, 0.18 + (q < 0.25 ? 0.22 * (1 - q * 4) : min(0.22, (q - 0.25) * 0.5)), q > 0.2 && q < 0.4];
+        return [z, 0.18, 0.06 + (q < 0.25 ? 0.22 * (1 - q * 4) : min(0.22, (q - 0.25) * 0.5)), q > 0.2 && q < 0.4];
       }
       case "kreis": {
         z.dreh = t * 4.2;
@@ -378,9 +378,13 @@
     let farbSchreck = 0;         // … und hat kurz eine andere Farbe
     let schleim = 0;             // Rülpser: grüne Kleckse auf den Tieren
     let gestank = 0;
+    let feuer = 0;               // Blasebalg und Drache heizen ein
+    let feuerBlau = false;
+    let niesen = 0;              // Pfeffer: Hatschi!
+    let ring = 0;                // vier Aufträge schnell nacheinander
+    const serie = [];
     let gWirbel = null;          // wer was hatte, bevor der Wirbelwind kam
     let dunkel = null;           // die Finsternis mit Löchern (vorgemalt)
-    let zauberTon = 0;
     let zauberGesagt = false;
     let blitz = 0;
     let phase = "";
@@ -434,7 +438,7 @@
         }
         o.meine = [0, 1].map((i) => ({ x: b / 2 + (i ? 1 : -1) * (k * 0.5 + b * 0.09), y: o.ky + k * 0.5, h: k * 0.62 }));
         o.andere = [0, 1].map((i) => ({ x: b / 2 + (i ? 1 : -1) * k * 0.24, y: o.ky - k * 0.36, h: k * 0.42 }));
-        o.blase = [0, 1].map((i) => ({ x: b / 2 + (i ? 1 : -1) * b * 0.36, y: o.ky - k * 0.3, g: min(b * 0.21, k * 0.62) }));
+        o.blase = [0, 1].map((i) => ({ x: b / 2 + (i ? 1 : -1) * b * 0.36, y: o.ky - k * 0.4, g: min(b * 0.2, k * 0.58) }));
       }
       return o;
     }
@@ -593,19 +597,22 @@
         const u = umriss(d);
         if (u) g.drawImage(u, cx - s1 * 0.575, cy - s1 * 0.575, s1 * 1.15, s1 * 1.15);
       } else if (G.art === "wurf") {
-        // Erst ruhig zeigen, was es ist; dann fliegt es in den Kessel.
-        const q = (uhr * 0.42) % 1;
-        const f = K.klemm((q - 0.4) / 0.32, 0, 1);
+        // Das Ding bleibt immer zu sehen; ein zweites fliegt in den Kessel.
+        const q = (uhr * 0.55) % 1;
+        const f = K.klemm((q - 0.22) / 0.42, 0, 1);
+        const x0 = cx - s1 * 0.17;
+        const y0 = cy - s1 * 0.12;
         const zx = cx + s1 * 0.3;
         const zy = cy + s1 * 0.27;
-        const x = K.misch(cx - s1 * 0.16, zx, f);
-        const y = K.misch(cy - s1 * 0.12, zy - s1 * 0.16, f) - sin(f * PI) * s1 * 0.22;
-        const kg = s1 * 0.56;
-        const gr = s1 * 0.82 * (1 - f * 0.55);
-        const oben = f < 0.62;
+        const x = K.misch(x0, zx, f);
+        const y = K.misch(y0, zy - s1 * 0.16, f) - sin(f * PI) * s1 * 0.2;
+        const kg = s1 * 0.54;
+        const gr = s1 * 0.8 * (1 - f * 0.5);
+        const oben = f < 0.66;
+        geraet(g, d, x0, y0, s1 * 0.8, RUHE, 0);
         if (!oben && f < 1) geraet(g, d, x, y, gr, RUHE, 0);
         if (kessel) g.drawImage(kessel, zx - kg / 2, zy - kg * 0.42, kg, kg);
-        if (oben) geraet(g, d, x, y, gr, RUHE, 0);
+        if (oben && f > 0) geraet(g, d, x, y, gr, RUHE, 0);
         if (f < 0.95) teil(g, "hand", x - s1 * 0.02, y + gr * 0.3, s1 * 0.36, { dreh: 0.35, ay: 0.1 });
       } else {
         const [z, hx, hy, da] = vormachen(d, wert, uhr);
@@ -733,18 +740,20 @@
     // --- Der Kessel -------------------------------------------------------------------
     function kesselMalen(g, w, t) {
       const { kx, k } = lay;
-      const wackel = ruhig ? 0 : schreck * sin(t * 38) * 0.035;
+      // Erst holt er Luft, dann niest er.
+      const luft = niesen > 0.45 ? (1.3 - niesen) / 0.85 : 0;
+      const wackel = ruhig ? 0 : schreck * sin(t * 38) * 0.035 + luft * sin(t * 20) * 0.02;
       const ky = lay.ky;
       const voll = K.klemm(w.m / plan.ziel, 0, 1);
       const farbe = farbSchreck > 0 ? (floor(t * 9) % 2 ? "#8c7a3a" : "#7d9a3a") : bunt(t);
       // Das Feuer darunter.
       g.lineCap = "round";
       for (const [f, dick] of [[DUNKEL, 0.1], ["#8a5530", 0.074]]) { g.strokeStyle = f; g.lineWidth = k * dick; for (const q of [-1, 1]) { g.beginPath(); g.moveTo(kx - q * k * 0.27, ky + k * 0.57); g.lineTo(kx + q * k * 0.27, ky + k * 0.51); g.stroke(); } }
-      for (const i of [-2, 2, -1, 1, 0]) flamme(g, kx + i * k * 0.115, ky + k * 0.575, k * (0.118 - abs(i) * 0.02), t * 0.8 + i * 1.7);
+      for (const i of [-2, 2, -1, 1, 0]) flamme(g, kx + i * k * 0.115, ky + k * 0.575, k * (0.118 - abs(i) * 0.02) * (1 + min(1, feuer) * 0.75), t * 0.8 + i * 1.7, feuer > 0 && feuerBlau ? "#4f7bff" : "#ff9a2e", feuer > 0 && feuerBlau ? "#c9ecff" : "#fff0a0");
       g.save();
       g.translate(kx, ky + k * 0.5);
       g.rotate(wackel);
-      g.scale(1 + schreck * 0.05, 1 - schreck * 0.05 + (ruhig ? 0 : sin(t * 3) * 0.004));
+      g.scale(1 + schreck * 0.05 - luft * 0.05, 1 - schreck * 0.05 + luft * 0.1 + (ruhig ? 0 : sin(t * 3) * 0.004));
       g.translate(-k / 2, -k);
       if (kessel) g.drawImage(kessel, 0, 0, k, k);
       // Oben: der Trank steigt bis fast zum Rand.
@@ -828,7 +837,7 @@
       const L0 = plan.leute[p];
       const huepf = hopp[p] > 0 && !ruhig ? abs(sin(hopp[p] * PI * 2)) * h * 0.16 : 0;
       schatten(g, x, y, h * 0.3, 0.22);
-      W.figurMalen(g, L0.tier, L0.farbe, x, y - huepf, h, { quetsch: o.quetsch ?? (ruhig ? 0 : sin(uhr * 2.1 + p * 1.7) * 0.014), kipp: o.kipp || 0, spiegel: o.spiegel || false });
+      W.figurMalen(g, L0.tier, L0.farbe, x, y - huepf, h, { quetsch: o.quetsch ?? (ruhig ? 0 : sin(uhr * 2.1 + p * 1.7) * 0.014), kipp: (o.kipp || 0) + (gestank > 0 && !ruhig ? sin(uhr * 9 + p) * 0.09 * min(1, gestank) : 0), spiegel: o.spiegel || false });
       if (schleim > 0) {
         // Nach einem Rülpser kleben Kleckse auf allen – das geht vorbei.
         g.globalAlpha = min(1, schleim);
@@ -849,7 +858,29 @@
 
     // --- Was in den Kessel fliegt -----------------------------------------------------------
     const mund = () => ({ x: lay.kx, y: lay.ky - lay.k * 0.38 });
-    function fliegen(d, x, y, s0, { dauer = 0.55, still = false } = {}) { flug.push({ d, x, y, s: s0, t: 0, dauer, still }); }
+    function fliegen(d, x, y, s0, { dauer = 0.55, wert = 0 } = {}) { flug.push({ d, x, y, s: s0, t: 0, dauer, wert }); }
+    // Was aus einem Gerät in den Kessel kommt: Töne, Feuer, Teig, ein Mond …
+    function zutat(g, d, r, wert) {
+      const blase = (f) => { g.fillStyle = f; g.strokeStyle = "#ffffff"; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r * 0.8, 0, 7); g.fill(); g.stroke(); };
+      switch (GERAETE[d].id) {
+        case "glocke":
+          g.strokeStyle = DUNKEL;
+          g.fillStyle = "#ffd23f";
+          g.lineWidth = r * 0.2;
+          g.beginPath(); g.moveTo(-r * 0.4, r * 0.7); g.lineTo(-r * 0.4, -r); g.lineTo(r * 0.8, -r * 1.2); g.lineTo(r * 0.8, r * 0.5); g.stroke();
+          for (const [x, y] of [[-0.65, 0.75], [0.55, 0.55]]) { g.beginPath(); g.ellipse(x * r, y * r, r * 0.4, r * 0.3, -0.3, 0, 7); g.fill(); g.lineWidth = r * 0.12; g.stroke(); }
+          break;
+        case "frosch": teil(g, "frosch2", 0, 0, r * 2.6); break;
+        case "drache": flamme(g, 0, r, r * 1.1, uhr, "#5a7bff", "#d5ecff"); break;
+        case "kerzen": flamme(g, 0, r, r, uhr); break;
+        case "balg": wolke(g, 0, 0, r * 1.2, 0.95); break;
+        case "pfeffer": wolke(g, 0, 0, r, 0.9, "92,66,52"); break;
+        case "muehle": wolke(g, 0, 0, r, 0.9, "176,120,60"); break;
+        case "buch": zeichen(g, wert, 0, 0, r * 1.1); break;
+        case "holz": g.fillStyle = "#f7dca6"; g.strokeStyle = "#a8743c"; g.lineWidth = r * 0.16; W.FORMEN.stern(g, r * 1.2); g.stroke(); break;
+        default: blase(d === NR.hebel ? HEBEL[wert] : d === NR.fass ? "#6cc8ff" : "#a05ad6");
+      }
+    }
     function flugMalen(g, dt) {
       const m = mund();
       for (let i = flug.length - 1; i >= 0; i -= 1) {
@@ -862,14 +893,15 @@
         g.translate(x, y);
         g.rotate(q * 5 * (f.x < m.x ? 1 : -1));
         const gr = f.s * (1 - q * 0.55);
-        if (GERAETE[f.d].art === "wurf") geraet(g, f.d, 0, 0, gr, RUHE, 0);
-        else { g.fillStyle = bunt(uhr); g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath(); g.arc(0, 0, gr * 0.16, 0, 7); g.fill(); g.stroke(); }
+        if (GERAETE[f.d].art === "wurf") geraet(g, f.d, 0, 0, gr, RUHE, 0); else zutat(g, f.d, gr * 0.2, f.wert);
         g.restore();
         if (f.t >= 1) {
           flug.splice(i, 1);
           funken.streu({ x: m.x, y: m.y, zahl: 12, farben: [bunt(uhr), "#ffffff"], form: "tropfen", tempo: 210, gross: 6, breit: lay.k * 0.3 });
-          if (!f.still) W.klang("plopp", { hoehe: 0.8 + (f.d % 5) * 0.12 });
-          if (f.d === NR.socke) gestank = 2.2;
+          W.klang("plopp", { hoehe: 0.8 + (f.d % 5) * 0.12 });
+          if (f.d === NR.socke) gestank = 2.6;
+          if (f.d === NR.balg || f.d === NR.drache) { feuer = 1.6; feuerBlau = f.d === NR.drache; }
+          if (f.d === NR.pfeffer) niesen = 1.3;
         }
       }
     }
@@ -954,7 +986,7 @@
       const G = GERAETE[d];
       const z = zst(d);
       if (L.gesperrt(w, d)) { z.wipp = 0.3; W.klang("boing", { laut: 0.5 }); return; }
-      Object.assign(f, { tat: "geraet", d, art: G.art, o, weg: 0, sum: 0 });
+      Object.assign(f, { tat: "geraet", d, art: G.art, o, weg: 0, sum: 0, seit: performance.now() });
       z.finger = f.id;
       if (G.art === "tipp") einmal(p, d);
       else if (G.art === "kreis") { f.w = null; ton("schwapp"); } else if (G.art === "pump") { f.oben = f.y; f.unten = f.y; f.runter = false; } else if (G.art === "wurf") { W.klang("nimm", { laut: 0.6 }); } else if (d === NR.kerzen) {
@@ -1363,11 +1395,13 @@
     function zauberMalen(g, w) {
       const t = w.ed.t;
       const { b, h } = lay;
-      const gr = min(b * 0.24, h * 0.44);
-      const boden = lay.quer ? h * 0.9 : h * 0.74;
-      const ort = (p) => ({ x: b * (0.5 + (p - 1.5) * 0.235), y: boden });
+      // Hochkant stehen sie zu zweit hintereinander, dafür grösser.
+      const reihen = !lay.quer && ![3, 5, 6].includes(etappe);
+      const gr = reihen ? b * 0.37 : min(b * 0.24, h * 0.44);
+      const boden = h * (lay.quer ? 0.9 : 0.93);
+      const ort = (p) => (reihen ? { x: b * (p % 2 ? 0.74 : 0.26), y: p < 2 ? boden - gr * 0.72 : boden } : { x: b * (0.5 + (p - 1.5) * 0.235), y: boden });
       // Der Kessel steht hinten auf der Theke.
-      const kg = gr * 1.12;
+      const kg = min(b * 0.27, h * 0.5);
       const kx = b / 2 - kg / 2;
       const ko = h * (lay.quer ? 0.76 : 0.73) - kg;
       if (kessel) {
@@ -1393,7 +1427,7 @@
       if (schrittNr !== zauberSchritt) {
         zauberSchritt = schrittNr;
         if (schrittNr === 1) W.klang("plopp", { hoehe: 0.7 });
-        if (schrittNr === 2) { ton("hicks"); W.klang("zauber"); [0, 1, 2, 3].forEach((p) => seifen(ort(p).x, boden - gr * 0.5, gr * 0.6, [bunt(uhr), "#ffffff", "#ffe27a"])); }
+        if (schrittNr === 2) { ton("hicks"); W.klang("zauber"); [0, 1, 2, 3].forEach((p) => seifen(ort(p).x, ort(p).y - gr * 0.5, gr * 0.6, [bunt(uhr), "#ffffff", "#ffe27a"])); }
         if (schrittNr > 2) {
           if (etappe === 2) ton("quak"); else if (etappe === 9) W.klang(schrittNr % 2 ? "stern" : "regenbogen"); else if (etappe === 3) W.klang("plumps"); else W.klang(schrittNr % 2 ? "kicher" : "huepf", { hoehe: etappe === 5 ? 1.7 : 1 });
           if (etappe === 9 || schrittNr === 3) for (let i = 0; i < (etappe === 9 ? 3 : 1); i += 1) funken.streu({ x: b * (0.15 + Math.random() * 0.7), y: h * (0.12 + Math.random() * 0.25), zahl: 34, farben: [["#ff7fb8", "#ffe27a"], ["#7fd8ff", "#ffffff"], ["#a6f08a", "#ffd23f"]][i], form: ["stern", "funke"], tempo: 330, gross: 8, dauer: 1.4, hoch: 0.1 });
@@ -1409,17 +1443,30 @@
         const wo = { x: o.x, y: o.y };
         if (etappe !== 1 && etappe !== 4 && etappe !== 6 && etappe !== 9) schatten(g, o.x, o.y, gr * 0.32 * (etappe === 5 ? 0.3 : 1));
         if (etappe === 0) {
-          const c = puppe(p, (n) => { for (let i = 0; i < 26; i += 1) { const auf0 = K.klemm(v * 1.8 - i * 0.03, 0, 1); n.fillStyle = ["#ff5fa8", "#ffd23f", "#4fc3ff", "#7ed957"][(i + p) % 4]; n.beginPath(); n.arc(((i * 89 + p * 31) % 300) + 10, ((i * 53 + 17) % 300) + 10, (11 + (i % 4) * 5) * auf0 * (1 + (ruhig ? 0 : sin(uhr * 4 + i) * 0.12)), 0, 7); n.fill(); } });
+          const [hy, hx] = HALS[L0.tier];
+          const c = puppe(p, (n) => {
+            for (let i = 0; i < 46; i += 1) {
+              const x = ((i * 89 + p * 31) % 300) + 10;
+              const y = ((i * 53 + 17) % 300) + 10;
+              // Das Gesicht bleibt frei – fast.
+              if (hypot(x - hx * 320, (y - hy * 200) * 1.2) < 52) continue;
+              const auf0 = K.klemm(v * 1.9 - i * 0.02, 0, 1);
+              n.fillStyle = ["#ff5fa8", "#ffd23f", "#4fc3ff", "#7ed957"][(i + p) % 4];
+              n.beginPath();
+              n.arc(x, y, (8 + (i % 4) * 4) * auf0 * (1 + (ruhig ? 0 : sin(uhr * 4 + i) * 0.14)), 0, 7);
+              n.fill();
+            }
+          });
           puppeMalen(g, c, wo.x, wo.y - tanz(p) * gr * 0.1, gr, { kipp: ruhig ? 0 : sin(uhr * 5 + p) * 0.06 });
         } else if (etappe === 1) {
-          const hoch = e * (o.y - gr * (0.98 + (p % 2) * 0.16)) * 0.92;
+          const hoch = e * (o.y - gr * (1.12 + (p % 2) * 0.16 + (reihen && p > 1 ? 1.24 : 0))) * 0.96;
           const y = o.y - hoch + (ruhig ? 0 : sin(uhr * 1.6 + p) * gr * 0.06);
           schatten(g, o.x, o.y, gr * 0.32 * (1 - v * 0.6), 0.16);
           g.strokeStyle = "rgba(255,255,255,0.8)";
           g.lineWidth = 3;
           g.beginPath(); g.moveTo(o.x, y - gr * 0.04); g.quadraticCurveTo(o.x + sin(uhr * 2 + p) * 26, y + gr * 0.35, o.x + sin(uhr * 1.3 + p) * 12, y + gr * 0.7); g.stroke();
           mal(o.x, y, gr, { kipp: ruhig ? 0 : sin(uhr * 1.2 + p * 2) * 0.16, quetsch: 0 });
-          g.save(); g.translate(o.x, y - gr * 0.3); g.globalAlpha = 0.35 * v; g.fillStyle = "#cfeeff"; g.beginPath(); g.ellipse(0, 0, gr * 0.52 * e, gr * 0.5 * e, 0, 0, 7); g.fill(); g.globalAlpha = 0.9 * v; g.strokeStyle = "#ffffff"; g.lineWidth = 3; g.stroke(); g.beginPath(); g.arc(-gr * 0.2, -gr * 0.24, gr * 0.08, 3.4, 4.9); g.stroke(); g.restore();
+          g.save(); g.translate(o.x, y - gr * 0.42); g.globalAlpha = 0.3 * v; g.fillStyle = "#cfeeff"; g.beginPath(); g.ellipse(0, 0, gr * 0.6 * e, gr * 0.62 * e, 0, 0, 7); g.fill(); g.globalAlpha = 0.9 * v; g.strokeStyle = "#ffffff"; g.lineWidth = 3; g.stroke(); g.beginPath(); g.arc(-gr * 0.26, -gr * 0.3, gr * 0.1, 3.4, 4.9); g.stroke(); g.restore();
         } else if (etappe === 2) {
           const sprung = ruhig ? 0 : abs(sin(uhr * 3.2 + p * 1.1));
           const c = puppe(p, (n) => { n.globalAlpha = 0.72 * v; n.fillStyle = "#63c93a"; n.globalCompositeOperation = "source-atop"; n.fillRect(0, 0, 320, 320); n.globalAlpha = 0.85 * v; n.fillStyle = "#3f9626"; for (let i = 0; i < 9; i += 1) { n.beginPath(); n.arc((i * 97 + p * 40) % 320, (i * 61 + 40) % 320, 9 + (i % 3) * 5, 0, 7); n.fill(); } });
@@ -1427,7 +1474,7 @@
           puppeMalen(g, c, o.x, o.y - sprung * gr * 0.42, gr, { alpha: 0.9, sx: 1 + (1 - sprung) * 0.072, sy: 1 - (1 - sprung) * 0.12 });
         } else if (etappe === 3) {
           const f = 1 + e * 1.45;
-          mal(K.misch(o.x, b * (0.5 + (p - 1.5) * 0.27), v), o.y + e * gr * 1.05 + (ruhig ? 0 : sin(uhr * 2 + p) * 6), gr * f, { kipp: ruhig ? 0 : sin(uhr * 1.5 + p) * 0.03 });
+          mal(K.misch(o.x, b * (0.5 + (p - 1.5) * 0.27), v), o.y + e * gr * (lay.quer ? 1.05 : 0.25) + (ruhig ? 0 : sin(uhr * 2 + p) * 6), gr * f, { kipp: ruhig ? 0 : sin(uhr * 1.5 + p) * 0.03 });
         } else if (etappe === 4) {
           const x = o.x + (ruhig ? 0 : sin(uhr * 0.8 + p * 1.9) * b * 0.07 * v);
           const c = puppe(p, (n) => { n.globalAlpha = 0.55 * v; n.fillStyle = "#dfeaff"; n.fillRect(0, 0, 320, 320); });
@@ -1477,7 +1524,7 @@
         const o = ort(p);
         const an = K.klemm(t / 0.5 - p * 0.08, 0, 1);
         const x = o.x + gr * K.misch(0.42, 0.2, trinkt);
-        const y = K.misch(boden - gr * 1.6, boden - gr * K.misch(0.1, 0.42, trinkt), an);
+        const y = K.misch(o.y - gr * 1.6, o.y - gr * K.misch(0.1, 0.42, trinkt), an);
         const f = gr * 0.34;
         g.save();
         g.translate(x, y - f * 0.35);
@@ -1518,7 +1565,7 @@
           const z = zst(d);
           const f = finger.alle().find((q) => q.tat === "geraet" && q.d === d);
           if (G.art === "halt" && f) {
-            z.halt = min(1, (z.halt || 0.02) + dt / 1.05);
+            z.halt = K.klemm((performance.now() - f.seit) / 1000, 0.02, 1);
             if (z.halt >= 1) { einmal(p, d); loslassen(f); }
           }
           if (!f) {
@@ -1538,7 +1585,7 @@
           // Findet es lange niemand, wackelt es: So bleibt keine Karte hängen.
           const wo = L.auftragFuer(w, d);
           let ruf = 0;
-          if (wo >= 0 && w.ph === 0) { const a = w.a[wo]; const alt = (w.u - a[3]) / (a[4] - a[3]); ruf = alt > (plan.leute[p].stufe ? 0.68 : 0.45) ? 1 : 0; }
+          if (wo >= 0 && w.ph === 0) { const a = w.a[wo]; const alt = (w.u - a[3]) / (a[4] - a[3]); ruf = alt > (etappe === 0 ? 0.32 : plan.leute[p].stufe ? 0.68 : 0.45) ? 1 : 0; }
           const s0 = o.s;
           g.globalAlpha = blass;
           teller(g, i, o.x, o.y + s0 * 0.4, s0 * 0.52);
@@ -1570,6 +1617,21 @@
       farbSchreck = max(0, farbSchreck - dt);
       schleim = max(0, schleim - dt * 0.8);
       gestank = max(0, gestank - dt);
+      feuer = max(0, feuer - dt);
+      ring = max(0, ring - dt * 1.1);
+      if (niesen > 0) {
+        const vorher = niesen;
+        niesen = max(0, niesen - dt);
+        if (vorher > 0.45 && niesen <= 0.45) {
+          niesen = 0;
+          schreck = 1;
+          ton("fauch");
+          W.klang("boing", { hoehe: 0.7, laut: 0.6 });
+          const m = mund();
+          funken.streu({ x: m.x, y: m.y, zahl: 30, farben: ["#5c4234", bunt(uhr), "#ffffff"], form: ["kreis", "tropfen"], tempo: 460, gross: 8, breit: lay.k * 0.4 });
+          hopp.fill(1);
+        }
+      }
       blitz = max(0, blitz - dt * 1.6);
       hopp.forEach((x, i) => { hopp[i] = max(0, x - dt * 1.6); });
       const neu = w.ph === 0 ? "koch" : w.ed?.a || "";
@@ -1623,7 +1685,7 @@
         const o = lay.blase[i];
         const a = w.a[p];
         if (papierKlein && (a || karten[p].weg)) {
-          if (a) { g.fillStyle = "#fffaf0"; g.strokeStyle = DUNKEL; g.lineWidth = 3; g.beginPath(); g.moveTo(o.x - 10, o.y + o.g / 2 - 4); g.lineTo(lay.andere[i].x, o.y + o.g / 2 + 20); g.lineTo(o.x + 12, o.y + o.g / 2 - 4); g.fill(); g.stroke(); }
+          if (a) { g.fillStyle = "#fffaf0"; g.strokeStyle = DUNKEL; g.lineWidth = 3; g.beginPath(); const zu = i ? -1 : 1; if (lay.quer) { g.moveTo(o.x + zu * o.g * 0.18, o.y + o.g / 2 - 4); g.lineTo(o.x + zu * (o.g * 0.18 + 4), o.y + o.g / 2 + 20); g.lineTo(o.x + zu * (o.g * 0.18 + 22), o.y + o.g / 2 - 4); } else { g.moveTo(o.x + zu * (o.g / 2 - 4), o.y - o.g * 0.32); g.lineTo(lay.andere[i].x - zu * o.g * 0.28, o.y - o.g * 0.24); g.lineTo(o.x + zu * (o.g / 2 - 4), o.y - o.g * 0.14); } g.fill(); g.stroke(); }
           karteMalen(g, p, o.x, o.y, o.g, o.g, w, papierKlein, true);
         } else karteMalen(g, p, o.x, o.y, o.g, o.g, w, papierKlein, true);
       });
@@ -1633,6 +1695,12 @@
       else if (ev === "wirbel") wirbelMalen(g, w);
       else if (w.ph === 2) ruehrenMalen(g, w);
       spaeter.forEach((f) => f());
+      if (ring > 0 && !ruhig) {
+        // Vier auf einen Streich: Ein Regenbogen platzt aus dem Kessel.
+        const m = mund();
+        g.lineWidth = 9;
+        for (let i = 0; i < 6; i += 1) { g.strokeStyle = `hsla(${i * 55} 95% 66% / ${ring * 0.75})`; g.beginPath(); g.arc(m.x, m.y, (1 - ring) * lay.b * 0.5 + i * 10, 0, 7); g.stroke(); }
+      }
       flugMalen(g, dt);
       if (gestank > 0) {
         // Die Socke im Kessel: Das riecht man.
@@ -1670,15 +1738,19 @@
         k.gut = true;
         const o = i >= 0 ? feldVon(welt || w, d) : null;
         if (i >= 0 && !istKind(wer)) wirkt(wer, d);
-        if (o && GERAETE[d].art !== "wurf") fliegen(d, o.x, o.y - o.s * 0.2, o.s);
+        const wert = karten[platz].a?.[1] || 0;
+        if (o && GERAETE[d].art !== "wurf") fliegen(d, o.x, o.y - o.s * 0.2, o.s, { wert });
         else if (i < 0 || !istKind(wer)) {
           // Von drüben: Es fällt von oben herein.
           const q = o || { x: lay.kx + (wer % 2 ? 1 : -1) * lay.k * 0.6, y: -30, s: lay.k * 0.5 };
-          fliegen(d, q.x, q.y, q.s, { dauer: 0.6 });
+          fliegen(d, q.x, q.y, q.s, { dauer: 0.6, wert });
         }
         const j = meine.indexOf(platz);
         if (j >= 0) { const c = lay.halb[j].karte; funken.streu({ x: c.x, y: c.y, zahl: 14, farben: ["#7ee29a", "#ffffff", "#ffe27a"], form: ["stern", "funke"], breit: c.b * 0.8 }); }
         W.klang("richtig", { hoehe: 1 + (w.ok % 5) * 0.06, laut: 0.8 });
+        serie.push(uhr);
+        if (serie.length > 4) serie.shift();
+        if (serie.length === 4 && uhr - serie[0] < 5) { serie.length = 0; ring = 1; hopp.fill(1.2); W.klang("regenbogen"); }
         hopp[wer] = 1;
         hopp[platz] = 1;
         schreck = max(schreck, 0.35);
@@ -1710,7 +1782,6 @@
       } else if (art === "an") { W.klang("nimm"); dunkel = null; } else if (art === "zauber") {
         blitz = ruhig ? 0.4 : 1.2;
         W.klang("regenbogen");
-        if (!zauberTon) { zauberTon = 1; ctx.gastgeber && W.klang("glitzer"); }
       }
     }
     // Für die Prüfung (scripts/check-zauberkueche.mjs): wo was liegt.
@@ -1723,7 +1794,7 @@
   function rolle(platz, plan) {
     const liste = plan.geraete[platz];
     const c = W.leinwand(liste.length * 124, 128);
-    c.style.cssText = `display:block;width:${liste.length * 62}px;max-width:100%;height:auto;aspect-ratio:${liste.length * 124}/128`;
+    c.style.cssText = `display:block;width:${liste.length * 72}px;max-width:100%;height:auto;aspect-ratio:${liste.length * 124}/128`;
     c.setAttribute("aria-hidden", "true");
     laden().then(() => { const g = c.getContext("2d"); liste.forEach((d, i) => geraet(g, d, 62 + i * 124, 66, 112, { ...RUHE, v: d === NR.kerzen ? 5 : 0 }, 0)); });
     return { knoten: c, text: "" };
