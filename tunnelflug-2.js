@@ -359,8 +359,8 @@
     neon: [[0.0732,0.0303,0.2549,0.3135],[0.3662,0.0381,0.626,0.29],[0.71,0.0615,0.958,0.2744],[0.0186,0.4209,0.3135,0.5947],[0.3506,0.4326,0.6494,0.5986],[0.6865,0.4092,0.9814,0.6025],[0.0146,0.749,0.3174,0.9229],[0.4131,0.6943,0.5869,1.0],[0.7334,0.7021,0.9346,1.0]],
     vulkan: [[0.0225,0.0264,0.3213,0.3174],[0.3896,0.0654,0.6064,0.3174],[0.7178,0.042,0.9502,0.3096],[0.0498,0.4131,0.2822,0.6104],[0.3467,0.4053,0.6533,0.6299],[0.71,0.3896,0.958,0.626],[0.0342,0.7021,0.2939,0.9658],[0.3467,0.7178,0.6533,0.9619],[0.6748,0.7139,0.9932,0.9736]],
     orbit: [[0.0225,0.0537,0.3135,0.2861],[0.3545,0.0537,0.6455,0.2627],[0.7217,0.0342,0.9346,0.3135],[0.0459,0.3857,0.29,0.6182],[0.3779,0.3857,0.6182,0.6182],[0.7021,0.3857,0.9658,0.6221],[0.0732,0.6943,0.29,0.9697],[0.3779,0.7061,0.6299,0.9463],[0.7021,0.7061,0.9619,0.9619]],
-    // 0 Brontosaurus, 1 und 2 Papagei, 3 Falter, 4 Fledermaus, 5 Mammut, 6 Pinguine, 7 Flugsaurier, 8 Triceratops, 9 Stegosaurus, 10 Fuchs, 11 Tukan
-    gaeste: [[0.2949,0.0034,0.5591,0.2783],[0.5659,0.0034,0.8174,0.2568],[0.0034,0.5269,0.2852,0.7261],[0.0034,0.7329,0.3008,0.9077],[0.6143,0.7329,0.9019,0.8979],[0.2314,0.2871,0.519,0.5142],[0.292,0.5269,0.5781,0.7251],[0.5259,0.2871,0.8091,0.4912],[0.3076,0.7329,0.6074,0.9053],[0.585,0.5269,0.8828,0.7158],[0.0034,0.2871,0.2246,0.52],[0.0034,0.0034,0.2881,0.2803]],
+    // 0 Brontosaurus, 1 und 2 Papagei, 3 Falter, 4 Fledermaus, 5 Mammut, 6 Flugsaurier, 7 Triceratops, 8 Stegosaurus, 9 Fuchs, 10 Tukan
+    gaeste: [[0.2949,0.0034,0.5591,0.2783],[0.5659,0.0034,0.8174,0.2568],[0.0034,0.5269,0.2852,0.7261],[0.5967,0.5269,0.894,0.7017],[0.3101,0.7329,0.5977,0.8979],[0.2314,0.2871,0.519,0.5142],[0.5259,0.2871,0.8091,0.4912],[0.0034,0.7329,0.3032,0.9053],[0.292,0.5269,0.5898,0.7158],[0.0034,0.2871,0.2246,0.52],[0.0034,0.0034,0.2881,0.2803]],
   };
   // Breite geteilt durch Höhe
   const seite = (bogen, i) => { const b = BOGEN[bogen][i]; return (b[2] - b[0]) / (b[3] - b[1]); };
@@ -391,7 +391,7 @@
   // ---------------------------------------------------------------------------
   // Bilder laden
   // ---------------------------------------------------------------------------
-  const ORT = "bilder/tunnelflug-2/", STAND = "?v=1"; // STAND erhöhen, wenn eine Datei unter gleichem Namen neu ist
+  const ORT = "bilder/tunnelflug-2/", STAND = "?v=2"; // STAND erhöhen, wenn eine Datei unter gleichem Namen neu ist – sonst schneidet BOGEN aus dem alten Bild im Zwischenspeicher (pruefen.mjs wacht)
   const B = { gl: null, gross: false, weg: false, max: 4096, welt: [], gaeste: null, P: {}, handy: false };
   function holeBild(name, mal = 0) {
     return fetch(`${ORT}${name}.webp${STAND}`).then((a) => { if (!a.ok) throw new Error(`${name}: ${a.status}`); return a.blob(); }).then((b) => createImageBitmap(b, { premultiplyAlpha: name.includes("bilder") ? "premultiply" : "none" }))
@@ -1107,19 +1107,18 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     // Es gibt nur, was in die Welt gehört
     if (w === 0) {
       da({ bogen: "g", bild: 0, h: 15, s: A.s0 + l * (0.34 + 0.1 * z(2)), art: 4, ort: (t) => [-g * 13.2, -0.9 + Math.sin(t * 0.8) * 0.12, 0] });
-      da({ bogen: "g", bild: 8, h: 7.4, s: A.s0 + l * (0.6 + 0.08 * z(3)), art: 4, ort: () => [g * 10.8, 0.1, 0], spiegel: g > 0 });
-      da({ bogen: "g", bild: 9, h: 8.4, s: A.s0 + l * (0.82 + 0.08 * z(4)), art: 4, ort: () => [-g * 11.4, 0.1, 0], spiegel: g > 0 });
-      for (let i = 0; i < 2; i += 1) da({ bogen: "g", bild: 7, h: 6.5, s: A.s0 + l * (0.5 + 0.28 * i), ort: (t, d) => { const u = klemm(1.25 - d / 130, 0, 2); return [(i ? -1 : 1) * (38 - 58 * u), 30 - 3 * u + Math.sin(t * 0.9 + i) * 0.8, 22]; }, spiegel: !i });
+      da({ bogen: "g", bild: 7, h: 7.4, s: A.s0 + l * (0.6 + 0.08 * z(3)), art: 4, ort: () => [g * 10.8, 0.1, 0], spiegel: g > 0 });
+      da({ bogen: "g", bild: 8, h: 8.4, s: A.s0 + l * (0.82 + 0.08 * z(4)), art: 4, ort: () => [-g * 11.4, 0.1, 0], spiegel: g > 0 });
+      for (let i = 0; i < 2; i += 1) da({ bogen: "g", bild: 6, h: 6.5, s: A.s0 + l * (0.5 + 0.28 * i), ort: (t, d) => { const u = klemm(1.25 - d / 130, 0, 2); return [(i ? -1 : 1) * (38 - 58 * u), 30 - 3 * u + Math.sin(t * 0.9 + i) * 0.8, 22]; }, spiegel: !i });
       for (let k = 0; k < 2; k += 1) for (let i = 0; i < 7; i += 1) da({ bogen: "g", bild: 1, flug: 2, h: 1.9, s: A.s0 + l * (0.12 + 0.42 * k + 0.1 * z(5 + k)), ort: (t, d) => { const u = klemm(1.2 - d / 95, 0, 2.2), q = k ? -1 : 1; return [q * (24 - 46 * u) + (i % 3) * 2.4, 13 + 6 * u + (i % 2) * 2.2 + Math.sin(t * 2 + i) * 0.5, (i - 3) * 2.6]; }, spiegel: k > 0 });
       // Tukane sitzen auf den Pfeilern der Tempel
-      let n = 0; for (const h of LANDK.W.H) if (h.s0 > A.s0 && h.s0 < A.r0 && h.n && !natur(h) && (n += 1) % 2) { const q = z(n + 40) < 0.5 ? -1 : 1, y = pfeilerHoch(h) + 1.95; da({ bogen: "g", bild: 11, h: 2.7, s: h.s0 + 1, art: 5, ort: () => [q * 11.4, y, 0], spiegel: q < 0 }); }
+      let n = 0; for (const h of LANDK.W.H) if (h.s0 > A.s0 && h.s0 < A.r0 && h.n && !natur(h) && (n += 1) % 2) { const q = z(n + 40) < 0.5 ? -1 : 1, y = pfeilerHoch(h) + 1.95; da({ bogen: "g", bild: 10, h: 2.7, s: h.s0 + 1, art: 5, ort: () => [q * 11.4, y, 0], spiegel: q < 0 }); }
     } else if (w === 1) {
-      for (let k = 0; k < 9; k += 1) da({ bogen: "g", bild: 3, falter: 1, h: 1.2 + 0.9 * z(k + 5), s: A.s0 + l * (0.12 + 0.09 * k + 0.05 * z(k)), licht: 0.7, ort: (t) => [(k % 2 ? 1 : -1) * (6.4 + 4 * z(k + 20)) + Math.sin(t * 1.3 + k * 2) * 0.9, 6 + 12 * z(k + 30) + Math.sin(t * 1.9 + k) * 1.1, Math.sin(t * 0.8 + k) * 1.5] });
+      for (let k = 0; k < 9; k += 1) da({ bogen: "g", bild: 3, falter: 1, h: 1.2 + 0.9 * z(k + 5), s: A.s0 + l * (0.12 + 0.09 * k + 0.05 * z(k)), licht: 0.4, ort: (t) => [(k % 2 ? 1 : -1) * (6.4 + 4 * z(k + 20)) + Math.sin(t * 1.3 + k * 2) * 0.9, 6 + 12 * z(k + 30) + Math.sin(t * 1.9 + k) * 1.1, Math.sin(t * 0.8 + k) * 1.5] });
       for (let k = 0; k < 2; k += 1) for (let i = 0; i < 8; i += 1) da({ bogen: "g", bild: 4, falter: 2, h: 1.15 + 0.4 * z(i + 50), s: A.s0 + l * (0.24 + 0.4 * k + 0.1 * z(8 + k)), licht: 0.55, ort: (t, d) => { const u = klemm(1.25 - d / 90, 0, 2.2), q = k ? -1 : 1; return [q * (21 - 40 * u) + (i % 4) * 2.1 + Math.sin(t * 3 + i * 2) * 0.6, 20 - 3 * u + (i % 3) * 1.9 + Math.sin(t * 4.1 + i) * 0.6, (i - 4) * 2.4]; }, spiegel: k > 0 });
     } else if (w === 2) {
       da({ bogen: "g", bild: 5, h: 8.6, s: A.s0 + l * (0.42 + 0.1 * z(2)), art: 4, licht: 0.1, ort: () => [g * 12.6, 0.1, 0], spiegel: g > 0 }); da({ bogen: "g", bild: 5, h: 5, s: A.s0 + l * (0.44 + 0.1 * z(2)), art: 4, licht: 0.1, ort: () => [g * 10.6, 0.1, 0], spiegel: g > 0 });
-      da({ bogen: "g", bild: 6, h: 2.3, s: A.s0 + l * (0.16 + 0.08 * z(3)), art: 5, licht: 0.1, ort: () => [-g * 8.4, 0, 0] }); da({ bogen: "g", bild: 6, h: 2.1, s: A.s0 + l * (0.18 + 0.08 * z(3)), art: 5, licht: 0.1, ort: () => [-g * 11, 0.5, 0], spiegel: true });
-      da({ bogen: "g", bild: 10, h: 2.4, s: A.s0 + l * (0.3 + 0.06 * z(6)), art: 5, licht: 0.1, ort: () => [-g * 8, 0.1, 0], spiegel: g > 0 }); da({ bogen: "g", bild: 10, h: 2.2, s: A.s0 + l * (0.88 + 0.05 * z(7)), art: 5, licht: 0.1, ort: () => [-g * 8.6, 0.1, 0], spiegel: g > 0 });
+      da({ bogen: "g", bild: 9, h: 2.4, s: A.s0 + l * (0.3 + 0.06 * z(6)), art: 5, licht: 0.1, ort: () => [-g * 8, 0.1, 0], spiegel: g > 0 }); da({ bogen: "g", bild: 9, h: 2.2, s: A.s0 + l * (0.88 + 0.05 * z(7)), art: 5, licht: 0.1, ort: () => [-g * 8.6, 0.1, 0], spiegel: g > 0 });
       da({ bogen: "w", bild: 7, h: 3.8, s: A.s0 + l * (0.66 + 0.08 * z(4)), art: 4, ort: () => [-g * 10.6, 0.2, 0] }); da({ bogen: "w", bild: 8, h: 4.2, s: A.s0 + l * (0.8 + 0.06 * z(5)), art: 4, ort: () => [g * 11.6, 0.4, 0] });
     } else if (w === 3) {
       da({ bogen: "w", bild: 6, h: 11, s: A.s0 + l * 0.35, art: 2, licht: 0.9, ort: (t, d) => [g * (22 - 0.05 * d), 33 + Math.sin(t * 0.5), 60 - 0.35 * (150 - d)] });
