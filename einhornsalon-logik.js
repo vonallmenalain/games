@@ -124,10 +124,12 @@
         niest[r].push(3.5 + rnd() * 3);
       }
     }
+    // Für die Kniffligen brennt die Kerze ein wenig schneller.
+    const kerze = Math.round(e.kerze * (1 - 0.05 * leute.reduce((n, l) => n + (l.stufe ? 1 : 0), 0)));
     // Was in dieser Etappe nicht an die Reihe kommt, ist schon schön.
     const schon = Array.from({ length: 4 }, () => ({ f: eins(FARBEN), m: [eins(FARBEN), eins(FARBEN), eins(FARBEN)], h: eins(FARBEN), d: [eins(4), eins(DINGE)] }));
     return {
-      etappe, saat, leute, besuche: e.besuche, kerze: e.kerze, wuensche, laden, niest, schon,
+      etappe, saat, leute, besuche: e.besuche, kerze, wuensche, laden, niest, schon,
       riese: Boolean(e.riese), nacht: Boolean(e.nacht), verkehrt: Boolean(e.verkehrt), nies: e.nies || [], art: e.art || [0, 0, 0, 0], verkleidet: e.verkleidet || [], geist: e.geist || [],
     };
   }
@@ -138,9 +140,9 @@
     const viel = pl.riese ? 1 : 0;
     const gleich = (n, x) => Array(n).fill(x);
     if (job === 0) return s === 0 ? gleich(8 + k * 2 + viel * 2, 3) : s === 2 ? gleich(8 + k * 2 + viel * 2, 2) : [];
-    if (job === 1) return s === 0 ? gleich(5 + k + viel, 4) : gleich(teile.length * 3, 2);
-    if (job === 2) return s === 0 ? gleich(3 + k * 2, 3) : s === 1 ? gleich(4, 3) : gleich(6, 2);
-    return s === 0 ? gleich(4, 4 + k) : [];
+    if (job === 1) return s === 0 ? gleich(6 + k, 4) : gleich(teile.length * 3, teile.length === 1 ? 4 : 2);
+    if (job === 2) return s === 0 ? gleich(3 + k * 2, 2) : s === 1 ? gleich(3 + k, 3) : gleich(6, 1);
+    return s === 0 ? gleich(4, 6) : [];
   }
   const station = (pl, p, r) => ({ s: 0, z: zellen(pl, p, arbeit(pl, p, r), 0, pl.wuensche[r][p].teile), g: -1, o: 0, x: 0, e: [], p: 0, n: 0, nt: pl.nies.includes(tierAn(pl, p, r)) && (!pl.riese || arbeit(pl, p, r) === 3) ? pl.niest[r][p] : 0, k: 0, w: 0 });
 
@@ -295,13 +297,15 @@
 
   function wertung(pl, w) {
     const alles = 4 * pl.besuche;
-    const teil = 0.5 * (w.fe / alles) + 0.35 * (w.he / alles) + 0.15 * (w.gl / pl.besuche);
     const ganz = w.fe >= alles;
-    return { sterne: ganz && teil >= 0.88 ? 3 : teil >= 0.64 ? 2 : teil >= 0.26 ? 1 : 0, punkte: Math.round(teil * 1000), warte: PARADE_S * 1000 };
+    // Fertig werden, richtig hinhören, Glanz – und was von der Kerze übrig ist.
+    const tempo = ganz ? Math.min(1, w.k / (pl.kerze * 0.25)) : 0;
+    const teil = 0.4 * (w.fe / alles) + 0.35 * (w.he / alles) + 0.1 * (w.gl / pl.besuche) + 0.15 * tempo;
+    return { sterne: ganz && teil >= 0.9 ? 3 : teil >= 0.64 ? 2 : teil >= 0.26 ? 1 : 0, punkte: Math.round(teil * 1000), warte: PARADE_S * 1000 };
   }
   // Was eine Station für das Team bringt, wenn die Glocke läutet.
   function zaehlen(w) {
-    w.st.forEach((st) => { if (st.s === FERTIG) { w.fe += 1; w.he += Math.max(0, 1 - st.x * 0.5); } });
+    w.st.forEach((st) => { if (st.s === FERTIG) { w.fe += 1; w.he += Math.max(0, 1 - st.x * 0.7); } });
     w.gl += Math.min(1, w.st.reduce((a, st) => a + st.p, 0) / 8);
   }
   function parade(pl, w) {
@@ -425,9 +429,9 @@
       if (i >= 0) { merk.uhr = 0; e.push(["r", [i]]); }
       return { s: 0, e };
     }
-    if (merk.uhr < (j === 2 && st.s === 1 ? 0.85 : tempo)) return { s: 0, e };
+    if (merk.uhr < (j === 2 && st.s === 1 ? 0.75 : tempo)) return { s: 0, e };
     merk.uhr = 0;
-    if (j === 2 && st.s === 1) e.push(["n", merk.rnd() < (k ? 0.8 : 0.55) ? 1 : 0]);
+    if (j === 2 && st.s === 1) e.push(["n", merk.rnd() < (k ? 0.85 : 0.7) ? 1 : 0]);
     else { const i = st.z.findIndex((x) => x > 0); if (i >= 0) e.push(["r", [i]]); }
     return { s: 0, e };
   }

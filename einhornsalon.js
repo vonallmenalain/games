@@ -266,7 +266,7 @@
       const karteH = flach ? 72 : K.klemm(h * 0.155, 92, 150);
       const karteB = flach ? 150 : Math.min(hb - (eng ? 62 : 120), 330);
       const karteY = flach ? 50 : 66;
-      const karteX = flach ? 8 : (hb - karteB) / 2 - (eng ? 0 : 0);
+      const karteX = flach ? 8 : (hb - karteB) / 2;
       const reihen = !flach && hb < 460 ? 2 : 1;
       const feldG = flach ? 58 : K.klemm(Math.min((hb - 30) / (reihen === 2 ? 3.3 : 6.2), h * 0.115), 64, 104);
       const tablettH = reihen * feldG + (reihen + 1) * (flach ? 4 : 8);
@@ -334,7 +334,7 @@
       if (j === 2) {
         if (st.s === 0) return STEINE.slice(0, st.z.length).map(([x, y]) => lupeOrt(p, x, y));
         if (st.s === 1) return NAEGEL.slice(0, st.z.length).map(([x, y]) => lupeOrt(p, x, y));
-        return Array.from({ length: st.z.length }, (_, i) => { const a = Math.PI * (0.12 + (i / (st.z.length - 1)) * 0.76); return lupeOrt(p, Math.cos(a) * 0.66 * (i < 0 ? -1 : 1), Math.sin(a) * 0.62 + (i % 2 ? 0 : 0)); });
+        return Array.from({ length: st.z.length }, (_, i) => { const a = Math.PI * (0.12 + (i / (st.z.length - 1)) * 0.76); return lupeOrt(p, Math.cos(a) * 0.66, Math.sin(a) * 0.62); });
       }
       return O.horn.slice(0, st.z.length || 4).map((q) => punkt(S, q));
     }
@@ -489,7 +489,7 @@
       const rest = wisch ? st.k : st.z;
       const R = wisch ? masse().hb * 0.17 : radius(w, p);
       const weg = Math.hypot(f.x - f.lx, f.y - f.ly);
-      const brauch = R * 0.62;
+      const brauch = R * (wisch ? 0.5 : j === 0 && st.s === 2 ? 0.8 : 1);
       const treffer = [];
       let sofort = erste;
       orte.forEach(([x, y], i) => {
@@ -533,7 +533,7 @@
       const O = orteVon(w, p);
       return punkt(S, O.schlamm[Math.floor(pseudo(n) * O.schlamm.length)]);
     }
-    const TAKT_S = 0.95;
+    const TAKT_S = 0.9;
     const nagelPhase = (I) => ((uhr - I.schrittAb) % TAKT_S) / TAKT_S;
     function haemmern(p) {
       const I = ich[p];
@@ -558,7 +558,9 @@
     }
 
     // --- Was ist neu seit dem letzten Bild? -----------------------------------------------------
+    const gesagt = {};
     function merken(w) {
+      if (w.ph === 0 && w.k < 13 && !gesagt.kerze) { gesagt.kerze = true; ctx.sprich("kerze"); }
       for (const p of meine) {
         const I = ich[p];
         const st = w.st[p];
@@ -584,7 +586,7 @@
           if (v.n > 0 && st.n <= 0 && !st.k) { I.kicher = uhr; ctx.klang("kicher"); const [nx, ny] = nasenOrt(w, p); funken.streu({ x: nx, y: ny, zahl: 20, form: "herz", farben: ["#ff7eb0", "#ffd3e5"] }); }
           // Drüben kitzelt es: Das sieht nur, wer hier sitzt.
           const n = w.st[L.ansager(p)].n;
-          if (n > 0 && !(v.kitzel > 0)) { ctx.klang("piep"); if (!welt?.nasenSatz && !merken.nase) { merken.nase = true; ctx.sprich("nase", { hier: true }); } }
+          if (n > 0 && !(v.kitzel > 0)) { ctx.klang("piep"); if (!gesagt.nase) { gesagt.nase = true; ctx.sprich("nase", { hier: true }); } }
         }
         if (!v || v.r !== w.r) { I.schrittAb = uhr; I.reib = {}; I.zuletzt = uhr; I.gerufen = false; }
         I.vorher = { r: w.r, s: st.s, o: st.o, g: st.g, k: Boolean(st.k), n: st.n, e: st.e.filter((x) => x !== null).length, kitzel: w.st[L.ansager(p)].n };
@@ -637,7 +639,7 @@
     }
 
     // Das Einhorn einer Station mit allem, was gerade darauf klebt.
-    function tierMalen(g, w, p, S, { st = null, j = -1, i = tierIdx(p, w.r), I = null, dx = 0, hoch = 0 } = {}) {
+    function tierMalen(g, w, p, S, { st = null, j = -1, i = tierIdx(p, w.r), I = null, dx = 0, hoch = 0, dreht = 1 } = {}) {
       const t = w.ti[i];
       const O = ORTE[t.v ? 0 : t.a];
       const jetzt = uhr;
@@ -666,7 +668,7 @@
       g.translate(225, 412 - auf / S.m);
       if (geist) { g.translate(0, -10 - Math.sin(jetzt * 1.6) * 7); g.globalAlpha = 0.62 + Math.sin(jetzt * 2.1) * 0.12; }
       g.rotate(kipp);
-      g.scale(1 - quetsch * 0.7, 1 + quetsch);
+      g.scale((1 - quetsch * 0.7) * (Math.abs(dreht) < 0.08 ? 0.08 : dreht), 1 + quetsch);
       g.translate(-225, -412);
       const was = {};
       if (st && st.z.length) {
@@ -683,14 +685,14 @@
     // Schlamm, Schaum, Knoten und mattes Horn – in Feldpunkten.
     function auflage(g, t, O, i, st, j) {
       if (t.o[0]) {
-        const n = 12;
+        const n = st && j === 0 && st.z.length ? st.z.length : 10;
         for (let q = 0; q < n; q += 1) {
           const [x, y] = O.schlamm[q];
           let schlamm = 1;
           let schaum = 0;
           if (st && j === 0) {
             const z = st.z[q];
-            if (st.s === 0) { schlamm = q < st.z.length ? z / 3 : (st.z.reduce((a, b) => a + b, 0) > 6 ? 1 : 0); schaum = q < st.z.length ? 1 - z / 3 : 0; } else if (st.s === 1) { schlamm = 0; schaum = 1; } else { schlamm = 0; schaum = q < st.z.length ? z / 2 : 0; }
+            if (st.s === 0) { schlamm = z / 3; schaum = 1 - schlamm; } else if (st.s === 1) { schlamm = 0; schaum = 1; } else { schlamm = 0; schaum = z / 2; }
           }
           const dreh = pseudo(q + i * 9) * 1.4 - 0.7;
           if (schlamm > 0) ding(g, q % 2 ? "schlamm2" : "schlamm1", x, y, 84 * (0.72 + 0.28 * schlamm) * (t.v ? 1.25 : 1), { dreh: dreh * 0.5, alpha: 0.35 + 0.62 * schlamm });
@@ -709,7 +711,7 @@
         }
       }
       if (t.o[3]) {
-        O.horn.forEach(([x, y], q) => { const z = st && j === 3 ? (st.z[q] || 0) / 5 : 1; if (z > 0) ding(g, q % 2 ? "schlamm1" : "schlamm2", x, y, (40 - q * 6) * (0.6 + 0.4 * z), { dreh: q, alpha: 0.75 * z + 0.2 }); });
+        O.horn.forEach(([x, y], q) => { const z = st && j === 3 ? (st.z[q] || 0) / 6 : 1; if (z > 0) ding(g, q % 2 ? "schlamm1" : "schlamm2", x, y, (40 - q * 6) * (0.6 + 0.4 * z), { dreh: q, alpha: 0.75 * z + 0.2 }); });
       } else if (Math.sin(uhr * 2.2 + i) > 0.86) {
         const [x, y] = O.horn[3];
         g.fillStyle = "#fffbe0"; g.save(); g.translate(x, y); g.rotate(uhr); W.FORMEN.funke(g, 13); g.restore();
@@ -778,7 +780,7 @@
         }
         if (j === 1 && t.o[1]) st.z.forEach((z, q) => { if (z <= 0 || st.s) return; const [x, y] = punkt(S, LANG.knoten[q]); const r = 62 * k * (0.5 + 0.125 * z); g.drawImage(knotenBild(), x - r / 2, y - r / 2, r, r); });
         if (j === 3) {
-          if (t.o[3]) ORTE[0].horn.forEach((o, q) => { const z = (st.z[q] || 0) / 5; if (z > 0) { const [x, y] = punkt(S, o); ding(g, "schlamm1", x, y, (40 - q * 6) * k, { dreh: q, alpha: 0.2 + 0.75 * z }); } });
+          if (t.o[3]) ORTE[0].horn.forEach((o, q) => { const z = (st.z[q] || 0) / 6; if (z > 0) { const [x, y] = punkt(S, o); ding(g, "schlamm1", x, y, (40 - q * 6) * k, { dreh: q, alpha: 0.2 + 0.75 * z }); } });
         }
       }
       if (S.vorne) {
@@ -817,12 +819,12 @@
       if (st.s >= 1) ding(g, "eisen", 0, l.r * 0.1, l.r * 1.42 * (st.s === 1 ? feder(Math.min(1, (uhr - I.schrittAb) * 2.4)) : 1));
       g.restore();
       const orte = zellOrte(w, p);
-      if (st.s === 0) st.z.forEach((z, q) => { if (z > 0) { const [x, y] = orte[q]; const wackel = z < 3 ? Math.sin(uhr * 24) * 2 : 0; ding(g, "stein", x + wackel, y, l.r * (0.4 + pseudo(q) * 0.12), { dreh: pseudo(q + 4) * 3 + (3 - z) * 0.4 }); } });
+      if (st.s === 0) st.z.forEach((z, q) => { if (z > 0) { const [x, y] = orte[q]; const wackel = z < 2 ? Math.sin(uhr * 24) * 2 : 0; ding(g, "stein", x + wackel, y, l.r * (0.4 + pseudo(q) * 0.12), { dreh: pseudo(q + 4) * 3 + (2 - z) * 0.5 }); } });
       if (st.s >= 1) {
         const naechster = st.s === 1 ? st.z.findIndex((x) => x > 0) : -1;
         NAEGEL.forEach(([nx, ny], q) => {
           const [x, y] = lupeOrt(p, nx, ny);
-          const z = st.s === 1 ? st.z[q] : 0;
+          const z = (st.s === 1 && st.z[q]) || 0;
           const r = l.r * 0.075;
           g.fillStyle = "rgba(60, 35, 20, 0.4)"; g.beginPath(); g.ellipse(x + z * 3, y + z * 5 + 2, r, r * 0.8, 0, 0, PI2); g.fill();
           g.fillStyle = DUNKEL; g.beginPath(); g.arc(x, y - z * 5, r * 1.25, 0, PI2); g.fill();
@@ -1013,6 +1015,9 @@
 
     function tablettMalen(g, w, p) {
       const T = tablett(w, p);
+      const eigen = w.st[p];
+      // Die Nachbarin hat herübergereicht: Das Schmuckstück liegt bereit.
+      if (T.q !== p && arbeitAn(p, w) === 3 && eigen.s === 1 && eigen.g >= 0 && !finger.alle().some((f) => f.modus === "trag" && meine[f.halb] === p)) ding(g, SCHMUCK[eigen.g], links(p) + masse().hb / 2, T.y - 46 + Math.sin(uhr * 4) * 6, masse().flach ? 80 : 124);
       if (!T.da) return;
       const I = ich[p];
       const fremd = T.q !== p;
@@ -1209,8 +1214,12 @@
     }
 
     // --- Die Parade ----------------------------------------------------------------------------------------
+    // Jedes Einhorn läuft an seinen Platz, dreht sich dort gross im Licht und
+    // tritt zurück; zum Schluss stehen alle da, und es blitzt.
+    const FOTO_S = 7.75;
     let gejubelt = -1;
-    function paradeMalen(g, w) {
+    let geblitzt = false;
+    function paradeMalen(g, w, dt) {
       const m = masse();
       if (!steg && da.laufsteg) {
         steg = W.leinwand(m.b * s.dpr, m.h * s.dpr);
@@ -1223,24 +1232,30 @@
       if (steg) g.drawImage(steg, 0, 0, m.b, m.h);
       const boden = steg ? steg.teppich : m.h * 0.8;
       const gr = Math.min(m.b * 0.46, boden * 0.66);
-      const k = gr / 450;
       const zeit = w.u - 0.5;
+      const jubel = (i, x) => { if (gejubelt >= i) return; gejubelt = i; ctx.klang("zauber"); funken.streu({ x, y: boden - gr * 0.5, zahl: 46, form: ["stern", "herz", "funke"], tempo: 360, breit: gr * 0.6, gross: 11, dauer: 1.3 }); };
+      const alleHuepfen = (i) => (zeit > 7 ? Math.abs(Math.sin(uhr * 6 + i * 0.8)) * 26 : 0);
       if (riese) {
-        const f = K.klemm(zeit / 7.2, 0, 1);
-        const lang = m.b * 1.25;
-        const x = m.b * 1.02 - (1 - f) * (m.b * 1.15) - lang + f * (lang + m.b * 0.2);
-        langeParade(g, w.ti[0], x, boden, k, lang);
+        const k = Math.min(m.b * 0.36, gr) / 450;
+        const lang = m.b * 0.95;
+        const f = weich(zeit / 5.4);
+        if (f >= 1) jubel(0, m.b * 0.7);
+        langeParade(g, w.ti[0], K.misch(-lang - 20, (m.b - lang) / 2, f), boden, k, lang, f < 1 ? 12 : 26);
       } else {
+        const klein = Math.min(m.b * 0.29, gr);
         w.ti.forEach((t, i) => {
-          const f = (zeit - i * 1.45) / 3.9;
-          if (f <= 0 || f >= 1) return;
-          // Hinein, in der Mitte ein Kunststück, hinaus
-          const q = f < 0.36 ? weich(f / 0.36) * 0.5 : f < 0.62 ? 0.5 : 0.5 + weich((f - 0.62) / 0.38) * 0.5;
-          const x = K.misch(-gr * 0.7, m.b + gr * 0.7, q);
-          const halt = f >= 0.36 && f < 0.62;
-          const h = halt ? Math.sin(((f - 0.36) / 0.26) * Math.PI) * 70 : Math.abs(Math.sin(uhr * 9 + i)) * 18;
-          if (halt && gejubelt < i) { gejubelt = i; ctx.klang("zauber"); funken.streu({ x, y: boden - gr * 0.5, zahl: 46, form: ["stern", "herz", "funke"], tempo: 360, breit: gr * 0.6, gross: 11, dauer: 1.3 }); }
-          tierMalen(g, { ...w, st: [] }, 0, { x: x - 225 * k, y: boden - 412 * k, m: k, sp: false }, { i, hoch: h, st: null });
+          const z = zeit - i * 1.5;
+          if (z <= 0) return;
+          const ziel = m.b * [0.86, 0.62, 0.38, 0.14][i];
+          const buehnenX = K.klemm(ziel, m.b * 0.24, m.b * 0.76);
+          const zurueck = weich((z - 1.95) / 0.65);
+          const x = K.misch(z < 1.05 ? K.misch(-gr * 0.6, buehnenX, 1 - (1 - z / 1.05) ** 2) : buehnenX, ziel, zurueck);
+          const k = K.misch(gr, klein, zurueck) / 450;
+          const kunst = K.klemm((z - 1.05) / 0.85, 0, 1);
+          if (kunst > 0) jubel(i, x);
+          const hoch = z < 1.05 ? Math.abs(Math.sin(uhr * 9 + i)) * 18 : kunst < 1 ? Math.sin(kunst * Math.PI) * 80 : alleHuepfen(i);
+          const y = boden - zurueck * m.h * 0.035;
+          tierMalen(g, { ...w, st: [] }, 0, { x: x - 225 * k, y: y - 412 * k, m: k, sp: false }, { i, hoch, dreht: kunst > 0 && kunst < 1 ? Math.cos(weich(kunst) * PI2) : 1 });
         });
       }
       // Vorne jubeln die vier.
@@ -1248,7 +1263,7 @@
       [0, 1, 2, 3].forEach((p) => { const L1 = plan.leute[p]; W.figurMalen(g, L1.tier, L1.farbe, m.b * (0.16 + p * 0.226), m.h + 6 - Math.abs(Math.sin(uhr * 6.5 + p * 1.1)) * fg * 0.16, fg, { kipp: ctx.ruhig ? 0 : Math.sin(uhr * 5 + p) * 0.06 }); });
       for (let i = wuerfe.length - 1; i >= 0; i -= 1) {
         const q = wuerfe[i];
-        q.t += 1 / 60;
+        q.t += dt;
         const f = q.t / 1.1;
         if (f >= 1) { wuerfe.splice(i, 1); continue; }
         ding(g, q.name, K.misch(q.x, q.zx, f), K.misch(q.y, q.zy, Math.sin(f * Math.PI * 0.62) / 0.93), 52, { dreh: q.dreh * f, alpha: f > 0.8 ? (1 - f) * 5 : 1 });
@@ -1256,21 +1271,35 @@
       // Der Vorhang geht auf.
       const auf = weich(w.u / 1.1);
       if (auf < 1) {
+        const zu = (m.b / 2) * (1 - auf);
         g.fillStyle = "#6d2352";
-        g.fillRect(0, 0, (m.b / 2) * (1 - auf), m.h);
-        g.fillRect(m.b - (m.b / 2) * (1 - auf), 0, (m.b / 2) * (1 - auf), m.h);
+        g.fillRect(0, 0, zu, m.h);
+        g.fillRect(m.b - zu, 0, zu, m.h);
+        const b = da.laufsteg;
+        if (b && zu > 2) {
+          const [sx, sy, sb, sh] = [b.naturalWidth * 0.3, b.naturalHeight * 0.24, b.naturalWidth * 0.2, b.naturalHeight * 0.36];
+          g.drawImage(b, sx, sy, sb, sh, 0, 0, zu, m.h);
+          g.drawImage(b, sx + sb, sy, sb, sh, m.b - zu, 0, zu, m.h);
+        }
         g.fillStyle = "#e6b64a";
-        g.fillRect((m.b / 2) * (1 - auf) - 8, 0, 8, m.h);
-        g.fillRect(m.b - (m.b / 2) * (1 - auf), 0, 8, m.h);
+        g.fillRect(zu - 8, 0, 8, m.h);
+        g.fillRect(m.b - zu, 0, 8, m.h);
+      }
+      // Bitte lächeln!
+      if (w.u > FOTO_S) {
+        if (!geblitzt) { geblitzt = true; ctx.klang("klick", { laut: 2 }); ctx.klang("fertig"); }
+        g.strokeStyle = "#fffdf6"; g.lineWidth = 26; g.strokeRect(0, 0, m.b, m.h);
+        const hell = 1 - (w.u - FOTO_S) / 0.5;
+        if (hell > 0) { g.fillStyle = `rgba(255, 255, 255, ${(ctx.ruhig ? 0.4 : 0.9) * hell})`; g.fillRect(0, 0, m.b, m.h); }
       }
     }
-    function langeParade(g, t, x, boden, k, lang) {
+    function langeParade(g, t, x, boden, k, lang, sprung) {
       const b = da.einhorn;
       if (!b) return;
       const c = LANG.schnitt;
       const y = boden - 412 * k;
       const mitte = lang - 450 * k;
-      const h = (q) => Math.abs(Math.sin(uhr * 7 + q)) * 12;
+      const h = (q) => Math.abs(Math.sin(uhr * 7 + q)) * sprung;
       const abst = 170 * k;
       for (let i = 0; i * abst < mitte; i += 1) {
         g.save(); g.translate(x + (c + 20) * k + i * abst, y - h(i) * 0.7);
@@ -1317,9 +1346,27 @@
       if (w.zg > 0.02) { g.fillStyle = "#ffb52e"; W.rund(g, m.b * 0.28 + 7, m.h - 51, (m.b * 0.44 - 14) * Math.min(1, w.zg), 20, 10); g.fill(); }
     }
 
+    // Für die Prüfung mit echten Fingern: wo gerade was ist.
+    const T = window.LernappVier.test;
+    if (T) T.salon = (p) => {
+      const w = welt;
+      if (!w || !meine.includes(p) || w.ph !== 0) return w && { ph: w.ph, r: w.r };
+      const st = w.st[p];
+      const t = tablett(w, p);
+      const l = lupe(p);
+      const m = masse();
+      const q = L.ansager(p);
+      return {
+        ph: 0, r: w.r, u: w.u, job: arbeitAn(p, w), s: st.s, z: st.z, o: st.o, g: st.g, e: st.e, k: st.k, n: st.n,
+        zellen: st.z.length ? zellOrte(w, p) : [], spritzer: spritzerOrte(p), schmuck: schmuckOrte(w, p), polier: polierOrt(w, p), nase: nasenOrt(w, p),
+        wahl: L.brauchtWahl(plan, w, p), feld: t.da ? Object.fromEntries(t.felder.map((x) => [x.c, [x.x, x.y]])) : {}, feldFuer: t.q, lupe: [l.x, l.y], takt: nagelPhase(ich[p]),
+        // Was auf der Rufkarte steht: der Wunsch von drüben
+        karte: [links(p) + m.karteX + m.karteB / 2, m.karteY + m.karteH / 2], fuer: q, wunsch: L.wunschVon(plan, w, q), nasenruf: w.st[q].n > 0,
+      };
+    };
+
     // ===========================================================================================
     return {
-      start() {},
       zeichne(roh, dt) {
         uhr += dt;
         const w = sicht(roh);
@@ -1331,7 +1378,7 @@
         // Ein Finger auf der Nase, während es kitzelt
         if (w.ph === 0) for (const p of meine) { const I = ich[p]; if (I.nase && w.st[p].n > 0 && uhr - I.nase.seitNase > 0.22) { ctx.ereignis(p, "h"); I.nase = null; } }
         const g = s.frisch();
-        if (w.ph === 3) { paradeMalen(g, w); funken.male(g, dt); mitteAus(g, w); return; }
+        if (w.ph === 3) { paradeMalen(g, w, dt); funken.male(g, dt); return; }
         grund ||= grundMalen();
         g.drawImage(grund, 0, 0, m.b, m.h);
         if (w.ph === 4) { hauruckMalen(g, w); mitteMalen(g, w); funken.male(g, dt); return; }
@@ -1376,7 +1423,6 @@
       },
       halt() { finger.halt(); s.halt(); },
     };
-    function mitteAus() {}
   }
 
   // ---------------------------------------------------------------------------
