@@ -2121,8 +2121,29 @@ const GROSSE_DATEIEN = {
     "ordner": "/bilder/schwungtuch/",
     "stand": "?v=1",
     "dateien": [
+      "./bilder/schwungtuch/figuren-1.webp",
+      "./bilder/schwungtuch/figuren-2.webp",
       "./bilder/schwungtuch/kachel.webp",
-      "./bilder/schwungtuch/karte.webp"
+      "./bilder/schwungtuch/karte.webp",
+      "./bilder/schwungtuch/nacht.webp",
+      "./bilder/schwungtuch/s-alle-hoch.mp3",
+      "./bilder/schwungtuch/s-drache-da.mp3",
+      "./bilder/schwungtuch/s-e-bienen.mp3",
+      "./bilder/schwungtuch/s-e-blumen.mp3",
+      "./bilder/schwungtuch/s-e-busch.mp3",
+      "./bilder/schwungtuch/s-e-drache.mp3",
+      "./bilder/schwungtuch/s-e-eier.mp3",
+      "./bilder/schwungtuch/s-e-kueken.mp3",
+      "./bilder/schwungtuch/s-e-kuh.mp3",
+      "./bilder/schwungtuch/s-e-mamas.mp3",
+      "./bilder/schwungtuch/s-e-nacht.mp3",
+      "./bilder/schwungtuch/s-e-sterne.mp3",
+      "./bilder/schwungtuch/s-festhalten.mp3",
+      "./bilder/schwungtuch/s-kuh-da.mp3",
+      "./bilder/schwungtuch/s-kuh-weg.mp3",
+      "./bilder/schwungtuch/s-zelt.mp3",
+      "./bilder/schwungtuch/wiese.webp",
+      "./bilder/schwungtuch/zelt.webp"
     ]
   },
   "doppelschloss": {
