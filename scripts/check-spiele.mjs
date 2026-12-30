@@ -37780,6 +37780,31 @@ try {
     });
     pruefe(klang.length === 0, `Schlafwandler: Ein Ding hat keinen Klang, oder er fehlt im Pult: ${klang.join(", ")}`);
 
+    // Man sieht, woran es lag: Jedes Ding geht sichtbar zu, bevor er fällt oder getroffen wird, die
+    // Tafel nennt den Grund, und wo er landet, stand nichts plötzlich im Bild.
+    const grund = await seite.evaluate(() => {
+      const L = window.LernappSchlafwandler, st = L.state, A = L.kern.ARTEN, schlecht = [], bild = 1 / 60;
+      const lauf = (n, fall, x = 12) => {
+        L.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); L.stopLoop(); L.messen(); L.losGehts(); L.stopLoop(); if (x > 20) L.springe(x); else st.S.x = x; const S = st.S, a = A[n], d = { id: 1, art: n, hand: a.hand, k: Math.ceil(S.x) + 5, w: a.w, tipp: 0, auf: -99, mal: 0 }; S.dinge = [d]; S.geladen = 999; L.anfang(S); st.stumm = true;
+        const ziel = d.k + (fall === "frueh" ? 0.4 * a.w + 0.1 - a.zurueck : 0.14 - 0.5 * a.anlauf); for (let i = 0; i < 1500 && !st.endet; i += 1) { if (fall !== "nie" && d.mal === 0 && S.x >= ziel) L.kern.tu(S, a.hand + 1); L.takt(bild); }
+        st.stumm = false; return d;
+      };
+      for (const n of Object.keys(A)) for (const fall of ["frueh", "spaet", "nie"]) {
+        if (fall === "spaet" && A[n].anlauf < 0.05) continue; // Kater und Eule springen sofort
+        const d = lauf(n, fall), S = st.S, p0 = L.offenheit(d), text = L.warum(S), soll = { frueh: "zu früh", spaet: "zu spät", nie: "nicht" }[fall]; for (let i = 0; i < 28; i += 1) L.takt(bild);
+        const E = A[n].hand ? null : L.schlussOrt(S), v = L.view, rechts = L.cam.x + (v.cssW - v.anker) / v.U;
+        if (S.an !== d || S.grund !== (A[n].hand ? "stoss" : "boden") || (fall === "nie" ? p0 !== 0 : fall === "frueh" ? p0 < 0.8 : p0 <= 0 || p0 >= 1) || L.offenheit(d) !== 0 || !/^[A-ZÄÖÜ][a-zäöü]+: /.test(text) || !text.endsWith(`: ${soll} getippt`)
+          || (E && (E.m < d.k || E.m > d.k + d.w || (E.n && E.n !== "brunnen" && E.m + E.von - E.breit / 2 < rechts)))) schlecht.push([n, fall, S.grund, +p0.toFixed(2), +L.offenheit(d).toFixed(2), text, E && [E.n, E.von]]);
+      }
+      // Er selbst springt dabei nirgends hin, und im Salon taucht keine Torte auf.
+      const sprung = []; for (const [n, x] of [["store", 12], ["laden", 12], ["topf", 12], ["waesche", 12], ["wagen", 62], ["tablett", 62], ["zeiger", 270]]) {
+        lauf(n, "frueh", x); let vor = null, weit = 0; for (let i = 0; i < 132; i += 1) { L.takt(bild); if (i % 2) continue; L.zeichnen(); const o = [L.opa.x, L.opa.y]; if (vor) weit = Math.max(weit, Math.abs(o[0] - vor[0]) / 0.3, Math.abs(o[1] - vor[1]) / 0.65); vor = o; }
+        const E = A[n].hand ? null : L.schlussOrt(st.S); if (weit > 1 || (x === 62 && E.n)) sprung.push([n, +weit.toFixed(2), E?.n]);
+      }
+      return { schlecht, sprung, fehler: L.gl().getError() };
+    });
+    pruefe(!grund.schlecht.length && !grund.sprung.length && grund.fehler === 0, `Schlafwandler: Am Ende sieht man nicht, woran es lag, oder etwas springt: ${JSON.stringify([grund.schlecht.length, grund.schlecht.slice(0, 6), grund.sprung, grund.fehler])}`);
+
     // Das Ende: Er wacht auf, fällt weich, dann steht die Welt still und die Tafel kommt.
     const still = await seite.evaluate(() => {
       const L = window.LernappSchlafwandler, st = L.state; L.halte(11); document.querySelector(".cm-bar-left .cm-icon-again").click(); L.losGehts(); for (let n = 0; n < 4e4 && !st.endet; n += 1) L.takt(1 / 60);
@@ -37789,7 +37814,7 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {});
     await seite.waitForFunction(() => document.querySelector(".cm-result-score")?.textContent === String(window.LernappSchlafwandler.state.punkte), null, { timeout: 4000 }).catch(() => {});
     const tafel = await seite.evaluate(() => { const st = window.LernappSchlafwandler.state; return { phase: st.phase, zahl: document.querySelector(".cm-result-score")?.textContent, punkte: st.S.punkte, text: document.querySelector(".cm-result, .cm-overlay, .cm-card")?.innerText || "" }; });
-    pruefe(still && tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Meter/i.test(tafel.text) && /\d+ s/.test(tafel.text), `Schlafwandler: Nach dem Ende bewegt sich die Welt noch, oder auf der Tafel fehlen Meter und Sekunden: ${JSON.stringify([still, tafel])}`);
+    pruefe(still && tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Meter/i.test(tafel.text) && /(zu früh|zu spät|nicht) getippt/.test(tafel.text) && /\d+ s/.test(tafel.text), `Schlafwandler: Nach dem Ende bewegt sich die Welt noch, oder auf der Tafel fehlen Meter, Grund und Sekunden: ${JSON.stringify([still, tafel])}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Schlafwandler: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();

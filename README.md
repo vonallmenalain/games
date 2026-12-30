@@ -11178,10 +11178,17 @@ Fell sind hell gemalt, der Hintergrund ist auf Laufhöhe dunkler, weicher und ä
 Kontrast, und wer auf hinteren Dächern steht, steht höher als jedes Hindernis. Prüfen
 lässt sich das am verkleinerten Bild: 390 × 844 auf halbe Breite.
 
-**Das Ende** ist eine kleine Szene, dann steht die Welt still: Fehlt der Boden, geht
-er zwei Schritte in der Luft weiter, wacht auf, schaut einen an und fällt weich, je
-nach Ort in einen Heuwagen, einen Brunnen, Kissen oder die Torte (`schlussOrt`). An
-einem Hindernis prallt er ab.
+**Das Ende** ist eine kleine Szene, und man sieht darin, woran es lag. Der Kern steht
+im selben Schritt still, in dem ein Ding nicht mehr offen ist; gezeichnet geht es aber
+weiter zu (`offenheit`): Die Store rollt ein, der Wagen rollt weg, der Topf kommt
+zurück. Kurz bevor etwas von selbst zugeht, zittert es (`bald`). Fehlt der Boden, geht
+er zwei Schritte in der Luft weiter, wacht auf (`MERKT`), schaut hinunter und fällt
+(`FAELLT`); ein Hindernis trifft ihn und wirft ihn zurück (`zurueckgestossen`). Wo er
+landet, steht nichts plötzlich da (`schlussOrt`): Tablett, Schaf und Zahnrad fangen ihn
+auf, im Salon sitzt er am Boden, sonst kommen Heuwagen, Kissenbrett oder Wolke von
+rechts angefahren. Brunnen und Kissen auf der Gasse gibt es nur, wo man sie erst im
+Fallen sieht. Auf der Tafel steht der Grund (`warum`), etwa «Servierwagen: zu früh
+getippt».
 
 **Am Rand** geschieht selten etwas und nie davor: Das Liebespaar löscht das Licht,
 ein Cellist übt, jemand badet mit Seifenblasen, die Katze spielt Schach, ein Dieb

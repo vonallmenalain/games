@@ -565,6 +565,12 @@ void main() {
   const auf = (d, x) => { const a = ARTEN[d.art], u = x - d.auf; if (d.auf < -9 || u >= a.frei) return 0; if (u < a.anlauf) return max(0.001, u / a.anlauf); if (u < a.zurueck) return 1; return max(0, 1 - (u - a.zurueck) / a.zu); };
   // Wie weit es schon seit dem Aufgehen offen steht (für das Nachfedern)
   const seitOffen = (d, x) => { const a = ARTEN[d.art], u = x - d.auf; return d.auf < -9 || u < a.anlauf || u > a.zurueck ? -1 : u - a.anlauf; };
+  // Der Kern steht am Ende still, das Ding aber geht weiter zu: Man sieht, woran es lag. Wer zu
+  // spät getippt hat, dem klappt es ebenso schnell zurück.
+  const amEnde = (d) => (state.endet && lauf()?.an === d ? state.zeit - state.endet : -1);
+  function offenheit(d) { const te = amEnde(d), p = auf(d, cam.x); return te < 0 ? p : max(0, p - te / (state.grund === "boden" ? clamp(1.4 * ARTEN[d.art].zu / kern.tempo(cam.x), 0.3, 0.45) : 0.2)); }
+  // Kurz bevor es von selbst zugeht, beginnt es zu zittern.
+  const bald = (d) => { const v = ARTEN[d.art].zurueck - (cam.x - d.auf); return d.auf > -9 && v > 0 && v < 0.45 ? 1 - v / 0.45 : 0; };
   const feder = (d, x, k = 0.07) => { const u = seitOffen(d, x); return u < 0 ? 0 : k * sin(u * 16) * Math.exp(-u * 5); };
 
   // ---------------------------------------------------------------------------
@@ -896,7 +902,7 @@ void main() {
   // ---------------------------------------------------------------------------
   // Die Dinge. Wer klemmt, zittert; wer aufgegangen ist, federt nach.
   // ---------------------------------------------------------------------------
-  const wackel = (d) => { if (state.endet && state.grund === "stoss" && lauf()?.an === d) { const t = state.zeit - state.endet; return 0.1 * Math.exp(-t * 3) * sin(t * 24); } const t = state.zeit - (d.klemmt ?? -9); return t < 0.32 ? sin(state.zeit * 58) * 0.045 * (1 - t / 0.32) : 0; };
+  const wackel = (d) => { const te = amEnde(d); if (te >= 0) { const t = te - 0.1; return state.grund === "stoss" && t > 0 ? 0.1 * Math.exp(-t * 3) * sin(t * 24) : 0; } const t = state.zeit - (d.klemmt ?? -9); return t < 0.32 ? sin(state.zeit * 58) * 0.045 * (1 - t / 0.32) : 0.036 * bald(d) * sin(state.zeit * 64); };
   const licht = (d) => LICHT[d.ort].f;
   const HOLZ = [0.42, 0.28, 0.17], EISEN = [0.2, 0.21, 0.25];
   // Der nächste feste Boden links und rechts einer Stelle (für die Stangen der Wäscheleine)
@@ -913,12 +919,12 @@ void main() {
     },
     // Der Kellner taucht aus einer Luke im Boden auf.
     tablett(d, a, p) {
-      const g = weich(p), x = a + 0.5 + wackel(d), y = hoehe(a + 0.5) - (1 - g) * 0.9 + feder(d, cam.x) + 0.035 * 1.448, h = 1.448, r = clamp((y - DIELE + 0.02) / h, 0.05, 1), l = x - 0.505 * 1.13;
+      const g = weich(p), x = a + 0.5 + wackel(d), y = hoehe(a + 0.5) - (1 - g) * 0.9 + feder(d, cam.x) + 0.035 * 1.448 - gedrueckt(d), h = 1.448, r = clamp((y - DIELE + 0.02) / h, 0.05, 1), l = x - 0.505 * 1.13;
       kreis(a + 0.5, DIELE - 0.03, 0.62, 0.1, [0.03, 0.015, 0.01]); kreis(a + 0.5, DIELE - 0.05, 0.56, 0.075, [0, 0, 0]); fleck("kellner", 0, 0, 1, r, l, y, l + 1.13, y, l + 1.13, y - h * r, l, y - h * r, licht(d));
     },
     wagen(d, a, p) { let ende = 1e9; for (const b of nahe.boden) if (b.von >= a + 1.9) { ende = b.bis; break; } const x0 = a - 0.06 + (1 - weich(p)) * 2.02 + feder(d, cam.x, 0.05) + wackel(d), y = hoehe(a) + 0.05, r = clamp((ende - x0) / 2.12, 0.02, 1); fleck("wagen", 0, 0, r, 1, x0, y, x0 + 2.12 * r, y, x0 + 2.12 * r, y - 1.5, x0, y - 1.5, licht(d)); },
-    schaf(d, a, p) { const y = hoehe(a + 0.5), g = weich(p); teil("schaf", a + 0.5 + wackel(d), y - (1 - g) * (0.95 + 0.07 * sin(state.zeit * 2.2 + a)) + (p < 1 ? 0.28 * sin(p * Math.PI) : 0) + feder(d, cam.x), 1.24, { ay: 0.165, f: licht(d), w: (1 - g) * 0.12 }); },
-    zahn(d, a, p) { const y = hoehe(a + 0.5), g = weich(p); teil("zahn", a + 0.5 + wackel(d), y - (1 - g) * 1.02 + feder(d, cam.x, 0.04), 1.2, { ay: 0.19, f: licht(d) }); },
+    schaf(d, a, p) { const y = hoehe(a + 0.5), g = weich(p); teil("schaf", a + 0.5 + wackel(d), y - (1 - g) * (0.95 + 0.07 * sin(state.zeit * 2.2 + a)) + (p < 1 ? 0.28 * sin(p * Math.PI) : 0) + feder(d, cam.x) - gedrueckt(d), 1.24, { ay: 0.165, f: licht(d), w: (1 - g) * 0.12 }); },
+    zahn(d, a, p) { const y = hoehe(a + 0.5), g = weich(p); teil("zahn", a + 0.5 + wackel(d), y - (1 - g) * 1.02 + feder(d, cam.x, 0.04) - gedrueckt(d), 1.2, { ay: 0.19, f: licht(d) }); },
   };
   // Eine Hand kommt hervor, packt es und zieht es weg.
   function hebt(n, hand, b, sitz, hb, x, p, d) {
@@ -928,7 +934,7 @@ void main() {
   const DAVOR = {
     // Die Store rollt aus: Das Tuch kommt mit seiner Kante voran aus der Rolle.
     store(d, a, p) {
-      const b = a + d.w, ya = hoehe(a - 0.01), yb = hoehe(b + 0.01), g = weich(p), l = d.w * g + 0.12 * (g > 0 ? 1 : 0), f = licht(d), n = 16, q = feder(d, cam.x, 0.08), wind = (s) => 0.014 * sin(state.zeit * 4 + a + s * 2.6), Y = (s) => lerp(ya, yb, s / d.w) - 0.02 + q * sin(s / d.w * Math.PI) - (1 - g) * s * 0.35;
+      const b = a + d.w, ya = hoehe(a - 0.01), yb = hoehe(b + 0.01), g = weich(p), l = d.w * g + 0.12 * (g > 0 ? 1 : 0), f = licht(d), n = 16, q = feder(d, cam.x, 0.08), wind = (s) => 0.014 * sin(state.zeit * 4 + a + s * 2.6), z = amEnde(d) < 0 ? 0.045 * bald(d) : 0, Y = (s) => lerp(ya, yb, s / d.w) - 0.02 + q * sin(s / d.w * Math.PI) - (1 - g) * s * 0.35 + z * sin(state.zeit * 60 - s * 5);
       if (l > 0.03) { strich(a + 0.02, ya - 0.95, a + l * 0.62, Y(l * 0.62) - 0.1, 0.055, EISEN); strich(a + 0.02, ya - 0.95, a + l * 0.62, Y(l * 0.62) - 0.1, 0.02, [0.5, 0.53, 0.6]); for (let i = 0; i < n; i += 1) { const s0 = l * i / n, s1 = l * (i + 1) / n, u = (s) => clamp(1 - (l - s) / (d.w + 0.12), 0, 1); fleck("tuch", u(s0), 0, u(s1), 1, a + s0, Y(s0) + 0.03, a + s1, Y(s1) + 0.03, a + s1, Y(s1) - 0.52 + wind(s1), a + s0, Y(s0) - 0.52 + wind(s0), f); } kreis(a + l - 0.03, Y(l) - 0.02, 0.055, 0.055, EISEN); kreis(a + l - 0.03, Y(l) - 0.02, 0.035, 0.035, [0.66, 0.68, 0.74]); }
       teil("rolle", a + 0.12, ya - 0.13 + wackel(d), 0.4 - 0.1 * g, { ay: 0.5, f });
     },
@@ -974,8 +980,8 @@ void main() {
   function springt(d, x, n, sprung, b, b2, sitz) {
     const A = ARTEN[d.art], u = d.auf > -9 ? (cam.x - d.auf) / (A.zurueck + A.zu) : 2, y = hoehe(x), f = licht(d), stoss = state.endet && lauf()?.an === d;
     if (u >= 1 && !stoss) { fleckSchatten(x, y + 0.01, b * 0.5, 0.45); teil(n, x + wackel(d), y - sitz, b, { f, sy: 1 + 0.02 * sin(state.zeit * 2.4 + x) }); return; }
-    if (stoss) { teil(sprung, x + 0.1, y + 0.15 + 0.12 * abs(sin(state.zeit * 9)), b2, { f }); return; }
-    const h = 2.75 * weich(u * 4.2) * weich((1 - u) * 4.2) + 0.25 * sin(u * Math.PI); teil(sprung, x + 0.35 * sin(u * TAU) - 0.1, y + h - 0.05, b2, { f, ay: 0.8, flip: u > 0.55, w: lerp(-0.45, 0.35, u) * (u > 0.55 ? -1 : 1) * -1 });
+    const h = u < 1 ? 2.75 * weich(u * 4.2) * weich((1 - u) * 4.2) + 0.25 * sin(u * Math.PI) : 0;
+    if (stoss) { const te = amEnde(d); teil(sprung, x + 0.1, y + max(0.15 + 0.12 * abs(sin(te * 9)) * Math.exp(-te), h * (1 - te / 0.18)), b2, { f }); return; } teil(sprung, x + 0.35 * sin(u * TAU) - 0.1, y + h - 0.05, b2, { f, ay: 0.8, flip: u > 0.55, w: lerp(-0.45, 0.35, u) * (u > 0.55 ? -1 : 1) * -1 });
   }
   // Ein Teil, das an seinem rechten Ende hängt und nach links reicht
   function fleckTeil(n, x, y, w, l, hoch, ay, f) { const t = TEILE[n], h = l * t[6] / t[5] * hoch, c = cos(w), s = sin(w), oben1 = ay * h, unten1 = (ay - 1) * h, P = (r, q) => [x + c * l * r + s * q, y + s * l * r - c * q], A = P(1, oben1), B = P(0, oben1), C = P(0, unten1), D = P(1, unten1); return fleck(n, 0, 0, 1, 1, A[0], A[1], B[0], B[1], C[0], C[1], D[0], D[1], f); }
@@ -993,7 +999,7 @@ void main() {
     if (d.art === "brett" || d.art === "leiter" || d.art === "zeiger") { const e = d.art === "leiter" ? d.k : x; flocken(9, e, hoehe(e), STAUB, { r: 0.14, al: 0.42 }); } else if (d.art === "bruecke") { flocken(16, d.k, hoehe(d.k - 0.02), STAUB, { r: 0.2, al: 0.5 }); cam.ruck = max(cam.ruck, 0.45); } else if (d.art === "kran") { flocken(6, d.k, y, STAUB, { r: 0.12, al: 0.4 }); flocken(6, x, y, STAUB, { r: 0.12, al: 0.4 }); } else if (d.art === "wolke" || d.art === "schaf") flocken(9, d.k + d.w / 2, hoehe(d.k + d.w / 2) - 0.2, [1, 0.95, 1], { breit: d.w / 2, r: 0.17, al: 0.6, g: 0.05 }); else if (d.art === "zahn") flocken(5, x, y, STAUB, { r: 0.1, al: 0.35 }); else if (d.art === "topf") flocken(5, d.k + 0.35, y + 0.5, [0.85, 0.16, 0.14], { art: 1, r: 0.05, g: 0.25, l: 1.1, al: 0.95 });
   }
 
-  function malDinge(S, liste, ort) { for (let i = S.dinge.length - 1; i >= 0; i -= 1) { const d = S.dinge[i], f = liste[d.art]; if (!f || d.k > cam.x + 9.5 || d.k + d.w < cam.x - 3.6) continue; d.ort = kern.ORTE[kern.ortBei(d.k) % 8]; if (d.ort !== ort) continue; f(d, d.hand ? d.k + 0.35 : d.k, auf(d, cam.x)); } }
+  function malDinge(S, liste, ort) { for (let i = S.dinge.length - 1; i >= 0; i -= 1) { const d = S.dinge[i], f = liste[d.art]; if (!f || d.k > cam.x + 9.5 || d.k + d.w < cam.x - 3.6) continue; d.ort = kern.ORTE[kern.ortBei(d.k) % 8]; if (d.ort !== ort) continue; f(d, d.hand ? d.k + 0.35 : d.k, offenheit(d)); } }
 
   // ---------------------------------------------------------------------------
   // Grossvater: eine Gliederpuppe aus sechs gemalten Teilen
@@ -1024,18 +1030,26 @@ void main() {
   // Wo der Knöchel ist, wenn der Fuss sich über Ferse oder Ballen abrollt
   function knoechel(fx, fy, phi) { const px = 1 / 1280, ax = -0.115, ay = 0.148; if (phi > 0) { const hx = -0.198, c = cos(phi), s = sin(phi), dx = ax - hx; return [fx + hx + dx * c - ay * s, fy + dx * s + ay * c]; } const bx = 0.105 + 0 * px, c = cos(phi), s = sin(phi), dx = ax - bx; return [fx + bx + dx * c - ay * s, fy + dx * s + ay * c]; }
 
+  // Wie weit ihn ein Hindernis zurückwirft: immer an dieselbe Stelle davor, aber nie ins Leere.
+  function zurueckgestossen(S) {
+    if (S.stoss !== undefined) return S.stoss; const x = S.x, ziel = S.an.k - 0.38, traegt = (v) => nahe.boden.some((b) => v >= b.von + 0.1 && v <= b.bis - 0.1) || S.dinge.some((d) => !d.hand && v >= d.k - 0.1 && v <= d.k + d.w + 0.1 && auf(d, x) >= 1);
+    let v = x; while (v > ziel && traegt(v - 0.04)) v -= 0.04; S.stoss = v - x; return S.stoss;
+  }
   const opa = { x: 0, y: 0, unten: 0, wach: 0 };
   // Alles in Schritten um (opa.x, opa.y) herum; malt in das kleine Bild.
   function puppe(S) {
     const x = cam.x, te = state.endet ? state.zeit - state.endet : 0, boden = state.endet && state.grund === "boden", stoss = state.endet && state.grund === "stoss", LI = LICHT[kern.ORTE[kern.ortBei(max(0, x)) % 8]], f = [1, 1, 1], hint = [0.7, 0.74, 0.84];
     let y = gehHoehe(x), gang = x, neig = 0, saum = 0, lang = 1, kopfW = 0.03 * sin(x * Math.PI), wach = false, sitz = 0, arme = 0.1 + 0.05 * sin(x * TAU - 0.7), arme2 = 0.13 + 0.05 * sin(x * TAU - 1.3), ox = 0, dreh = 0, luft = 0;
     if (boden) {
-      // Erst merkt er nichts, dann wacht er auf, schaut hinunter – und fällt.
-      const E = schlussOrt(S), t1 = 0.52, t2 = 1.02, t3 = t2 + E.faellt; ox = E.mitte * weich(te / t1); gang = x + te * 2.6; if (te > t1) gang = x + t1 * 2.6; y = E.oben; luft = 1;
+      // Erst merkt er nichts und geht in der Luft weiter, dann wacht er auf, schaut hinunter – und fällt.
+      const E = schlussOrt(S), t1 = MERKT, t2 = FAELLT, t3 = t2 + E.faellt, vor = E.m - x; ox = vor * (vor > 0 ? weich(te / t1) : weich((te - 0.3) / 0.65)); gang = x + te * 2.6; if (te > t1) gang = x + t1 * 2.6; y = lerp(gehHoehe(x), E.oben, weich(te / 0.25)); luft = 1;
       if (te > t1) { wach = true; const u = te - t1; y += 0.05 * sin(min(1, u * 5) * Math.PI); arme = lerp(0.1, -0.5, weich(u * 6)); arme2 = lerp(0.13, 0.6, weich(u * 6)); kopfW = -0.32 * weich((u - 0.2) * 7); }
       if (te > t2) { const u = min(te, t3) - t2; y = E.oben - (E.oben - E.unten) * (u / E.faellt) ** 2; luft = 2; arme = 1.25 + 0.2 * sin(te * 34); arme2 = 1.5 - 0.2 * sin(te * 31); kopfW = 0.12; saum = 0.22; lang = 0.9; gang = x + te * 5; }
-      if (te >= t3) { const u = te - t3, k = Math.exp(-u * 7) * cos(u * 24); y = E.unten - 0.12 * k; lang = 0.8 - 0.1 * k; sitz = 1; arme = lerp(1.3, 0.02, weich(u * 4)); arme2 = lerp(1.5, 0.12, weich(u * 4)); kopfW = 0.1 * Math.exp(-u * 4) * sin(u * 20); saum = 0.16; }
-    } else if (stoss) { const u = min(1.2, te), k = Math.exp(-u * 6); wach = te > 0.12; ox = -0.52 * weich(te * 5); y += 0.12 * abs(sin(min(u, 0.5) * TAU)) * k; neig = -0.14 * k; dreh = 0.1 * sin(u * 22) * k; arme = lerp(0.1, -0.75, weich((te - 0.1) * 6)); arme2 = lerp(0.13, 0.45, weich((te - 0.1) * 6)); kopfW = 0.16 * sin(u * 17) * k - 0.2 * weich((te - 0.45) * 5); }
+      if (te >= t3) { const u = te - t3, k = Math.exp(-u * 7) * cos(u * 24); y = E.unten - (E.drauf ? druck(E) : E.n ? 0.12 * k : 0); lang = 0.8 - 0.1 * k; sitz = 1; arme = lerp(1.3, 0.02, weich(u * 4)); arme2 = lerp(1.5, 0.12, weich(u * 4)); kopfW = 0.1 * Math.exp(-u * 4) * sin(u * 20); saum = 0.16; }
+    } else if (stoss) {
+      // Kommt es zurück, während er vorbeigeht, trifft es ihn einen Augenblick später.
+      const tr = max(0, te - (S.an.auf > -9 ? 0.1 : 0)), u = min(1.2, tr), k = tr > 0 ? Math.exp(-u * 6) : 0; wach = tr > 0.12; ox = zurueckgestossen(S) * weich(tr * 5); y = lerp(y, gehHoehe(x + ox), weich(tr * 5)) + 0.12 * abs(sin(min(u, 0.5) * TAU)) * k; neig = -0.14 * k; dreh = 0.1 * sin(u * 22) * k; arme = lerp(0.1, -0.75, weich((tr - 0.1) * 6)); arme2 = lerp(0.13, 0.45, weich((tr - 0.1) * 6)); kopfW = 0.16 * sin(u * 17) * k - 0.2 * weich((tr - 0.45) * 5);
+    }
     opa.x = x + ox; opa.y = y; opa.wach = wach ? 1 : 0; opa.faellt = luft === 2 && !sitz;
     // Schweben: ganz leicht, der höchste Punkt mitten über dem Standbein
     const wipp = luft ? 0 : 0.045 * cos(x * TAU), nx = 0.02 + neig, ny = 1.64 * (0.4 + 0.6 * lang) + wipp + (lang < 1 ? 0 : 0);
@@ -1071,14 +1085,31 @@ void main() {
   // ---------------------------------------------------------------------------
   // Das ganze Bild
   // ---------------------------------------------------------------------------
-  // Wo er landet: Mitte der Lücke, wie tief, worin – je Ort etwas anderes Weiches
-  const WEICH = { dach: ["heu", "brunnen", "kissen"], tafel: ["torte"], tram: ["heu"], turm: ["kissen"], traum: ["kissen"] };
+  /*
+   * Wo er landet. Nichts davon steht plötzlich da: Was unter ihm weggesackt ist, fängt ihn auf
+   * (Tablett, Schaf, Zahnrad); im Salon sitzt er am Boden, der Wagen ist ja weggerollt. Sonst
+   * kommt, während er noch in der Luft geht, etwas Weiches von rechts angefahren, hinter den
+   * Häusern durch. Brunnen und Kissen auf der Gasse gibt es nur, wo man sie erst im Fallen sieht.
+   */
+  const FAENGT = { tablett: 0.85, schaf: 0.95, zahn: 1.02 };   // so tief liegt es, wenn es zu ist
+  const MERKT = 0.52, FAELLT = 1.02;                           // Sekunden nach dem Ende
   function schlussOrt(S) {
-    if (S.schluss) return S.schluss; const d = S.an, a = d ? d.k : S.x, w = d ? d.w : 1, m = a + w / 2, art = kern.ORTE[kern.ortBei(a) % 8], oben1 = hoehe(m), L = WEICH[art], n = L[Math.floor(S.x) % L.length], y0 = art === "dach" ? GRUND : art === "tafel" ? DIELE : art === "tram" ? -2.42 : oben1 - 4.6;
-    const g = { heu: [2.05, 0.98, 0.36], brunnen: [2.2, 0.66, 0.42], kissen: [2.1, 1.0, 0.45], torte: [1.35, 0.72, 0.5] }[n];
-    S.schluss = { d, m, mitte: m - S.x, art, oben: oben1, y0, n, breit: g[0], unten: y0 + g[1] - 0.3, vorn: g[2], faellt: clamp(Math.sqrt((oben1 - y0) / 14), 0.3, 0.62) }; return S.schluss;
+    if (S.schluss) return S.schluss; const alt = { ...T }; ebene(1); const re = rechts(), un = unten(); Object.assign(T, alt); const d = S.an, a = d ? d.k : S.x, w = d ? d.w : 1, art = kern.ORTE[kern.ortBei(a) % 8], rand = min(0.5, w / 2), m = clamp(S.x + 0.3, a + rand, a + w - rand), oben1 = hoehe(m), tief = d ? FAENGT[d.art] : 0;
+    const E = { d, m, art, oben: oben1, n: "", breit: 0, vorn: 0, von: 0, drauf: Boolean(tief) };
+    if (tief) { E.y0 = oben1 - tief; E.unten = E.y0 - 0.3; } else if (art === "tafel") { E.y0 = DIELE; E.unten = DIELE - 0.27; } else {
+      E.y0 = art === "dach" ? GRUND : art === "tram" ? -2.42 : oben1 - (art === "turm" ? 4.6 : 3.6); const L = art === "dach" ? (un < GRUND + 1.2 ? ["heu"] : ["heu", "brunnen", "kissen"]) : [{ tram: "heu", turm: "kissen", traum: "wolke2" }[art]]; E.n = L[Math.floor(S.x) % L.length];
+      const [breit, hoch, vorn] = { heu: [2.05, 0.98, 0.36], brunnen: [2.2, 0.66, 0.42], kissen: [2.1, 1.0, 0.45], wolke2: [2.9, 1.2, 0] }[E.n]; E.breit = breit; E.vorn = vorn; E.unten = E.y0 + hoch - 0.3; if (E.n !== "brunnen") E.von = max(5, re - m + breit / 2 + 0.3);
+    }
+    E.faellt = clamp(Math.sqrt((oben1 - E.y0) / 14), 0.26, 0.62); S.schluss = E; return E;
   }
-  function weichesMalen(E, vorne) { const t = TEILE[E.n], b = E.breit, h = b * t[6] / t[5], f = LICHT[E.art].f, x = E.m, y = E.y0 - 0.03; if (!vorne) { fleckSchatten(x, y + 0.05, b * 0.62, 0.55, 0.16); teil(E.n, x, y, b, { f }); return; } const s = 1 - E.vorn; fleck(E.n, 0, s, 1, 1, x - b / 2, y + h * E.vorn, x + b / 2, y + h * E.vorn, x + b / 2, y, x - b / 2, y, f); }
+  // Was ihn auffängt, gibt unter ihm nach.
+  const druck = (E) => { const u = state.zeit - state.endet - FAELLT - E.faellt; return E.drauf && u > 0 ? 0.15 * (1 - Math.exp(-u * 7) * cos(u * 22)) : 0; };
+  const gedrueckt = (d) => (amEnde(d) >= 0 && state.grund === "boden" ? druck(schlussOrt(lauf())) : 0);
+  function weichesMalen(E, vorne) {
+    if (!E.n) return; const t = TEILE[E.n], b = E.breit, h = b * t[6] / t[5], f = LICHT[E.art].f, te = state.zeit - state.endet, x = E.m + E.von * (1 - min(1, te / 1.12)) ** 2, y = E.y0 - 0.03 + (te < 1.12 && E.n === "heu" ? 0.03 * abs(sin(te * 31)) : 0);
+    if (!vorne) { if (E.art !== "traum") fleckSchatten(x, y + 0.05, b * 0.62, 0.55, 0.16); if (E.art === "turm") stueck("eiche", 150, 278, 1300, 440, x - b * 0.6, y + 0.06, x + b * 0.6, y - 0.3, [0.6, 0.64, 0.74]); teil(E.n, x, y, b, { f }); return; }
+    if (!E.vorn) return; const s = 1 - E.vorn; fleck(E.n, 0, s, 1, 1, x - b / 2, y + h * E.vorn, x + b / 2, y + h * E.vorn, x + b / 2, y, x - b / 2, y, f);
+  }
 
   function schere(x0, x1) { hinaus(); const a = Math.round(clamp(x0, 0, view.cssW) * view.dpr), b = Math.round(clamp(x1, 0, view.cssW) * view.dpr); gl.enable(gl.SCISSOR_TEST); gl.scissor(a, 0, max(0, b - a), canvas.height); }
   function schereAuf() { hinaus(); gl.disable(gl.SCISSOR_TEST); }
@@ -1086,7 +1117,7 @@ void main() {
   function zeichnen() {
     if (!G || !gl || gl.isContextLost()) return; const S = lauf(); if (!S) return; hinauf(false);
     const figur = puppeMalen(S); gl.viewport(0, 0, canvas.width, canvas.height); masse[0] = view.cssW; masse[1] = view.cssH; gl.disable(gl.SCISSOR_TEST); gl.clearColor(0.05, 0.1, 0.2, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    ebene(1); sammeln(S, links() - 1.5, rechts() + 1.5); const a = max(0, kern.ortBei(max(0, links() - 3))), b = kern.ortBei(max(0, rechts() + 3)), jetzt = kern.ORTE[kern.ortBei(max(0, cam.x)) % 8], E = state.endet && state.grund === "boden" ? schlussOrt(S) : null;
+    ebene(1); sammeln(S, links() - 1.5, rechts() + 1.5); const a = max(0, kern.ortBei(max(0, links() - 3))), b = kern.ortBei(max(0, rechts() + 3)), jetzt = kern.ORTE[kern.ortBei(max(0, cam.x)) % 8], E = state.endet && state.grund === "boden" ? schlussOrt(S) : null, faellt = E && state.zeit - state.endet > FAELLT;
     // Zuerst alle Hintergründe, Ort neben Ort
     const X = (o) => view.anker + (kern.vonO(o) - cam.x) * view.U + ruckX(), B = FLIESST * view.U;
     for (let o = a; o <= b; o += 1) {
@@ -1098,7 +1129,7 @@ void main() {
       if (E && E.art === art) weichesMalen(E, false);
       if (art === "tafel") for (const s of nahe.boden) if (s.ort === art) gaeste(s);
       if (art === "tram") { const l = max(links(), kern.vonO(o)), r = min(rechts(), kern.vonO(o + 1)); if (r > l) strich(l, DRAHT, r, DRAHT, 0.03, [0.3, 0.33, 0.42]); let v = null; for (const s of nahe.boden) if (s.ort === art) { if (v && s.von - v.bis > 0.2) kupplung(v, s); v = s; } }
-      malDinge(S, DAHINTER, art); if (E && figur && E.art === art) { figurMalen(); weichesMalen(E, true); }
+      malDinge(S, DAHINTER, art); if (E && figur && E.art === art) { if (faellt) figurMalen(); weichesMalen(E, true); }
       for (const s of nahe.boden) if (s.ort === art) BODEN[art](s); malDinge(S, DAVOR, art);
     }
     // Wer unten geht, geht vor den Häusern und der Feuerleiter, aber hinter Mauern und Wolken.
@@ -1107,7 +1138,7 @@ void main() {
     for (let o = a; o <= b; o += 1) if (gasse(o) && X(o) < view.cssW && X(o + 1) > 0) { dunstVon(kern.ORTE[o % 8]); ebene(1); schere(o === a ? 0 : X(o), o === b ? view.cssW : X(o + 1)); strassenleute(); schereAuf(); }
     for (let o = a + 1; o <= b; o += 1) if (!frei(o)) grenze(o); ebene(1); dunstVon(jetzt);
     // Nahe an einer Grenze liegt nur noch ein Fleck unter ihm: Auf Mauer und Wolken fällt kein langer Schatten.
-    if (figur && !E) { const o = kern.ortBei(max(0, cam.x)), k = jetzt === "dach" ? weich((min(o ? cam.x - kern.vonO(o) : 9, kern.vonO(o + 1) - cam.x) - 0.9) / 1.2) : 0; if (k > 0) schattenwurf(k); if (k < 1) fleckSchatten(opa.x + 0.02, hoehe(opa.x) + 0.01, 0.5, 0.35 * (1 - k), 0.07); figurMalen(); } else if (!figur) opaErsatz();
+    if (figur && !faellt) { const o = kern.ortBei(max(0, cam.x)), k = jetzt === "dach" ? weich((min(o ? cam.x - kern.vonO(o) : 9, kern.vonO(o + 1) - cam.x) - 0.9) / 1.2) : 0, da = E ? max(0, 1 - (state.zeit - state.endet) / 0.2) : 1; if (k * da > 0) schattenwurf(k * da); if (k < 1 && da > 0) fleckSchatten(opa.x + 0.02, hoehe(opa.x) + 0.01, 0.5, 0.35 * (1 - k) * da, 0.07); figurMalen(); } else if (!figur) opaErsatz();
     ebene(1); flockenMalen(); vordergrund(); fingerZeichen(); hinaus();
   }
   // Das Licht wechselt nicht auf einen Schlag, sondern über zwei Schritte an der Grenze.
@@ -1147,16 +1178,19 @@ void main() {
     }
     S.ereignis.length = 0;
   }
-  // Weich gelandet: Federn, Stroh, Wasser oder Rahm
+  // Weich gelandet: Federn, Stroh, Wasser, Wolkenflocken oder etwas Staub
   function gelandet(E) {
     const y = E.unten + 0.1, o = { breit: 0.6, vx: 1.6, vy: 2.4, g: 0.7, l: 1.5 }; ton("schlafwandler.plumps"); cam.ruck = max(cam.ruck, 0.5);
-    if (E.n === "kissen") flocken(26, E.m, y, [0.98, 0.98, 1], { ...o, art: 1, r: 0.07, g: 0.3, al: 0.95 }); else if (E.n === "heu") flocken(26, E.m, y, [0.86, 0.72, 0.34], { ...o, art: 1, r: 0.09, al: 0.95 }); else if (E.n === "brunnen") flocken(30, E.m, y, [0.75, 0.88, 1], { ...o, art: 3, r: 0.045, vy: 3.4, g: 1.6, l: 0.9, al: 0.8 }); else flocken(22, E.m, y, [1, 0.95, 0.9], { ...o, art: 3, r: 0.06, vy: 3, g: 1.6, l: 0.9, al: 1 });
+    if (E.drauf && E.d.art === "schaf") ton("schlafwandler.schaf", { hoehe: 0.8 }, 0); else if (E.drauf) ton("schlafwandler.klapp", { hoehe: 1.8, laut: 0.6 }, 0);
+    if (!E.n) flocken(12, E.m, E.y0 + 0.1, E.drauf && E.d.art === "schaf" ? [1, 0.95, 1] : STAUB, { breit: 0.6, r: 0.15, al: 0.45 }); else if (E.n === "wolke2") flocken(20, E.m, y + 0.2, [1, 0.95, 1], { breit: 0.9, vx: 1.2, vy: 1.4, r: 0.2, al: 0.6, g: 0.05 }); else if (E.n === "kissen") flocken(26, E.m, y, [0.98, 0.98, 1], { ...o, art: 1, r: 0.07, g: 0.3, al: 0.95 }); else if (E.n === "heu") flocken(26, E.m, y, [0.86, 0.72, 0.34], { ...o, art: 1, r: 0.09, al: 0.95 }); else flocken(30, E.m, y, [0.75, 0.88, 1], { ...o, art: 3, r: 0.045, vy: 3.4, g: 1.6, l: 0.9, al: 0.8 });
   }
-  const ENDE_S = { boden: 2.35, stoss: 1.5, zeit: 0.06 };
+  const ENDE_S = { boden: 2.35, stoss: 1.6, zeit: 0.06 };
   function schluss(S, e) {
     if (state.demo) { state.demo = null; return; }
     if (state.endet) return; state.endet = state.zeit || 1e-3; state.dauer = S.tick / HZ; state.grund = e.grund; nachtKlang?.laut?.(0.25);
-    if (e.grund === "boden") ton("schlafwandler.staunen", { verzoegerung: 0.55, laut: 0.9 }); else if (e.grund === "stoss") { ton("schlafwandler.klapp", { hoehe: 0.75, laut: 0.8 }, 0); ton("schlafwandler.staunen", { verzoegerung: 0.16, laut: 0.9 }); }
+    // Was gerade zugeht, hört man auch.
+    const spaeter = e.d?.auf > -9 ? 0.1 : 0; if (e.d && auf(e.d, S.x) > 0) { const [id, hoehe = 1, laut = 1] = KLINGT[e.d.art] || ["schlafwandler.weg"]; ton(id, { hoehe: hoehe * 0.84, laut }, 0); }
+    if (e.grund === "boden") ton("schlafwandler.staunen", { verzoegerung: 0.55, laut: 0.9 }); else if (e.grund === "stoss") { ton("schlafwandler.klapp", { hoehe: 0.75, laut: 0.8, verzoegerung: spaeter }, 0); ton("schlafwandler.staunen", { verzoegerung: 0.16 + spaeter, laut: 0.9 }); }
     if (state.stumm || state.phase === "zuschauen") return; clearStep(); stepTimer = window.setTimeout(finish, 1000 * (ENDE_S[e.grund] || 2));
   }
 
@@ -1224,7 +1258,7 @@ void main() {
     const S = lauf(); if (!S || !bereit) return; const rest = state.demo ? state.demo.rest : state.rest; cam.x = S.x + (S.aus ? 0 : clamp(rest, 0, 1) * kern.tempo(S.x) / HZ);
     sammeln(S, S.x - 6, S.x + 12); for (const d of S.dinge) { const p = auf(d, cam.x); if (p >= 1 && !d.fest) { d.fest = 1; angekommen(d); } else if (p <= 0) d.fest = 0; }
     // Fällt er, schaut man ihm nach.
-    let ziel = 0; if (state.endet && state.grund === "boden") { const E = schlussOrt(S), te = state.zeit - state.endet; if (te > 1.02) ziel = clamp(E.oben - E.unten - (view.quer ? 1.2 : 1.9), 0, 6) * weich((te - 1.02) / (E.faellt + 0.12)); if (te > 1.02 + E.faellt && !S.gelandet) { S.gelandet = 1; gelandet(E); } } cam.sink = ziel;
+    let ziel = 0; if (state.endet && state.grund === "boden") { const E = schlussOrt(S), te = state.zeit - state.endet; if (te > FAELLT) ziel = clamp(E.oben - E.unten - (view.quer ? 1.2 : 1.9), 0, 6) * weich((te - FAELLT) / (E.faellt + 0.12)); if (te > FAELLT + E.faellt && !S.gelandet) { S.gelandet = 1; gelandet(E); } } cam.sink = ziel;
     schrittKlang(S); cam.y = blickHoehe(cam.x) - cam.sink; cam.ruck = max(0, cam.ruck - dt * 2.6); zipTakt(min(dt, 0.03)); flockenTakt(dt);
   }
   function loop(now) { frame = window.requestAnimationFrame(loop); const roh = (now - last) / 1000, dt = clamp(roh, 0, 0.1); last = now; gueteTakt(roh); messen(); takt(dt); zeichnen(); }
@@ -1285,6 +1319,9 @@ void main() {
     const zahlEl = host.querySelector(".cm-result-score"); if (!zahlEl) return; if (ruhig() || ziel <= 1) { zahlEl.textContent = String(ziel); return; } const dauer = min(900, 200 + ziel * 4), start = performance.now(); zahlEl.textContent = "0";
     const weiter = (now) => { if (!zahlEl.isConnected) return; const k = min(1, (now - start) / dauer); zahlEl.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) window.requestAnimationFrame(weiter); }; window.requestAnimationFrame(weiter);
   }
+  // Woran die Runde endete, in einer Zeile: welches Ding, und was mit dem Tippen war.
+  const HEISST = { store: "Store", brett: "Brett", laden: "Fensterladen", kran: "Kranbalken", bruecke: "Zugbrücke", topf: "Blumentopf", kater: "Kater", waesche: "Wäsche", hahn: "Wetterhahn", tablett: "Kellner", wagen: "Servierwagen", torte: "Torte", leuchter: "Kronleuchter", blech: "Blech", leiter: "Leiter", schild: "Schild", buegel: "Stromabnehmer", zahn: "Zahnrad", zeiger: "Uhrzeiger", eule: "Eule", glocke: "Glocke", schaf: "Schaf", wolke: "Wolke", sichel: "Mondsichel", wecker: "Wecker", stern: "Stern" };
+  function warum(S) { const d = S.an; return d ? `${HEISST[d.art]}: ${d.auf < -9 ? "nicht" : kern.stand(d, S.x) === kern.STAND.GEHT ? "zu spät" : "zu früh"} getippt` : ""; }
   function finish() {
     if (state.phase === "zuschauen") return;
     if (state.phase === "ende") return; clearStep(); stopLoop(); kulissenAus();
@@ -1295,7 +1332,7 @@ void main() {
     shell.showResult({
       label: "Meter",
       points: punkte,
-      detail: `${Math.round(state.dauer || S.tick / HZ)} s`,
+      detail: `${warum(S) ? `${warum(S)} · ` : ""}${Math.round(state.dauer || S.tick / HZ)} s`,
       geist,
     });
     zaehleHoch(punkte);
@@ -1320,7 +1357,7 @@ void main() {
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappSchlafwandler = {
-    K, kern, state, view, cam, takt, zeichnen, losGehts, kursText, messen, handle, anfang, guete,
+    K, kern, state, view, cam, takt, zeichnen, warum, offenheit, schlussOrt, losGehts, kursText, messen, handle, anfang, guete,
     bereit: () => bereit, lauf, opa, bilder: () => BILDER, warte: () => ladeRest().then(() => hinauf(true)), halte: (saat) => zufall.halte?.(saat), stopLoop,
     // Ein Bildpunkt lesen erzwingt das Zeichnen (für Zeitmessungen).
     fertigMalen: () => { const p = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return p[0]; }, gl: () => gl,
