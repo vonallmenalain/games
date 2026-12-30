@@ -114,13 +114,15 @@ export async function werkstatt({ port = Number(process.env.PORT || 4310) } = {}
     seite.on("console", (n) => { if (n.type() === "error" && !/emulator/i.test(n.text()) && !/\/\.lp\?dframe=t/.test(n.location().url)) { fehler.push(`${name}: ${n.text()} (${n.location().url})`); if (process.env.LAUT) console.log("!", name, n.text(), n.location().url); } });
     const cdp = await kontext.newCDPSession(seite);
     const punkte = new Map();
-    const touch = (type) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [...punkte.entries()].map(([id, p]) => ({ id, x: p.x, y: p.y, radiusX: 9, radiusY: 9, force: 1 })) });
+    const touch = (type, liste = [...punkte.entries()]) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: liste.map(([id, p]) => ({ id, x: p.x, y: p.y, radiusX: 9, radiusY: 9, force: 1 })) });
     const g = {
       name, kontext, seite,
       // Echte Finger, auch mehrere zugleich: ab(1, x, y), zieh(1, x, y), auf(1)
       ab: (id, x, y) => { punkte.set(id, { x, y }); return touch("touchStart"); },
       zieh: (id, x, y) => { punkte.set(id, { x, y }); return touch("touchMove"); },
-      auf: async (id) => { punkte.delete(id); return touch("touchEnd"); },
+      // Liegen noch andere Finger da, nennt touchEnd den, der geht – nicht die,
+      // die bleiben: Sonst hebt der Browser den falschen.
+      auf: async (id) => { const p = punkte.get(id); punkte.delete(id); return touch("touchEnd", punkte.size && p ? [[id, p]] : []); },
       async tipp(x, y, id = 9) { await g.ab(id, x, y); await warte(25); await g.auf(id); },
       // Was gerade los ist (vier.js, test.jetzt)
       jetzt: () => seite.evaluate(() => { const j = window.LernappVier?.test?.jetzt?.(); return j ? JSON.parse(JSON.stringify(j)) : null; }),
