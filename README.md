@@ -11136,6 +11136,13 @@ sechs Schritte voraus (`REICHT`). Es antwortet sofort, geht nach fester Strecke 
 und wieder zu. Zu spät ist zu spät, und wer zu früh tippt, dem klappt es vor der
 Nase zu. Was zurückgeklappt ist, klemmt kurz (`FEDER`): Hämmern hilft nicht.
 
+**Es zählt, was man sieht.** Offen sein muss ein Hindernis, wenn er darunter durchgeht.
+Ist das nicht mehr zu schaffen, läuft er schon hinein, sobald er es berührt (`nah`,
+`imWeg`), solange es im Bild noch im Weg hängt, und nicht erst mitten darunter, wenn
+es längst über der Mütze schwebt. Welches Tippen reicht und wie viele Meter zählen,
+ist beides Mal gleich. Ein Boden rastet erst am Schluss ein (`rastet`): Solange er
+nicht trägt, sieht man die Lücke.
+
 **Gerechnet in Schritten.** Ein Schritt ist ein Meter und ein Punkt. Alle Strecken
 stehen in Schritten, darum bleibt das Gefühl für ein Ding gleich, auch wenn er
 schneller geht: Der Kran braucht immer drei Schritte Vorlauf, der Kater fast keinen.
@@ -11197,14 +11204,17 @@ lässt sich das am verkleinerten Bild: 390 × 844 auf halbe Breite.
 **Das Ende** ist eine kleine Szene, und man sieht darin, woran es lag. Der Kern steht
 im selben Schritt still, in dem ein Ding nicht mehr offen ist; gezeichnet geht es aber
 weiter zu (`offenheit`): Die Store rollt ein, der Wagen rollt weg, der Topf kommt
-zurück. Kurz bevor etwas von selbst zugeht, zittert es (`bald`). Fehlt der Boden, geht
+zurück. So ist es, wenn man zu früh getippt hat. Zu spät (`zuSpaet`) kommt nichts
+zurück: Das Hindernis bleibt auf halber Höhe, wo er hineingelaufen ist, und schwingt.
+Ein Boden stockt, Kran und Mondsichel schwenken weg (`weicht`), und erst wenn er
+schon fällt, klappt es zu (`NACH`). Kurz bevor etwas von selbst zugeht, zittert es (`bald`). Fehlt der Boden, geht
 er zwei Schritte in der Luft weiter, wacht auf (`MERKT`), schaut hinunter und fällt
 (`FAELLT`); ein Hindernis trifft ihn und wirft ihn zurück (`zurueckgestossen`). Wo er
 landet, steht nichts plötzlich da (`schlussOrt`): Tablett, Schaf und Zahnrad fangen ihn
 auf, im Salon sitzt er am Boden, sonst kommen Heuwagen, Kissenbrett oder Wolke von
 rechts angefahren. Brunnen und Kissen auf der Gasse gibt es nur, wo man sie erst im
 Fallen sieht. Auf der Tafel steht der Grund (`warum`), etwa «Servierwagen: zu früh
-getippt».
+getippt». Wer gleich nach dem Stoss noch tippt, liest «zu spät» statt «nicht».
 
 **Am Rand** geschieht selten etwas und nie davor: Das Liebespaar löscht das Licht,
 ein Cellist übt, jemand badet mit Seifenblasen, die Katze spielt Schach, ein Dieb
@@ -11245,7 +11255,8 @@ einer verloren geht.
 
 **Prüfung** (Block 4g120): Kern ohne Zufall und Sinus, jede Welt schaffbar (auch ein
 Stück zu früh oder zu spät getippt), ruhiger Anfang, Dauer je Güte, neun blinde
-Muster, jedes Ding mit seinem Fenster, Finger auf vier Bildschirmen und Tasten mit
+Muster, jedes Ding mit seinem Fenster und auf den Rechenschritt genau an dessen
+Rand, Bild und Grund am Ende (zu früh, knapp zu spät, zu spät, nicht getippt), Finger auf vier Bildschirmen und Tasten mit
 demselben Lauf, beide Maustasten links und rechts im Bild und zugleich, Kopf und Voraussicht auf sechs Bildschirmen, alle Orte gemalt, auch
 nach dem Verlust der Grafikkarte und ohne die Bilder der Schaustücke, Klänge, Ende
 und Tafel, weniger Bewegung, Zuschauen und Mehrspieler. Zum Ausprobieren:
