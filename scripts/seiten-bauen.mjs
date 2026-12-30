@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-30-11";
+export const FASSUNG = "2026-12-30-12";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -1219,11 +1219,6 @@ export const ZWEI = [
     seite: "schwungtuch", titel: "Schwungtuch", vier: true, gross: "bilder/schwungtuch", js: ["schwungtuch-logik.js", "schwungtuch.js"],
     text: "Schwungtuch: Jede hält eine Ecke des grossen Tuchs. Lasst die Küken in ihre Nester rollen und werft sie zusammen zu den Sternen. Zu viert an zwei Tablets.",
     kurz: "Vier Ecken, ein Tuch, viele Küken.",
-  },
-  {
-    seite: "doppelschloss", titel: "Schloss mit zwei Stockwerken", vier: true, gross: "bilder/doppelschloss", js: ["doppelschloss-logik.js", "doppelschloss.js"],
-    text: "Schloss mit zwei Stockwerken: Zwei sind oben, zwei sind unten: Eure Platten öffnen die Türen der anderen. Das Tor geht erst auf, wenn alle vier dort sind. Zu viert an zwei Tablets.",
-    kurz: "Zwei oben, zwei unten, ein Tor für alle vier.",
   },
 ];
 

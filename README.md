@@ -98,8 +98,8 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                           Zufall aus der Saat, die Simulation
     vier-werk.js          ihre Werkzeuge: Tiere, Finger, Funken, Klang, Stimme
     vier.css              das Aussehen des Rahmens
-    vierhufe*.js, zauberkueche*.js, einhornsalon*.js, schwungtuch*.js,
-    doppelschloss*.js     die fünf Spiele: <seite>-logik.js ohne Bild,
+    vierhufe*.js, zauberkueche*.js, einhornsalon*.js, schwungtuch*.js
+                          die vier Spiele: <seite>-logik.js ohne Bild,
                           <seite>.js Bild und Finger, <seite>.css
     vorlesen.js           Vorlesen auf Wunsch: ein Lautsprecher neben den
                           Texten der Spiele zu zweit (Sprachausgabe des
@@ -14051,7 +14051,6 @@ Punkte für Einzelne.
 | Zauberküche | `/zauberkueche` | `zauberkueche-logik.js`, `zauberkueche.js` |
 | Einhornsalon | `/einhornsalon` | `einhornsalon-logik.js`, `einhornsalon.js` |
 | Schwungtuch | `/schwungtuch` | `schwungtuch-logik.js`, `schwungtuch.js` |
-| Schloss mit zwei Stockwerken | `/doppelschloss` | `doppelschloss-logik.js`, `doppelschloss.js` |
 
 **Wo sie stehen.** Sie sind Spiele zu zweit für alles, was darum herum ist –
 Seite, Code, Raum, Regeln (`zweiSpielerSpiele`), Startseite, Turnier –, mit
@@ -14138,7 +14137,6 @@ Tablet, das andere zeigt ein Fragezeichen. Dauert es lange, hilft das Tuch
 immer mehr (`hilfe`). Heruntergefallenes bringt der Pelikan zurück, verlieren
 kann man nicht.
 
-<!-- vier-schloss -->
 
 ## Die eigenen Spiele
 

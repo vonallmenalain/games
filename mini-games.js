@@ -1044,7 +1044,6 @@
     { id: "zauberkueche", seite: "zauberkueche", titel: "Zauberküche", zusammen: true, vier: true },
     { id: "einhornsalon", seite: "einhornsalon", titel: "Einhornsalon", zusammen: true, vier: true },
     { id: "schwungtuch", seite: "schwungtuch", titel: "Schwungtuch", zusammen: true, vier: true },
-    { id: "doppelschloss", seite: "doppelschloss", titel: "Schloss mit zwei Stockwerken", zusammen: true, vier: true },
   ];
   const ZWEI_NACH_ID = new Map(ZWEI_SPIELER.map((s) => [s.id, s]));
   // Die eigenen Spiele (EIGENE in scripts/seiten-bauen.mjs): allein gespielt,
@@ -5870,9 +5869,6 @@
     },
     schwungtuch(bild) {
       bild.append(vierKachelbild("schwungtuch"));
-    },
-    doppelschloss(bild) {
-      bild.append(vierKachelbild("doppelschloss"));
     },
     garten(bild) {
       const garten = el("span", "ar-gg-garten");
