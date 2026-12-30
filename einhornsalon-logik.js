@@ -359,7 +359,7 @@
       if (st.n > 0) {
         st.n -= dt;
         if (st.n <= 0) { st.n = 0; st.nt = 10; st.k = [1, 1, 1, 1, 1, 1]; K.effekt(w, "hatschi", p); }
-      } else if (st.nt > 0 && st.s !== FERTIG) {
+      } else if (st.nt > 0 && st.s !== FERTIG && !st.k) {
         st.nt -= dt;
         if (st.nt <= 0) { st.nt = 0; st.n = NIES_S; K.effekt(w, "kitzel", p); }
       }
