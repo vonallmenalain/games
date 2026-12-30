@@ -3653,18 +3653,24 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       if (JSON.stringify([l.s.fort, l.s.phase, l.s.magien]) === JSON.stringify([p.s.fort, p.s.phase, p.s.magien])) gleich += 1;
     }
     pruefe(`Einhorninsel: Das ganze Abenteuer geht auf, auch mit nur einem Stern je Etappe (${ganz} von ${LAEUFE}), und jedes Gerät rechnet dasselbe (${gleich})`, ganz === LAEUFE && gleich === LAEUFE);
-    pruefe(`Einhorninsel: Der Regenbogen führt hinüber, sobald auf der ersten Insel jede Etappe zwei Sterne hat (${bruecke} von ${LAEUFE})`, bruecke === LAEUFE && L.sterneMoeglich(1) === 135 && L.sterneMoeglich(2) === 150);
+    pruefe(`Einhorninsel: Der Regenbogen führt hinüber, sobald auf der ersten Insel jede Etappe genug Sterne hat (${bruecke} von ${LAEUFE})`, bruecke === LAEUFE && L.sterneMoeglich(1) === 135 && L.sterneMoeglich(2) === 150);
     // Zwei von drei Sternen je Etappe reichen für die nächste Insel – aber in
     // jeder: Eine einzige mit nur einem Stern hält den Regenbogen grau, egal
-    // wie viele Sterne es sonst gibt.
+    // wie viele Sterne es sonst gibt. Nur in der letzten Etappe des Murrturms
+    // reicht einer.
     const mitSternen = (wie) => L.leerFort().map((l, n) => l.map((_, e) => (L.WELTEN[n]?.land === 1 && n !== L.BRUECKE ? wie(n, e) : 0)));
     const ueberallZwei = mitSternen(() => 2);
-    const nurEine = L.orte(1).flatMap((n) => Array.from({ length: L.etappen(n) }, (_, e) => mitSternen((x, y) => (x === n && y === e ? 1 : 3))));
+    const nurEine = L.orte(1).flatMap((n) => Array.from({ length: L.etappen(n) }, (_, e) => mitSternen((x, y) => (x === n && y === e ? L.sterneNoetig(n, e) - 1 : 3))));
+    const turmEiner = mitSternen((n, e) => (n === L.TURM && e === 2 ? 1 : 2));
+    const mitEinem = L.orte(1).flatMap((n) => Array.from({ length: L.etappen(n) }, (_, e) => [n, e])).filter(([n, e]) => L.sterneNoetig(n, e) !== 2);
     const summe = (fort, von) => L.orte(1).reduce((x, n) => x + von(n, fort), 0);
     pruefe(`Einhorninsel: Zwei Sterne in jeder der ${nurEine.length} Etappen öffnen den Regenbogen, und Funkel schickt einen hin; erst drüben geht es um die übrigen Sterne`,
       L.offen(ueberallZwei, L.BRUECKE) && L.alleSterne(ueberallZwei, 1) === 90 && L.naechster(ueberallZwei, 1) === L.BRUECKE && !L.offen(ueberallZwei, 14)
-      && L.naechster(ueberallZwei.map((l, n) => (n === L.BRUECKE ? [3] : l)), 1) === 1 && summe(ueberallZwei, (n, f) => L.bogenSterne(f, n)) === 90 && summe(null, (n) => L.bogenBraucht(n)) === 90);
-    pruefe("Einhorninsel: Eine einzige Etappe mit nur einem Stern hält den Regenbogen grau, die Tafel zeigt genau den einen, der fehlt, und Funkel schickt einen dorthin; ein Spielstand von früher gilt unverändert",
+      && L.naechster(ueberallZwei.map((l, n) => (n === L.BRUECKE ? [3] : l)), 1) === 1 && summe(ueberallZwei, (n, f) => L.bogenSterne(f, n)) === 89 && summe(null, (n) => L.bogenBraucht(n)) === 89);
+    pruefe("Einhorninsel: Im Murrturm reicht in der dritten Etappe ein Stern für den Regenbogen – nur dort, und ganz ohne geht es auch da nicht",
+      JSON.stringify(mitEinem) === JSON.stringify([[L.TURM, 2]]) && L.offen(turmEiner, L.BRUECKE) && L.alleSterne(turmEiner, 1) === 89 && L.naechster(turmEiner, 1) === L.BRUECKE && L.genug(turmEiner, L.TURM)
+      && !L.offen(turmEiner.map((l, n) => (n === L.TURM ? [2, 2, 0] : l)), L.BRUECKE) && !L.offen(turmEiner.map((l, n) => (n === L.TURM ? [2, 1, 1] : l)), L.BRUECKE) && !L.offen(turmEiner.map((l, n) => (n === L.TURM ? [1, 2, 1] : l)), L.BRUECKE));
+    pruefe("Einhorninsel: Eine einzige Etappe mit einem Stern zu wenig hält den Regenbogen grau, die Tafel zeigt genau den einen, der fehlt, und Funkel schickt einen dorthin; ein Spielstand von früher gilt unverändert",
       nurEine.length === 45 && nurEine.every((f) => { const ort = L.orte(1).find((n) => !L.genug(f, n)); return !L.offen(f, L.BRUECKE) && !L.offen(f, 14) && summe(f, (n, x) => L.bogenBraucht(n) - L.bogenSterne(x, n)) === 1 && L.naechster(f, 1) === ort; }) && roheProfile(L));
     pruefe(`Einhorninsel: Eine Partie passt in die Datenbank (längste ${laengste} von 20000 Zeichen)`, laengste > 1000 && laengste < 9000);
 

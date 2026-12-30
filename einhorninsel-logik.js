@@ -659,12 +659,13 @@
   const voll = (fort, n) => fort[n].every((x) => x === 3);
   // Über den Regenbogen kommt, wer auf der ersten Insel in jeder Etappe
   // mindestens zwei der drei Sterne hat – und wer schon einmal drüben war.
-  // Gezählt werden darum je Etappe höchstens zwei: Was dann noch fehlt, ist
-  // genau das, was noch zu holen ist.
-  const GENUG = 2;
-  const genug = (fort, n) => fort[n].every((x) => x >= GENUG);
-  const bogenSterne = (fort, n) => fort[n].reduce((s, x) => s + Math.min(x, GENUG), 0);
-  const bogenBraucht = (n) => etappen(n) * GENUG;
+  // Nur die letzte im Murrturm ist so schwer, dass dort einer reicht.
+  // Gezählt werden darum je Etappe höchstens so viele, wie es braucht: Was
+  // dann noch fehlt, ist genau das, was noch zu holen ist.
+  const sterneNoetig = (n, e) => (n === TURM && e === 2 ? 1 : 2);
+  const genug = (fort, n) => fort[n].every((x, e) => x >= sterneNoetig(n, e));
+  const bogenSterne = (fort, n) => fort[n].reduce((s, x, e) => s + Math.min(x, sterneNoetig(n, e)), 0);
+  const bogenBraucht = (n) => bis(etappen(n)).reduce((s, e) => s + sterneNoetig(n, e), 0);
   const drueben = (fort) => fort[BRUECKE][0] > 0;
   function offen(fort, n) {
     const w = WELTEN[n];
@@ -1114,7 +1115,7 @@
   window.EinhornLogik = {
     zufall, mischen, MAGIEN, WELTEN, ANZAHL, TURM, REITPLATZ, nummer, etappen, FORMEN, FARBEN, DINGE, FLUG, FLUG_X, DORF_X, MAUER_WEIT, HOEHEN, FLUG_MAX, SCHLOSS, TAL, PATIENTEN, MISCHUNG, NAMEN, MAEHNEN, MAEHNE_BIS, MAEHNE_ORT, maehneDa, REGENBOGEN, ZUTATEN,
     BRUECKE, STERNSCHLOSS, RAEUBER, orte, naechster, drueben, siebte, geheim,
-    TRACHT, TRACHT_BIS, TRACHT_ALT, leerAus, ausText, ausLesen, mehrText, profilText, profilLesen, insel2Text, insel2Lesen, leerFort, leerMond, sterneVon, alleSterne, sterneGesamt, sterneMoeglich, GENUG, genug, bogenSterne, bogenBraucht, fertig, voll, offen, etappeOffen, glanz, GLANZ, GLANZ2,
+    TRACHT, TRACHT_BIS, TRACHT_ALT, leerAus, ausText, ausLesen, mehrText, profilText, profilLesen, insel2Text, insel2Lesen, leerFort, leerMond, sterneVon, alleSterne, sterneGesamt, sterneMoeglich, sterneNoetig, genug, bogenSterne, bogenBraucht, fertig, voll, offen, etappeOffen, glanz, GLANZ, GLANZ2,
     stand, geht, anwenden, anfang, figurVon, sitzVon, ganzeFigur, seitenVon, magienVon,
     flug: { bis: flugBis, start: flugStart, schritt: flugSchritt, aktion: flugAktion },
     pfad: { nachbar: pfadNachbar, erreichbar: pfadErreichbar },
