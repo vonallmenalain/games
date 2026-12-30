@@ -898,7 +898,7 @@
     worldRift: { fassung: "z2" },
     // Schwarzes Loch: Die Züge sind Loch auf, ziehen und zu, a der Schritt (60 je Sekunde), b der Ort,
     // c Nummer und Art – schwarzes-loch.js, meldeZug. Daraus entsteht derselbe Flug neu.
-    blackHole: { fassung: "z1" },
+    blackHole: { fassung: "z2" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.

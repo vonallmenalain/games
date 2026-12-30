@@ -37129,9 +37129,9 @@ try {
 
       // Am Kern, ohne Bild
       const welt = (i) => kern.neueWelt(kern.wuerfel(i * 104729)), mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], bis = (n) => Array.from({ length: n }, (_, i) => i + 1);
-      const offen = [0, 0, 0], rein = (saat, guete, tun, art) => { const S = kern.neuerLauf(welt(saat)), P = guete ? kern.pilotNeu({ guete, saat }) : null; let L0 = 0; while (!S.aus && S.tick < 25000) { if (P) for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.s, e.q); else tun?.(S); kern.schritt(S); for (const e of S.ereignis) if (e.art === "zu") art?.push([L0, e.bogen * 57.3]); if (S.loch.an) { L0 += 1 / 60; offen[1] += art ? 1 : 0; } else L0 = 0; if (art) offen[0] += 1; S.ereignis.length = 0; } if (art) offen[2] += S.brueche; return [Math.round(S.tick / 60), S.punkte]; };
+      const offen = [0, 0, 0], rein = (saat, guete, tun, art) => { const S = kern.neuerLauf(welt(saat)), P = guete ? kern.pilotNeu({ guete, saat }) : null; let L0 = 0; while (!S.aus && S.tick < 25000) { if (P) for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.s, e.q); else tun?.(S); kern.schritt(S); for (const e of S.ereignis) if (e.art === "zu") art?.push([L0, e.bogen * 57.3]); if (S.loch.an) { L0 += 1 / 60; offen[1] += art ? 1 : 0; } else L0 = 0; if (art) offen[0] += 1; S.ereignis.length = 0; } if (art) offen[2] += S.brueche; return [Math.round(S.tick / 60), S.punkte, S.g]; };
       const zeile = (l) => [mitte(l.map((x) => x[0])), mitte(l.map((x) => x[1])), Math.max(...l.map((x) => x[0]))];
-      const boegen = []; const tabelle = { neuling: zeile(bis(5).map((s) => rein(s, "neuling"))), geuebt: zeile(bis(4).map((s) => rein(s, "geuebt", null, boegen))), koenner: zeile(bis(3).map((s) => rein(s, "koenner", null, boegen))) };
+      const boegen = [], neulinge = bis(10).map((s) => rein(s, "neuling")); const tabelle = { neuling: zeile(neulinge), geuebt: zeile(bis(4).map((s) => rein(s, "geuebt", null, boegen))), koenner: zeile(bis(3).map((s) => rein(s, "koenner", null, boegen))) };
       // Gehalten wird lange, geschwungen weit: Sekunden und Grad in der Mitte, der Anteil weiter Bögen und wie oft das Loch offen steht. Wer nur antippt, bleibt hängen.
       const gefuehl = { halten: mitte(boegen.map((x) => x[0])), bogen: mitte(boegen.map((x) => x[1])), weit: boegen.filter((x) => x[1] > 140).length / boegen.length, offen: offen[1] / offen[0], waende: offen[2], tippen: zeile(bis(3).map((s) => rein(s, { ...kern.GUETE.koenner, hoechst: 0.15, mind: 0, faul: 0, eile: 0, pause: 0.05 }))) };
       const nichts = bis(8).map((s) => rein(s, null)), blind = bis(8).map((s) => rein(s, null, (S) => { const k = S.tick % 54, w = Math.floor(S.tick / 54) % 2 ? 1 : -1; if (k === 10) kern.tu(S, T.AUF, Math.round((S.s + 0.05) * F), Math.round((S.q + w * 0.17) * F)); if (k === 28) kern.tu(S, T.ZU); }));
@@ -37165,8 +37165,10 @@ try {
 
       // Jede Gegend bringt ihr eigenes Hindernis, und die Tore bleiben offen.
       const fremd = [], eigen = ["", "", "sonne", "wrack", "pulsar", ""]; let zu = 0;
-      for (const s of bis(12)) { const W = welt(s); for (let g = 0; g < 6; g += 1) { const G = kern.gebiet(W, g); for (const f of G.fest) if (f.art !== eigen[g]) fremd.push([s, g, f.art]); for (const b of G.koerper) if ((b.wand && g < 1) || (b.art === K.ART.DROHNE && g !== 3) || b.art === K.ART.KOMET) fremd.push([s, g, b.art]); for (const P of G.pfad.slice(1, -1)) for (const b of G.koerper) if (!b.wand && b.art === K.ART.FELS && Math.hypot(b.s - P.s, b.q - P.q) < b.r + K.SCHIFF * 2) zu += 1; } }
-      return { lauf, nochmal, kurse: kurse[0] !== kurse[1], tabelle, nichts, blind, anfang, gefuehl, physik, wandweg, wirkt, fremd: fremd.slice(0, 5), zu };
+      for (const s of bis(12)) { const W = welt(s); for (let g = 0; g < 6; g += 1) { const G = kern.gebiet(W, g); for (const f of G.fest) if (f.art !== eigen[g]) fremd.push([s, g, f.art]); for (const b of G.koerper) if ((b.wand && (g < 2 || !b.offen !== g >= 4)) || (b.art === K.ART.DROHNE && g !== 3) || b.art === K.ART.KOMET) fremd.push([s, g, b.art]); for (const P of G.pfad.slice(1, -1)) for (const b of G.koerper) if (!b.wand && b.art === K.ART.FELS && Math.hypot(b.s - P.s, b.q - P.q) < b.r + K.SCHIFF * 2) zu += 1; } }
+      // Die Ketten: In den ersten zwei Gegenden keine, dann mit einer breiten Lücke am Weg, erst ab der fünften zu.
+      const ketten = [[], [], [], [], [], [], [], []]; for (const s of bis(12)) { const W = welt(s); for (let g = 0; g < 8; g += 1) { const G = kern.gebiet(W, g); for (const P of G.pfad) if (P.kette) { const l = G.koerper.filter((b) => b.wand && Math.abs(b.s - P.s) < 0.1).sort((a, b) => a.q - b.q); let luecke = 0, wo = 0; for (let i = 1; i < l.length; i += 1) { const w = l[i].q - l[i].r - l[i - 1].q - l[i - 1].r; if (w > luecke) { luecke = w; wo = (l[i].q - l[i].r + l[i - 1].q + l[i - 1].r) / 2; } } ketten[g].push([Math.round(luecke * 1000) / 1000, Math.abs(wo - P.q)]); } } }
+      return { ketten: ketten.map((l) => [l.length, Math.min(...l.map((x) => x[0])), Math.max(...l.map((x) => x[0])), Math.max(...l.map((x) => x[1]))]), drueber: neulinge.filter((x) => x[2] >= 2).length, lauf, nochmal, kurse: kurse[0] !== kurse[1], tabelle, nichts, blind, anfang, gefuehl, physik, wandweg, wirkt, fremd: fremd.slice(0, 5), zu };
     });
     pruefe(JSON.stringify(befund.lauf) === JSON.stringify(befund.nochmal) && befund.lauf.punkte > 100 && befund.lauf.punkte === befund.lauf.gezeigt && befund.lauf.punkte === befund.lauf.teile && befund.kurse,
       `Schwarzes Loch: Dieselbe Saat und dieselben Handgriffe geben andere Punkte, oder zwei Saaten dieselbe Welt: ${JSON.stringify([befund.lauf, befund.nochmal, befund.kurse])}`);
@@ -37175,8 +37177,11 @@ try {
       `Schwarzes Loch: Die Runden dauern nicht so lange wie gedacht (Sekunden, Punkte, längste): ${JSON.stringify(befund.tabelle)}`);
     pruefe(befund.nichts.every(([s, p]) => s <= 8 && p <= 30) && befund.blind.every(([s, p]) => s <= 12 && p < neuling[1] / 2), `Schwarzes Loch: Nichts tun oder ein blindes Muster trägt zu weit: ${JSON.stringify([befund.nichts, befund.blind])}`);
     pruefe(befund.anfang.ring >= 14 && befund.anfang.spaet >= 10, `Schwarzes Loch: Die ersten Schwünge gelingen nicht, wenn man etwas spät und ungenau ist (von 16 mit Ring, von 12 mit später Hand): ${JSON.stringify(befund.anfang)}`);
+    const { ketten } = befund;
+    pruefe(ketten[0][0] === 0 && ketten[1][0] === 0 && [2, 3].every((g) => ketten[g][0] >= 12 && ketten[g][1] >= 0.22 && ketten[g][3] < 0.08) && [4, 6, 7].every((g) => ketten[g][0] >= 12 && ketten[g][2] < 0.046) && befund.drueber >= 5,
+      `Schwarzes Loch: Eine Trümmerkette kommt zu früh, ihre Lücke ist zu schmal oder liegt neben dem Weg, eine geschlossene ist offen, oder Neulinge bleiben in der zweiten Gegend hängen (je Gegend Ketten, schmalste und breiteste Lücke, Abstand vom Weg; von zehn Neulingen drüber): ${JSON.stringify([ketten, befund.drueber])}`);
     const { halten, bogen, weit: fern, offen, waende, tippen } = befund.gefuehl;
-    pruefe(halten >= 0.5 && bogen >= 60 && fern >= 0.22 && offen >= 0.33 && offen <= 0.6 && waende >= 15 && tippen[0] <= 32 && tippen[2] <= 45, `Schwarzes Loch: Geflogen wird mit Stupsern statt mit weiten Bögen, oder wer nur antippt, kommt zu weit (Sekunden, Grad, Anteil über 140°, Loch offen, Wände; Antippen): ${JSON.stringify(befund.gefuehl)}`);
+    pruefe(halten >= 0.5 && bogen >= 60 && fern >= 0.22 && offen >= 0.33 && offen <= 0.6 && waende >= 15 && tippen[0] <= 40 && tippen[2] <= 60 && tippen[0] < koenner[0] / 3, `Schwarzes Loch: Geflogen wird mit Stupsern statt mit weiten Bögen, oder wer nur antippt, kommt zu weit (Sekunden, Grad, Anteil über 140°, Loch offen, Wände; Antippen): ${JSON.stringify(befund.gefuehl)}`);
     const { eng, weit, tipp, ewig } = befund.physik, wandweg = befund.wandweg;
     pruefe(eng.v > 1.05 && eng.v > weit.v && eng.nah > weit.nah + 1 && eng.z < 0.75 && weit.z > eng.z + 0.1 && eng.dreh < -1.5 && Math.abs(tipp.dreh) < 0.08 && ewig.grund === "loch" && wandweg[0].grund === "fels" && !wandweg[0].durch && wandweg[1].glueht && wandweg[1].um === 1 && wandweg[1].brueche === 1 && wandweg[1].durch >= 1 && !wandweg[1].grund && wandweg[1].v > 1.2 * wandweg[0].v,
       `Schwarzes Loch: Eng geflogen gibt es nicht mehr Schwung, Punkte und langsamere Zeit als weit, Antippen lenkt schon, ewiges Halten endet nicht im Loch, oder eine Trümmerwand hält nicht genau die auf, die nicht ganz herumgeschwungen sind: ${JSON.stringify([befund.physik, wandweg])}`);
@@ -37211,6 +37216,13 @@ try {
       return r;
     });
     pruefe(Object.values(griffe).every(Boolean), `Schwarzes Loch: Ein Griff tut nicht, was er soll: ${JSON.stringify(griffe)}`);
+    // Vor der ersten geschlossenen Kette zeigt ein Ring, was zu tun ist, auch wenn man schon oft gespielt hat. Wer einmal durch ist, sieht ihn nicht mehr.
+    const hinweis = await seite.evaluate(() => {
+      const H = window.LernappSchwarzesLoch, st = H.state, vorKette = (g) => { H.halte(5); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.messen(); H.losGehts(); st.neuling = false; H.takt(1 / 60); const G = H.kern.gebiet(st.S.W, g), P = G.pfad.find((p) => p.kette); H.springe(g, P.s - G.von - 1.3); Object.assign(st.S, { q: P.q * 0.6, vq: 0, vs: 0.5 }); let da = false; for (let i = 0; i < 40; i += 1) { H.takt(1 / 60); da ||= Boolean(st.rat?.wand); } return da; };
+      const offen = vorKette(2), zu = vorKette(4); st.S.wucht = 1.4; st.S.glueht = true; for (let i = 0; i < 150 && !st.S.brueche && !st.endet; i += 1) { st.S.wucht = 1.4; H.takt(1 / 60); } return { offen, zu, durch: st.S.brueche, danach: vorKette(4) };
+    });
+    pruefe(!hinweis.offen && hinweis.zu && hinweis.durch === 1 && !hinweis.danach, `Schwarzes Loch: Der Hinweis vor der geschlossenen Kette fehlt, steht schon vor einer offenen oder bleibt, wenn man ihn nicht mehr braucht: ${JSON.stringify(hinweis)}`);
+
 
     // Das Bild: Mitten im Loch ist es schwarz, der Ring darum leuchtet, und wo das
     // Loch war, steht danach wieder der Himmel. Dasselbe, nachdem die Grafikkarte
@@ -37278,10 +37290,10 @@ try {
       const st = window.LernappSchwarzesLoch.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`blackHole_${kennung}`) || null, z = window.LernappGeist.entpackeZuege(geist?.bahn);
       return { kennung, saat: z?.s ?? null, level: geist?.level || "", zuege: z?.proben.length || 0, ticks: z?.proben.map((q) => q.a) || [], punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, zeichen: String(geist?.bahn || "").length, kurs: window.LernappSchwarzesLoch.kursText(20) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z1" && gespielt.zuege > 20 && gespielt.punkte >= 60 && gespielt.zeichen < 12000, `Schwarzes Loch: Der Lauf wird nicht mit Saat und Handgriffen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, ticks: undefined })}`);
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z2" && gespielt.zuege > 20 && gespielt.punkte >= 60 && gespielt.zeichen < 12000, `Schwarzes Loch: Der Lauf wird nicht mit Saat und Handgriffen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, ticks: undefined })}`);
     // Auch ein sehr langer Lauf passt in die Datenbank, ohne Verlust.
     const lang = await seite.evaluate(() => {
-      const G = window.LernappGeist, a = G.zuege({ fassung: "z1", zufall: { saat: () => 7 } }); window.__uhr = 1000; a.los(); const l = [];
+      const G = window.LernappGeist, a = G.zuege({ fassung: "z2", zufall: { saat: () => 7 } }); window.__uhr = 1000; a.los(); const l = [];
       for (let i = 0; i < 1300; i += 1) { window.__uhr += 160 + (i * 37) % 260; const z = { a: Math.round(window.__uhr * 0.06), b: (256 + i * 14) * 256 + 60 + (i * 53) % 130, c: i * 8 + 1 + (i % 2) * 2 }; l.push(z); a.zug(i * 2, z); }
       const g = a.ende(null), bahn = String(g?.bahn || g || ""), z = G.entpackeZuege(bahn); window.__uhr = null; return { zeichen: bahn.length, n: z?.proben.length, gleich: Boolean(z) && z.proben.every((q, i) => q.a === l[i].a && q.b === l[i].b && q.c === l[i].c) };
     });
