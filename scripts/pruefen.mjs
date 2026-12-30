@@ -13,6 +13,7 @@
  *   node scripts/pruefen.mjs
  */
 import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -142,6 +143,18 @@ for (const datei of NUR_ADMIN) {
   pruefe(`SW lässt ${datei} aussen vor`, !sw.includes(datei));
 }
 pruefe("SW lässt admin.html aussen vor", !sw.includes("admin.html"));
+// Grosse Bilder behält der Service Worker für immer, unter ihrer Nummer (STAND
+// im Skript des Spiels). Ein neues Bild unter altem Namen braucht darum eine
+// neue Nummer: Am 30.12.2026 fehlte sie beim Tierbogen von Tunnelflug 2, und
+// wer schon gespielt hatte, sah aus dem alten Bild falsch geschnittene Stücke
+// durch die Luft schweben. Hier steht zu jeder Nummer der Abdruck des Ordners.
+for (const [seite, stand, abdruck] of [["tunnelflug-2", "?v=2", "5b87fa2f038be4ec"]]) {
+  const ordner = path.join(WURZEL, "bilder", seite), h = createHash("sha256");
+  for (const d of readdirSync(ordner).sort()) { h.update(d); h.update(readFileSync(path.join(ordner, d))); }
+  const ist = h.digest("hex").slice(0, 16);
+  pruefe(`${seite}.js: Zu den Bildern gehört STAND ${stand} (Ordner jetzt ${ist}: Ist ein Bild neu, STAND im Skript erhöhen und beides hier eintragen)`,
+    ist === abdruck && lies(`${seite}.js`).includes(`STAND = "${stand}"`));
+}
 // … auch beim Besuch: Seite und Skript des Adminbereichs reicht er am
 // Zwischenspeicher vorbei, bevor er eine Seite in die Hand nimmt. Bis
 // Dezember 2026 speicherte er sie wie jede andere und zeigte nach einem

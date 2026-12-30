@@ -11449,7 +11449,7 @@ wird in Stücken zu 40 Metern, 400 weit voraus (`landTakt`), höchstens eines je
 Bild. `LAND` hält fest, wie eine Welt aussieht (Licht, Dunst, Stoffe, Boden),
 `GELAENDE` ihr Tal, `balkenTeil` und `TOR` ihre Hindernisse, `gaesteFuer`, wer am
 Rand steht oder vorbeifliegt: nur, was in die Welt gehört – Dinosaurier, Papageien
-und Tukane im Dschungel, Leuchtfalter in der Grotte, Mammuts im Eis, keine Badeente. Wasser, nasse Strasse und Eis spiegeln (ein zweiter Durchgang), die
+und Tukane im Dschungel, Leuchtfalter in der Grotte, Mammuts im Eis, keine Badeente, keine Pinguine. Wasser, nasse Strasse und Eis spiegeln (ein zweiter Durchgang), die
 Rakete wirft Licht und Schatten, dazu kommen Glühen, Bewegungsunschärfe und
 Teilchen. **Was man sieht, ist, was zählt:** Die Kanten liegen genau dort, wo
 die Regeln sie haben; `kanten` misst das für die Prüfung am gezeichneten Netz nach.
@@ -11463,7 +11463,9 @@ Je Welt gibt es drei Bilder (`bilder/tunnelflug-2/`): Himmel, Stoffe und
 Ausgeschnittenes, auf grossen, scharfen Bildschirmen die Fassung `-g`. Vor dem
 Start laden nur Dschungel und Gäste, die nächste Welt kommt unterwegs, was hinter
 einem liegt, geht (`weltenTakt`). Vor dem Start führt sich das Spiel auf einer
-eigenen Strecke selbst vor.
+eigenen Strecke selbst vor. Ist ein Bild neu, braucht `STAND` in `tunnelflug-2.js`
+eine höhere Nummer, sonst schneidet das Spiel aus dem alten Bild im Zwischenspeicher
+falsche Stücke; `pruefen.mjs` hält den Abdruck des Ordners fest und meldet es.
 
 **Klänge** (`rakete.*`, elf Aufnahmen und zwei gebaute): Das Triebwerk folgt dem
 Schub, jede Welt hat ihre Luft, in der Röhre klingt die Musik dumpf und davor
