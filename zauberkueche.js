@@ -413,7 +413,8 @@
         for (const i of [0, 1]) {
           const x0 = i ? b - zb - 6 : 6;
           const cb = ck * 0.94;
-          const cx = i ? x0 + zb / 2 - 26 : x0 + zb / 2 + 26;
+          // Rechts oben sitzen zwei Knöpfe des Rahmens.
+          const cx = i ? min(x0 + zb / 2 - 26, b - 128 - cb / 2) : x0 + zb / 2 + 26;
           o.halb.push({ x: x0, b: zb, karte: { x: cx, y: 12 + ck / 2, b: cb, h: ck }, tier: { x: i ? cx + cb / 2 + min(62, zb * 0.15) : cx - cb / 2 - min(62, zb * 0.15), y: 12 + ck, h: min(104, ck * 0.48) }, feld: { x: x0, y: ck + 26, b: zb, h: h - ck - 34 } });
         }
         o.meine = [0, 1].map((i) => ({ x: b / 2 + (i ? 1 : -1) * k * 0.31, y: min(h - 8, o.ky + k * 0.5 + k * 0.62), h: k * 0.56 }));
@@ -1659,7 +1660,6 @@
       // Hinten die zwei vom anderen Tablet, dann der Kessel, vorne die eigenen.
       if (ev !== "deckel" && ev !== "kobold" && w.ph !== 2) andere.forEach((p, i) => tier(g, p, lay.andere[i].x, lay.andere[i].y, lay.andere[i].h));
       kesselMalen(g, w, uhr);
-      sterneMalen(g, w, uhr);
       if (ev !== "deckel" && w.ph !== 2) meine.forEach((p, i) => tier(g, p, lay.meine[i].x, lay.meine[i].y, lay.meine[i].h));
       spaeter.length = 0;
       if (ev !== "wirbel" && w.ph === 0) geraeteMalen(g, w, dt, 1);
@@ -1693,6 +1693,7 @@
           karteMalen(g, p, o.x, o.y, o.g, o.g, w, papierKlein, true);
         } else karteMalen(g, p, o.x, o.y, o.g, o.g, w, papierKlein, true);
       });
+      sterneMalen(g, w, uhr);
       if (ev === "deckel") deckelMalen(g, w);
       else if (ev === "kobold") koboldMalen(g, w, dt);
       else if (ev === "licht") lichtMalen(g, w);

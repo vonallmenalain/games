@@ -7,7 +7,7 @@
  *   2  Jede Geste an jedem der 16 Geräte erfüllt ihren Auftrag; niemand kann
  *      das Gerät der Nachbarin bedienen; vier Finger gleichzeitig.
  *   3  Eine ganze Runde mit vier Fingern an zwei Tablets, mit Deckel.
- *   4  Eine Runde mit Kobold, Licht, beschlagenen Karten und Wirbelwind.
+ *   4  Der Schluss der letzten Etappe: Deckel, Kobold, Licht, Wirbelwind.
  *
  * Aufruf:  node scripts/check-zauberkueche.mjs   TEIL=1,2 nur diese Teile.
  * Umgebung: siehe vier-geraete.mjs.
@@ -59,16 +59,16 @@ if (TEILE.includes("1")) {
 // ---------------------------------------------------------------------------
 const kueche = (g, was, ...x) => g.seite.evaluate(({ was, x }) => { const k = document.querySelector(".v4-buehne")?.kueche; return k ? k[was](...x) : null; }, { was, x });
 // Die Welt auf Tablet a ist die echte: Dort legt die Prüfung Karten hin.
-const legen = (a, karte, platz) => a.seite.evaluate(({ karte, platz }) => {
+const legen = (a, karte, platz, art = 0) => a.seite.evaluate(({ karte, platz, art }) => {
   const w = window.LernappVier.test.jetzt().runde.w;
   const id = (window.__kartenNr = (window.__kartenNr || 9000) + 1);
-  w.a = [0, 0, 0, 0].map((_, i) => (i === platz ? [karte[0], karte[1], 0, Math.round(w.u), Math.round(w.u + 60000), 0, id] : 0));
+  w.a = [0, 0, 0, 0].map((_, i) => (i === platz ? [karte[0], karte[1], 0, Math.round(w.u), Math.round(w.u + 60000), art, id] : 0));
   w.n = [0, 0, 0, 0].map(() => w.u + 600000);
   w.l0 = [0, 0, 0, 0].map(() => w.u + 600000);
   w.zu = [];
   w.eb = [];
   if (w.m > 4) w.m = 1;
-}, { karte, platz });
+}, { karte, platz, art });
 const welt = async (g) => (await g.jetzt())?.runde?.w;
 const kreisen = async (g, id, x, y, r, runden, { q = 1, schritte = 14, pause = 12 } = {}) => {
   await g.ab(id, x + r, y);
@@ -80,6 +80,10 @@ const ziehen = async (g, id, punkte, pause = 14) => {
   for (const p of punkte.slice(1)) { for (let i = 1; i <= 4; i += 1) { const v = punkte[punkte.indexOf(p) - 1]; await g.zieh(id, v[0] + ((p[0] - v[0]) * i) / 4, v[1] + ((p[1] - v[1]) * i) / 4); await warte(pause); } }
   await g.auf(id);
 };
+async function wischen(g, i, id) {
+  const c = await kueche(g, "karte", i);
+  await ziehen(g, id, [[c.x - c.b * 0.4, c.y - c.h * 0.3], [c.x + c.b * 0.4, c.y - c.h * 0.1], [c.x - c.b * 0.4, c.y + c.h * 0.1], [c.x + c.b * 0.4, c.y + c.h * 0.3]]);
+}
 // Ein Gerät so bedienen, wie es die Hand auf der Karte vormacht.
 async function geste(g, d, wert, id = 1) {
   const f = await kueche(g, "feld", d);
@@ -145,6 +149,13 @@ if (TEILE.includes("2")) {
   vorher = await welt(a);
   await Promise.all([geste(b, 2, 1, 1), geste(b, 7, 1, 2), geste(a, 4, 2, 3), geste(a, 10, 1, 4)]);
   pruefe(await bis(async () => (await welt(a)).ok === vorher.ok + 4, { ms: 2500 }), `Vier Kinder zugleich: rühren, zapfen, pumpen, werfen – alles zählt (offen: ${JSON.stringify((await welt(a)).a)})`);
+  // Eine beschlagene Karte: Erst wischen, dann sieht man etwas.
+  await legen(a, [1, 1], 0, L.KARTE.dampf);
+  await warte(700);
+  const beschlagen = await kueche(a, "nebel", 0);
+  await wischen(a, 0, 1);
+  await warte(100);
+  pruefe(beschlagen && !(await kueche(a, "nebel", 0)), "Eine beschlagene Karte lässt sich mit dem Finger freiwischen");
   // Falsches Gerät: Es pufft, der Auftrag bleibt.
   await legen(a, [0, 1], 2);
   vorher = await welt(a);
@@ -177,7 +188,7 @@ async function spielen(a, b, { foto = "", hoechstens = 80 } = {}) {
         await warte(120);
         continue;
       }
-      if (await kueche(g, "nebel", i)) { gesehen.add("dampf"); const c = await kueche(g, "karte", i); await ziehen(g, id, [[c.x - c.b * 0.4, c.y - c.h * 0.3], [c.x + c.b * 0.4, c.y - c.h * 0.1], [c.x - c.b * 0.4, c.y + c.h * 0.1], [c.x + c.b * 0.4, c.y + c.h * 0.3]]); }
+      if (await kueche(g, "nebel", i)) await wischen(g, i, id);
       const auftrag = w.a.find((x) => x && w.g[y].includes(x[0]) && !w.zu.some(([d]) => d === x[0]));
       if (!auftrag) { await warte(100); continue; }
       await warte(350);
@@ -190,12 +201,12 @@ async function spielen(a, b, { foto = "", hoechstens = 80 } = {}) {
   return { fertig, gesehen, w: await welt(a) };
 }
 
-for (const [teil, etappe, muss] of [["3", 1, ["deckel", "ruehren"]], ["4", 8, ["kobold", "wirbel", "ruehren", "dampf"]]]) {
+for (const [teil, etappe, muss] of [["3", 1, ["deckel", "ruehren"]], ["4", 9, ["deckel", "kobold", "licht", "wirbel", "ruehren"]]]) {
   if (!TEILE.includes(teil)) continue;
   const { a, b, zu } = await zuViert(etappe);
   if (teil === "4") {
-    // Die Runde kürzer: Der Kessel ist schon halb voll. Das Licht kommt dazu.
-    await a.seite.evaluate(() => { const w = window.LernappVier.test.jetzt().runde.w; w.m = 8; });
+    // Kürzer: Der Kessel ist schon ein Stück voll.
+    await a.seite.evaluate(() => { const w = window.LernappVier.test.jetzt().runde.w; w.m = 12; });
   }
   const r = await spielen(a, b, { foto: `finger-${etappe + 1}` });
   pruefe(r.fertig, `Etappe ${etappe + 1}: Vier Finger brauen den Trank bis zum Schluss (Kessel ${r.w?.m?.toFixed?.(1)}, Zauber ${r.w?.ph})`);
