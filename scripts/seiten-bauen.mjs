@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-30-10";
+export const FASSUNG = "2026-12-30-11";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -791,7 +791,7 @@ export const SPIELE = [
   {
     seite: "boxenstopp", spiel: "pitStop", page: "boxenstopp", js: "boxenstopp.js",
     titel: "Boxenstopp", buehne: { id: "bxs-stage", klasse: "cm-stage bxs-stage" }, gross: "bilder/boxenstopp",
-    text: "Boxenstopp: Du bist die ganze Boxencrew – Räder wechseln, tanken, Scheibe putzen und raus damit. Vergisst du etwas, rollt draussen das Rad davon, und der Wagen steht gleich wieder da. Der Rennwagen kommt zuerst, dann das Taxi, die Seifenkiste und der Leichenwagen, und der Funk meldet Regen in zwanzig Sekunden. Wartet einer zu lange, steigt er aus.",
+    text: "Boxenstopp: Du bist die ganze Boxencrew – Räder wechseln, tanken, Scheibe putzen und raus damit. Vergisst du etwas, rollt das Rad davon oder der Wagen brennt, und das Rennen ist vorbei. Der Rennwagen kommt zuerst, dann das Taxi, die Seifenkiste und der Leichenwagen, und der Funk meldet Regen in zwanzig Sekunden. Auch wer zu lange wartet, steigt aus.",
     baut: "die Boxengasse mit ihren Wagen, die Reifen in den Heizdecken, Schrauber und Zapfsäule und das Wetter darüber",
   },
   {

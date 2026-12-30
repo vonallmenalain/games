@@ -1,20 +1,22 @@
-// Boxenstopp: Der eingebaute Pilot führt die Box durch die ganze Nacht. Das Bild
-// zeigt den Augenblick im Morgenrot mit zwei Wagen: Am Traktor fliegt eben das
-// geplatzte Rad weg, und der Bauer tobt; daneben läuft bei der Kuh der Tank
-// voll, während vorne der Schrauber rattert.
+// Boxenstopp: Der eingebaute Pilot führt die Box durch die ganze Nacht, ohne
+// etwas zu vergessen (sonst wäre das Rennen vorbei). Das Bild zeigt den
+// Augenblick im Morgenrot mit zwei Wagen: Am Traktor fliegt eben das geplatzte
+// Rad weg, daneben wartet der Rennwagen.
+// Das Bild in bilder/ ist noch aus der ersten Fassung (dort tobt der Bauer, und
+// daneben tankt die Kuh): Es zeigt nichts, was es nicht mehr gibt.
 export default {
   bereit: () => Boolean(window.LernappBoxenstopp?.alles?.() && window.LernappBoxenstopp.view.cssW > 0),
   spiele: () => {
     const H = window.LernappBoxenstopp, st = H.state;
     // Ein festes Rennen.
-    H.halte(52);
+    H.halte(10);
     document.querySelector(".cm-bar-left .cm-icon-again")?.click();
-    H.autopilot({ guete: "koenner", saat: 52 });
+    H.autopilot({ guete: "koenner", saat: 10, fehler: 0, tank: 0 });
     H.losGehts();
     st.neuling = false;
     // Vorgespult bis kurz vor den Augenblick; danach läuft es im Takt des Bildes.
     st.stumm = true;
-    for (let n = 0; n < 30000 && st.S.tick < 9443 && !st.endet; n += 1) H.takt(1 / 60);
+    for (let n = 0; n < 30000 && st.S.tick < 9114 && !st.endet; n += 1) H.takt(1 / 60);
     st.stumm = false;
     H.abgleichen();
   },
@@ -30,7 +32,7 @@ export default {
     const id = window.requestAnimationFrame(() => {});
     for (let i = id - 6; i <= id; i += 1) window.cancelAnimationFrame(i);
     window.requestAnimationFrame = () => 0;
-    for (let n = 0; n < 9000 && !st.endet && st.S.tick < 9627; n += 1) { H.takt(1 / 60); if (n % 10 === 0) H.zeichnen(); }
+    for (let n = 0; n < 9000 && !st.endet && st.S.tick < 9298; n += 1) { H.takt(1 / 60); if (n % 10 === 0) H.zeichnen(); }
     st.ansage = null;
     H.zeichnen();
     window.__bxsSteht = true;

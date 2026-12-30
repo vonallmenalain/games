@@ -37927,9 +37927,9 @@ try {
 
   // --- 4g121. Boxenstopp: Räder, Tank, Scheibe und raus damit ----
   // Zwei Boxen, und man ist die ganze Crew: Halten schraubt, Ziehen trägt,
-  // Wischen putzt. Reifen müssen vorgewärmt sein und zum Wetter passen. Was
-  // vergessen geht, kommt zurück; steigt einer aus, ist Schluss. Dieselbe Saat
-  // gibt dieselben Wagen, und dieselben Handgriffe dieselben Punkte.
+  // Wischen putzt. Reifen müssen vorgewärmt sein und zum Wetter passen. Fährt
+  // einer unfertig los oder wartet zu lange, ist Schluss – zurück kommt keiner.
+  // Dieselbe Saat gibt dieselben Wagen, und dieselben Handgriffe dieselben Punkte.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.goto(`${BASIS}/boxenstopp`, { waitUntil: "load" });
@@ -37940,7 +37940,7 @@ try {
       const spiel = (saat, guete) => {
         H.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot({ guete, saat }); H.losGehts();
         for (let n = 0; n < 4e4 && !st.endet; n += 1) H.takt(1 / 60);
-        const S = st.S; return { punkte: S.punkte, gezeigt: st.punkte, grund: S.grundpunkte, tempo: S.tempo, bedient: S.bedient, tick: S.tick, ende: S.grund };
+        const S = st.S; return { punkte: S.punkte, gezeigt: st.punkte, grund: S.grundpunkte, tempo: S.tempo, bedient: S.bedient, tick: S.tick, ende: S.grund, wer: S.schuld?.nr };
       };
       const lauf = spiel(7919, "geuebt"), nochmal = spiel(7919, "geuebt"); H.autopilot(false);
 
@@ -37950,7 +37950,7 @@ try {
       const mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], zeile = (l) => [mitte(l.map((S) => Math.round(S.tick / K.HZ))), mitte(l.map((S) => S.punkte)), Math.max(...l.map((S) => Math.round(S.tick / K.HZ)))];
       const laeufe = ["neuling", "geuebt", "koenner", "perfekt"].map((g) => saaten.map((s) => rein(s, g))), tabelle = laeufe.map(zeile);
       // Wie viel Geduld bei Könnern übrig ist, wenn Wagen 10 bis 30 losfahren; an welchem Wagen Geübte scheitern
-      const knapp = mitte(laeufe[2].flatMap((S) => S.reste)), enden = {}; for (let s = 1; s <= 120; s += 1) { const S = rein(s, "geuebt"), n = S.platz[S.verlierer].nr; enden[n] = (enden[n] || 0) + 1; }
+      const knapp = mitte(laeufe[2].flatMap((S) => S.reste)), enden = {}; for (let s = 1; s <= 120; s += 1) { const S = rein(s, "geuebt"), n = S.schuld.nr; enden[n] = (enden[n] || 0) + 1; }
       // Neues kommt einzeln: Handgriff, Tageszeit und Wetter nie beim selben Wagen; bis Wagen 14 waren alle Lustigen da
       const neues = [...Object.keys(K.NEU).map(Number), ...K.LICHT, ...K.WETTER.map((w) => w[0])], doppelt = neues.filter((n, i) => neues.indexOf(n) !== i), da = Array.from({ length: 14 }, (_, i) => kern.wagen(welt(1), i + 1).typ), fehlt = ["seifenkiste", "kuh", "leichen", "kaese"].filter((t) => !da.includes(t));
       const blind = { nichts: zeile(saaten.map((s) => { const S = kern.neuerLauf(welt(s)); while (!S.aus && S.tick < 2e4) { kern.schritt(S); S.ereignis.length = 0; } return S; })), ampel: zeile(saaten.map((s) => rein(s, "geuebt", { nurAmpel: true }))), slicks: zeile(saaten.map((s) => rein(s, "geuebt", { immer: 0 }))), lose: zeile(saaten.map((s) => rein(s, "geuebt", { nieFest: true }))), kalt: zeile(saaten.map((s) => rein(s, "koenner", { vorrat: 0 }))) };
@@ -37964,20 +37964,30 @@ try {
       }
 
       // Die Handgriffe einzeln, am ersten Wagen: links ein altes Rad
-      const neu = () => { const S = kern.neuerLauf(welt(3)); while (!kern.steht(S, S.platz[0])) kern.schritt(S); S.ereignis.length = 0; return S; }, geht = (S, n) => { for (let i = 0; i < n; i += 1) kern.schritt(S); }, was = (S) => S.zurueck[0]?.was || (S.bedient ? "gut" : ""), regel = {};
+      const neu = () => { const S = kern.neuerLauf(welt(3)); while (!kern.steht(S, S.platz[0])) kern.schritt(S); S.ereignis.length = 0; return S; }, geht = (S, n) => { for (let i = 0; i < n; i += 1) kern.schritt(S); }, was = (S) => (S.aus ? S.grund : S.bedient ? "gut" : ""), regel = {};
       let S = neu(); regel.fest = kern.tu(S, T.RAD_WEG, 0); kern.tu(S, T.MUTTER_AN, 0); geht(S, 12); kern.tu(S, T.MUTTER_AUS, 0); geht(S, 30); regel.zuKurz = S.platz[0].rad[0].mutter;
       kern.tu(S, T.MUTTER_AN, 0); geht(S, K.KLACK + 1); regel.lose = !S.platz[0].rad[0].mutter; regel.weg = kern.tu(S, T.RAD_WEG, 0); regel.an = kern.tu(S, T.RAD_AN, 0); regel.decke = S.decken[0]; kern.tu(S, T.MUTTER_AN, 0); geht(S, K.KLACK + 1); kern.tu(S, T.LOS, 0); regel.gut = [was(S), S.punkte > K.WERT.rad, S.punkte === S.grundpunkte + S.tempo];
       S = neu(); kern.tu(S, T.LOS, 0); regel.alt = was(S);
-      S = neu(); kern.tu(S, T.MUTTER_AN, 0); geht(S, K.KLACK + 1); kern.tu(S, T.LOS, 0); regel.rad = [was(S), S.zurueck[0].q.rad[0].da]; const max = S.zurueck[0].q.max; regel.strafe = S.zurueck[0].q.rest < max * 0.75; geht(S, 60 * 8); regel.wieder = S.platz.some((q) => q && q.nr === 1);
+      S = neu(); kern.tu(S, T.MUTTER_AN, 0); geht(S, K.KLACK + 1); kern.tu(S, T.LOS, 0); regel.rad = [was(S), S.schuld.nr, S.verlierer, S.platz[0]]; const steht = S.tick; geht(S, 60 * 8); regel.vorbei = S.tick === steht && !kern.tu(S, T.LOS, 0);
       S = neu(); kern.tu(S, T.MUTTER_AN, 0); geht(S, K.KLACK + 1); kern.tu(S, T.RAD_WEG, 0); kern.tu(S, T.RAD_AN, 4); kern.tu(S, T.MUTTER_AN, 0); geht(S, K.KLACK + 1); kern.tu(S, T.LOS, 0); regel.kalt = was(S);
       S = neu(); Object.assign(S.platz[0], { soll: 60, stand: 10, dreck: [1, 0, 0, 0] }); kern.tu(S, T.TANK_AN, 0); geht(S, 50); kern.tu(S, T.TANK_AUS, 0); const voll = S.platz[0].stand === 60; kern.tu(S, T.WISCH, 0); regel.tank = [voll, !S.platz[0].dreck.some(Boolean)]; kern.tu(S, T.TANK_AN, 0); geht(S, K.ZUVIEL + 5); regel.lache = [S.platz[0].lache, S.platz[0].tankt];
+      // Fehlt irgendetwas, endet das Rennen auf der Stelle, und S.grund sagt, was; ist alles gut, geht es weiter.
+      const fertig = (S) => { const q = S.platz[0]; q.rad.forEach((v) => Object.assign(v, { da: true, gut: true, warm: true, mutter: true, art: S.wetter.art })); Object.assign(q, { soll: 60, stand: 60, dreck: [0, 0, 0, 0], nase: 0, lache: 0, brennt: q.rad.map(() => 0) }); return q; };
+      const fehlt1 = { gut() {}, rad: (q) => { q.rad[1].mutter = false; }, nabe: (q) => { q.rad[0].da = false; }, platzt: (q) => { q.rad[1].gut = false; }, rutscht: (q) => { q.rad[0].art = 1; }, kalt: (q) => { q.rad[1].warm = false; }, leer: (q) => { q.stand = 60 - K.KNAPP - 1; }, nase: (q) => { q.nase = 1; }, blind: (q) => { q.dreck[3] = 1; }, feuer: (q) => { q.brennt[1] = 1; }, lache: (q) => { q.lache = 1; } };
+      regel.jeder = Object.entries(fehlt1).filter(([wie, tu]) => { const S = neu(); tu(fertig(S)); kern.tu(S, T.LOS, 0); return was(S) !== wie || S.aus !== (wie !== "gut") || (S.aus && S.punkte !== 0); }).map(([wie]) => wie);
+      // Rund um den Umschlag gelten beide Sorten, danach nur noch die neue.
+      const umschlag = (seit) => { const S = neu(); fertig(S); S.wetter = { art: 1, seit: S.tick - seit, vorher: 0 }; kern.tu(S, T.LOS, 0); return was(S); }; regel.umschlag = [umschlag(5), umschlag(K.WECHSEL + 5)];
+      // Niemand kommt zurück, und jeder kommt mit voller Geduld: jede Nummer einmal, die Uhr voll.
+      { const S = kern.neuerLauf(welt(5)), P = kern.pilotNeu({ guete: "perfekt", saat: 5 }), da = []; let voll = true; while (!S.aus && S.tick < 4e4) { for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); kern.schritt(S); for (const e of S.ereignis) if (e.art === "wagen") { da.push(e.q.nr); if (e.q.rest !== e.q.max) voll = false; } S.ereignis.length = 0; } regel.einmal = [da.length > 30, da.every((n, i) => n === i + 1), voll]; }
+      // Die Seifenkiste ist aus Holz: kein Tank, keine Scheibe – sie braucht nur Räder.
+      regel.kiste = saaten.every((s) => [7, 18, 34].every((n) => { const q = kern.wagen(welt(s), n); return q.typ === "seifenkiste" && !q.soll && !q.dreck.some(Boolean) && q.alt > 0; }));
       return { lauf, nochmal, tabelle, knapp, enden, doppelt, fehlt, blind, falsch: falsch.slice(0, 6), regel };
     });
     pruefe(satz.length > 20 && satz.length <= 115 && !/ß/.test(satz), `Boxenstopp: Der Satz vor dem Start fehlt oder ist zu lang: «${satz}»`);
-    pruefe(JSON.stringify(befund.lauf) === JSON.stringify(befund.nochmal) && befund.lauf.punkte >= 100 && befund.lauf.punkte === befund.lauf.gezeigt && befund.lauf.punkte === befund.lauf.grund + befund.lauf.tempo && befund.lauf.ende === "weg",
+    pruefe(JSON.stringify(befund.lauf) === JSON.stringify(befund.nochmal) && befund.lauf.punkte >= 100 && befund.lauf.punkte === befund.lauf.gezeigt && befund.lauf.punkte === befund.lauf.grund + befund.lauf.tempo && befund.lauf.ende && befund.lauf.wer > 0,
       `Boxenstopp: Dieselbe Saat und dieselben Handgriffe geben andere Punkte, oder Räder und Tempo ergeben sie nicht: ${JSON.stringify([befund.lauf, befund.nochmal])}`);
     const [anfang, geuebt, koenner, perfekt] = befund.tabelle, B = befund.blind;
-    pruefe(anfang[0] >= 95 && anfang[0] <= 135 && geuebt[0] >= 110 && geuebt[0] <= 150 && koenner[0] >= 185 && koenner[0] <= 240 && perfekt[0] <= 295 && perfekt[2] <= 400 && anfang[1] < geuebt[1] && geuebt[1] < koenner[1] && koenner[1] < perfekt[1],
+    pruefe(anfang[0] >= 75 && anfang[0] <= 125 && geuebt[0] >= 85 && geuebt[0] <= 145 && koenner[0] >= 150 && koenner[0] <= 230 && perfekt[0] <= 295 && perfekt[2] <= 400 && anfang[1] < geuebt[1] && geuebt[1] < koenner[1] && koenner[1] < perfekt[1],
       `Boxenstopp: Die Runden dauern nicht so lange wie gedacht (Neuling, geübt, Könner, fast fehlerlos; Sekunden, Punkte, längste): ${JSON.stringify(befund.tabelle)}`);
     pruefe(befund.knapp < 0.62 && Math.max(...Object.values(befund.enden)) <= 120 * 0.24, `Boxenstopp: Könner haben ab Wagen 10 zu viel Zeit, oder Geübte scheitern gehäuft am selben Wagen (übrige Geduld, Enden je Wagen): ${JSON.stringify([befund.knapp, befund.enden])}`);
     pruefe(befund.doppelt.length === 0 && befund.fehlt.length === 0, `Boxenstopp: Zwei neue Dinge kommen beim selben Wagen, oder ein Fahrzeug kommt zu spät: ${JSON.stringify([befund.doppelt, befund.fehlt])}`);
@@ -37985,8 +37995,10 @@ try {
       `Boxenstopp: Eine blinde Strategie lohnt sich (nichts tun, nur Ampel, nie festziehen, immer Slicks, nie vorwärmen): ${JSON.stringify([B, befund.tabelle])}`);
     pruefe(befund.falsch.length === 0, `Boxenstopp: Das Wetter schlägt ohne Ansage um, oder die Reifen dazu fehlen (Saat, was): ${JSON.stringify(befund.falsch)}`);
     const r = befund.regel;
-    pruefe(r.fest === false && r.zuKurz === true && r.lose && r.weg && r.an && r.decke === null && r.gut[0] === "gut" && r.gut[1] && r.gut[2] && r.alt === "platzt" && r.rad[0] === "rad" && r.rad[1] === false && r.strafe && r.wieder && r.kalt === "kalt" && r.tank.every(Boolean) && r.lache[0] === 3 && r.lache[1] === false,
+    pruefe(r.fest === false && r.zuKurz === true && r.lose && r.weg && r.an && r.decke === null && r.gut[0] === "gut" && r.gut[1] && r.gut[2] && r.alt === "platzt" && r.rad[0] === "rad" && r.rad[1] === 1 && r.rad[2] === 0 && r.rad[3] === null && r.vorbei && r.kalt === "kalt" && r.tank.every(Boolean) && r.lache[0] === 3 && r.lache[1] === false,
       `Boxenstopp: Ein Handgriff tut nicht, was er soll: ${JSON.stringify(r)}`);
+    pruefe(r.jeder.length === 0 && r.umschlag[0] === "gut" && r.umschlag[1] === "rutscht" && r.einmal.every(Boolean) && r.kiste,
+      `Boxenstopp: Wer unfertig losfährt, beendet das Rennen nicht, jemand kommt zurück oder ohne volle Geduld, oder die Seifenkiste braucht mehr als Räder: ${JSON.stringify([r.jeder, r.umschlag, r.einmal, r.kiste])}`);
 
     // Mit dem Finger, auf vier Bildschirmen: Ein Roboter tut mit Zeigerereignissen,
     // was als Nächstes dran ist. Jeder Griff sitzt beim ersten Mal, und auf jeder
@@ -38013,34 +38025,37 @@ try {
         if (!st.endet && st.zugNr === vorher) daneben += 1;
         const leer = S.decken.findIndex((d) => !d); if (leer >= 0 && !st.endet) { const s = kern.sorteIn(S, 9); tipp([L.stapel[s].mx, L.stapel[s].my]); }
       }
-      const S = st.S, L = H.plan(); H.zeichnen(); return { los, punkte: S.punkte, tick: S.tick, bedient: S.bedient, fehler: S.fehler, daneben, arten: Object.keys(zaehl).sort().join(" "), rad: Math.round(L.box[0].l * 0.3) };
+      const S = st.S, L = H.plan(); H.zeichnen(); return { los, punkte: S.punkte, tick: S.tick, bedient: S.bedient, schuld: S.schuld?.nr || 0, daneben, arten: Object.keys(zaehl).sort().join(" "), rad: Math.round(L.box[0].l * 0.3) };
     });
     const haende = [];
     for (const [width, height] of [[420, 760], [320, 568], [844, 390], [1280, 800]]) { await seite.setViewportSize({ width, height }); await seite.waitForTimeout(120); haende.push(await vonHand()); }
-    pruefe(haende.every((h) => h.los === "spiel" && h.punkte > 300 && h.fehler === 0 && h.daneben === 0 && h.punkte === haende[0].punkte && h.tick === haende[0].tick && h.rad >= 74) && /ampel.*feuer.*los.*naseweg.*radan.*scheibe.*tank/.test(haende[0].arten),
+    pruefe(haende.every((h) => h.los === "spiel" && h.punkte > 300 && h.schuld === 0 && h.daneben === 0 && h.punkte === haende[0].punkte && h.tick === haende[0].tick && h.rad >= 74) && /ampel.*feuer.*los.*naseweg.*radan.*scheibe.*tank/.test(haende[0].arten),
       `Boxenstopp: Von Hand gespielt sitzt ein Griff nicht, oder ein anderer Bildschirm gibt einen anderen Lauf: ${JSON.stringify(haende)}`);
 
     // Tasten: A halten löst, A nimmt das Rad weg, A halten setzt das neue auf, H schickt los.
     const tasten = await seite.evaluate(() => {
       const H = window.LernappBoxenstopp, st = H.state, K = H.K; H.halte(5); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur(); H.losGehts();
       const warte = (n) => { for (let i = 0; i < n; i += 1) H.takt(1 / 60); }, t = (code, n = 2) => { document.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true })); warte(n); document.dispatchEvent(new KeyboardEvent("keyup", { code, bubbles: true })); warte(2); };
-      warte(150); t("KeyA", K.KLACK + 4); const lose = st.S.platz[0]?.rad[0].mutter === false; t("KeyA"); const weg = st.S.platz[0]?.rad[0].da === false; t("KeyA", K.KLACK + 4); const fest = st.S.platz[0]?.rad[0].mutter; t("Digit1"); const decken = st.S.decken.filter(Boolean).length; t("KeyH"); return { lose, weg, fest, decken, bedient: st.S.bedient, fehler: st.S.fehler };
+      warte(150); t("KeyA", K.KLACK + 4); const lose = st.S.platz[0]?.rad[0].mutter === false; t("KeyA"); const weg = st.S.platz[0]?.rad[0].da === false; t("KeyA", K.KLACK + 4); const fest = st.S.platz[0]?.rad[0].mutter; t("Digit1"); const decken = st.S.decken.filter(Boolean).length; t("KeyH"); return { lose, weg, fest, decken, bedient: st.S.bedient, ende: st.S.grund };
     });
-    pruefe(tasten.lose && tasten.weg && tasten.fest && tasten.decken === 4 && tasten.bedient === 1 && tasten.fehler === 0, `Boxenstopp: Mit den Tasten kommt kein Rad an den Wagen: ${JSON.stringify(tasten)}`);
+    pruefe(tasten.lose && tasten.weg && tasten.fest && tasten.decken === 4 && tasten.bedient === 1 && tasten.ende === "", `Boxenstopp: Mit den Tasten kommt kein Rad an den Wagen: ${JSON.stringify(tasten)}`);
 
-    // Das Ende: Er steigt aus, der Wagen fällt auseinander, dann die Tafel mit der Rechnung.
+    // Das Ende, einmal zu lange gewartet (Saat 1), einmal mit losem Rad (Saat 11): Über dem Wagen
+    // steht sofort, woran es lag, dann läuft die Szene, und auf der Tafel steht der Grund.
     await seite.setViewportSize({ width: 420, height: 760 });
-    await seite.evaluate(() => { const H = window.LernappBoxenstopp, st = H.state; H.halte(11); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot({ guete: "geuebt", saat: 11 }); H.losGehts(); for (let n = 0; n < 4e4 && !st.endet; n += 1) H.takt(1 / 60); H.autopilot(false); });
-    const vorTafel = await seite.evaluate(() => !document.querySelector(".cm-result-score"));
-    await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
-    await seite.waitForTimeout(1300);
-    const tafel = await seite.evaluate(() => { const S = window.LernappBoxenstopp.state.S; return { phase: window.LernappBoxenstopp.state.phase, zahl: document.querySelector(".cm-result-score")?.textContent, punkte: S.punkte, bedient: S.bedient, text: document.querySelector(".cm-result, .cm-overlay, .cm-card")?.innerText || document.body.innerText }; });
-    pruefe(vorTafel && tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/i.test(tafel.text) && tafel.text.includes(`${tafel.bedient} Wagen`) && tafel.text.includes("Tempo") && /ausgestiegen/.test(tafel.text) && /schnellster Stopp \d+,\d s/.test(tafel.text),
-      `Boxenstopp: Nach dem Ende steht keine Tafel mit Wagen, Tempo, Grund und schnellstem Stopp: ${JSON.stringify(tafel)}`);
-    // Der längste bekannte Lauf, fast fehlerlos und mit rund 1300 Handgriffen, passt verlustlos in die Aufzeichnung.
+    for (const [saat, grund, funk, tafelsatz] of [[1, "weg", "Zu lange gewartet!", /: zu lange gewartet/], [11, "rad", "Das Rad war lose!", /: Rad nicht festgeschraubt/]]) {
+      const schluss = await seite.evaluate((saat) => { const H = window.LernappBoxenstopp, st = H.state; H.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); H.autopilot({ guete: "geuebt", saat }); H.losGehts(); for (let n = 0; n < 4e4 && !st.endet; n += 1) H.takt(1 / 60); H.autopilot(false); const S = st.S; return { funk: st.ansage?.text, wo: st.ansage?.platz === S.verlierer, tafel: Boolean(document.querySelector(".cm-result-score")), phase: st.phase, grund: S.grund }; }, saat);
+      await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
+      await seite.waitForTimeout(1300);
+      const tafel = await seite.evaluate(() => { const S = window.LernappBoxenstopp.state.S; return { phase: window.LernappBoxenstopp.state.phase, zahl: document.querySelector(".cm-result-score")?.textContent, punkte: S.punkte, bedient: S.bedient, text: document.querySelector(".cm-result, .cm-overlay, .cm-card")?.innerText || document.body.innerText }; });
+      pruefe(schluss.funk === funk && schluss.wo && !schluss.tafel && schluss.phase === "spiel" && schluss.grund === grund, `Boxenstopp: Am Ende steht nicht über dem Wagen, woran es lag: ${JSON.stringify([saat, schluss])}`);
+      pruefe(tafel.phase === "ende" && tafel.zahl === String(tafel.punkte) && /Punkte/i.test(tafel.text) && tafel.text.includes(`${tafel.bedient} Wagen`) && tafel.text.includes("Tempo") && tafelsatz.test(tafel.text) && /schnellster Stopp \d+,\d s/.test(tafel.text),
+        `Boxenstopp: Nach dem Ende steht keine Tafel mit Wagen, Tempo, Grund und schnellstem Stopp: ${JSON.stringify([saat, tafel])}`);
+    }
+    // Der längste bekannte Lauf, fast fehlerlos und mit weit über 1000 Handgriffen, passt verlustlos in die Aufzeichnung.
     const lang = await seite.evaluate(() => {
       const { kern } = window.LernappBoxenstopp, S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(417 * 104729))), P = kern.pilotNeu({ guete: "perfekt", saat: 417 }), l = [], echt = performance.now; let uhr = 1000;
-      performance.now = () => uhr; const a = window.LernappGeist.zuege({ fassung: "z1", zufall: { saat: () => 4294967295 } }); a.los();
+      performance.now = () => uhr; const a = window.LernappGeist.zuege({ fassung: "z2", zufall: { saat: () => 4294967295 } }); a.los();
       while (!S.aus && S.tick < 40000) { for (const e of kern.pilot(S, P)) if (kern.tu(S, e.art, e.p)) { const z = [S.tick, l.length * 256 + e.art * 16 + e.p, S.punkte]; l.push(z); uhr = 1000 + S.tick * 1000 / 60 + (z[1] % 7); a.zug(z[2], { a: z[0], b: 0, c: z[1] }); } kern.schritt(S); S.ereignis.length = 0; }
       const g = a.ende(null); performance.now = echt; const z = window.LernappGeist.entpackeZuege(g?.bahn);
       return { zuege: l.length, zeichen: g?.bahn?.length || 0, gleich: Boolean(z) && z.proben.length === l.length && z.proben.every((q, i) => q.a === l[i][0] && q.c === l[i][1] && q.p === l[i][2]) };
@@ -38050,7 +38065,8 @@ try {
     pruefe(ohneRegel.length === 0, `Boxenstopp: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
   }
-  {
+  // Einer endet, weil jemand zu lange wartet, einer mit dem letzten Handgriff: losgeschickt mit leerem Tank.
+  for (const [saat, grund] of [[10, "weg"], [3, "leer"]]) {
     // Ein eigener Lauf, angeschaut – zweimal: Aufgezeichnet sind die Saat und
     // die Handgriffe; daraus entsteht derselbe Lauf Schritt für Schritt neu.
     // Die Uhr läuft hier schneller: beim Spielen mit den Schritten, beim
@@ -38063,19 +38079,19 @@ try {
     });
     await seite.goto(`${BASIS}/boxenstopp`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappBoxenstopp?.bereit?.() && window.LernappBoxenstopp.state.S, null, { timeout: 20000 });
-    const spur = await seite.evaluate(() => {
-      const H = window.LernappBoxenstopp, st = H.state, l = []; window.__uhr = performance.now();
-      H.autopilot({ guete: "geuebt", saat: 3 }); H.losGehts();
+    const spur = await seite.evaluate((saat) => {
+      const H = window.LernappBoxenstopp, st = H.state, l = []; window.__uhr = performance.now(); H.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click();
+      H.autopilot({ guete: "geuebt", saat }); H.losGehts();
       for (let n = 0; n < 1e5 && !st.endet; n += 1) { if (st.S.tick > 4200) st.autopilot = null; window.__uhr += 1000 / 60; H.takt(1 / 60); const S = st.S; if (!st.endet) l.push([S.tick, S.punkte, S.bedient, S.kommt.nr, S.decken.map((d) => (d ? d.art : "-")).join(""), S.raeder]); }
       H.autopilot(false); return l;
-    });
+    }, saat);
     await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {});
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((x) => x.startsWith("pitStop_")), null, { timeout: 4000 }).catch(() => {});
     const gespielt = await seite.evaluate(() => {
       const st = window.LernappBoxenstopp.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`pitStop_${kennung}`) || null, z = window.LernappGeist.entpackeZuege(geist?.bahn);
       return { kennung, saat: z?.s ?? null, level: geist?.level || "", zuege: z?.proben.length || 0, ticks: z?.proben.map((q) => q.a) || [], punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, verlierer: st.S.verlierer, bedient: st.S.bedient, kurs: window.LernappBoxenstopp.kursText(20) };
     });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z1" && gespielt.zuege > 20 && gespielt.punkte >= 60 && gespielt.grund === "weg",
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z2" && gespielt.zuege > 20 && gespielt.punkte >= 50 && gespielt.grund === grund,
       `Boxenstopp: Der Lauf wird nicht mit Saat und Handgriffen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, ticks: undefined })}`);
     await seite.goto(`${BASIS}/boxenstopp?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappBoxenstopp?.state?.phase === "zuschauen", null, { timeout: 15000 }).catch(() => {});
@@ -38110,7 +38126,8 @@ try {
   {
     // Mehrspieler, nachgestellt: Die Züge kommen verspätet an, und fast jeder
     // vierte geht verloren, weil gleich der nächste folgt. Aus den drei Zügen
-    // davor, die jeder mitträgt (b), entsteht drüben doch derselbe Lauf.
+    // davor, die jeder mitträgt (b), entsteht drüben doch derselbe Lauf. Er endet
+    // mit dem Losschicken, und genau diese Meldung geht verloren.
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.addInitScript(() => {
       const echt = performance.now.bind(performance); window.__uhr = null; window.__zuege = [];
@@ -38121,19 +38138,19 @@ try {
     await seite.goto(`${BASIS}/boxenstopp`, { waitUntil: "load" });
     await seite.waitForFunction(() => window.LernappBoxenstopp?.bereit?.() && window.__buehne, null, { timeout: 20000 });
     const mehr = await seite.evaluate(() => {
-      const H = window.LernappBoxenstopp, st = H.state, takte = (n) => { for (let i = 0; i < n && !st.endet; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); } }, ende = () => [st.S.punkte, st.S.tick, st.S.verlierer, st.S.bedient].join("/");
+      const H = window.LernappBoxenstopp, st = H.state, takte = (n) => { for (let i = 0; i < n && !st.endet; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); } }, ende = () => [st.S.punkte, st.S.tick, st.S.verlierer, st.S.bedient, st.S.grund].join("/");
       window.__uhr = performance.now(); window.__t0 = window.__uhr;
       // Der zweite von zwei Zügen in derselben Millisekunde geht 3 ms später hinaus.
       const spaeter = window.setTimeout; window.setTimeout = (f, ms, ...rest) => { if (ms !== 3) return spaeter(f, ms, ...rest); const u = window.__uhr; window.__uhr += 3; f(); window.__uhr = u; return 0; };
-      H.autopilot({ guete: "koenner", saat: 3 }); window.__buehne.los(); takte(1e5); H.autopilot(false); window.setTimeout = spaeter;
-      const gespielt = ende(), W = st.S.W, zuege = window.__zuege; let x = 12345, an = 0, kette = 0; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
-      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && n.t - z.t < 250 && kette < 3 && zz() < 0.5); kette = weg ? kette + 1 : 0; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
+      st.S = H.kern.neuerLauf(H.kern.neueWelt(H.kern.wuerfel(7 * 104729))); H.autopilot({ guete: "koenner", saat: 7 }); window.__buehne.los(); takte(1e5); H.autopilot(false); window.setTimeout = spaeter;
+      const gespielt = ende(), W = st.S.W, zuege = window.__zuege, T = H.K.TU, letzte = zuege.slice(-2).map((z) => Math.floor((z.c % 256) / 16)).join() === [T.LOS, T.SCHLUSS].join(); let x = 12345, an = 0, kette = 0; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && ((n.t - z.t < 250 && kette < 3 && zz() < 0.5) || i === zuege.length - 2)); kette = weg ? kette + 1 : 0; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
       for (let i = 0; i < 400; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); }
       H.kern.neueWelt = () => W; const t1 = window.__uhr;
       window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
-      const los = st.phase; takte(1e5); return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
+      const los = st.phase; takte(1e5); return { letzte, gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
     });
-    pruefe(mehr.los === "zuschauen" && mehr.zuege > 300 && mehr.verloren > 40 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Boxenstopp: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf (Punkte/Schritt/wer/Wagen): ${JSON.stringify(mehr)}`);
+    pruefe(mehr.letzte && mehr.los === "zuschauen" && mehr.zuege > 300 && mehr.verloren > 40 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Boxenstopp: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf (Punkte/Schritt/wer/Wagen): ${JSON.stringify(mehr)}`);
     await kontext.close();
   }
   // Boxenstopp: Ende.
