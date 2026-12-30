@@ -4,6 +4,7 @@
  * Grossvater schlafwandelt über die Dächer und bleibt nie stehen. Tippst du links,
  * klappt ihm der nächste Boden unter die Füsse; tippst du rechts, ist das nächste
  * Hindernis weg. Beides nur für einen Augenblick: Dann klappt es wieder zurück.
+ * Mit der Maus sind es die linke und die rechte Taste, mit den Tasten die Pfeile.
  *
  * Aufbau der Datei:
  *   1. kern      Welt und Lauf ohne Bild, in festen Schritten (60 je Sekunde)
@@ -1109,7 +1110,16 @@ void main() {
   // In der Vorführung sieht man, welche Hand gerade tippt.
   const TIPPS = [];
   function tippZeichen(hand, x, y) { TIPPS.push({ hand, x, y, t: state.zeit }); if (TIPPS.length > 8) TIPPS.shift(); }
-  function fingerZeichen() { schirm(); for (const p of TIPPS) { const t = state.zeit - p.t; if (t > 0.45) continue; const k = 1 - t / 0.45; kreis(p.x, -p.y, 14 + 26 * (1 - k), 14 + 26 * (1 - k), [1, 1, 1], 0.35 * k); } }
+  const mitMaus = () => !window.matchMedia?.("(pointer: coarse)")?.matches;
+  // Am Rechner ist es eine kleine Maus, deren Taste aufleuchtet.
+  function mausZeichen() {
+    const x = view.cssW / 2, y = -(view.cssH - 58), dunkel = [0.05, 0.08, 0.15], hell = [0.95, 0.93, 0.87], gold = [0.91, 0.62, 0.2];
+    const oben = (r, h, f) => { kreis(x, y + h - r, r, r, f); kasten(x - r, y, x + r, y + h - r, f); }, unten = (r, h, f) => { kreis(x, y - h + r, r, r, f); kasten(x - r, y - h + r, x + r, y + 2, f); };
+    schirm(); oben(19.5, 30.5, dunkel); unten(19.5, 30.5, dunkel); unten(17.5, 28.5, hell); oben(17.5, 28.5, hell);
+    for (const p of TIPPS) if (state.zeit - p.t < 0.3) { const l = p.hand === TU.LINKS; schere(l ? 0 : x, l ? x : view.cssW); oben(17.5, 28.5, gold); schereAuf(); }
+    kasten(x - 17.5, y - 11, x + 17.5, y + 2, hell); kasten(x - 17.5, y + 1.5, x + 17.5, y + 3.5, dunkel); kasten(x - 1, y + 2, x + 1, y + 28, dunkel);
+  }
+  function fingerZeichen() { if (state.demo && mitMaus()) { mausZeichen(); return; } schirm(); for (const p of TIPPS) { const t = state.zeit - p.t; if (t > 0.45) continue; const k = 1 - t / 0.45; kreis(p.x, -p.y, 14 + 26 * (1 - k), 14 + 26 * (1 - k), [1, 1, 1], 0.35 * k); } }
 
   // ---------------------------------------------------------------------------
   // Was im Kern geschieht, wird Bild und Klang
@@ -1157,12 +1167,19 @@ void main() {
   // ---------------------------------------------------------------------------
   // Hände: links und rechts, mit Fingern, Maus oder Tasten
   // ---------------------------------------------------------------------------
+  // Finger tippen auf die linke oder rechte Bildhälfte. Bei der Maus zählt die
+  // Taste, egal wo der Zeiger steht: links der Boden, rechts das Hindernis.
   const ortIm = (event) => { const r = (feld || host).getBoundingClientRect(); return [event.clientX - r.left, event.clientY - r.top]; };
-  host.addEventListener("pointerdown", (event) => {
-    if (event.target.closest("button, a, input")) return; if (event.button > 0 || !canvas) return;
+  let zeigerArt = "";
+  function griff(event, taste) {
+    if (event.target.closest("button, a, input") || !canvas) return;
     if (state.phase === "bereit") { if (!shell.live && bereit) losGehts(); return; }
-    if (state.phase !== "spiel" || state.endet) return; const [x, y] = ortIm(event); handle(x < view.cssW / 2 ? TU.LINKS : TU.RECHTS); tippZeichen(0, x, y);
-  });
+    if (state.phase !== "spiel" || state.endet) return; const [x, y] = ortIm(event); handle(taste || (x < view.cssW / 2 ? TU.LINKS : TU.RECHTS)); tippZeichen(0, x, y);
+  }
+  host.addEventListener("pointerdown", (event) => { zeigerArt = event.pointerType; if (zeigerArt !== "mouse" && !(event.button > 0)) griff(event); });
+  // Die zweite Maustaste meldet sich nicht als pointerdown, solange die erste noch
+  // unten ist, wohl aber als mousedown. Nach einem Finger ist mousedown nur sein Echo.
+  host.addEventListener("mousedown", (event) => { if (zeigerArt === "mouse" && (event.button === 0 || event.button === 2)) griff(event, event.button === 2 ? TU.RECHTS : TU.LINKS); });
   host.addEventListener("contextmenu", (event) => { if (!event.target.closest("a, input")) event.preventDefault(); });
   const TASTEN = { ArrowLeft: TU.LINKS, KeyA: TU.LINKS, ArrowRight: TU.RECHTS, KeyD: TU.RECHTS };
   document.addEventListener("keydown", (event) => {
@@ -1235,7 +1252,7 @@ void main() {
     clearStep(); stopLoop(); kulissenAus(); shell.closeOverlay(); zufall.neu(); shell.setPhase("intro"); state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
     Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, zugNr: 0, zugVor: [], stumm: false });
     if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {}); shell.setCount(0); gegner?.runde(); shell.clear();
-    promptEl = shell.el("p", "cm-prompt slw-prompt", "Links tippen: Der nächste Boden klappt ihm unter die Füsse. Rechts tippen: Das nächste Hindernis ist weg."); shell.play.append(promptEl, buildPlatz()); view.cssW = 0;
+    promptEl = shell.el("p", "cm-prompt slw-prompt", `${mitMaus() ? "Linke Maustaste" : "Links tippen"}: Der nächste Boden klappt ihm unter die Füsse. ${mitMaus() ? "Rechte Maustaste" : "Rechts tippen"}: Das nächste Hindernis ist weg. Beides nur kurz.`); shell.play.append(promptEl, buildPlatz()); view.cssW = 0;
     messen(); if (!gl) { feld.append(shell.el("p", "slw-fehlt", "Dieser Browser kann das Bild nicht zeichnen (WebGL 2 fehlt). Auf einem neueren Gerät klappt es.")); return; } if (!G && !glWeg) grafikBauen();
     if (bereit) demoNeu(); else { ladeEl = shell.el("div", "slw-laden"); ladeEl.append(shell.el("div", "slw-balken")); feld.append(ladeEl); } last = performance.now(); frame = window.requestAnimationFrame(loop);
   }

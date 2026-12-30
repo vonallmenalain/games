@@ -11094,6 +11094,12 @@ ihn, sondern die Welt:** Links tippen, und der nächste Boden klappt ihm unter d
 Füsse. Rechts tippen, und das nächste Hindernis ist weg. Beides nur für einen
 Augenblick, dann klappt es zurück. Er merkt von allem nichts.
 
+**Mit der Maus zählt die Taste, nicht der Ort** (`griff`): links der Boden, rechts das
+Hindernis, egal wo der Zeiger steht, und auch, wenn die andere Taste noch unten ist.
+Der Satz vor dem Start nennt am Rechner die Maustasten, und in der Vorführung leuchtet
+sie an einer kleinen Maus auf (`mausZeichen`). Finger tippen auf ihre Bildhälfte,
+Tasten sind die Pfeile oder A und D.
+
 **Ein Tippen, eine Wirkung.** Getroffen wird immer das nächste Ding seiner Sorte,
 das er noch nicht erreicht hat und das nicht schon offen steht (`naechstes`), bis
 sechs Schritte voraus (`REICHT`). Es antwortet sofort, geht nach fester Strecke auf
@@ -11199,7 +11205,7 @@ einer verloren geht.
 **Prüfung** (Block 4g120): Kern ohne Zufall und Sinus, jede Welt schaffbar (auch ein
 Stück zu früh oder zu spät getippt), ruhiger Anfang, Dauer je Güte, neun blinde
 Muster, jedes Ding mit seinem Fenster, Finger auf vier Bildschirmen und Tasten mit
-demselben Lauf, Kopf und Voraussicht auf sechs Bildschirmen, alle Orte gemalt, auch
+demselben Lauf, beide Maustasten links und rechts im Bild und zugleich, Kopf und Voraussicht auf sechs Bildschirmen, alle Orte gemalt, auch
 nach dem Verlust der Grafikkarte und ohne die Bilder der Schaustücke, Klänge, Ende
 und Tafel, weniger Bewegung, Zuschauen und Mehrspieler. Zum Ausprobieren:
 `LernappSchlafwandler.springe(170)` springt aufs Tram.
