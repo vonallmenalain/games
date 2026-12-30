@@ -1,8 +1,8 @@
 /*
- * himmelszauber-flug.js – Der Flug von «Himmelszauber».
+ * himmelszauber-flug.js – Der Flug von «Himmelmagie».
  * ---------------------------------------------------------------------------
- * HimmelFlug.starten(leinwand, { tier, look, magien, stufe, bei }) fliegt eine
- * Runde. Gezeichnet wird auf eine Leinwand; Punkte, Herzen und Knöpfe gehören
+ * HimmelFlug.starten(leinwand, { tier, look, magien, stufe, himmel, bei }) fliegt
+ * eine Runde. Gezeichnet wird auf eine Leinwand; Punkte, Herzen und Knöpfe gehören
  * der Seite (himmelszauber.js) und kommen über «bei» zurück.
  *
  * Gerechnet wird in Welt-Einheiten: Die kürzere Kante des Bildschirms ist
@@ -12,6 +12,8 @@
  *   - Alles lässt sich umfliegen. Nur die Wolkenwand nicht – sie wird
  *     angekündigt, und vorher laden sich beide Magien auf.
  *   - Hinter jedem Hindernis bleibt eine Lücke, durch die das Tier passt.
+ *   - Feuersteine fallen einzeln, genau auf ihrer Linie, und erst wenn der
+ *     Himmel sonst frei ist (AUFGABEN.meteor).
  *   - Solange die Zauberbilder offen sind, läuft die Zeit ganz langsam.
  */
 (() => {
@@ -33,17 +35,34 @@
   /*
    * Die Stufen. v: Tempo am Anfang und bei 100 Punkten (Einheiten je Sekunde).
    * luft: Abstand zwischen zwei Aufgaben. was: wie oft welche Aufgabe kommt.
+   * pendel: welcher Teil der Wolken und Steine auf und ab schwebt.
    */
   const STUFEN = [
-    { name: "Morgenhimmel", v: [300, 380], luft: [560, 380], was: { sterne: 4, wolke: 5, stein: 4, tor: 0, fels: 2, gewitter: 0, meteor: 0 }, bank: "#ffd3c4", funke: "#fff3c8" },
-    { name: "Sommerhimmel", v: [350, 440], luft: [470, 320], was: { sterne: 3, wolke: 4, stein: 4, tor: 2, fels: 4, gewitter: 0, meteor: 0 }, bank: "#ffffff", funke: "#ffffff" },
-    { name: "Gewitterhimmel", v: [380, 480], luft: [430, 290], was: { sterne: 3, wolke: 4, stein: 3, tor: 2, fels: 3, gewitter: 5, meteor: 0 }, bank: "#8386ad", funke: "#cfd6ff" },
-    { name: "Sternennacht", v: [410, 520], luft: [400, 260], was: { sterne: 3, wolke: 3, stein: 3, tor: 3, fels: 3, gewitter: 1, meteor: 5 }, bank: "#5b74b4", funke: "#c4f5ff" },
-    { name: "Regenbogenreich", v: [450, 590], luft: [360, 230], was: { sterne: 2, wolke: 3, stein: 3, tor: 3, fels: 4, gewitter: 3, meteor: 4 }, bank: "#efc6ff", funke: "#ffe3fb" },
+    { v: [385, 500], luft: [400, 280], was: { sterne: 3, wolke: 5, stein: 5, tor: 1, fels: 3, gewitter: 0, meteor: 0 }, pendel: 0.2 },
+    { v: [415, 535], luft: [370, 260], was: { sterne: 3, wolke: 5, stein: 5, tor: 2, fels: 3, gewitter: 0, meteor: 0 }, pendel: 0.4 },
+    { v: [440, 570], luft: [340, 230], was: { sterne: 2, wolke: 4, stein: 4, tor: 3, fels: 3, gewitter: 5, meteor: 0 }, pendel: 0.5 },
+    { v: [462, 600], luft: [325, 215], was: { sterne: 2, wolke: 4, stein: 5, tor: 3, fels: 4, gewitter: 1, meteor: 2 }, pendel: 0.7 },
+    { v: [510, 670], luft: [290, 190], was: { sterne: 2, wolke: 3, stein: 4, tor: 4, fels: 4, gewitter: 3, meteor: 2 }, pendel: 0.8 },
+  ];
+  // Die Himmel. Jede Stufe hat ihren eigenen (1 … 5); wer Stufe 3 geschafft
+  // hat, sucht sich im Stall einen aus. bank: Farbe der Wolken vorn.
+  const HIMMEL = [
+    { name: "Morgen\u00adhimmel", bank: "#ffd3c4", funke: "#fff3c8" },
+    { name: "Sommer\u00adhimmel", bank: "#ffffff", funke: "#ffffff" },
+    { name: "Gewitter\u00adhimmel", bank: "#8386ad", funke: "#cfd6ff" },
+    { name: "Sternen\u00adnacht", bank: "#5b74b4", funke: "#c4f5ff" },
+    { name: "Regenbogen\u00adreich", bank: "#efc6ff", funke: "#ffe3fb" },
+    { name: "Mond\u00adhimmel", bank: "#6a62a8", funke: "#e4dcff" },
+    { name: "Zucker\u00adhimmel", bank: "#ffc9df", funke: "#fff0a8" },
+    { name: "Planeten\u00adhimmel", bank: "#8f74bd", funke: "#a8f3ff" },
   ];
   const ZIEL = 100;
   const BREIT = 345; // so breit ist das Bild des Tiers in der Welt
-  const LADEN = [5, 5, 10]; // Sekunden, bis eine Magie wieder voll ist
+  // Sekunden, bis eine Magie wieder voll ist. Ein Schild hält nur 5 davon: Wer
+  // sich nur versteckte, käme sonst mit zwei Magien ohne Lücke durch.
+  const LADEN = [6, 6, 18];
+  const SCHILD = 5;
+  const FALL = { vx: -260, vy: 560, oben: -170 }; // so fällt ein Feuerstein
   const BUNT = ["#ff5a6e", "#ff9f2e", "#ffe04a", "#4fd67c", "#43a9ff", "#a566f5"];
 
   const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -91,8 +110,8 @@
   };
   const alleBilder = [...Object.keys(DING), "eis", "welle", "wolkenbank"];
 
-  function starten(leinwand, { tier, look, magien, stufe, bei }) {
-    const S = STUFEN[stufe - 1];
+  function starten(leinwand, { tier, look, magien, stufe, himmel: himmelNr = stufe, bei }) {
+    const S = STUFEN[stufe - 1]; const LUFT = HIMMEL[himmelNr - 1];
     const x = leinwand.getContext("2d", { alpha: false });
     let W = 1400; let H = 1000; let px = 1; let guete = 1;
     let himmel = null; let bankFern = null; let bankNah = null; let frames = null; let feuerFrames = null;
@@ -100,11 +119,11 @@
     let lebt = true; let pause = false; let anim = 0;
 
     const R = {
-      t: 0, weg: 0, punkte: 0, herzen: 3, v: S.v[0], naechstes: 620, wandBei: 11500, felsBis: 0,
+      t: 0, weg: 0, punkte: 0, herzen: 3, v: S.v[0], naechstes: 620, wandBei: 9500, felsBis: 0,
       x: 330, y: 480, tx: 330, ty: 480, vy: 0, phase: 0, neig: 0,
       heil: 0, schutz: null, turbo: 0, bahn: null, zeit: 1, menue: false, lehre: 0,
       dinge: [], effekte: [], funken: [], texte: [], warnungen: [], laden: [0, 0], voll: [5, 5],
-      gefeiert: false, wand: 0, letztes: "", herzBei: 5000, kristallBei: 4200, finger: null, tasten: new Set(), beben: 0, blitz: 0, ende: false,
+      gefeiert: false, wand: 0, letztes: "", herzBei: 6000, kristallBei: 6000, meteorBei: 0, spur: [], finger: null, tasten: new Set(), beben: 0, blitz: 0, ende: false,
     };
 
     // --- Grösse ------------------------------------------------------------------
@@ -134,12 +153,12 @@
       R.x = klemm(R.x * (W / altW), 170, W * 0.72); R.y *= H / altH; R.tx = R.x; R.ty = R.y;
       R.dinge.forEach((o) => { o.y *= H / altH; });
       vorrat.clear();
-      const img = B.bild(`himmel-${stufe}`);
+      const img = B.bild(`himmel-${himmelNr}`);
       if (img) {
         const hh = leinwand.height; const bb = Math.round((hh * img.naturalWidth) / img.naturalHeight);
         himmel = B.leinwand(bb, hh); himmel.getContext("2d").drawImage(img, 0, 0, bb, hh);
       }
-      const bank = B.getoent("wolkenbank", S.bank, "multiply");
+      const bank = B.getoent("wolkenbank", LUFT.bank, "multiply");
       if (bank) { bankFern = skaliert("bank-fern", 1300, bank); bankNah = skaliert("bank-nah", 2100, bank); }
       frames = B.flugBilder(tier, look, BREIT * px);
       feuerFrames = magien.includes("feuer") ? B.flugBilder(tier, look, BREIT * px, frames.length, { feuer: true }) : null;
@@ -178,14 +197,14 @@
     const oben = () => H * 0.13; const unten = () => H * 0.83;
     const stern = (sx, sy) => ding("stern", sx, klemm(sy, H * 0.08, H * 0.86), { art: "stern" });
     const lohn = (sx, sy) => {
-      if (R.herzen < 3 && R.weg > R.herzBei) { R.herzBei = R.weg + 11000; ding("herz", sx, sy, { art: "herz" }); return true; }
-      if (R.weg > R.kristallBei) { R.kristallBei = R.weg + zufall(7000, 10000); ding("kristall", sx, sy, { art: "kristall" }); return true; }
+      if (R.herzen < 3 && R.weg > R.herzBei) { R.herzBei = R.weg + 15000; ding("herz", sx, sy, { art: "herz" }); return true; }
+      if (R.weg > R.kristallBei) { R.kristallBei = R.weg + zufall(9500, 13500); ding("kristall", sx, sy, { art: "kristall" }); return true; }
       return false;
     };
 
     const AUFGABEN = {
       sterne(x0) {
-        const n = 5 + ((Math.random() * 3) | 0); const y0 = zufall(oben() + 120, unten() - 120);
+        const n = 4 + ((Math.random() * 3) | 0); const y0 = zufall(oben() + 120, unten() - 120);
         const art = eins(["welle", "bogen", "schraeg"]); const hub = Math.min(190, H * 0.17) * (Math.random() < 0.5 ? -1 : 1);
         for (let i = 0; i < n; i += 1) {
           const u = i / (n - 1);
@@ -197,32 +216,33 @@
       },
       // Wolken oder Steine übereinander; in der grössten Lücke liegen Sterne.
       haufen(x0, arten, art) {
-        const viel = klemm(Math.round((H / 1000) * (R.punkte > 45 || stufe > 1 ? zufall(1.6, 2.7) : zufall(0.8, 2.1))), 1, 6);
+        const viel = klemm(Math.round((H / 1000) * (R.punkte > 30 || stufe > 1 ? zufall(1.9, 3.1) : zufall(1.2, 2.4))), 1, 6);
         const raum = unten() - oben(); const ys = [];
         for (let k = 0; k < 40 && ys.length < viel; k += 1) {
           const y = zufall(oben() - 40, unten() + 20);
-          if (ys.every((q) => Math.abs(q - y) > 190)) ys.push(y);
+          if (ys.every((q) => Math.abs(q - y) > 175)) ys.push(y);
         }
         ys.sort((a, b) => a - b);
         const kanten = [oben() - 150, ...ys, unten() + 150];
         let best = 0;
         for (let i = 1; i < kanten.length; i += 1) if (kanten[i] - kanten[i - 1] > kanten[best + 1] - kanten[best]) best = i - 1;
         // Die Lücke braucht Platz: Notfalls fällt das Hindernis daneben weg.
-        if (kanten[best + 1] - kanten[best] < 430 && ys.length > 1) { ys.splice(best < ys.length ? best : ys.length - 1, 1); }
-        ys.forEach((y, i) => ding(eins(arten), x0 + (i % 2) * zufall(40, 170), y, { art, schwebt: zufall(6, 16) }));
+        if (kanten[best + 1] - kanten[best] < 400 && ys.length > 1) { ys.splice(best < ys.length ? best : ys.length - 1, 1); }
+        // Manche schweben auf und ab – aber nur so weit, dass die Lücke bleibt.
+        ys.forEach((y, i) => ding(eins(arten), x0 + (i % 2) * zufall(40, 170), y, { art, schwebt: zufall(6, 16), ...(Math.random() < S.pendel ? { y0: y, welle: zufall(40, 75) } : {}) }));
         const alle = [oben() - 150, ...ys, unten() + 150]; let von = 0;
         for (let i = 1; i < alle.length; i += 1) if (alle[i] - alle[i - 1] > alle[von + 1] - alle[von]) von = i - 1;
         const m = klemm((alle[von] + alle[von + 1]) / 2, oben(), unten());
-        if (raum > 0) for (let i = 0; i < 3; i += 1) stern(x0 - 50 + i * 96, m);
+        if (raum > 0) for (let i = 0; i < 2; i += 1) stern(x0 - 10 + i * 96, m);
         return 420;
       },
       wolke: (x0) => AUFGABEN.haufen(x0, ["wolke-1", "wolke-2"], "wolke"),
       stein: (x0) => AUFGABEN.haufen(x0, ["stein-1", "stein-2", "stein-3"], "stein"),
       tor(x0) {
-        const luecke = zwischen(430, 350, klemm(R.punkte / 100, 0, 1)); const m = zufall(oben() + luecke * 0.45, unten() - luecke * 0.45);
+        const luecke = zwischen(390, 300, klemm(R.punkte / 100, 0, 1)); const m = zufall(oben() + luecke * 0.45, unten() - luecke * 0.45);
         for (let y = m - luecke / 2 - 60; y > -80; y -= 165) ding(eins(["stein-1", "stein-3"]), x0 + zufall(-30, 30), y, { art: "stein" });
         for (let y = m + luecke / 2 + 60; y < H * 0.95; y += 165) ding(eins(["stein-1", "stein-3"]), x0 + zufall(-30, 30), y, { art: "stein" });
-        for (let i = 0; i < 4; i += 1) stern(x0 - 140 + i * 95, m);
+        for (let i = 0; i < 3; i += 1) stern(x0 - 90 + i * 95, m);
         return 420;
       },
       // Fliegende Felsen kommen schneller als der Rest – darum zuerst ein Zeichen am Rand.
@@ -239,18 +259,22 @@
         const hoch = Math.random() < 0.75;
         ding("gewitter", x0 + 60, hoch ? zufall(0.14, 0.26) * H : zufall(0.36, 0.48) * H, { art: "gewitter", takt: zufall(0, 1.4), strahl: Math.min(420, H * 0.42) });
         const y = hoch ? H * 0.78 : H * 0.14;
-        for (let i = 0; i < 3; i += 1) stern(x0 - 30 + i * 95, y);
+        for (let i = 0; i < 2; i += 1) stern(x0 + 10 + i * 95, y);
         bei.lernen("gewitter");
         return 440;
       },
+      // Feuersteine: immer einer nach dem anderen. Der erste kommt erst, wenn
+      // am Tier vorbei ist, was vor ihm lag; das nächste Hindernis erst danach.
       meteor() {
-        const n = 2 + ((Math.random() * (stufe > 4 ? 3 : 2)) | 0);
-        for (let i = 0; i < n; i += 1) {
-          const wo = zufall(0.35, 1.1) * W;
-          R.warnungen.push({ schraeg: true, x: wo, t: -i * 0.6, dauer: 1.15, los: (w) => ding("meteor", w.x + 330, -170, { art: "meteor", vx: -300 + R.v * 0.2, vy: 520 }) });
-        }
-        bei.lernen("meteor");
-        return 640 + n * 90;
+        const n = stufe > 4 && Math.random() < 0.45 ? 2 : 1;
+        R.meteorBei = R.weg + 7000;
+        const warte = Math.min(6, Math.max(0,
+          ...R.dinge.filter(imWeg).map((o) => (o.x + o.rx - R.x + 200) / Math.max(1, R.v)),
+          ...R.warnungen.filter((w) => !w.schraeg).map((w) => w.dauer - w.t + (W + 340 - R.x) / (R.v + 0.75 * S.v[1]))));
+        const takt = 2.7;
+        for (let i = 0; i < n; i += 1) R.warnungen.push({ schraeg: true, t: -warte - i * takt, dauer: 1.5 });
+        const frei = warte + (n - 1) * takt + 2.1 + (H * 0.8) / FALL.vy;
+        return Math.max(300, frei * R.v - (W + 240 - R.x));
       },
       // Die Wolkenwand: der einzige Ort, an dem es ohne Magie nicht ohne Kratzer geht.
       wand(x0) {
@@ -274,9 +298,9 @@
       let was;
       if (!R.letztes) was = "sterne";
       else if (R.erste === undefined) { was = "erste"; R.erste = true; }
-      else if (R.weg > R.wandBei) { was = "wand"; R.wandBei = R.weg + zwischen(12500, 9000, Math.min(1, f)); }
+      else if (R.weg > R.wandBei) { was = "wand"; R.wandBei = R.weg + zwischen(11000, 8000, Math.min(1, f)); }
       else {
-        const g = Object.entries(S.was).filter(([n]) => n !== R.letztes && !(stufe === 1 && n === "fels" && R.punkte < 30));
+        const g = Object.entries(S.was).filter(([n]) => n !== R.letztes && !(stufe === 1 && (n === "fels" || n === "tor") && R.punkte < 30) && !(n === "meteor" && R.weg < R.meteorBei));
         let w = Math.random() * g.reduce((s, [, a]) => s + a, 0);
         was = g.find(([, a]) => { w -= a; return w < 0; })?.[0] || "sterne";
       }
@@ -344,7 +368,7 @@
         x.globalAlpha = 0.93 * Math.min(1, (this.dauer - this.t) * 3);
         x.drawImage(img, this.wx - b * 0.62, H * 0.97 - h * auf + Math.sin(this.t * 6) * 10, b, h * 1.05); x.globalAlpha = 1;
       } }),
-      "wasser-3": () => { R.schutz = { art: "blase", t: 0, dauer: 7 }; },
+      "wasser-3": () => { R.schutz = { art: "blase", t: 0, dauer: SCHILD }; },
       "sturm-1": () => effekt({ dauer: 1.3, fx: R.x, upd(dt) {
         this.fx += 1700 * dt;
         R.dinge.forEach((o) => { if (istWolke(o) && !o.geloest && o.x > R.x - 60 && o.x < this.fx) loesen(o, "weg"); });
@@ -377,7 +401,7 @@
         }
         x.globalAlpha = 1;
       } }),
-      "sturm-3": () => { R.turbo = 3.6; },
+      "sturm-3": () => { R.turbo = 3.4; },
       "feuer-1": () => effekt({ dauer: 1.6, r: 0, upd(dt) {
         this.r += 1500 * dt; const [sx, sy] = maul();
         R.dinge.forEach((o) => { if (istWolke(o) && !o.geloest && Math.hypot(o.x - sx, o.y - sy) < this.r) loesen(o, "schmilzt"); });
@@ -402,7 +426,7 @@
         if (this.x > W + 120) this.t = 99;
         funke(this.x - 20, this.y + zufall(-14, 14), { farbe: eins(["#ff8a2b", "#ffcf4a", "#ff5a2b"]), vx: -200, vy: zufall(-60, 60), gross: 62, dauer: 0.42 });
       }, mal() { if (this.x === undefined) return; x.drawImage(punktBild("#ffb52e"), this.x - 62, this.y - 62, 124, 124); } }); },
-      "feuer-3": () => { R.schutz = { art: "feuer", t: 0, dauer: 6 }; },
+      "feuer-3": () => { R.schutz = { art: "feuer", t: 0, dauer: SCHILD }; },
       "eis-1": () => effekt({ dauer: 1.6, upd() {
         R.dinge.forEach((o) => { if (istWolke(o) && !o.geloest && o.x > R.x - 60 && o.x < W + 40 && (this.t > 0.7 || Math.random() < 0.06)) { const { x: sx, y: sy, wand } = o; loesen(o, "schnee"); if (!wand) { stern(sx - 46, sy); stern(sx + 46, sy); } } });
         for (let i = 0; i < 2; i += 1) funke(zufall(0, W * 1.1), -20, { art: "flocke", farbe: "#ffffff", vx: -160, vy: zufall(420, 700), gross: zufall(20, 44), dauer: 1.5, dreh: zufall(-2, 2) });
@@ -414,7 +438,7 @@
         const a = 1 - this.t / this.dauer; x.globalAlpha = a; x.strokeStyle = "#c9f2ff"; x.lineWidth = 34; x.beginPath(); x.arc(this.sx, this.sy, this.r, 0, 7); x.stroke();
         x.strokeStyle = "#ffffff"; x.lineWidth = 9; x.beginPath(); x.arc(this.sx, this.sy, this.r - 26, 0, 7); x.stroke(); x.globalAlpha = 1;
       } }),
-      "eis-3": () => { R.schutz = { art: "eis", t: 0, dauer: 7 }; },
+      "eis-3": () => { R.schutz = { art: "eis", t: 0, dauer: SCHILD }; },
       "regenbogen-1": () => effekt({ dauer: 0.9, upd() {
         if (!this.ziele) this.ziele = R.dinge.filter((o) => istWolke(o) && !o.geloest && vorne(o));
         if (this.t > 0.4 && !this.los) { this.los = true; const w = new Set(); this.ziele.forEach((o) => { if (o.wand) { if (!w.has(o.wand)) { w.add(o.wand); punkt(5, o.x, R.y - 60); } } o.art = "watte"; o.wand = 0; o.t = 0; spritz(o.x, o.y, 5, { farbe: ["#ff9fd2", "#ffd1ea", "#ffffff"], kraft: 260, gross: 40 }); }); }
@@ -424,12 +448,12 @@
         ziele.slice(0, 7).forEach((o) => BUNT.forEach((f, i) => { x.globalAlpha = a * 0.85; x.strokeStyle = f; x.lineWidth = 11; const v = (i - 2.5) * 10; x.beginPath(); x.moveTo(mx, my + v * 0.3); x.quadraticCurveTo((mx + o.x) / 2, Math.min(my, o.y) - 120 + v, zwischen(mx, o.x, u), zwischen(my, o.y, u) + v); x.stroke(); }));
         x.globalAlpha = 1;
       } }),
-      "regenbogen-2": () => { R.schutz = { art: "bogen", t: 0, dauer: 7 }; },
+      "regenbogen-2": () => { R.schutz = { art: "bogen", t: 0, dauer: SCHILD }; },
       "regenbogen-3": () => {
         R.dinge.forEach((o) => { if (imWeg(o)) loesen(o, "glitzer", 0); });
         R.warnungen = [];
         const m = klemm(R.y, oben() + 170, unten() - 170); const hub = Math.min(180, H * 0.17);
-        R.bahn = { t: 0, dauer: 5.2, x0: R.x + 200, weg0: R.weg, m, hub, lang: R.v * 5.2 };
+        R.bahn = { t: 0, dauer: 4.8, x0: R.x + 200, weg0: R.weg, m, hub, lang: R.v * 4.8 };
         for (let d = 260; d < R.bahn.lang - 120; d += 210) stern(R.x + 200 + d, bahnY(d));
       },
     };
@@ -484,10 +508,15 @@
       else { R.y += (H * 0.45 - R.y) * dtEcht * 0.6; R.x += dtEcht * 40; }
       R.vy = zwischen(R.vy, (R.y - altY) / Math.max(0.001, dtEcht), Math.min(1, dtEcht * 9));
       R.neig = zwischen(R.neig, klemm(R.vy / 2600, -0.3, 0.26), Math.min(1, dtEcht * 8));
+      if (tier === "einhorn") spurLegen(dt);
       R.phase += dt * (R.turbo > 0 ? 17 : klemm(7.6 - R.vy / 130, 4.6, 14));
 
       if (!R.ende && R.weg > R.naechstes) setzen();
-      for (const w of R.warnungen) { w.t += dt; if (w.schraeg && w.t > 0) w.x -= R.v * 0.2 * dt; if (w.t >= w.dauer && !w.aus) { w.aus = true; w.los(w); B.klang(w.schraeg ? "sturm" : "tipp"); } }
+      for (const w of R.warnungen) {
+        w.t += dt;
+        if (w.schraeg) feuerstein(w);
+        else if (w.t >= w.dauer) { w.aus = true; w.los(w); B.klang("tipp"); }
+      }
       R.warnungen = R.warnungen.filter((w) => !w.aus);
 
       if (R.schutz) { R.schutz.t += dt; if (R.schutz.t > R.schutz.dauer) R.schutz = null; }
@@ -498,7 +527,7 @@
       const zieh = R.turbo > 0 ? 340 : 125;
       for (const o of R.dinge) {
         o.t += dt;
-        const mit = o.art === "meteor" && !o.geloest ? 0 : R.v;
+        const mit = o.art === "meteor" && !o.geloest && !o.eis ? 0 : R.v;
         o.x += (o.vx - mit) * dt; o.y += o.vy * dt; o.dreh += o.vd * dt;
         if (o.welle && !o.geloest) o.y = o.y0 + Math.sin(o.t * 2.1) * o.welle;
         if (o.art === "meteor" && !o.geloest && Math.random() < 0.5) funke(o.x + 30, o.y - 30, { farbe: eins(["#ff9a3c", "#ffd65a"]), vx: 120, vy: -200, gross: 40, dauer: 0.4 });
@@ -538,10 +567,23 @@
       R.funken = R.funken.filter((p) => p.t < p.dauer);
       R.texte.forEach((q) => { q.t += dtEcht; }); R.texte = R.texte.filter((q) => q.t < 1);
       if (R.schutz?.art === "feuer" && Math.random() < 0.8) funke(R.x + zufall(-130, 20), R.y + zufall(-130, 40), { farbe: eins(["#ff8a2b", "#ffcf4a", "#ff5a2b"]), vx: -260, vy: zufall(-160, 60), gross: 60, dauer: 0.45 });
-      if (Math.random() < 0.12) funke(W + 20, zufall(0, H), { farbe: S.funke, vx: -R.v * 0.5, vy: zufall(-20, 20), gross: zufall(8, 18), dauer: 4 });
+      if (Math.random() < 0.12) funke(W + 20, zufall(0, H), { farbe: LUFT.funke, vx: -R.v * 0.5, vy: zufall(-20, 20), gross: zufall(8, 18), dauer: 4 });
       bei.laden(R.laden.map((l, i) => 1 - l / R.voll[i]));
       if (R.ende && R.schluss > 1.5 && !R.fertig) { R.fertig = true; bei.ende(R.punkte); }
     }
+    // Ein Feuerstein: Erst leuchtet seine Bahn auf (dort, wo das Tier gerade
+    // fliegt), dann fällt er genau auf ihr herunter. Sie bleibt zu sehen, bis er
+    // durch ist. Wer ausweicht, bekommt zwei Punkte.
+    function feuerstein(w) {
+      if (w.t < 0 || w.aus) return;
+      if (w.x0 === undefined) { bei.lernen("meteor"); w.x0 = R.x + zufall(-60, 150) - ((R.y - FALL.oben) / FALL.vy) * FALL.vx; }
+      if (w.t >= w.dauer && !w.stein && !R.ende) { w.stein = ding("meteor", w.x0, FALL.oben, { art: "meteor", vx: FALL.vx, vy: FALL.vy }); B.klang("sturm"); }
+      const o = w.stein;
+      if (R.ende || (o && (o.geloest || o.eis))) { w.aus = true; return; }
+      if (o && !o.vorbei && o.y > R.y + 190) { o.vorbei = true; punkt(2, R.x + 40, R.y - 90); B.klang("gutgemacht"); }
+      if (o && o.y > H + 150) w.aus = true;
+    }
+    const bahnX = (w, y) => w.x0 + ((y - FALL.oben) / FALL.vy) * FALL.vx;
     function wegbringen(o, dt) {
       o.gt += dt;
       if (o.geloest === "weg") { o.vx += 2600 * dt; o.y += Math.sin(o.t * 7) * 60 * dt; }
@@ -559,10 +601,13 @@
     }
 
     // --- Zeichnen ---------------------------------------------------------------------
+    // Die Kacheln stossen genau auf Pixelgrenzen aneinander: Überlappten sie,
+    // stünde bei halb durchsichtigen Wolken ein feiner Strich im Himmel.
     function kachel(img, versatz, yUnten, hoehe) {
       if (!img) return;
+      const glatt = (v) => Math.round(v * px) / px;
       const b = (img.width / img.height) * hoehe; let k = Math.floor(versatz / b); let xx = -(versatz - k * b);
-      while (xx < W) { if (k % 2) { x.save(); x.translate(xx + b, 0); x.scale(-1, 1); x.drawImage(img, -1, yUnten - hoehe, b + 2, hoehe); x.restore(); } else x.drawImage(img, xx, yUnten - hoehe, b + 1, hoehe); xx += b; k += 1; }
+      while (xx < W) { const l = glatt(xx); const r = glatt(xx + b); if (k % 2) { x.save(); x.translate(r, 0); x.scale(-1, 1); x.drawImage(img, 0, yUnten - hoehe, r - l, hoehe); x.restore(); } else x.drawImage(img, l, yUnten - hoehe, r - l, hoehe); xx += b; k += 1; }
     }
     const bewegt = () => (B.ruhig() ? 0.3 : 1);
     function mal() {
@@ -575,6 +620,7 @@
       for (const o of R.dinge) if (o.x > -400 && o.x < W + 400) dingMalen(o);
       if (R.turbo > 0) tempoLinien();
       const schild = R.schutz && (R.schutz.dauer - R.schutz.t > 1.3 || Math.floor(R.schutz.t * 9) % 2 === 0);
+      if (tier === "einhorn") spurMalen();
       if (schild && R.schutz.art === "feuer") { const p = 1 + Math.sin(R.t * 12) * 0.05; x.globalAlpha = 0.65; x.drawImage(punktBild("#ff7a2b"), R.x - 250 * p, R.y - 240 * p, 470 * p, 430 * p); x.globalAlpha = 1; }
       if (!(R.heil > 0 && !R.ende && Math.floor(R.heil * 9) % 2)) tierHin();
       if (schild) schildMalen();
@@ -588,6 +634,24 @@
       x.textAlign = "center"; x.font = "900 54px Inter, system-ui, sans-serif"; x.lineJoin = "round";
       for (const q of R.texte) { x.globalAlpha = Math.min(1, (1 - q.t) * 2.5); x.lineWidth = 11; x.strokeStyle = "rgba(40,24,84,0.75)"; const yy = q.y - 40 - q.t * 90; x.strokeText(q.wort, q.x, yy); x.fillStyle = q.farbe; x.fillText(q.wort, q.x, yy); }
       x.globalAlpha = 1;
+    }
+    // Das Einhorn zieht eine Bahn aus Sternenlicht hinter sich her.
+    function spurLegen(dt) {
+      for (const q of R.spur) q.x -= R.v * dt;
+      if (!R.spur.length || R.x - 120 - R.spur[R.spur.length - 1].x > 16) R.spur.push({ x: R.x - 104, y: R.y + 74 });
+      while (R.spur.length && (R.spur[0].x < R.x - 760 || R.spur.length > 60)) R.spur.shift();
+      if (Math.random() < 0.3) funke(R.x - 120, R.y + zufall(60, 110), { farbe: eins(B.BAND), vx: -120, vy: zufall(-30, 60), gross: zufall(18, 34), dauer: 0.9 });
+    }
+    function spurMalen() {
+      const n = R.spur.length; if (n < 3) return;
+      x.lineCap = "butt"; x.lineWidth = 15;
+      B.BAND.forEach((farbe, i) => {
+        const v = (i - 2) * 13; const y = (q) => q.y + v + Math.sin(q.x * 0.012 + R.t * 5) * 6;
+        const g = x.createLinearGradient(R.spur[0].x, 0, R.spur[n - 1].x, 0); g.addColorStop(0, `${farbe}00`); g.addColorStop(1, `${farbe}c8`);
+        x.strokeStyle = g; x.beginPath(); x.moveTo(R.spur[0].x, y(R.spur[0]));
+        for (let k = 1; k < n; k += 1) x.lineTo(R.spur[k].x, y(R.spur[k]));
+        x.stroke();
+      });
     }
     function tierHin() {
       if (!frames) return;
@@ -633,7 +697,14 @@
     function warnungMalen(w) {
       if (w.t < 0) return;
       const p = Math.abs(Math.sin(w.t * 8));
-      if (w.schraeg) { x.globalAlpha = 0.3 + 0.4 * p; x.strokeStyle = "#ffb04a"; x.lineWidth = 9; x.setLineDash([26, 30]); x.beginPath(); x.moveTo(w.x + 330, -60); x.lineTo(w.x + 330 - (H * 0.95 * 300) / 520, H * 0.95); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; return; }
+      if (w.schraeg) {
+        if (w.x0 === undefined) return;
+        const strich = (breit, farbe, a) => { x.globalAlpha = a; x.strokeStyle = farbe; x.lineWidth = breit; x.beginPath(); x.moveTo(bahnX(w, -80), -80); x.lineTo(bahnX(w, H + 80), H + 80); x.stroke(); };
+        const auf = Math.min(1, w.t * 5);
+        x.lineCap = "butt"; strich(150 * auf, "#ff7a2b", w.stein ? 0.2 : 0.16 + 0.12 * p);
+        x.setLineDash([30, 26]); x.lineDashOffset = -w.t * 240; strich(9, "#fff0b8", w.stein ? 0.55 : 0.55 + 0.4 * p); x.setLineDash([]); x.lineDashOffset = 0; x.globalAlpha = 1;
+        return;
+      }
       const wx = W - 66; const g = 1 + p * 0.14;
       x.save(); x.translate(wx, w.y); x.scale(g, g); x.fillStyle = "#ff4f5e"; x.strokeStyle = "#fff"; x.lineWidth = 7; x.lineJoin = "round";
       x.beginPath(); x.moveTo(-52, 0); x.lineTo(24, -46); x.lineTo(24, 46); x.closePath(); x.fill(); x.stroke();
@@ -725,5 +796,5 @@
     };
   }
 
-  window.HimmelFlug = { MAGIEN, STUFEN, ZIEL, alleBilder, starten };
+  window.HimmelFlug = { MAGIEN, STUFEN, HIMMEL, ZIEL, alleBilder, starten };
 })();

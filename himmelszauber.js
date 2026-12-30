@@ -1,14 +1,16 @@
 /*
- * himmelszauber.js – «Himmelszauber»: die Seiten rund um den Flug.
+ * himmelszauber.js – «Himmelmagie»: die Seiten rund um den Flug.
  * ---------------------------------------------------------------------------
- *   wahl     Pegasus oder Einhorn?
+ *   wahl     Pegasus, Alihorn oder Einhorn?
  *   magie    zwei von fünf Magien, dazu die Stufe
  *   flug     der Flug selbst (himmelszauber-flug.js)
- *   stall    Mähne, Schweif, Sattel und Zaumzeug, Reiterin – der Zurück-Knopf
- *            führt von überall hierher, und nur von hier geht es ganz hinaus
+ *   stall    Mähne, Schweif, Sattel und Zaumzeug, Reiter, Namen, Himmel – der
+ *            Zurück-Knopf führt von überall hierher, und nur von hier geht es
+ *            ganz hinaus
  *
- * Gespeichert wird nur auf dem Gerät (localStorage): wie die Tiere aussehen,
- * die Rekorde je Stufe und was geschafft ist. Keine Namen, kein Netz.
+ * Gespeichert wird nur auf dem Gerät (localStorage): wie die Tiere aussehen
+ * und heissen, die Rekorde je Stufe und was geschafft ist. Nichts davon geht
+ * ins Netz.
  */
 (() => {
   const B = window.HimmelBild;
@@ -22,13 +24,21 @@
     tier: "pegasus", magien: [], stufe: 1, geschafft: 0, rekorde: {}, gelernt: {},
     looks: {
       pegasus: { maehne: "blau", schweif: "blau", leder: "rot", sattel: false, zaum: false, reiter: 0 },
-      einhorn: { maehne: "rosa", schweif: "rosa", leder: "braun", sattel: false, zaum: false, reiter: 0 },
+      alihorn: { maehne: "rosa", schweif: "rosa", leder: "braun", sattel: false, zaum: false, reiter: 0 },
+      einhorn: { maehne: "lila", schweif: "lila", leder: "tuerkis", sattel: false, zaum: false, reiter: 0 },
     },
+    namen: {}, // pegasus, alihorn, einhorn und r1 … r8 für die Reiter
+    himmel: 0, // 0: jede Stufe hat ihren eigenen; sonst der ausgesuchte
   };
   const Z = (() => {
     const alt = kids()?.readJSON?.(SCHLUESSEL, null) || {};
+    // Früher gab es zwei Tiere, und das mit Flügeln und Horn hiess «einhorn».
+    // Heute heisst es Alihorn: Es zieht mit seiner Mähne einmal um.
+    if (alt.looks?.einhorn && !alt.looks.alihorn) { alt.looks.alihorn = alt.looks.einhorn; delete alt.looks.einhorn; if (alt.tier === "einhorn") alt.tier = "alihorn"; }
     const z = { ...structuredClone(NEU), ...alt };
-    z.looks = { pegasus: { ...NEU.looks.pegasus, ...alt.looks?.pegasus }, einhorn: { ...NEU.looks.einhorn, ...alt.looks?.einhorn } };
+    z.looks = Object.fromEntries(Object.entries(NEU.looks).map(([id, l]) => [id, { ...l, ...alt.looks?.[id] }]));
+    z.namen = Object.fromEntries(Object.entries(alt.namen || {}).filter(([, n]) => typeof n === "string" && n).map(([id, n]) => [id, n.slice(0, 14)]));
+    if (!F.HIMMEL[z.himmel - 1]) z.himmel = 0;
     if (!B.TIERE[z.tier]) z.tier = "pegasus";
     z.magien = (Array.isArray(z.magien) ? z.magien : []).filter((m) => F.MAGIEN.some((q) => q.id === m)).slice(0, 2);
     z.stufe = Math.max(1, Math.min(F.STUFEN.length, z.geschafft + 1, Number(z.stufe) || 1));
@@ -37,6 +47,11 @@
   const merken = () => { try { kids()?.writeJSON?.(SCHLUESSEL, Z); } catch { /* ohne Speicher spielt es sich auch */ } };
   const look = (tier = Z.tier) => Z.looks[tier];
   const bestes = () => Math.max(0, ...Object.values(Z.rekorde));
+  const name = (wer) => Z.namen[wer] || "";
+  const reiterName = () => (look().reiter ? name(`r${look().reiter}`) : "");
+  const beide = () => [name(Z.tier), reiterName()].filter(Boolean).join(" und ");
+  const himmelOffen = () => Z.geschafft >= 3;
+  const himmelNr = (stufe) => (himmelOffen() && Z.himmel) || stufe;
   const lernen = (id) => { if (Z.gelernt[id]) return false; Z.gelernt[id] = 1; merken(); return true; };
 
   // Ein Browser macht aus dem Tipp eines zweiten Fingers keinen Klick. Im Flug
@@ -81,6 +96,7 @@
   const PFAD = {
     zurueck: "M15 5l-7 7 7 7", stall: "M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10", raus: "M14 4h5v16h-5M4 12h11M10 7l5 5-5 5",
     schloss: "M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10zM9.4 10h5.2V7a2.6 2.6 0 0 0-5.2 0z", haken: "M5 13l5 5 9-11", nein: "M6 6l12 12M18 6L6 18", los: "M7 4l13 8-13 8z",
+    stift: "M4 20l1-4.5L16.5 4 20 7.5 8.5 19zM14 6.5L17.5 10",
     nochmal: "M19 12a7 7 0 1 1-2.2-5.1M19 3v5h-5",
   };
   const bildEl = (name, klasse, alt = "") => el("img", klasse, null, { src: B.url(name), alt, draggable: "false", decoding: "async" });
@@ -121,17 +137,17 @@
     return B.flugBilder(tier, look(tier), w / B.RAHMEN.w, 18);
   }
 
-  // --- 1. Pegasus oder Einhorn? -------------------------------------------------------
+  // --- 1. Pegasus, Alihorn oder Einhorn? ----------------------------------------------
   function wahl() {
-    const karten = Object.entries(B.TIERE).map(([id, name], i) => {
+    const karten = Object.entries(B.TIERE).map(([id, art], i) => {
       const c = el("canvas", "hmz-tier-bild");
-      const k = el("button", `hmz-tier ist-${id}`, [c, el("span", "hmz-tier-name", name)], { "aria-label": name, tipp: () => { Z.tier = id; merken(); B.klang("auf"); B.sprich(id, ...(Z.magien.length < 2 ? ["magie"] : [])); k.classList.add("ist-gewaehlt"); window.setTimeout(() => { if (ansicht === "wahl") magie(true); }, 620); } });
+      const k = el("button", `hmz-tier ist-${id}`, [c, el("span", "hmz-tier-name", [el("span", "", art), name(id) && el("small", "", name(id))])], { "aria-label": art, tipp: () => { Z.tier = id; merken(); B.klang("auf"); B.sprich(id, ...(Z.magien.length < 2 ? ["magie"] : [])); k.classList.add("ist-gewaehlt"); window.setTimeout(() => { if (ansicht === "wahl") magie(true); }, 620); } });
       return { id, c, k, i, frames: null };
     });
     zeige("wahl", [
-      el("header", "hmz-kopf", [zurueckKnopf(), el("h1", "hmz-titel", "Wer möchtest du sein?"), vollbild()]),
+      el("header", "hmz-kopf", [zurueckKnopf(), el("div", "hmz-titel", [el("h1", "hmz-spielname", wurzel.dataset.titel), el("p", "", "Wer möchtest du sein?")]), vollbild()]),
       el("div", "hmz-tiere", karten.map((k) => k.k)),
-    ], { himmel: "himmel-1" });
+    ], { himmel: `himmel-${himmelNr(1)}` });
     B.musikAn("musik-stall"); B.sprich("wer");
     karten.forEach(async (k) => { k.frames = await schwebeTier(k.c, k.id); });
     lebendig((t) => karten.forEach((k) => {
@@ -164,11 +180,11 @@
       });
       return { m, k };
     });
-    const stufen = F.STUFEN.map((s, i) => {
+    const stufen = F.STUFEN.map((_, i) => {
       const n = i + 1;
       const offen = n <= Z.geschafft + 1;
-      const k = el("button", `hmz-stufe${offen ? "" : " ist-zu"}`, [bildEl(`himmel-${n}`), el("b", "", String(n)), offen ? el("small", "", Z.rekorde[n] ? `★ ${Z.rekorde[n]}` : "neu") : zeichen(PFAD.schloss, true)], {
-        "aria-label": `Stufe ${n}: ${s.name}${offen ? "" : " (noch zu)"}`,
+      const k = el("button", `hmz-stufe${offen ? "" : " ist-zu"}`, [bildEl(`himmel-klein-${n}`), el("b", "", String(n)), offen ? el("small", "", Z.rekorde[n] ? `★ ${Z.rekorde[n]}` : "neu") : zeichen(PFAD.schloss, true)], {
+        "aria-label": `Stufe ${n}: ${F.HIMMEL[i].name}${offen ? "" : " (noch zu)"}`,
         tipp: () => {
           if (!offen) { B.klang("nein"); B.sprich("zu-stufe"); k.classList.remove("ist-nein"); void k.offsetWidth; k.classList.add("ist-nein"); return; }
           Z.stufe = n; merken(); B.klang("tipp"); frisch();
@@ -181,8 +197,8 @@
     function frisch() {
       kugeln.forEach(({ m, k }) => { const an = gewaehlt.includes(m.id); k.classList.toggle("ist-an", an); k.setAttribute("aria-pressed", String(an)); });
       stufen.forEach((k, i) => k.classList.toggle("ist-an", i + 1 === Z.stufe));
-      stufenName.textContent = `Stufe ${Z.stufe}: ${F.STUFEN[Z.stufe - 1].name}`;
-      wurzel.style.setProperty("--himmel", `url("${B.url(`himmel-${Z.stufe}`)}")`);
+      stufenName.textContent = `Stufe ${Z.stufe}: ${F.HIMMEL[Z.stufe - 1].name}`;
+      wurzel.style.setProperty("--himmel", `url("${B.url(`himmel-${himmelNr(Z.stufe)}`)}")`);
       los.classList.toggle("ist-bereit", gewaehlt.length === 2);
       if (gezeigt === (zuletzt || "-")) return;
       gezeigt = zuletzt || "-";
@@ -207,6 +223,8 @@
   let flug = null;
   async function fliegen() {
     const stufe = Z.stufe;
+    const himmel = himmelNr(stufe);
+    const hoechste = stufe >= F.STUFEN.length;
     const c = el("canvas", "hmz-himmel");
     const punkte = el("b", "hmz-punkte-zahl", "0");
     const rekord = el("small", "hmz-rekord", "");
@@ -215,6 +233,9 @@
     const hinweis = el("p", "hmz-hinweis", "", { "aria-live": "polite" });
     const zauberTafel = el("div", "hmz-zaubertafel");
     const hand = el("div", "hmz-hand", zeichen("M9 11V4.8a1.6 1.6 0 0 1 3.2 0V10m0 .4V9a1.5 1.5 0 0 1 3 0v1.8m0 0a1.4 1.4 0 0 1 2.8 0V15a6 6 0 0 1-6 6h-1.2a5 5 0 0 1-4-2L3.6 14.600a1.500 1.500 0 0 1 2.300-1.900L9 15.500V11"));
+    const eineHoeher = () => { B.klang("auf"); Z.stufe = stufe + 1; merken(); fliegen(); };
+    // Wer nach 100 Punkten hier weiterfliegt, kann trotzdem jederzeit hinauf.
+    const hinauf = el("button", "hmz-hinauf", [el("span", "", `Stufe ${stufe + 1}`), zeichen(PFAD.los, true)], { hidden: "", tipp: eineHoeher });
     const alterRekord = Z.rekorde[stufe] || 0;
     let offen = -1;
     let rekordGesagt = false;
@@ -225,9 +246,9 @@
     });
     const laedt = el("div", "hmz-laedt", [bildEl("stern"), el("span", "", "Gleich geht's los…")]);
     zeige("flug", [c,
-      el("div", "hmz-oben", [zurueckKnopf(), herzen, el("div", "hmz-punkte", [bildEl("stern"), punkte, el("div", "hmz-balken", balken), rekord]), vollbild()]),
+      el("div", "hmz-oben", [zurueckKnopf(), herzen, el("div", "hmz-punkte", [bildEl("stern"), punkte, el("div", "hmz-balken", balken), rekord, hinauf]), vollbild()]),
       hinweis, hand, el("div", "hmz-magieplatz", [zauberTafel, el("div", "hmz-magieknoepfe", knoepfe)]), laedt,
-    ], { himmel: `himmel-${stufe}`, aufraeumen: () => { sichern(); flug?.stop(); flug = null; window.clearTimeout(uhr); document.removeEventListener("visibilitychange", weg); window.removeEventListener("keydown", tasten); } });
+    ], { himmel: `himmel-${himmel}`, aufraeumen: () => { sichern(); flug?.stop(); flug = null; window.clearTimeout(uhr); document.removeEventListener("visibilitychange", weg); window.removeEventListener("keydown", tasten); } });
 
     let uhr = 0;
     const sage = (wort, wielange = 3600) => { hinweis.textContent = wort; hinweis.classList.remove("ist-da"); void hinweis.offsetWidth; hinweis.classList.add("ist-da"); window.clearTimeout(uhr); uhr = window.setTimeout(() => hinweis.classList.remove("ist-da"), wielange); };
@@ -259,7 +280,7 @@
     let tafelDa = false;
 
     B.musikAn("musik-flug");
-    await B.ladeAlle([...F.alleBilder, `himmel-${stufe}`, ...B.namenFuer("flug", Z.tier, look()), ...magien.flatMap((m) => [1, 2, 3].map((n) => `zauber-${m}-${n}`))]);
+    await B.ladeAlle([...F.alleBilder, `himmel-${himmel}`, ...B.namenFuer("flug", Z.tier, look()), ...magien.flatMap((m) => [1, 2, 3].map((n) => `zauber-${m}-${n}`))]);
     if (ansicht !== "flug" || !c.isConnected) return;
     laedt.remove();
     document.addEventListener("visibilitychange", weg); window.addEventListener("keydown", tasten);
@@ -275,7 +296,7 @@
       laden(anteile) { knoepfe.forEach((k, i) => { const a = Math.round(anteile[i] * 100); if (k.dataset.a === String(a)) return; k.dataset.a = String(a); k.style.setProperty("--a", `${a}%`); k.classList.toggle("ist-leer", a < 100); }); },
       lernen(id) {
         if (!lernen(id)) return false;
-        const wort = { zauber: "Tipp auf eine Magie!", fels: "Vorsicht, fliegende Felsen!", gewitter: "Pass auf die Blitze auf!", meteor: "Weich den Linien aus!" }[id];
+        const wort = { zauber: "Tipp auf eine Magie!", fels: "Vorsicht, fliegende Felsen!", gewitter: "Pass auf die Blitze auf!", meteor: "Weg von der leuchtenden Bahn!" }[id];
         sage(wort, id === "zauber" ? 7000 : 3600); B.sprich(id);
         if (id === "zauber") { hand.className = "hmz-hand ist-da ist-tipp"; window.setTimeout(() => hand.classList.remove("ist-da"), 7000); }
         return true;
@@ -285,17 +306,17 @@
       gezogen() { if (hand.classList.contains("ist-zieh")) hand.className = "hmz-hand"; if (Z.gelernt.steuern !== 1) { Z.gelernt.steuern = 1; merken(); } },
       hundert() {
         const neuGeschafft = Z.geschafft < stufe; if (neuGeschafft) Z.geschafft = stufe; sichern(); merken();
-        const hoechste = stufe >= F.STUFEN.length;
         zu(); tafelDa = true;
         window.setTimeout(() => {
           if (ansicht !== "flug") return;
           flug?.halt(); B.klang("freude"); konfetti(90);
-          B.sprich(hoechste ? "alle" : "hundert", ...(neuGeschafft && stufe === 1 ? ["reiterinnen"] : []));
+          B.sprich(hoechste ? "alle" : "hundert", ...(neuGeschafft && stufe === 1 ? ["reiterinnen"] : neuGeschafft && stufe === 3 ? ["himmel-neu"] : []));
           const w = el("div", "hmz-tafel", [
             el("p", "hmz-tafel-klein", `Stufe ${stufe} geschafft!`), el("p", "hmz-tafel-gross", [bildEl("stern"), "100"]),
-            neuGeschafft && stufe === 1 ? el("p", "hmz-tafel-neu", [bildEl("reiterin-1"), bildEl("reiterin-4"), el("span", "", "Neu im Stall: Reiterinnen und eine Ritterin!")]) : null,
-            !hoechste ? knopf("ist-gold", `Hoch zu Stufe ${stufe + 1}`, "los", () => { B.klang("auf"); Z.stufe = stufe + 1; merken(); fliegen(); }, true) : null,
-            knopf(hoechste ? "ist-gold" : "", "Hier weiterfliegen", null, () => { B.klang("tipp"); B.schweig(); w.remove(); tafelDa = false; flug?.heilen(); flug?.weiter(); }),
+            neuGeschafft && stufe === 1 ? el("p", "hmz-tafel-neu", [bildEl("reiterin-1"), bildEl("ritter-1"), el("span", "", "Neu im Stall: Reiterinnen, Ritter und eine Ritterin!")]) : null,
+            neuGeschafft && stufe === 3 ? el("p", "hmz-tafel-neu ist-himmel", [bildEl("himmel-klein-7"), bildEl("himmel-klein-8"), el("span", "", "Neu im Stall: Such dir deinen Himmel aus!")]) : null,
+            !hoechste ? knopf("ist-gold", `Hoch zu Stufe ${stufe + 1}`, "los", eineHoeher, true) : null,
+            knopf(hoechste ? "ist-gold" : "", "Hier weiterfliegen", null, () => { B.klang("tipp"); B.schweig(); w.remove(); tafelDa = false; hinauf.hidden = hoechste; flug?.heilen(); flug?.weiter(); }),
           ]);
           wurzel.append(w);
         }, 500);
@@ -305,22 +326,45 @@
         const neu = p > alterRekord; sichern();
         if (neu && p >= 5) { B.klang("freude"); konfetti(70); }
         B.sprich(neu && alterRekord > 0 ? "rekord" : "ende");
-        tafelDa = true;
+        tafelDa = true; hinauf.hidden = true;
+        const weiter = !hoechste && Z.geschafft >= stufe;
         wurzel.append(el("div", "hmz-tafel", [
-          el("p", "hmz-tafel-klein", neu && alterRekord > 0 ? "Neuer Rekord!" : "Schöner Flug!"), el("p", "hmz-tafel-gross", [bildEl("stern"), String(p)]),
+          el("p", "hmz-tafel-klein", `${neu && alterRekord > 0 ? "Neuer Rekord" : "Schöner Flug"}${beide() ? `, ${beide()}` : ""}!`), el("p", "hmz-tafel-gross", [bildEl("stern"), String(p)]),
           el("p", "hmz-tafel-rekord", neu && alterRekord > 0 ? `Vorher waren es ${alterRekord}.` : `Dein Rekord: ${Math.max(alterRekord, p)}`),
-          knopf("ist-gold", "Nochmal!", "nochmal", () => { B.klang("auf"); fliegen(); }), knopf("", "In den Stall", "stall", () => { B.klang("tipp"); stall(); }),
+          weiter ? knopf("ist-gold", `Hoch zu Stufe ${stufe + 1}`, "los", eineHoeher, true) : null,
+          knopf(weiter ? "" : "ist-gold", "Nochmal!", "nochmal", () => { B.klang("auf"); fliegen(); }), knopf("", "In den Stall", "stall", () => { B.klang("tipp"); stall(); }),
         ]));
       },
     };
-    flug = F.starten(c, { tier: Z.tier, look: { ...look() }, magien, stufe, bei });
+    flug = F.starten(c, { tier: Z.tier, look: { ...look() }, magien, stufe, himmel, bei });
     window.Himmelszauber.flug = flug;
     if (Z.gelernt.steuern !== 1) { sage("Zieh mit dem Finger!", 5200); B.sprich("steuern"); hand.className = "hmz-hand ist-da ist-zieh"; window.setTimeout(() => { if (hand.classList.contains("ist-zieh")) hand.className = "hmz-hand"; }, 6500); }
-    else { sage(F.STUFEN[stufe - 1].name, 2200); B.sprich("los"); }
+    else { sage(beide() ? `Los geht's, ${beide()}!` : F.HIMMEL[himmel - 1].name, 2400); B.sprich("los"); }
   }
 
   // --- 4. Der Stall ------------------------------------------------------------------------
-  let reiter = "maehne"; // welches Fach offen ist
+  // Namen zum Antippen; zu jedem liegt ein Satz da (himmelszauber-stimme.mjs).
+  const NAMEN = {
+    tier: ["Luna", "Stella", "Aurora", "Sternchen", "Mondlicht", "Wölkchen", "Saphir", "Rubina", "Goldi", "Blitz", "Sturmwind"],
+    sie: ["Mia", "Lena", "Ronja", "Emma", "Sofia", "Zoe", "Lilly", "Nora", "Amira", "Johanna", "Valentina"],
+    er: ["Leo", "Finn", "Noah", "Max", "Emil", "Arthur", "Ben", "Kilian", "Robin", "Siegfried", "Lancelot"],
+  };
+  const satzZu = (n) => `n-${n.toLowerCase().replace("ö", "oe")}`;
+
+  // Selber schreiben: Die Tafel sitzt oben, unten braucht es Platz für die Tastatur.
+  function schreiben(frage, alt, fertig) {
+    const feld = el("input", "hmz-schreibfeld", null, { type: "text", maxlength: "14", autocomplete: "off", autocapitalize: "words", autocorrect: "off", spellcheck: "false", enterkeyhint: "done", placeholder: "Name", "aria-label": frage });
+    feld.value = alt;
+    const zu = () => { feld.blur(); tafel.remove(); window.scrollTo(0, 0); };
+    const ok = () => { const n = feld.value.replace(/\s+/g, " ").trim().slice(0, 14); if (!n) { B.klang("nein"); feld.focus(); return; } zu(); fertig(n); };
+    const tafel = el("form", "hmz-tafel hmz-schreiben", [el("p", "hmz-tafel-klein", frage), feld,
+      el("div", "hmz-schreib-knoepfe", [knopf("", "Zurück", null, () => { B.klang("tipp"); zu(); }), knopf("ist-gold", "Fertig!", "haken", ok)])]);
+    tafel.addEventListener("submit", (e) => { e.preventDefault(); ok(); });
+    wurzel.append(tafel); feld.focus();
+  }
+
+  let offenesFach = "maehne";
+  let werHeisst = "tier"; // im Fach «Name»: das Tier oder wer darauf sitzt
   function stall() {
     raeumen?.(); raeumen = null; // ein laufender Flug sichert hier seinen Rekord
     const c = el("canvas", "hmz-stall-tier", null, { "aria-label": "Dein Tier" });
@@ -332,39 +376,77 @@
       return k;
     }));
     const schalter = (feld, wort) => el("button", `hmz-schalter${look()[feld] ? " ist-an" : ""}`, [el("i"), el("span", "", wort)], { "aria-pressed": String(Boolean(look()[feld])), tipp: () => { look()[feld] = !look()[feld]; B.klang(look()[feld] ? "gutgemacht" : "tipp"); freude.t = performance.now(); frisch(); fach(); } });
+    const geschlossen = (k, satz) => { B.klang("nein"); B.sprich(satz); k.classList.remove("ist-nein"); void k.offsetWidth; k.classList.add("ist-nein"); };
     const FAECHER = {
       maehne: ["Mähne", () => [farbtupfer(B.HAARE, "maehne", (h) => B.verlauf(h.farben))]],
       schweif: ["Schweif", () => [farbtupfer(B.HAARE, "schweif", (h) => B.verlauf(h.farben))]],
       sattel: ["Sattel", () => [el("div", "hmz-schalter-reihe", [schalter("sattel", "Sattel"), schalter("zaum", "Zaumzeug")]), farbtupfer(B.LEDER, "leder", (l) => l.farbe)]],
-      reiter: ["Reiterin", () => {
+      reiter: ["Reiter", () => {
         const offen = Z.geschafft >= 1;
-        const wahlen = [0, 1, 2, 3, 4].map((n) => {
-          const name = n === 0 ? "Ohne" : n === 4 ? "Ritterin" : "Reiterin";
-          const k = el("button", `hmz-reiterin${look().reiter === n ? " ist-an" : ""}${n && !offen ? " ist-zu" : ""}`, [n ? bildEl(`reiterin-${n}`) : zeichen(PFAD.nein), el("span", "", name), n && !offen ? zeichen(PFAD.schloss, true) : null], { tipp: () => {
-            if (n && !offen) { B.klang("nein"); B.sprich("zu-reiterin"); k.classList.remove("ist-nein"); void k.offsetWidth; k.classList.add("ist-nein"); return; }
-            look().reiter = n; if (n) { look().sattel = true; look().zaum = true; } B.klang(n ? "auf" : "tipp"); freude.t = performance.now(); frisch(); fach();
+        const wahlen = [0, ...B.REIHE].map((n) => {
+          const r = B.REITER[n];
+          const k = el("button", `hmz-reiterin${look().reiter === n ? " ist-an" : ""}${n && !offen ? " ist-zu" : ""}`, [r ? bildEl(r.bild) : zeichen(PFAD.nein), el("span", "", (r && name(`r${n}`)) || r?.wort || "Ohne"), n && !offen ? zeichen(PFAD.schloss, true) : null], { "aria-label": r?.wort || "Ohne", tipp: () => {
+            if (n && !offen) { geschlossen(k, "zu-reiterin"); return; }
+            look().reiter = n; if (n) { look().sattel = true; look().zaum = true; werHeisst = "reiter"; } B.klang(n ? "auf" : "tipp"); freude.t = performance.now(); frisch(); fach();
           } });
           return k;
         });
-        return [el("div", "hmz-reiterinnen", wahlen), offen ? null : el("p", "hmz-fach-hinweis", "Hol 100 Punkte in Stufe 1, dann kommen sie!")];
+        return [offen ? null : el("p", "hmz-fach-hinweis", "Hol 100 Punkte in Stufe 1, dann kommen sie!"), el("div", "hmz-reiterinnen", wahlen)];
+      }],
+      name: ["Name", () => {
+        const r = B.REITER[look().reiter];
+        if (!r) werHeisst = "tier";
+        const wer = werHeisst === "tier" ? Z.tier : `r${look().reiter}`;
+        const liste = werHeisst === "tier" ? NAMEN.tier : r.sie ? NAMEN.sie : NAMEN.er;
+        const wort = werHeisst === "tier" ? B.TIERE[Z.tier] : r.wort;
+        const frage = `Wie heisst ${werHeisst !== "tier" && r.sie ? "deine" : "dein"} ${wort}?`;
+        const jetzt = name(wer);
+        const taufen = (n, satz) => { if (n) Z.namen[wer] = n; else delete Z.namen[wer]; B.klang(n ? "gutgemacht" : "tipp"); if (satz) B.sprich(250, satz); freude.t = performance.now(); frisch(); fach(); };
+        const eigen = jetzt && !liste.includes(jetzt);
+        return [
+          el("div", "hmz-wer", [["tier", B.TIERE[Z.tier]], ...(r ? [["reiter", r.wort]] : [])].map(([w, art]) => el("button", `hmz-wer-knopf${werHeisst === w ? " ist-an" : ""}`, [el("small", "", art), el("b", "", name(w === "tier" ? Z.tier : `r${look().reiter}`) || "?")], { tipp: () => { werHeisst = w; B.klang("tipp"); fach(); } }))),
+          el("p", "hmz-fach-hinweis", frage),
+          el("div", "hmz-namen", [
+            ...liste.map((n) => el("button", `hmz-name${jetzt === n ? " ist-an" : ""}`, n, { "aria-pressed": String(jetzt === n), tipp: () => (jetzt === n ? taufen("") : taufen(n, satzZu(n))) })),
+            el("button", `hmz-name ist-eigen${eigen ? " ist-an" : ""}`, [zeichen(PFAD.stift), el("span", "", eigen ? jetzt : "Selber schreiben")], { tipp: () => { B.klang("tipp"); schreiben(frage, eigen ? jetzt : "", (n) => taufen(n, liste.includes(n) ? satzZu(n) : "name-schoen")); } }),
+          ]),
+        ];
+      }],
+      himmel: ["Himmel", () => {
+        const offen = himmelOffen();
+        const wahlen = [0, ...F.HIMMEL.map((_, i) => i + 1)].map((n) => {
+          const wort = n ? F.HIMMEL[n - 1].name : "Jede Stufe anders";
+          const k = el("button", `hmz-himmelswahl${offen && Z.himmel === n ? " ist-an" : ""}${offen ? "" : " ist-zu"}`, [n ? bildEl(`himmel-klein-${n}`) : el("i", "hmz-himmel-gemischt", [1, 2, 4, 5].map((q) => bildEl(`himmel-klein-${q}`))), el("span", "", wort), offen ? null : zeichen(PFAD.schloss, true)], { "aria-label": wort, tipp: () => {
+            if (!offen) { geschlossen(k, "zu-himmel"); return; }
+            Z.himmel = n; B.klang("stern"); B.sprich(250, `h-${n}`); frisch(); fach();
+          } });
+          return k;
+        });
+        return [offen ? null : el("p", "hmz-fach-hinweis", "Schaff zuerst Stufe 3, dann suchst du dir den Himmel aus!"), el("div", "hmz-himmelwahlen", wahlen)];
       }],
     };
-    const laschen = Object.entries(FAECHER).map(([id, [wort]]) => el("button", "hmz-lasche", wort, { "data-fach": id, tipp: () => { reiter = id; B.klang("tipp"); fach(); } }));
+    const laschen = Object.entries(FAECHER).map(([id, [wort]]) => el("button", "hmz-lasche", wort, { "data-fach": id, tipp: (e) => { offenesFach = id; e.currentTarget.classList.remove("ist-neu"); B.klang("tipp"); fach(); } }));
+    const schild = el("button", "hmz-schild", null, { "aria-label": "Namen aussuchen", tipp: () => { offenesFach = "name"; B.klang("tipp"); fach(); } });
     function fach() {
-      laschen.forEach((l) => { l.classList.toggle("ist-an", l.dataset.fach === reiter); });
-      inhalt.replaceChildren(...FAECHER[reiter][1]().filter(Boolean));
+      laschen.forEach((l) => { l.classList.toggle("ist-an", l.dataset.fach === offenesFach); });
+      inhalt.dataset.fach = offenesFach;
+      inhalt.replaceChildren(...FAECHER[offenesFach][1]().filter(Boolean));
+      schild.replaceChildren(el("b", "", name(Z.tier) || "Wie heisse ich?"), ...(reiterName() ? [el("small", "", `mit ${reiterName()}`)] : []));
       tiere.forEach((t) => t.classList.toggle("ist-an", t.dataset.tier === Z.tier));
     }
-    const tiere = Object.entries(B.TIERE).map(([id, name]) => el("button", "hmz-tierwahl", name, { "data-tier": id, tipp: () => { if (Z.tier === id) return; Z.tier = id; B.klang("auf"); B.sprich(id); freude.t = performance.now(); frisch(); fach(); } }));
+    const tiere = Object.entries(B.TIERE).map(([id, art]) => el("button", "hmz-tierwahl", art, { "data-tier": id, tipp: () => { if (Z.tier === id) return; Z.tier = id; B.klang("auf"); B.sprich(id); freude.t = performance.now(); frisch(); fach(); } }));
     zeige("stall", [
       el("header", "hmz-kopf", [
         el("button", "hmz-rund hmz-raus", zeichen(PFAD.raus), { "aria-label": "Fertig gespielt: zu den anderen Spielen", title: "Fertig", tipp: hinaus }),
         el("h1", "hmz-titel", "Stall"), bestes() ? el("p", "hmz-stall-rekord", [bildEl("stern"), `Rekord ${bestes()}`]) : null, vollbild()]),
-      el("div", "hmz-stall-platz", [c, el("div", "hmz-tierwahlen", tiere)]),
+      el("div", "hmz-stall-platz", [c, schild, el("div", "hmz-tierwahlen", tiere)]),
       el("aside", "hmz-schrank", [el("nav", "hmz-laschen", laschen), inhalt, knopf("ist-gold hmz-abflug", "Fliegen!", "los", () => { B.klang("auf"); magie(); }, true)]),
     ], { himmel: "stall" });
     fach(); frisch();
-    B.musikAn("musik-stall"); B.sprich("stall");
+    // Wer Stufe 3 geschafft hat, hört hier einmal vom neuen Himmelsfach.
+    const neuerHimmel = himmelOffen() && lernen("himmel");
+    if (neuerHimmel) laschen.find((l) => l.dataset.fach === "himmel").classList.add("ist-neu");
+    B.musikAn("musik-stall"); B.sprich("stall", ...(neuerHimmel ? ["himmel-neu"] : []));
     c.addEventListener("pointerdown", () => { freude.t = performance.now(); B.klang("gutgemacht"); });
     lebendig((t) => {
       const [x, w, h] = flaeche(c, 1300); x.clearRect(0, 0, w, h);

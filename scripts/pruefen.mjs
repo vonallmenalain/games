@@ -204,7 +204,17 @@ for (const s of SPIELE) {
     pruefe(`Himmelszauber: das Bild der Magie ${m} liegt da`, da.has(`magie-${m}.webp`));
     for (const nr of [1, 2, 3]) pruefe(`Himmelszauber: das Bild zauber-${m}-${nr} liegt da`, da.has(`zauber-${m}-${nr}.webp`));
   }
-  for (const stufe of [1, 2, 3, 4, 5]) pruefe(`Himmelszauber: himmel-${stufe} liegt da`, da.has(`himmel-${stufe}.webp`));
+  const himmel = [...quellen.matchAll(/\{ name: "([^"]+)", bank: /g)];
+  pruefe("Himmelszauber: mindestens fünf Himmel, einer je Stufe", himmel.length >= 5);
+  himmel.forEach(([, name], i) => {
+    for (const art of ["himmel", "himmel-klein"]) pruefe(`Himmelszauber: ${art}-${i + 1} (${name}) liegt da`, da.has(`${art}-${i + 1}.webp`));
+    pruefe(`Himmelszauber: der Satz zum Himmel «${name}» ist geschrieben`, `h-${i + 1}` in SAETZE);
+  });
+  for (const [, bild] of quellen.matchAll(/\{ bild: "([\w-]+)", wort: /g)) pruefe(`Himmelszauber: ${bild} liegt da`, da.has(`${bild}.webp`));
+  // Zu jedem Namen, den man im Stall antippen kann, gehört ein Satz.
+  const namen = [...quellen.matchAll(/^    (?:tier|sie|er): \[(.+)\],$/gm)].flatMap(([, liste]) => JSON.parse(`[${liste}]`));
+  pruefe("Himmelszauber: es gibt Namen zum Antippen", namen.length >= 30);
+  for (const n of namen) pruefe(`Himmelszauber: der Name «${n}» wird gesprochen`, `n-${n.toLowerCase().replace("ö", "oe")}` in SAETZE);
   // «hmz-» gehört diesem Spiel: Jede Klasse, die es setzt, kennt das Stylesheet.
   pruefe("Himmelszauber: styles.css hat seinen Block", /\.hmz\b/.test(css));
 }
