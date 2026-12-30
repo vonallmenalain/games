@@ -59,7 +59,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     raumschiff.html       Raumschiff-Crew, erzeugt
     garten.html           Gemüsegarten, erzeugt
     einhorninsel.html     Einhorninsel, erzeugt
-    himmelszauber.html    Himmelszauber, ein eigenes Spiel, erzeugt
+    himmelszauber.html    Himmelmagie, ein eigenes Spiel, erzeugt
     admin.html            der Adminbereich, erzeugt
     app.webmanifest       erzeugt
     service-worker.js     erzeugt
@@ -146,7 +146,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                           die Simulation in Ticks, ein Computer als Partner
     garten.js             Gemüsegarten: neun Beete, Tag und Nacht, Wetter,
                           Schnecken, ein Computer als Partner
-    himmelszauber.js      Himmelszauber: Auswahl, Magien, Stall, Spielstand
+    himmelszauber.js      Himmelmagie: Auswahl, Magien, Stall, Spielstand
     himmelszauber-flug.js  der Flug: Stufen, Hindernisse, die 15 Zauber
     himmelszauber-bild.js  seine Bilder und Farben, Stimme, Musik, Klänge
     einhorninsel.js       Einhorninsel: der Rahmen, der Spielstand, das
@@ -216,7 +216,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                                nächsten guten Zug (für die Prüfungen)
     scripts/einhorninsel-automat.mjs  läuft mit zwei Einhörnern durch jede
                                Karte der freien Welt
-    scripts/himmelszauber-stimme.mjs  nimmt die Sätze von Himmelszauber auf
+    scripts/himmelszauber-stimme.mjs  nimmt die Sätze von Himmelmagie auf
     scripts/einhorninsel-stimme.mjs  nimmt ihre Sätze auf (nur neue und
                                geänderte)
     scripts/check-zuschauen.mjs  schaut den anderen zu, in jedem Spiel, in dem
@@ -13915,10 +13915,13 @@ Ein neues eigenes Spiel braucht: eine Zeile in `EIGENE` und in
 `EIGENE_SPIELE`, seine Kennung in `zweiSpielerSpiele`, ein Bild für die Kachel
 (`ZWEI_KUNST`, `bilder/<spiel>/kachel.webp`) und eine Funktion `hinaus`.
 
-### Himmelszauber (Dezember 2026)
+### Himmelmagie (Dezember 2026)
 
-`/himmelszauber`, von einem Kind erfunden. Pegasus oder Einhorn, zwei von fünf
-Magien, dann ein Flug von der Seite: Sterne sammeln, Wolken und Felsen
+`/himmelszauber`, von einem Kind erfunden – auch der Name. Er steht nur in
+`EIGENE` und `EIGENE_SPIELE` (`titel`); die Kennung, die Adresse und die Dateien
+heissen weiter `himmelszauber`, damit Turniere und Rekorde bleiben. Pegasus
+(Flügel), Alihorn (Flügel und Horn) oder Einhorn (nur Horn, fliegt mit seinem
+Zauberband), zwei von fünf Magien, dann ein Flug von der Seite: Sterne sammeln, Wolken und Felsen
 ausweichen oder sie wegzaubern.
 
 * **Steuern.** Das Tier folgt der Bewegung des Fingers, nicht dem Finger
@@ -13930,10 +13933,20 @@ ausweichen oder sie wegzaubern.
 * **Punkte.** Ein Stern 1, ein weggezaubertes Hindernis 1, eine Wand 5. Bei 100
   (`ZIEL`) ist die Stufe geschafft: hinauf in die nächste oder weiter auf den
   eigenen Rekord. `STUFEN` hält Tempo (`v`), Abstand (`luft`) und die Gewichte
-  der Hindernisse (`was`); nach 100 zieht das Tempo weiter an.
-* **Der Stall.** Mähne, Schweif, Sattel, Zaumzeug je Tier. Die Reiterinnen und
-  die Ritterin kommen nach der ersten geschafften Stufe. Der Zurück-Knopf im
-  Flug führt hierher und sichert den Rekord.
+  der Hindernisse (`was`) und wie viele davon auf und ab schweben (`pendel`);
+  nach 100 zieht das Tempo weiter an. Wer weiterfliegt, kommt über den Knopf
+  unter den Punkten trotzdem jederzeit hinauf.
+* **Fair bleiben.** Ein Feuerstein fällt genau auf der Bahn, die vorher
+  aufleuchtet, immer einer nach dem anderen, und erst wenn vorbei ist, was
+  sonst im Weg lag (`AUFGABEN.meteor`, `feuerstein`). Ein Schild hält 5
+  Sekunden und lädt 18: Mit zwei Schilden im Wechsel gäbe es sonst nichts mehr
+  auszuweichen.
+* **Der Stall.** Mähne, Schweif, Sattel, Zaumzeug je Tier. Reiterinnen, Ritter
+  und die Ritterin kommen nach der ersten geschafften Stufe, der freie Himmel
+  nach der dritten (`HIMMEL`, `himmelOffen`). Tier und Reiter bekommen einen
+  Namen: einen aus der Liste (`NAMEN`, mit Satz) oder einen selbst
+  geschriebenen. Alles bleibt auf dem Gerät. Der Zurück-Knopf im Flug führt
+  hierher und sichert den Rekord.
 * **Die Bilder** sind für dieses Spiel gemacht. Die Tiere liegen in Schichten
   da (Körper, Schweif, Mähne, Sattel, Zaum, Flügel); `himmelszauber-bild.js`
   färbt Haar und Leder um und biegt die Flügel in Streifen. Neue Bilder unter

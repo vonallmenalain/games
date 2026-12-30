@@ -1035,7 +1035,7 @@
   // auch ohne Bestenliste. Für den Admin ein eigener Bereich unter den Tiers;
   // gespeichert sind sie im selben Feld wie die Spiele zu zweit (zweiSpieler).
   const EIGENE_SPIELE = [
-    { id: "himmelszauber", seite: "himmelszauber", titel: "Himmelszauber" },
+    { id: "himmelszauber", seite: "himmelszauber", titel: "Himmelmagie (Lielle)" },
   ];
   // Alles ohne Bestenliste: was in zweiSpieler stehen darf.
   const OHNE_LISTE = new Map([...ZWEI_SPIELER, ...EIGENE_SPIELE].map((s) => [s.id, s]));
@@ -5829,7 +5829,7 @@
     },
     himmelszauber(bild) {
       const himmel = el("span", "ar-hz-himmel");
-      himmel.style.backgroundImage = 'url("bilder/himmelszauber/kachel.webp?v=1")';
+      himmel.style.backgroundImage = 'url("bilder/himmelszauber/kachel.webp?v=2")';
       bild.append(himmel);
     },
     garten(bild) {

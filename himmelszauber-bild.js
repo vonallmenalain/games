@@ -1,11 +1,14 @@
 /*
- * himmelszauber-bild.js – Bilder, Tiere, Stimme und Klänge von «Himmelszauber».
+ * himmelszauber-bild.js – Bilder, Tiere, Stimme und Klänge von «Himmelmagie».
  * ---------------------------------------------------------------------------
  * Das Tier wird aus Schichten zusammengesetzt (bilder/himmelszauber/):
  *
  *   flug-…   im Fluggalopp          steh-…   stehend, im Stall
  *   -koerper, -schweif, -maehne, -sattel, -zaum
- *   fluegel-pegasus, fluegel-einhorn, horn, reiterin-1 … -4
+ *   fluegel-pegasus, fluegel-alihorn, horn, reiterin-…, reiter-…, ritter-…
+ *
+ * Pegasus hat Flügel, das Alihorn Flügel und Horn. Das Einhorn hat nur sein
+ * Horn: Sein Zauberband (zauberband) trägt es durch die Luft.
  *
  * Mähne und Schweif liegen als Grautöne da (0 dunkelste Strähne, 128 die Farbe
  * selbst, 255 Glanzlicht) und bekommen hier ihre Farbe. Sattel und Zaumzeug
@@ -14,7 +17,7 @@
  * Alle Masse eines Tiers sind Anteile seines Bildes (0 … 1, quadratisch).
  */
 (() => {
-  const STAND = "?v=2";
+  const STAND = "?v=3";
   const ORDNER = "bilder/himmelszauber/";
   const url = (name) => `${ORDNER}${name}.webp${STAND}`;
   const kids = () => window.LernappKids;
@@ -160,10 +163,11 @@
   }
 
   // Der Flügel aus Feuer: von der Wurzel zur Spitze weiss, gelb, orange, rot.
+  // Dem Einhorn wachsen dafür für ein paar Sekunden welche.
   function glut(tier) {
     const schluessel = `glut|${tier}`;
     if (fertig.has(schluessel)) return fertig.get(schluessel);
-    const img = bild(`fluegel-${tier}`);
+    const img = bild(`fluegel-${FLUEGEL[tier] || "pegasus"}`);
     if (!img) return null;
     const w = img.naturalWidth; const h = img.naturalHeight;
     const c = leinwand(w, h); const x = c.getContext("2d");
@@ -178,13 +182,21 @@
   }
 
   // --- Das Tier ----------------------------------------------------------------
-  const TIERE = { pegasus: "Pegasus", einhorn: "Einhorn" };
+  const TIERE = { pegasus: "Pegasus", alihorn: "Alihorn", einhorn: "Einhorn" };
+  const FLUEGEL = { pegasus: "pegasus", alihorn: "alihorn" };
+  const MIT_HORN = new Set(["alihorn", "einhorn"]);
+  // sitz: wo im Bild gesessen wird; hoehe: wie gross neben dem Tier.
   const REITER = {
-    1: { sitz: [0.36, 0.725], hoehe: 0.45 },
-    2: { sitz: [0.53, 0.7], hoehe: 0.435 },
-    3: { sitz: [0.36, 0.72], hoehe: 0.45 },
-    4: { sitz: [0.52, 0.715], hoehe: 0.45 },
+    1: { bild: "reiterin-1", wort: "Reiterin", sie: true, sitz: [0.36, 0.725], hoehe: 0.45 },
+    2: { bild: "reiterin-2", wort: "Reiterin", sie: true, sitz: [0.53, 0.7], hoehe: 0.435 },
+    3: { bild: "reiterin-3", wort: "Reiterin", sie: true, sitz: [0.36, 0.72], hoehe: 0.45 },
+    8: { bild: "reiter-1", wort: "Reiter", sie: false, sitz: [0.37, 0.715], hoehe: 0.44 },
+    4: { bild: "reiterin-4", wort: "Ritterin", sie: true, sitz: [0.52, 0.715], hoehe: 0.45 },
+    5: { bild: "ritter-1", wort: "Ritter", sie: false, sitz: [0.52, 0.715], hoehe: 0.45 },
+    6: { bild: "ritter-2", wort: "Ritter", sie: false, sitz: [0.52, 0.715], hoehe: 0.45 },
+    7: { bild: "ritter-3", wort: "Ritter", sie: false, sitz: [0.52, 0.715], hoehe: 0.45 },
   };
+  const REIHE = [1, 2, 3, 8, 4, 5, 6, 7]; // so stehen sie im Stall
   const POSEN = {
     flug: {
       horn: [0.775, 0.24, 0.66, 0.17], sitz: [0.468, 0.432], nah: [0.562, 0.452], fern: [0.6, 0.43], laenge: 0.62,
@@ -194,10 +206,10 @@
     },
   };
   const namenFuer = (pose, tier, look) => [
-    `${pose}-koerper`, `${pose}-schweif`, `${pose}-maehne`, `fluegel-${tier}`,
-    ...(tier === "einhorn" ? ["horn"] : []),
+    `${pose}-koerper`, `${pose}-schweif`, `${pose}-maehne`, `fluegel-${FLUEGEL[tier] || "pegasus"}`,
+    ...(MIT_HORN.has(tier) ? ["horn"] : []),
     ...(look.sattel ? [`${pose}-sattel`] : []), ...(look.zaum ? [`${pose}-zaum`] : []),
-    ...(look.reiter ? [`reiterin-${look.reiter}`] : []),
+    ...(REITER[look.reiter] ? [REITER[look.reiter].bild] : []),
   ];
 
   // Ein Flügel als Kette kurzer Stücke: Die Spitze schwingt nach.
@@ -240,14 +252,72 @@
   }
 
   /*
+   * Was das Einhorn ohne Flügel trägt: ein Band aus Sternenlicht, das sich um
+   * seinen Leib windet, Licht unter den Hufen und ein leuchtendes Horn. Alles
+   * läuft in einem Flügelschlag (phase 0 … 2π) einmal rund.
+   */
+  const BAND = ["#ff8fd0", "#ffd45e", "#7ff0d2", "#7fc4ff", "#c79bff"];
+  const HUFE = [[0.115, 0.77], [0.2, 0.8], [0.797, 0.705], [0.935, 0.645]];
+  const lichter = new Map();
+  function licht(farbe) {
+    if (lichter.has(farbe)) return lichter.get(farbe);
+    const c = leinwand(96, 96); const x = c.getContext("2d");
+    const g = x.createRadialGradient(48, 48, 0, 48, 48, 47);
+    g.addColorStop(0, "#ffffff"); g.addColorStop(0.2, farbe); g.addColorStop(1, `${farbe}00`);
+    x.fillStyle = g; x.fillRect(0, 0, 96, 96);
+    lichter.set(farbe, c);
+    return c;
+  }
+  const schein = (x, farbe, mx, my, r, a = 1) => { x.globalAlpha = a; x.drawImage(licht(farbe), mx - r, my - r, r * 2, r * 2); x.globalAlpha = 1; };
+  function funkelstern(x, mx, my, r, a = 1) {
+    x.globalAlpha = a; x.fillStyle = "#ffffff"; x.beginPath();
+    for (let i = 0; i < 8; i += 1) { const w = i * 0.7854; const q = i % 2 ? r * 0.26 : r; x.lineTo(mx + Math.cos(w) * q, my + Math.sin(w) * q); }
+    x.closePath(); x.fill(); x.globalAlpha = 1;
+  }
+  // vorn: nur, was vor dem Leib liegt; sonst nur, was dahinter liegt.
+  function zauberband(x, phase, vorn, staerke) {
+    const N = 90; const RUNDEN = 2.5;
+    const ort = (u) => { const w = u * RUNDEN * 6.2832 - phase; return [0.16 + u * 0.6, 0.53 - u * 0.1 + Math.sin(w) * (0.17 - 0.035 * u), Math.cos(w)]; };
+    x.lineCap = "round";
+    for (let i = 0; i < N; i += 1) {
+      const u = i / N; const [ax, ay, tief] = ort(u); if (tief > 0 !== vorn) continue;
+      const [bx, by] = ort((i + 1.25) / N);
+      const rand = Math.min(1, u * 5, (1 - u) * 5);
+      const farbe = BAND[Math.floor(u * 4.99)];
+      x.globalAlpha = staerke * rand * (vorn ? 0.36 : 0.26); x.strokeStyle = farbe; x.lineWidth = 0.034; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke();
+      x.globalAlpha = staerke * rand * (vorn ? 0.95 : 0.5); x.strokeStyle = "#fffbe8"; x.lineWidth = 0.008; x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.stroke();
+    }
+    x.globalAlpha = 1;
+    for (let i = 0; i < 7; i += 1) {
+      const [sx, sy, tief] = ort((i + 0.5) / 7); if (tief > 0 !== vorn) continue;
+      schein(x, BAND[i % 5], sx, sy, 0.05, staerke * 0.8); funkelstern(x, sx, sy, 0.021 + 0.006 * Math.sin(phase + i * 2), staerke);
+    }
+  }
+  function hufLicht(x, phase, staerke) {
+    HUFE.forEach(([hx, hy], i) => {
+      const p = 0.5 + 0.5 * Math.sin(phase + i * 1.6);
+      schein(x, BAND[(i * 2) % 5], hx, hy + 0.025, 0.085 + 0.03 * p, staerke * 0.9);
+      for (let k = 0; k < 2; k += 1) { const u = (phase / 6.2832 + i * 0.27 + k * 0.5) % 1; funkelstern(x, hx - 0.02 - u * 0.1, hy + 0.03 + u * 0.09 * (k ? 1 : 0.5), 0.02 * (1 - u), staerke * (1 - u)); }
+    });
+  }
+  function hornLicht(x, P, phase, staerke) {
+    const [hx, hy, w, l] = P.horn; const p = 0.5 + 0.5 * Math.sin(phase * 2);
+    const [sx, sy] = [hx + Math.sin(w) * l * 0.86, hy - Math.cos(w) * l * 0.86];
+    schein(x, "#ffe27a", sx, sy, 0.12 + 0.03 * p, staerke * 0.85); funkelstern(x, sx, sy, 0.045 + 0.018 * p, staerke);
+  }
+
+  /*
    * tierMalen(ctx, tier, look, pose, phase, { schlag }): malt das Tier in die
    * Fläche 0 … 1 (der Aufrufer schiebt und vergrössert). phase läuft 0 … 2π je
-   * Flügelschlag; schlag 0 lässt die Flügel fast ruhen.
+   * Flügelschlag; schlag 0 lässt die Flügel fast ruhen. Beim Einhorn ist es
+   * die Kraft seines Zaubers: Im Stall leuchtet nur das Horn.
    */
   function tierMalen(x, tier, look, pose, phase, { schlag = 1, feuer = false } = {}) {
     const P = POSEN[pose];
     const flug = pose === "flug";
-    const img = feuer ? glut(tier) : bild(`fluegel-${tier}`);
+    const eigene = FLUEGEL[tier];
+    const img = feuer ? glut(tier) : eigene ? bild(`fluegel-${eigene}`) : null;
+    const zauber = eigene ? 0 : flug ? 1 : Math.max(0, Math.min(1, (schlag - 1) / 2));
     const auf = Math.sin(phase); // 1 oben, -1 unten
     const mitte = flug ? 0.42 : 0.36;
     const hub = (flug ? 0.62 : 0.1) * schlag + (flug ? 0 : 0.03);
@@ -255,30 +325,34 @@
     const biegung = -Math.cos(phase) * (flug ? 0.55 : 0.08) * Math.max(0.2, schlag) + (flug ? -0.1 : -0.42);
     const stauch = flug ? 0.86 + 0.14 * Math.abs(auf) : 0.82;
     const gross = P.laenge * (feuer ? 1.22 : 1);
-    fluegel(x, feuer ? img : getoent(`fluegel-${tier}`, "rgba(70, 60, 130, 0.26)"), P.fern, gross * 0.94, winkel + 0.16, biegung, stauch);
+    if (zauber > 0.02 && flug) zauberband(x, phase, false, zauber);
+    fluegel(x, feuer || !eigene ? img : getoent(`fluegel-${eigene}`, "rgba(70, 60, 130, 0.26)"), P.fern, gross * 0.94, winkel + 0.16, biegung, stauch);
     const haarPhase = phase * (flug ? 1 : 1);
     if (flug) wehen(x, haar("flug-schweif", look.schweif), { von: 0, bis: 0.36, fest: 0.33, weite: 0.03, phase: haarPhase, quer: true });
     else wehen(x, haar("steh-schweif", look.schweif), { von: 0.38, bis: 0.84, fest: 0.42, weite: 0.014, phase: haarPhase, quer: false });
+    if (zauber > 0.02 && flug) hufLicht(x, phase, zauber);
     const k = bild(`${pose}-koerper`);
     if (k) x.drawImage(k, 0, 0, 1, 1);
-    if (tier === "einhorn" && bild("horn")) {
+    if (MIT_HORN.has(tier) && bild("horn")) {
       const h = bild("horn"); const [hx, hy, w, l] = P.horn;
       x.save(); x.translate(hx, hy); x.rotate(w);
       const b = (l * h.naturalWidth) / h.naturalHeight;
       x.drawImage(h, -b / 2, -l, b, l); x.restore();
+      if (!eigene) hornLicht(x, P, phase, flug ? 1 : 0.45 + 0.55 * zauber);
     }
     if (flug) wehen(x, haar("flug-maehne", look.maehne), { von: 0.4, bis: 0.84, fest: 0.7, weite: 0.02, phase: haarPhase + 1.1, quer: true });
     else wehen(x, haar("steh-maehne", look.maehne), { von: 0.15, bis: 0.54, fest: 0.2, weite: 0.004, phase: haarPhase + 0.8, quer: false });
     if (look.sattel) { const s = leder(`${pose}-sattel`, look.leder); if (s) x.drawImage(s, 0, 0, 1, 1); }
     if (look.zaum) { const z = leder(`${pose}-zaum`, look.leder); if (z) x.drawImage(z, 0, 0, 1, 1); }
     fluegel(x, img, P.nah, gross, winkel, biegung, stauch);
-    const r = look.reiter && REITER[look.reiter]; const ri = r && bild(`reiterin-${look.reiter}`);
+    const r = look.reiter && REITER[look.reiter]; const ri = r && bild(r.bild);
     if (ri) {
       const h = r.hoehe; const b = (h * ri.naturalWidth) / ri.naturalHeight;
       const wippen = flug ? Math.sin(phase + 0.6) * 0.006 : 0;
       x.save(); x.translate(P.sitz[0], P.sitz[1] + wippen); x.rotate(flug ? 0.03 : -0.06);
       x.drawImage(ri, -b * r.sitz[0], -h * r.sitz[1], b, h); x.restore();
     }
+    if (zauber > 0.02 && flug) zauberband(x, phase, true, zauber);
   }
 
   // Der ganze Flügelschlag im Voraus gemalt: Im Flug kostet das Tier dann
@@ -481,7 +555,7 @@
   }
 
   window.HimmelBild = {
-    STAND, url, lade, ladeAlle, bild, leinwand, getoent, HAARE, LEDER, verlauf, TIERE, REITER, RAHMEN, namenFuer, tierMalen, flugBilder,
+    STAND, url, lade, ladeAlle, bild, leinwand, getoent, HAARE, LEDER, verlauf, TIERE, REITER, REIHE, BAND, RAHMEN, namenFuer, tierMalen, flugBilder,
     klangLaden, PROBEN, sprich, schweig, protokoll, musikAn, musikAus, klang, ruhig,
   };
 })();

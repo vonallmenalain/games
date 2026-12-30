@@ -1,4 +1,4 @@
-// Nimmt die Sätze von «Himmelszauber» auf (bilder/himmelszauber/s-<id>.mp3).
+// Nimmt die Sätze von «Himmelmagie» auf (bilder/himmelszauber/s-<id>.mp3).
 // Nur was neu ist oder sich geändert hat – welcher Satz in welcher Aufnahme
 // steckt, merkt sich bilder/himmelszauber/stimme.json.
 //
@@ -16,9 +16,10 @@ const STIMME = { name: "de-DE-Chirp3-HD-Sulafat", tempo: 0.98 };
 
 // Immer ganze Sätze: Ein einzelnes Wort («Eismagie!») nuschelt diese Stimme.
 export const SAETZE = {
-  wer: "Wer möchtest du heute sein? Pegasus? Oder Einhorn?",
+  wer: "Wer möchtest du heute sein? Pegasus? Alihorn? Oder Einhorn?",
   pegasus: "Du bist ein Pegasus!",
-  einhorn: "Du bist ein Einhorn!",
+  alihorn: "Du bist ein Alihorn, mit Flügeln und mit Horn!",
+  einhorn: "Du bist ein Einhorn! Dein Horn zaubert dich in die Luft.",
   magie: "Wähle zwei Magien aus!",
   "m-wasser": "Mit der Wasser-Magie spritzt du Wolken weg!",
   "m-sturm": "Mit der Sturm-Magie bläst du alles weg!",
@@ -46,15 +47,33 @@ export const SAETZE = {
   wand: "Achtung, eine Wolkenwand! Zaubere sie weg!",
   fels: "Vorsicht, fliegende Felsen!",
   gewitter: "Gewitterwolken! Pass auf die Blitze auf.",
-  meteor: "Achtung, Feuersteine vom Himmel! Weich den Linien aus.",
+  meteor: "Achtung, ein Feuerstein! Weich der leuchtenden Bahn aus.",
   hundert: "Hundert Punkte! Du hast die Stufe geschafft! Möchtest du noch höher hinauf?",
   alle: "Hundert Punkte in der höchsten Stufe! Jetzt gehört der ganze Himmel dir!",
-  reiterinnen: "Und im Stall warten jetzt die Reiterinnen und die Ritterin auf dich!",
+  reiterinnen: "Und im Stall warten die Reiterinnen, die Ritter und eine Ritterin auf dich!",
+  "himmel-neu": "Und jetzt darfst du dir im Stall deinen Himmel aussuchen!",
   rekord: "Neuer Rekord! Super geflogen!",
   ende: "Schöner Flug! Noch einmal?",
-  stall: "Willkommen im Stall! Hier kannst du dein Tier schön machen.",
-  "zu-reiterin": "Die Reiterinnen und die Ritterin kommen, wenn du die erste Stufe geschafft hast.",
+  stall: "Willkommen im Stall! Hier machst du dein Tier schön und gibst ihm einen Namen.",
+  "zu-reiterin": "Die Reiterinnen und die Ritter kommen, wenn du die erste Stufe geschafft hast.",
+  "zu-himmel": "Den Himmel darfst du aussuchen, wenn du die dritte Stufe geschafft hast.",
   "zu-stufe": "Diese Stufe ist noch zu. Hol zuerst hundert Punkte in der Stufe davor!",
+  "name-schoen": "Das ist ein wunderschöner Name!",
+  "h-0": "Jede Stufe hat ihren eigenen Himmel.",
+  "h-1": "Das ist der Morgenhimmel.",
+  "h-2": "Das ist der Sommerhimmel.",
+  "h-3": "Das ist der Gewitterhimmel.",
+  "h-4": "Das ist die Sternennacht.",
+  "h-5": "Das ist das Regenbogenreich.",
+  "h-6": "Das ist der Mondhimmel.",
+  "h-7": "Das ist der Zuckerhimmel.",
+  "h-8": "Das ist der Planetenhimmel.",
+  // Die Namen zum Antippen im Stall (himmelszauber.js, NAMEN).
+  ...Object.fromEntries([
+    "Luna", "Stella", "Aurora", "Sternchen", "Mondlicht", "Wölkchen", "Saphir", "Rubina", "Goldi", "Blitz", "Sturmwind",
+    "Mia", "Lena", "Ronja", "Emma", "Sofia", "Zoe", "Lilly", "Nora", "Amira", "Johanna", "Valentina",
+    "Leo", "Finn", "Noah", "Max", "Emil", "Arthur", "Ben", "Kilian", "Robin", "Siegfried", "Lancelot",
+  ].map((n) => [`n-${n.toLowerCase().replace("ö", "oe")}`, `Hallo, ich heisse ${n}!`])),
 };
 const kennung = (id) => createHash("sha1").update(`${STIMME.name}|${STIMME.tempo}|${SAETZE[id]}`).digest("hex").slice(0, 12);
 
