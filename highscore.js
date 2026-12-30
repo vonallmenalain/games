@@ -63,6 +63,7 @@
     { id: "boilerRoom", titel: "Der Heizer", bereich: "konzentration", art: "punkte", key: "lernapp.heizer", einheit: "Punkte" },
     { id: "dartWheel", titel: "Drehscheibe", bereich: "konzentration", art: "punkte", key: "lernapp.drehscheibe", einheit: "Punkte" },
     { id: "tunnelFlight", titel: "Tunnelflug", bereich: "konzentration", art: "punkte", key: "lernapp.tunnelflug", einheit: "Meter" },
+    { id: "rocketFlight", titel: "Tunnelflug 2", bereich: "konzentration", art: "punkte", key: "lernapp.tunnelflug2", einheit: "Meter" },
 
     // Geschwindigkeit
     { id: "tiersprung", titel: "Tier-Sprung", bereich: "geschwindigkeit", art: "sterne", key: "lernapp.tiersprung.progress" },
