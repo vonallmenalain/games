@@ -71,6 +71,10 @@ if (TEILE.includes("1") && !process.env.FIREBASE_DATABASE_EMULATOR_HOST) {
       w.t += 1000 / 30;
     }
     beweise(Boolean(w.ende), `${e.name}: Nach zwanzig Sekunden Unsinn gelingt es noch (${Math.round(t)} s, Saal ${w.saal + 1})`);
+    // Robi darf nie auf der Stelle treten: viele Runden, fein und grob getaktet.
+    const lahm = [];
+    for (let saat = 100; saat < 112; saat += 1) for (const takt of [1 / 30, 1 / 15]) if (!K.probe(L, { etappe: i, saat: saat * 7919 + 13, takt, stufen: [0, 1, 2, 3].map((q) => (saat >> q) & 1), hoechstens: 200 }).ende) lahm.push(`${saat}/${Math.round(takt * 1000)}`);
+    beweise(!lahm.length, `${e.name}: Vier Robis kommen immer ans Ziel (hängen: ${lahm.join(", ") || "nie"})`);
   });
   console.log(`Schloss mit zwei Stockwerken, Beweis: ${schlecht ? `${schlecht} Befunde` : "alles gut"}.`);
   if (schlecht) process.exitCode = 1;
@@ -129,14 +133,15 @@ async function spielen(g, plaetze, { sekunden = 60, bis: fertig = () => false } 
         if (licht) ziel = [z[4], z[5]];
         const [x, y] = S.ort(...ziel);
         const [hx, hy] = S.ort(...hier);
-        return { p, x, y, hx, hy: hy - 10, haelt: Boolean(m.finger), licht };
+        return { p, x, y, hx, hy: hy - 10, haelt: Boolean(m.finger), licht, falsch: Boolean(m.finger) && (m.modus === "licht") !== licht && m.geraet?.art === "laterne" };
       }) };
     });
     if (was.ende || was.phase === "ergebnis" || fertig(was)) break;
     for (const f of was.finger || []) {
       const id = f.p + 1;
       // Verloren (Lift, neuer Saal, Lampe)? Loslassen und neu anfassen.
-      if (unten.has(id) && !f.haelt) { await g.auf(id); unten.delete(id); continue; }
+      // Ebenso, wenn der Finger noch das Licht führt, das Tier aber weiter will.
+      if (unten.has(id) && (!f.haelt || f.falsch)) { await g.auf(id); unten.delete(id); continue; }
       if (!unten.has(id)) { await g.ab(id, f.licht ? f.x : f.hx, f.licht ? f.y : f.hy); unten.add(id); } else await g.zieh(id, f.x, f.y);
     }
     await warte(25);
@@ -239,6 +244,22 @@ if (TEILE.includes("3")) {
   await H.plaetze(p2.a, [0, 1]);
   await H.plaetze(p2.b, [3, 5]);
   await H.indieRunde([p2.a, p2.b], 4);
+  // Kurz von der Lampe weg und gleich wieder zurück: Sie muss wieder leuchten.
+  await warte(600);
+  const lampe = L.karte(4).geraete.find((g) => g.s === 0 && g.art === "laterne");
+  const anLampe = async () => Boolean((await stand(p2.a)).w.licht?.[0]);
+  await strich(p2.a, 1, await wo(p2.a, 0), [lampe.x, lampe.y], { ms: 700 });
+  pruefe(await bis(anLampe, { ms: 3000 }), "Auf der Lampe geht das Licht an");
+  const bild = () => p2.a.seite.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }));
+  const [lx, ly] = await ort(p2.a, lampe.x, lampe.y);
+  const [, weit] = await ort(p2.a, lampe.x, lampe.y + 1.6);
+  await p2.a.ab(1, lx, ly - 8);
+  await bild();
+  await p2.a.zieh(1, lx, weit);
+  await bild();
+  await p2.a.zieh(1, lx, ly - 8);
+  await warte(500);
+  pruefe(await bis(anLampe, { ms: 1500 }), `Kurz weg und wieder zurück: Sie leuchtet wieder (Tier bei ${(await wo(p2.a, 0)).map((x) => x.toFixed(1))})`);
   let hell = 0;
   let sicht = null;
   const schau2 = (async () => { for (let i = 0; i < 70; i += 1) { await warte(350); const r = await stand(p2.a).catch(() => null); if (r?.w.licht?.some(Boolean)) { hell += 1; sicht = r.w.licht; if (hell === 6) await Promise.all([p2.a.foto("s3-licht-a"), p2.b.foto("s3-licht-b")]); } } })();
@@ -278,7 +299,9 @@ if (TEILE.includes("5")) {
     await H.indieRunde(beide, nr - 1);
     // Der Zeitraffer läuft nur am Tablet a. Wo unten jemand fliehen oder ohne
     // Pause kurbeln muss (Geister, Drache, Wasser), käme das andere nicht nach.
-    await Promise.all(beide.map((g) => g.automat(true, { tempo: [4, 8, 9, 10].includes(nr) ? 1 : 3 })));
+    // Auch der Lift braucht beide zugleich: Dreifach gerafft wäre die Leitung
+    // dreimal so lang, und zwei Automaten träten endlos aneinander vorbei.
+    await Promise.all(beide.map((g) => g.automat(true, { tempo: [4, 6, 8, 9, 10].includes(nr) ? 1 : 3 })));
     pruefe(await bis(async () => (await stand(p.a))?.w.saal === 1, { ms: 70000 }), `Etappe ${nr}: Der zweite Saal geht auf`);
     if (process.env.BILDER) await warte(2600);
     await Promise.all([p.a.foto(`s${nr}-a`), p.b.foto(`s${nr}-b`)]);

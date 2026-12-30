@@ -1256,9 +1256,12 @@
     const L = loeser(p.etappe, w.saal || 0);
     const z = L.stand(w);
     const jetzt = L.schluessel(z);
-    if (jetzt !== merk.stand || w.kr !== merk.kr) {
+    // Mit dem eigenen Platz: Tauschen zwei Nachbarinnen die Rollen, ist der
+    // Stand derselbe – aber was ich tun soll, nicht.
+    const meiner = `${jetzt}/${z.n[platz]}`;
+    if (meiner !== merk.stand || w.kr !== merk.kr) {
       L.erkunde(z);
-      merk.stand = jetzt;
+      merk.stand = meiner;
       merk.kr = w.kr;
       const alt = merk.tat;
       merk.tat = null;
@@ -1284,7 +1287,8 @@
       merk.dreht = merk.dreht || geraet0(k, s, merk.pos);
       if (!alt || !merk.tat || alt.was !== merk.tat.was || alt.x !== merk.tat.x) wart(flink ? 0.15 : 0.35, flink ? 0.5 : 1);
     }
-    const geraet = k.geraete.find((g) => g.s === s && weit(wo, [g.x, g.y]) < 0.52);
+    // Liegen zwei nebeneinander, zählt das, das man sich vorgenommen hat.
+    const geraet = k.geraete[merk.wichtig?.g] || k.geraete.filter((g) => g.s === s && weit(wo, [g.x, g.y]) < 0.52).sort((a, b) => weit(wo, [a.x, a.y]) - weit(wo, [b.x, b.y]))[0];
     const bedienen = () => {
       if (!geraet) return;
       if (weit(wo, [geraet.x, geraet.y]) > 0.1 && (merk.wichtig || !merk.tat)) hin([geraet.x, geraet.y]);
@@ -1305,9 +1309,12 @@
     };
     // Eben mit dem Lift gefahren: zuerst herunter, sonst fährt er nie wieder.
     if (k.lift && w.oben & (1 << platz) && (!merk.tat || merk.tat.was === "lift")) { hin([k.lift[0] + (platz % 2 ? 1 : -1), k.lift[1]]); return { s: wert() }; }
-    if (geraet && merk.wichtig) { bedienen(); return { s: wert() }; }
+    const amZiel = merk.wichtig?.art === "ziel";
+    if (geraet && merk.wichtig && !amZiel) { bedienen(); return { s: wert() }; }
     if (merk.wichtig?.art === "lift" || (w.lift > 0 && weit(wo, k.lift) < 0.5 && !(w.oben & (1 << platz)))) { hin(k.lift); return { s: wert() }; }
     if (sammle()) return { s: wert() };
+    // Am Ziel bleibt man – auch wenn gleich daneben eine Platte lockt.
+    if (amZiel && !merk.tat) { hin([merk.wichtig.x, merk.wichtig.y]); return { s: wert() }; }
     if (merk.denk > 0) { bedienen(); return { s: wert() }; }
     if (merk.tat) {
       const o = ortVon(L, z, { ...w, pos: w.pos.map((q, i) => (i === platz ? wo : q)) }, merk.tat);

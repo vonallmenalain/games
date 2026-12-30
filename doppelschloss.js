@@ -696,7 +696,9 @@
             m.geraet = null;
             if (m.ziel && (f || zeit - m.los < 1.4)) m.pos = L.gehe(k, w, p, m.pos, m.ziel, dt);
             else m.ziel = null;
-            if (m.weg && weit(m.pos, [m.weg.x, m.weg.y]) > 0.8) m.weg = null;
+            // Eben weggezogen: Es rastet nicht gleich wieder ein – ausser der
+            // Finger will zurück oder lässt los. Sonst stünde es tot darauf.
+            if (m.weg && (!f || weit(m.pos, [m.weg.x, m.weg.y]) > 0.8 || (m.ziel && weit(m.ziel, [m.weg.x, m.weg.y]) < 0.45))) m.weg = null;
             const neu = m.ziel && jetztGeraete(w).find((q) => weit(m.pos, [q.x, q.y]) < 0.42 && weit(m.ziel, [q.x, q.y]) < 0.75 && !(m.weg && m.weg.x === q.x && m.weg.y === q.y) && !tiere.some((t, i) => i !== p && L.stockVon(i) === stock && weit([t.x, t.y], [q.x, q.y]) < 0.3));
             if (neu) {
               m.geraet = neu;
