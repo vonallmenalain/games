@@ -1129,7 +1129,7 @@ h2 {
    rechnete der Browser über das Seitenverhältnis sonst auch die Höhe
    kleiner, und unter der Welt bliebe ein Streifen frei. */
 .tb-platz, .br-platz, .dr-platz, .li-platz, .tf-platz, .dt-platz, .ph-platz, .ml-platz, .sl-platz, .hf-platz,
-.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz, .ssf-platz, .flz-platz, .tfl-platz, .lht-platz, .dpg-platz, .spk-platz, .pkl-platz, .glw-platz, .trs-platz, .flg-platz, .ebo-platz, .eip-platz, .zds-platz, .sth-platz, .lta-platz, .klz-platz, .tyl-platz, .aps-platz, .mus-platz, .mot-platz, .kal-platz, .zap-platz, .rsp-platz, .jhz-platz, .fux-platz, .dra-platz, .toe-platz, .box-platz, .cha-platz, .abb-platz, .fah-platz, .hos-platz, .pri-platz, .gei-platz, .bur-platz, .kgl-platz, .wfk-platz, .wun-platz, .ohb-platz, .dnr-platz, .gol-platz, .ris-platz, .swl-platz {
+.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz, .ssf-platz, .flz-platz, .tfl-platz, .lht-platz, .dpg-platz, .spk-platz, .pkl-platz, .glw-platz, .trs-platz, .flg-platz, .ebo-platz, .eip-platz, .zds-platz, .sth-platz, .lta-platz, .klz-platz, .tyl-platz, .aps-platz, .mus-platz, .mot-platz, .kal-platz, .zap-platz, .rsp-platz, .jhz-platz, .fux-platz, .dra-platz, .toe-platz, .box-platz, .cha-platz, .abb-platz, .fah-platz, .hos-platz, .pri-platz, .gei-platz, .bur-platz, .kgl-platz, .wfk-platz, .wun-platz, .ohb-platz, .dnr-platz, .gol-platz, .ris-platz, .swl-platz, .dtr-platz, .slw-platz, .bxs-platz {
   position: absolute;
   inset: 0;
 }
@@ -1149,7 +1149,7 @@ h2 {
    Form: Ihre Fläche ist die ganze Spielfläche, ohne Seitenverhältnis. */
 .hd-feld, .zs-feld, .bh-feld,
 .jg-feld, .ts-feld, .fs-feld, .hl-feld, .fm-feld, .nj-feld, .fd-feld, .sw-feld, .wl-feld, .kw-feld, .sh-feld, .ek-feld, .ff-feld,
-.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld, .ssf-feld, .flz-feld, .tfl-feld, .lht-feld, .dpg-feld, .spk-feld, .pkl-feld, .glw-feld, .trs-feld, .flg-feld, .ebo-feld, .eip-feld, .zds-feld, .sth-feld, .lta-feld, .klz-feld, .tyl-feld, .aps-feld, .mus-feld, .mot-feld, .kal-feld, .zap-feld, .rsp-feld, .jhz-feld, .fux-feld, .dra-feld, .toe-feld, .box-feld, .cha-feld, .abb-feld, .fah-feld, .hos-feld, .pri-feld, .gei-feld, .bur-feld, .kgl-feld, .wfk-feld, .wun-feld, .ohb-feld, .dnr-feld, .gol-feld, .ris-feld, .swl-feld {
+.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld, .ssf-feld, .flz-feld, .tfl-feld, .lht-feld, .dpg-feld, .spk-feld, .pkl-feld, .glw-feld, .trs-feld, .flg-feld, .ebo-feld, .eip-feld, .zds-feld, .sth-feld, .lta-feld, .klz-feld, .tyl-feld, .aps-feld, .mus-feld, .mot-feld, .kal-feld, .zap-feld, .rsp-feld, .jhz-feld, .fux-feld, .dra-feld, .toe-feld, .box-feld, .cha-feld, .abb-feld, .fah-feld, .hos-feld, .pri-feld, .gei-feld, .bur-feld, .kgl-feld, .wfk-feld, .wun-feld, .ohb-feld, .dnr-feld, .gol-feld, .ris-feld, .swl-feld, .dtr-feld, .slw-feld, .bxs-feld {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -1164,7 +1164,7 @@ h2 {
 .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
 .hd-prompt, .zs-prompt, .bh-prompt,
 .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt, .dtr-prompt, .slw-prompt, .bxs-prompt {
   position: absolute;
   top: 12px;
   left: 50%;
@@ -4529,6 +4529,103 @@ h2 {
 .swl-fehlt { max-width: 30ch; margin: 0; padding: 0 20px; color: #f3e6d6; text-align: center; line-height: 1.45; }
 /* === Schwarzes Loch – Ende === */
 
+/* === Drehtür (drehtuer.js) – Anfang === */
+.dtr-stage {
+  --cm-accent: #c98a3c;
+  --cm-accent-dark: #5a1a2b;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.dtr-stage .cm-play { top: 0; padding: 0; }
+.dtr-stage .cm-title { text-shadow: 0 1px 8px rgba(30, 6, 14, 0.7); }
+.dtr-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.dtr-stage .dtr-prompt { top: calc(var(--cm-oben) + 8px); }
+.dtr-stage:not([data-phase="intro"]) .dtr-prompt { opacity: 0; }
+.dtr-prompt { max-width: min(44ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
+.dtr-feld { width: 100%; background: #3b2430; }
+.dtr-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.dtr-laden { position: absolute; inset: 0; display: grid; place-items: center; background: #3b2430; }
+.dtr-balken { position: relative; width: min(46%, 220px); height: 4px; border-radius: 3px; overflow: hidden; background: rgb(255 226 196 / 0.16); }
+.dtr-balken::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #e0b46a; transform: scaleX(var(--k, 0)); transform-origin: 0 50%; transition: transform 0.2s ease-out; }
+.dtr-fehlt { max-width: 30ch; margin: 0; padding: 0 20px; color: #f7e7d8; text-align: center; line-height: 1.45; }
+/* === Drehtür – Ende === */
+
+/* === Schlafwandler (schlafwandler.js) – Anfang === */
+.slw-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.slw-stage .cm-play { top: 0; padding: 0; }
+.slw-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.slw-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.slw-stage .slw-prompt { top: calc(var(--cm-oben) + 8px); }
+.slw-stage:not([data-phase="intro"]) .slw-prompt { opacity: 0; }
+.slw-prompt { max-width: min(50ch, calc(100% - 24px)); transition: opacity 0.4s ease; text-wrap: balance; }
+/* Auf dem quer gehaltenen Handy steht der Text neben ihm, nicht vor seinem Gesicht. */
+@media (orientation: landscape) and (max-height: 520px) { .slw-stage .slw-prompt { left: 64%; max-width: min(44ch, 58%); } }
+.slw-feld { width: 100%; background: #0c1a30; }
+.slw-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.slw-laden { position: absolute; inset: 0; display: grid; place-items: center; background: #0c1a30; }
+.slw-balken { position: relative; width: min(46%, 220px); height: 3px; border-radius: 3px; overflow: hidden; background: rgb(255 235 200 / 0.14); }
+.slw-balken::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #ffd596; transform: scaleX(var(--k, 0)); transform-origin: 0 50%; transition: transform 0.2s ease-out; }
+.slw-fehlt { position: absolute; inset: 0; margin: auto; max-width: 30ch; height: max-content; padding: 0 20px; color: #f3e6d6; text-align: center; line-height: 1.45; }
+/* === Schlafwandler – Ende === */
+
+/* === Boxenstopp (boxenstopp.js) – Anfang === */
+.bxs-stage {
+  --cm-accent: #D8362A;
+  --cm-accent-dark: #7a1a14;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.bxs-stage .cm-play { top: 0; padding: 0; }
+.bxs-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.bxs-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.bxs-stage:not([data-phase="intro"]) .bxs-prompt { opacity: 0; }
+.bxs-prompt { transition: opacity 0.3s ease; text-wrap: balance; }
+.bxs-feld { width: 100%; background: #211a18; }
+.bxs-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.bxs-laden { position: absolute; inset: 0; display: grid; place-items: center; background: #211a18; }
+.bxs-balken { position: relative; width: min(46%, 220px); height: 5px; border-radius: 3px; overflow: hidden; background: rgb(255 235 215 / 0.16); }
+.bxs-balken::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #ffb163; transform: scaleX(var(--k, 0)); transform-origin: 0 50%; transition: transform 0.2s ease-out; }
+/* === Boxenstopp – Ende === */
+
 
 
 /* === Fallschirm (fallschirm.js) – Anfang ======================================== */
@@ -7259,7 +7356,7 @@ h2 {
   .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
   .hd-prompt, .zs-prompt, .bh-prompt,
   .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt {
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt, .dtr-prompt, .slw-prompt, .bxs-prompt {
     top: calc(var(--cm-oben) + 8px);
   }
   .tb-combo, .br-combo { top: calc(var(--cm-oben) + 10px); }

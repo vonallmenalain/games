@@ -181,6 +181,9 @@
     { id: "goliath", seite: "goliath", page: "goliath" },
     { id: "worldRift", seite: "riss", page: "riss" },
     { id: "blackHole", seite: "schwarzes-loch", page: "schwarzes-loch" },
+    { id: "revolvingDoor", seite: "drehtuer", page: "drehtuer" },
+    { id: "sleepWalker", seite: "schlafwandler", page: "schlafwandler" },
+    { id: "pitStop", seite: "boxenstopp", page: "boxenstopp" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -256,6 +259,9 @@
     goliath: "2026-12-29",
     worldRift: "2026-12-29",
     blackHole: "2026-12-29",
+    revolvingDoor: "2026-12-30",
+    sleepWalker: "2026-12-30",
+    pitStop: "2026-12-30",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -474,6 +480,15 @@
     // Schwarzes Loch: Wo der Finger hält, entsteht ein schwarzes Loch; das Schiff schwingt darum herum und
     // wird weitergeschleudert, das Bild biegt sich mit (WebGL, Bilder in bilder/schwarzes-loch/).
     blackHole: 9,
+    // Drehtür: Links oder rechts halten dreht die Tür des Palasthotels; jeder Gast, der von der Strasse oder
+    // aus der Halle kommt, muss eine freie Lücke treffen (WebGL, Bilder in bilder/drehtuer/).
+    revolvingDoor: 9,
+    // Schlafwandler: Grossvater geht schlafend über die Dächer; links tippen klappt ihm den nächsten Boden unter die
+    // Füsse, rechts räumt das nächste Hindernis weg, beides nur kurz (WebGL, Bilder in bilder/schlafwandler/).
+    sleepWalker: 9,
+    // Boxenstopp: Die ganze Boxencrew sein – Räder wechseln, tanken, putzen, für zwei Wagen zugleich; Reifen
+    // wärmen, bevor das Wetter umschlägt. Fertig ist, wer einen zu lange warten lässt (Bilder in bilder/boxenstopp/).
+    pitStop: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -899,6 +914,15 @@
     // Schwarzes Loch: Die Züge sind Loch auf, ziehen und zu, a der Schritt (60 je Sekunde), b der Ort,
     // c Nummer und Art – schwarzes-loch.js, meldeZug. Daraus entsteht derselbe Flug neu.
     blackHole: { fassung: "z3" },
+    // Drehtür: Die Züge sind links, rechts und steht, a der Schritt (60 je Sekunde), b was, c die Nummer –
+    // drehtuer.js, meldeZug. Aus Saat und Griffen entsteht derselbe Lauf neu.
+    revolvingDoor: { fassung: "z1" },
+    // Schlafwandler: Die Züge sind die Tipps links und rechts, a der Schritt (60 je Sekunde), c Nummer und
+    // Hand – schlafwandler.js, meldeZug. Daraus entsteht derselbe Gang neu.
+    sleepWalker: { fassung: "z1" },
+    // Boxenstopp: Die Züge sind die Handgriffe, a der Schritt (60 je Sekunde), c Nummer und Handgriff –
+    // boxenstopp.js, meldeZug. Aus Saat und Handgriffen entsteht dieselbe Boxengasse neu.
+    pitStop: { fassung: "z1" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -954,6 +978,9 @@
     goliath: { zug: true },
     worldRift: { zug: true },
     blackHole: { zug: true },
+    revolvingDoor: { zug: true },
+    sleepWalker: { zug: true },
+    pitStop: { zug: true },
   };
 
   // Die Farbe des Bereichs, dieselbe wie in der App: Gedächtnis violett,

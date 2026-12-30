@@ -172,6 +172,9 @@
     { id: "goliath", titel: "Goliath", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.goliath", einheit: "Punkte" },
     { id: "worldRift", titel: "Riss", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.riss", einheit: "Punkte" },
     { id: "blackHole", titel: "Schwarzes Loch", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schwarzesLoch", einheit: "Punkte" },
+    { id: "revolvingDoor", titel: "Drehtür", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.drehtuer", einheit: "Gäste" },
+    { id: "sleepWalker", titel: "Schlafwandler", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schlafwandler", einheit: "Meter" },
+    { id: "pitStop", titel: "Boxenstopp", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.boxenstopp", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

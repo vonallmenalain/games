@@ -121,4 +121,7 @@ export const SPIELE = {
   "goliath": ["Goliath", "Punkte"],
   "worldRift": ["Riss", "Punkte"],
   "blackHole": ["Schwarzes Loch", "Punkte"],
+  "revolvingDoor": ["Drehtür", "Gäste"],
+  "sleepWalker": ["Schlafwandler", "Meter"],
+  "pitStop": ["Boxenstopp", "Punkte"],
 };
