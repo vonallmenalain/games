@@ -199,8 +199,7 @@ if (TEILE.includes("3")) {
   const null_ = Date.now() - stand.w.t;
   const bild = warte(Math.max(0, 7000 - stand.w.t)).then(() => Promise.all([a.foto("vierhufe-f-tanz-a"), b.foto("vierhufe-f-tanz-b")]));
   await Promise.all(offen.map(async (n) => {
-    // Tablet b zeigt ein wenig später – wie das Kind dort tippt der Finger nach dem Bild.
-    const wann = null_ + n.t * 1000 + (n.p > 1 ? 130 : 0) - Date.now();
+    const wann = null_ + n.t * 1000 - Date.now();
     if (wann < 0) return;
     await warte(wann);
     const g = n.p < 2 ? a : b;

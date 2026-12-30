@@ -262,8 +262,8 @@
     const band = (oben, unten, farbe) => {
       g.fillStyle = farbe;
       g.beginPath();
-      for (let x = 0; x <= lang; x += 6) g.lineTo(x, oben * s + welle(x, 1));
-      for (let x = lang; x >= 0; x -= 6) g.lineTo(x, unten * s + welle(x, 4));
+      for (let i = 0; i <= 160; i += 1) g.lineTo((lang * i) / 160, oben * s + welle((lang * i) / 160, 1));
+      for (let i = 160; i >= 0; i -= 1) g.lineTo((lang * i) / 160, unten * s + welle((lang * i) / 160, 4));
       g.fill();
     };
     band(HINTEN - 29, HINTEN + 19, "rgba(70,50,40,0.2)");
@@ -438,12 +438,13 @@
       m.oben = klein ? 54 : 78;
       m.r = klemm(Math.min(b, h) * (quer ? 0.088 : 0.1), 36, 78);
       if (tanz) {
-        m.yG = quer ? h * 0.8 : h * 0.68;
-        m.S = Math.min((m.yG - m.oben) / 285, (b * (quer ? 0.56 : 0.6)) / 300);
+        m.yG = quer ? h * 0.8 : h * 0.845;
+        m.S = Math.min((m.yG - m.oben) / 285, (b - 2 * (m.r * 1.95 + 26)) / 296);
       } else {
         m.yG = quer ? h * (klein ? 0.76 : 0.735) : h * 0.68;
         m.S = Math.min((m.yG - m.oben) / 262, b / (quer ? 470 : 410));
       }
+      m.S = Math.max(0.5, m.S);
       m.breit = b / m.S;
       m.pads = [0, 1].map((i) => ({ x: i ? b - m.r - 26 : m.r + 26, y: h - m.r - 22 }));
       if (!blatt || !bilder.fern) return m;
@@ -459,10 +460,20 @@
       m.boden = bodenMalen(m.S, h - m.yG + (HINTEN + 4) * m.S + (plan.stufe.length ? 0 : 0), dpr, E.bild === "tag" ? "tag" : "wald");
       if (nacht) { const g = m.boden.getContext("2d"); g.fillStyle = "rgba(24,22,66,0.5)"; g.fillRect(0, 0, m.boden.width, m.boden.height); }
       if (plan.stufe.length) m.stufe = stufeMalen(m.S, 96, dpr);
-      if (E.nebel) m.bausch = bausch(Math.round(150 * m.S), "236,243,240");
+      if (E.nebel) m.nebel = nebelStreif(m);
       if (nacht) { m.dunkel = dunkelMalen(m); blatt.dunkel ||= ausschnitt(blatt.dinge, [0, 0, blatt.dinge.width, 1012], 0.62); }
       m.schatten = bausch(64, "40,24,40", 0.1);
       return m;
+    }
+    // Ein Streifen Nebel, der links und rechts zusammenpasst.
+    const STREIF = 520;
+    function nebelStreif(m) {
+      const c = W.leinwand(STREIF * m.S, 150 * m.S);
+      const g = c.getContext("2d");
+      const gross = 150 * m.S;
+      const b = bausch(Math.round(gross), "236,243,240");
+      for (let r = 0; r < 2; r += 1) for (let i = 0; i < 11; i += 1) for (const dx of [-1, 0, 1]) { const x = (i / 11 + dx) * STREIF * m.S + r * 24 * m.S; if (x > -gross && x < c.width + gross) g.drawImage(b, x - gross / 2, r * 38 * m.S + ((i * 7) % 5) * 2 * m.S, gross, gross * 0.7); }
+      return c;
     }
     // Die Nacht als Tuch mit einem Loch: doppelt so breit wie das Bild, es
     // wandert mit dem Pferd.
@@ -555,7 +566,10 @@
     }
 
     // --- Der Tanz: tippen --------------------------------------------------------------
-    const liedZeit = () => (zuletztW ? zuletztW.t / 1000 : 0);
+    // Tablet b zeigt die Welt ein wenig später. Beim Tanz holt es das auf, sonst
+    // klängen seine Töne neben dem Takt.
+    const AUFHOLEN = ctx.gastgeber ? 0 : 0.18;
+    const liedZeit = () => (zuletztW ? zuletztW.t / 1000 + AUFHOLEN : 0);
     const gespieltBis = [-1, -1, -1, -1];
     function tanzTippen(p) {
       if (!tanz || !kind(p) || !ctx.laeuft() || automat()) return;
@@ -630,8 +644,10 @@
       zuletztW = w;
       jetztT = jetzt / 1000;
       eigeneHufe(w, dt);
-      if (!M || !M.fern) M = messen();
       const g = s.frisch();
+      // Im allerersten Augenblick hat die Fläche noch keine Grösse.
+      if (s.b < 200 || s.h < 200) return;
+      if (!M || !M.fern) M = messen();
       if (!M.fern) return;
       for (let p = 0; p < 4; p += 1) {
         const f = eigen[p];
@@ -644,7 +660,8 @@
         }
         const r = reiter[p];
         r.v -= 760 * dt;
-        r.h = Math.max(0, r.h + r.v * dt);
+        r.h = klemm(r.h + r.v * dt, 0, 52);
+        if (r.h === 52) r.v = Math.min(0, r.v);
         if (r.h === 0 && r.v < 0) r.v = Math.abs(r.v) > 130 ? -r.v * 0.3 : 0;
         r.k += (((a.luft ? 0.09 : 0) * (p % 2 ? 1 : -1)) - r.k) * Math.min(1, dt * 9);
       }
@@ -695,6 +712,7 @@
       const zappel = (i) => (ruhig ? 0 : Math.sin(jetztT * 17 + i * 2) * 7);
       const hufe = huf.map((a, i) => {
         const y = L.hoehe(plan, a.x) + a.h + (i % 2 ? SPUR : 0) * (w.ru === 1 ? 0.3 : 1);
+        if (tanz) { const v = verbeugung(w); return [a.x + (i < 2 ? 36 * v : 0), (i % 2 ? SPUR : 0) + a.h * (1 - v)]; }
         if (koerper.sitz < 0.02) return [a.x, y];
         return i < 2 ? [misch(a.x, x + 98 + i * 16, koerper.sitz), misch(y, y + 34 + zappel(i), koerper.sitz)] : [misch(a.x, x + 36 + (i - 2) * 22, koerper.sitz), misch(y, y + 9 + zappel(i) * 0.6, koerper.sitz)];
       });
@@ -1062,15 +1080,13 @@
       const vordere = w.x > plan.ziel * 0.5;
       const ziel = ctx.allein ? 0 : (vordere ? !hinten : hinten) ? 1 : 0;
       nebel += (ziel - nebel) * Math.min(1, dt * 1.1);
-      const gross = 150 * S;
-      const n = Math.ceil(b / (gross * 0.34)) + 2;
       const stark = 0.16 + nebel * 0.84;
-      for (let r = 0; r < 3; r += 1) {
-        for (let i = -1; i < n; i += 1) {
-          const zug = (((jetztT * (7 + r * 3) * (r % 2 ? -1 : 1)) + i * 51 + r * 23 - links * 0.25) % (n * 51) + n * 51) % (n * 51) - 60;
-          g.globalAlpha = Math.min(1, stark * (nebel > 0.5 ? 1 : 0.6));
-          g.drawImage(M.bausch, zug * S - gross / 2, Y(26 - r * 24) - gross * 0.36 + Math.sin(jetztT * 0.7 + i + r) * 4, gross, gross * 0.72);
-        }
+      if (nebel > 0.02) { g.globalAlpha = Math.min(1, nebel); g.fillStyle = "rgb(236,243,240)"; g.fillRect(0, Y(-20), b, Math.max(0, M.h - Y(-20))); }
+      g.globalAlpha = Math.min(1, stark * (nebel > 0.5 ? 1 : 0.6));
+      const lang = STREIF * S;
+      for (const zug of [9, -6]) {
+        const schub = (((links - jetztT * zug) % STREIF) + STREIF) % STREIF;
+        for (let x = -schub * S; x < b; x += lang) g.drawImage(M.nebel, x, Y(94) + (zug > 0 ? 0 : 12 * S), lang + 1, 150 * S);
       }
       g.globalAlpha = 1;
     }
@@ -1158,8 +1174,7 @@
         W.figurMalen(g, plan.leute[p].tier, farbe(p), x + (i ? -1 : 1) * M.r * 1.5, y + M.r * 1.02, M.r * 1.25, {});
       });
     }
-    function hand(g, x, y) {
-      const f = (jetztT * 0.55) % 1;
+    function hand(g, x, y, f = (jetztT * 0.55) % 1) {
       const unten = f > 0.18 && f < 0.72;
       const auf = f < 0.18 ? 1 - f / 0.18 : f > 0.72 ? klemm((f - 0.72) / 0.12, 0, 1) : 0;
       if (unten) { g.strokeStyle = "rgba(255,255,255,0.9)"; g.lineWidth = 6; g.beginPath(); g.arc(x, y, M.r + 10, -PI / 2, -PI / 2 + ((f - 0.18) / 0.54) * PI * 2); g.stroke(); }
@@ -1206,7 +1221,7 @@
     const VORAUS = 2.3;              // so viele Sekunden vorher erscheint eine Note
     function tanzMalen(g, w, dt) {
       const { b, h, S, yG, quer, r } = M;
-      const t = w.t / 1000;
+      const t = liedZeit();
       g.drawImage(M.fern, 0, 0, b, h);
       // Scheinwerfer: Bei jedem Ton leuchtet die Farbe des Hufs auf.
       schlagen(w, t);
@@ -1229,13 +1244,13 @@
       g.translate(mx, yG);
       // Pirouette: einmal um sich selbst, wie eine Papierfigur.
       const dreh = Math.cos(koerper.dreh * koerper.dreh * (3 - 2 * koerper.dreh) * PI * 2);
-      g.scale(S * (Math.abs(dreh) < 0.06 ? 0.06 : dreh), S);
+      g.scale(S * (Math.abs(dreh) < 0.14 ? 0.14 : dreh), S);
       pferdHier(g, w, 0);
       g.restore();
 
       // Die zwei Bahnen dieses Tablets
       const bahnB = r * 1.9;
-      const start = M.oben + (quer ? 4 : 10);
+      const start = Math.max(88, M.oben + (quer ? 4 : 10));
       meine.forEach((p, i) => {
         const pad = M.pads[i];
         const unten = pad.y;
@@ -1268,6 +1283,12 @@
         g.restore();
       });
       akkordBand(g, t);
+      // Wer noch keinen Ton gespielt hat, bekommt den ersten vorgemacht.
+      meine.forEach((p, i) => {
+        if (!kind(p) || w.da[p][1] >= 0 || gespieltBis[p] >= 0) return;
+        const n = tanz.noten.find((x) => x.p === p && !x.frei && x.t > t - 0.4);
+        if (n && n.t - t < 0.9) hand(g, M.pads[i].x, M.pads[i].y, klemm(0.18 - (n.t - t) * 0.2, 0, 0.17) + (n.t < t ? 0.03 : 0));
+      });
       // Oben: wie weit das Lied schon ist
       const x0 = 78;
       const x1 = b - 146;
