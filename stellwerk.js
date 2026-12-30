@@ -448,7 +448,6 @@
   let gegner = null;
   let aufnahme = null;
   let zuschauer = null;
-  let klNacht = null;
   let klFahrt = null;
 
   function clearStep() {
@@ -472,14 +471,11 @@
   }
 
   function kulissenAn() {
-    klNacht = klang()?.kulisse?.("stellwerk.nacht", { laut: 0.4 }) || null;
     klFahrt = klang()?.kulisse?.("stellwerk.fahrt", { laut: 0 }) || null;
   }
 
   function kulissenAus() {
-    klNacht?.stop();
     klFahrt?.stop();
-    klNacht = null;
     klFahrt = null;
   }
 
@@ -499,8 +495,6 @@
       if (e.art === "tipp") {
         state.gestellt[e.weiche] = state.stumm ? -9 : state.zeit;
         ton("stellwerk.weiche", { laut: 0.8, hoehe: 0.92 + (e.weiche % 5) * 0.04 }, 20);
-      } else if (e.art === "zug") {
-        ton("stellwerk.ansage", { laut: 0.2 }, 80);
       } else if (e.art === "neu") {
         state.daSeit[e.weiche] = state.stumm ? -9 : state.zeit;
         ton("stellwerk.stufe", { laut: 0.6 }, 0);
@@ -511,14 +505,14 @@
         state.ankunft[e.ziel] = state.zeit;
         const b = S.F.netz.bahnhoefe[e.ziel];
         funkenStoss(b.x, b.y, 10, FARBE[S.F.farben[e.ziel]].ton);
-        ton("stellwerk.ankunft", { laut: 0.6, hoehe: 0.89 + (e.ziel % 6) * 0.07 }, 0);
+        ton("stellwerk.ankunft", { laut: 0.6, hoehe: 0.94 + (e.ziel % 5) * 0.03 }, 0);
         gegner?.takt(state.punkte);
       } else if (e.art === "falsch") {
         state.lampe[S.fehler - 1] = state.stumm ? -9 : state.zeit;
         if (!state.stumm) {
           state.gesucht[e.ziel] = state.zeit;
           state.fehlerRing.push({ weiche: e.weiche, seit: state.zeit });
-          ton("stellwerk.falsch", { laut: 0.8 }, 0);
+          ton("stellwerk.falsch", { laut: 0.5 }, 0);
           kids()?.vibrate?.([30, 40, 60]);
         }
         if (S.aus) schluss(state.phase === "zuschauen");
