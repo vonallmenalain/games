@@ -2054,10 +2054,25 @@ const GROSSE_DATEIEN = {
   },
   "vierhufe": {
     "ordner": "/bilder/vierhufe/",
-    "stand": "?v=1",
+    "stand": "?v=2",
     "dateien": [
+      "./bilder/vierhufe/dinge.webp",
       "./bilder/vierhufe/kachel.webp",
-      "./bilder/vierhufe/karte.webp"
+      "./bilder/vierhufe/karte.webp",
+      "./bilder/vierhufe/pferd.webp",
+      "./bilder/vierhufe/s-e-bach.mp3",
+      "./bilder/vierhufe/s-e-kugeln.mp3",
+      "./bilder/vierhufe/s-e-nacht.mp3",
+      "./bilder/vierhufe/s-e-nebel.mp3",
+      "./bilder/vierhufe/s-e-pfuetzen.mp3",
+      "./bilder/vierhufe/s-e-stangen.mp3",
+      "./bilder/vierhufe/s-e-tanz.mp3",
+      "./bilder/vierhufe/s-e-turm.mp3",
+      "./bilder/vierhufe/s-e-wiese.mp3",
+      "./bilder/vierhufe/s-e-zauber.mp3",
+      "./bilder/vierhufe/tag.webp",
+      "./bilder/vierhufe/wald.webp",
+      "./bilder/vierhufe/zirkus.webp"
     ]
   },
   "zauberkueche": {
