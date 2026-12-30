@@ -111,7 +111,8 @@ export async function werkstatt({ port = Number(process.env.PORT || 4310) } = {}
     }, { name, emulator: EMULATOR || "", sterne, spiel });
     const seite = await kontext.newPage();
     seite.on("pageerror", (f) => { fehler.push(`${name}: ${f.message || f}`); if (process.env.LAUT) console.log("!", name, f.stack || f); });
-    seite.on("console", (n) => { if (n.type() === "error" && !/emulator/i.test(n.text()) && !/\/\.lp\?dframe=t/.test(n.location().url)) { fehler.push(`${name}: ${n.text()} (${n.location().url})`); if (process.env.LAUT) console.log("!", name, n.text(), n.location().url); } });
+    // ERR_INTERNET_DISCONNECTED: Das Netz zieht check-vier.mjs selbst aus.
+    seite.on("console", (n) => { if (n.type() === "error" && !/emulator/i.test(n.text()) && !/ERR_INTERNET_DISCONNECTED/.test(n.text()) && !/\/\.lp\?dframe=t/.test(n.location().url)) { fehler.push(`${name}: ${n.text()} (${n.location().url})`); if (process.env.LAUT) console.log("!", name, n.text(), n.location().url); } });
     const cdp = await kontext.newCDPSession(seite);
     const punkte = new Map();
     const touch = (type) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: [...punkte.entries()].map(([id, p]) => ({ id, x: p.x, y: p.y, radiusX: 9, radiusY: 9, force: 1 })) });
