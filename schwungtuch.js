@@ -860,21 +860,24 @@
       ort(x, y, z);
       const r = 0.38 * PS;
       // Der Strahl vom Himmel
-      const v = g.createLinearGradient(0, 0, 0, PY);
+      const v = g.createLinearGradient(0, 0, 0, PY + r * cam.sin);
       v.addColorStop(0, "rgba(255, 240, 170, 0)");
       v.addColorStop(1, "rgba(255, 236, 150, 0.42)");
       g.fillStyle = v;
       g.beginPath();
       g.moveTo(PX - r * 0.35 + s.b * 0.05, 0);
       g.lineTo(PX + r * 0.35 + s.b * 0.05, 0);
+      // … und unten rund, genau um den Fleck herum.
       g.lineTo(PX + r, PY);
-      g.lineTo(PX - r, PY);
+      g.ellipse(PX, PY, r, r * cam.sin, 0, 0, Math.PI);
+      g.closePath();
       g.fill();
       g.save();
       g.translate(PX, PY);
       g.scale(1, cam.sin);
+      schein("#ffd23f", 0, 0, r * 1.25, 0.6);
       g.globalCompositeOperation = "lighter";
-      schein("#ffd75a", 0, 0, r * 1.35, 0.72);
+      schein("#ffc23a", 0, 0, r * 1.35, 0.5);
       g.globalCompositeOperation = "source-over";
       g.rotate(zeit * 0.4);
       g.strokeStyle = "#fff4b8";
