@@ -4,18 +4,18 @@
  * Ein Gleisnetz von oben. Aus einem Tunnel kommen farbige Züge, und jeder
  * muss in den Bahnhof seiner Farbe. Dazwischen liegen Weichen, über das ganze
  * Bild verteilt: Ein Tipp auf eine Weiche stellt sie um – sofort und immer.
- * Jeder Zug, der richtig ankommt, ist ein Punkt. Biegt einer falsch ab, geht
- * am Tunnel eine der drei Lampen aus; ist die letzte aus, ist die Runde vorbei.
+ * Jeder Zug, der richtig ankommt, ist ein Punkt. Biegt einer falsch ab, wird
+ * die Lampe am Tunnel rot, und die Runde ist vorbei.
  *
  * Die Runde beginnt mit zwei Weichen und drei Farben. Alle paar Züge wächst
  * das Netz: Mitten auf einem Gleis erscheint eine neue Weiche, von ihr ein
- * neues Gleis zu einem neuen Bahnhof in einer neuen Farbe – bis es elf
- * Weichen und zwölf Bahnhöfe sind. Der nächste Zug aus dem Tunnel fährt
+ * neues Gleis zu einem neuen Bahnhof in einer neuen Farbe – bis es neun
+ * Weichen und zehn Bahnhöfe sind. Der nächste Zug aus dem Tunnel fährt
  * gleich dorthin. Dazu kommen die Züge dichter und fahren schneller, stetig
  * und ohne Sprung.
  *
  * Alle Züge fahren gleich schnell, darum fährt nie einer auf einen anderen
- * auf. Bis zur ersten Weiche sind es immer mindestens vier Felder: So sieht
+ * auf. Bis zur ersten Weiche sind es immer gut drei Felder oder mehr: So sieht
  * man einen Zug lange, bevor man für ihn etwas tun muss, und die meisten
  * Entscheide fallen unterwegs, nicht am Tunnel.
  *
@@ -26,7 +26,7 @@
  * Gerechnet wird in festen Schritten (TAKT, 120 je Sekunde): Wer dieselben
  * Weichen im selben Schritt stellt, sieht dieselbe Runde – darum zeichnet die
  * Runde ihre Tipps auf (geist.js, zuege): a der Schritt, c die laufende
- * Nummer × 16 und was (0 der Start, 1 bis 11 die Weiche), und wer sie
+ * Nummer × 16 und was (0 der Start, 1 bis 9 die Weiche), und wer sie
  * anschaut, stellt dieselben Weichen im selben Schritt.
  *
  * Das Bild ist vorläufig: Zuerst soll das Spiel stimmen. Alles Gezeichnete
@@ -63,7 +63,7 @@
     const LOK = 0.42;           // so lang ist die Lok (in Feldern)
     const WAGEN = 0.32;         // und ihr Wagen
     const KUPPLUNG = 0.06;
-    const LEBEN = 3;            // so viele Züge dürfen falsch abbiegen – der dritte beendet die Runde
+    const LEBEN = 1;            // der wievielte falsche Zug die Runde beendet: gleich der erste
     // Ein Zug entscheidet sich nicht genau am Rand der Weiche, sondern ein
     // klein wenig später: Bis dahin sieht man noch keinen Unterschied, und
     // ein Tipp im letzten Moment zählt noch.
@@ -80,18 +80,18 @@
     // Tunnel, jedes weitere an einer neuen Weiche auf einem Gleis davor; am
     // Ende steht ein Bahnhof. In dieser Reihenfolge wächst das Netz.
     const NETZE = [
-      "50SSSSWWSSOON 46SSWWWWN 44NNNNWWWW 35WWWS 10SSSS 05NN 42WWN 12WN 48O 22SS 30S 28NNW",
-      "50SSSSSWWWWNNNN 15WSSO 45SSSWW 38NNWW 13WS 54WWNNW 32NNO 30W 34WN 47O 07SO 26S",
-      "50SSSSSSSSWW 54WWWNN 24WWSSSSOO 48NNNWWW 46WWS 23OONNWW 04NNN 07O 31N 42W 02O 26W",
-      "10SSSOOOONNNWW 23SSSSSOO 38NNNOON 51WWWN 36OOSS 26WWSSO 06NNOS 45NW 43N 21S 57W 04NNNN",
-      "50SSSSWWWWSSSSW 14WNNNN 54SSSWWW 18OOOO 16WS 03OO 34NNN 32W 37NNO 35WS 01OO 56W",
-      "02OOSSOOONNWWN 34SSWWWSSO 16NNWS 52NNWWWSWW 54SSS 14NW 20WW 56W 36SS 32S 07OOS 40S",
-      "50SSSWWWWWNNNOOSSO 43SSSWWWWNN 16SSOOO 20OOSS 36SOOS 45WW 13NN 35N 41W 57NN 05O 28N",
-      "50SSSSSSSSWWWWNN 57WWWNNWWN 54WWWWNNOO 22NNOO 13OOONNW 25OOS 20WWSSS 17W 01O 37N 18W 05S",
-      "50SSSSSSSSWWW 55WWWWWNN 38NNWWS 35NNNNNWW 04OONN 16WSS 32OSS 30O 57W 36O 23WNN 12W",
-      "20SSSSSOOOSS 35SSSOO 24WWNNNOSS 55NNNNWW 04SSOO 37WW 48NN 01NO 53WWN 33SO 41S 16N",
-      "00SSSSOOOOOS 14NNNNOO 54NNNNW 20SSSOO 34SSW 33NNO 04SSSS 06OSS 17O 36SSO 38W 52W",
-      "10SSSOOONNNW 33SSSSO 35OOSSSWW 42WWNN 55NNNN 23SSS 37WWWN 25WWNN 04O 21O 40O 07SOO",
+      "50SSSSWWSSOON 46SSWWWWN 44NNNNWWWW 35WWWS 10SSSS 05NN 42WWN 12WN 48O 22SS",
+      "50SSSSSWWWWNNNN 15WSSO 45SSSWW 38NNWW 13WS 54WWNNW 32NNO 30W 34WN 47O",
+      "50SSSSSSSSWW 54WWWNN 24WWSSSSOO 48NNNWWW 46WWS 23OONNWW 04NNN 07O 31N 42W",
+      "10SSSOOOONNNWW 23SSSSSOO 38NNNOON 51WWWN 36OOSS 26WWSSO 06NNOS 45NW 43N 21S",
+      "50SSSSWWWWSSSSW 14WNNNN 54SSSWWW 18OOOO 16WS 03OO 34NNN 32W 37NNO 35WS",
+      "02OOSSOOONNWWN 34SSWWWSSO 16NNWS 52NNWWWSWW 54SSS 14NW 20WW 56W 36SS 32S",
+      "50SSSWWWWWNNNOOSSO 43SSSWWWWNN 16SSOOO 20OOSS 36SOOS 45WW 13NN 35N 41W 57NN",
+      "50SSSSSSSSWWWWNN 57WWWNNWWN 54WWWWNNOO 22NNOO 13OOONNW 25OOS 20WWSSS 17W 01O 37N",
+      "50SSSSSSSSWWW 55WWWWWNN 38NNWWS 35NNNNNWW 04OONN 16WSS 32OSS 30O 57W 36O",
+      "20SSSSSOOOSS 35SSSOO 24WWNNNOSS 55NNNNWW 04SSOO 37WW 48NN 01NO 53WWN 33SO",
+      "00SSSSOOOOOS 14NNNNOO 54NNNNW 20SSSOO 34SSW 33NNO 04SSSS 06OSS 17O 36SSO",
+      "10SSSOOONNNW 33SSSSO 35OOSSSWW 42WWNN 55NNNN 23SSS 37WWWN 25WWNN 04O 21O",
     ];
 
     const id = (x, y) => y * BREIT + x;
@@ -181,14 +181,14 @@
     // --- Die Kurve ------------------------------------------------------------
     // Fest und vorhersehbar, nach der Zahl der Züge (k zählt ab 0).
     // AB[i]: Mit diesem Zug kommt Weiche i dazu.
-    const AB = [0, 0, 4, 8, 12, 17, 22, 28, 34, 41, 48];
+    const AB = [0, 0, 6, 12, 19, 26, 34, 42, 51];
     const VORHER = 1.1;         // so lange vor seinem ersten Zug erscheint ein Bahnhof (Sekunden)
     const PAUSE = 0.9;          // die Atempause, wenn das Netz wächst (Sekunden mehr Abstand)
     // Das Tempo in Feldern je Sekunde, nach der Zeit: für alle Züge dasselbe.
-    const tempoBei = (sek) => Math.min(2, 1.1 + 0.0065 * sek);
+    const tempoBei = (sek) => Math.min(1.25, 0.9 + 0.0018 * sek);
     // Der Abstand von Zug zu Zug (Sekunden, im Mittel): Je Sekunde kommen
     // stetig mehr.
-    const abstandBei = (k) => Math.max(0.72, 1 / (1 / 2.6 + 0.0075 * k + 0.0001 * k * k));
+    const abstandBei = (k) => Math.max(0.92, 1 / (1 / 2.9 + 0.0036 * k + 0.00004 * k * k));
     const STREU = 0.22;         // so weit weicht ein Abstand vom Mittel ab
     const MIN_FELDER = 1.15;    // so weit liegen zwei Züge immer mindestens auseinander
 
@@ -377,7 +377,7 @@
   const TAU = Math.PI * 2;
 
   const TOP_COUNT = 5;
-  const STURZ_MS = 1800;          // so lange sieht man den letzten falschen Zug, bevor die Tafel kommt
+  const STURZ_MS = 1800;          // so lange sieht man den falschen Zug, bevor die Tafel kommt
   const AUFHOLEN_MAX = 12;        // so viele Schritte holt ein Bild höchstens auf
   const ZUG_VORHER = 5;           // im Multiplayer: so viele Tipps davor reisen mit (b)
   const ZUG_STELLE = 512;         // jeder davon in einer Stelle zu 512
@@ -390,26 +390,24 @@
       onChange() { return () => {}; },
     };
 
-  // Die Farben der Züge und Bahnhöfe – nur Farben, keine Zeichen darauf: Die
-  // verwirrten beim Spielen mehr, als sie halfen. a ist die Lok und das Dach,
-  // b der Wagen und die Wand.
+  // Die Farben der Züge und Bahnhöfe: jeder Zug und jeder Bahnhof genau eine,
+  // ohne Zeichen. Zeichen und zweifarbige Züge gab es kurz; beides verwirrte.
+  // Es sind so viele, wie sich einzeln noch klar unterscheiden lassen – mit
+  // einer elften (Braun neben Rot, Hellgrün neben Gelb) würde es eng.
   const FARBE = [
-    { name: "rot", a: "#e0243c", b: "#e0243c" },
-    { name: "blau", a: "#25a0ff", b: "#25a0ff" },
-    { name: "gelb", a: "#ffde26", b: "#ffde26" },
-    { name: "grün", a: "#25b34b", b: "#25b34b" },
-    { name: "weiss", a: "#f2f4f5", b: "#f2f4f5" },
-    { name: "schwarz", a: "#20262c", b: "#20262c" },
-    { name: "violett", a: "#9a3fe0", b: "#9a3fe0" },
-    { name: "orange", a: "#ff8c1a", b: "#ff8c1a" },
-    { name: "rot-weiss", a: "#e0243c", b: "#f2f4f5" },
-    { name: "blau-gelb", a: "#25a0ff", b: "#ffde26" },
-    { name: "schwarz-grün", a: "#20262c", b: "#25b34b" },
-    { name: "weiss-violett", a: "#f2f4f5", b: "#9a3fe0" },
+    { name: "rot", ton: "#e0243c" },
+    { name: "blau", ton: "#25a0ff" },
+    { name: "gelb", ton: "#ffde26" },
+    { name: "grün", ton: "#149a3a" },
+    { name: "weiss", ton: "#f2f4f5" },
+    { name: "schwarz", ton: "#20262c" },
+    { name: "violett", ton: "#9a3fe0" },
+    { name: "orange", ton: "#ff8c1a" },
+    { name: "rosa", ton: "#ff7abf" },
+    { name: "türkis", ton: "#19d3c5" },
   ];
-  // Die einfarbigen zuerst, die zweifarbigen zuletzt; innerhalb einer Gruppe
-  // mischt der Fahrplan.
-  const FARB_GRUPPEN = [[0, 1, 2], [3, 4, 5], [6, 7], [8, 9, 10, 11]];
+  // Die geläufigsten zuerst; innerhalb einer Gruppe mischt der Fahrplan.
+  const FARB_GRUPPEN = [[0, 1, 2], [3, 4, 5], [6, 7], [8, 9]];
 
   // ---------------------------------------------------------------------------
   // Zustand
@@ -512,7 +510,7 @@
         shell.setCount(state.punkte);
         state.ankunft[e.ziel] = state.zeit;
         const b = S.F.netz.bahnhoefe[e.ziel];
-        funkenStoss(b.x, b.y, 10, FARBE[S.F.farben[e.ziel]].a);
+        funkenStoss(b.x, b.y, 10, FARBE[S.F.farben[e.ziel]].ton);
         ton("stellwerk.ankunft", { laut: 0.6, hoehe: 0.89 + (e.ziel % 6) * 0.07 }, 0);
         gegner?.takt(state.punkte);
       } else if (e.art === "falsch") {
@@ -528,7 +526,7 @@
     }
   }
 
-  // Die letzte Lampe ist aus: Die Züge bremsen, und kurz darauf kommt die Tafel.
+  // Ein Zug ist falsch abgebogen: Alle bremsen, und kurz darauf kommt die Tafel.
   function schluss(nurBild = false) {
     if (state.endet) return;
     state.endet = state.zeit || 1e-3;
@@ -546,7 +544,7 @@
   /*
    * Jeder Tipp ist ein Zug: { a, b, c } mit
    *   a   der Schritt, in dem er wirkt
-   *   c   die laufende Nummer × 16 + was: 0 der Start, 1 bis 11 die Weiche
+   *   c   die laufende Nummer × 16 + was: 0 der Start, 1 bis 9 die Weiche
    *   b   im Multiplayer die bis zu fünf Tipps davor, wenn sie höchstens 15
    *       Schritte zurückliegen: je 1 + was + 16 × wie viele Schritte davor,
    *       in Stellen zu 512 – dort werden Tipps, die innert 40 ms kommen, zu
@@ -803,7 +801,7 @@
     q.lineWidth = 0.1;
     q.strokeStyle = LINIE;
     q.stroke();
-    q.fillStyle = F.b;
+    q.fillStyle = F.ton;
     q.fill();
     q.save();
     q.clip();
@@ -815,13 +813,13 @@
     q.lineTo(0, -0.4);
     q.lineTo(0.39, -0.06);
     q.closePath();
-    q.fillStyle = F.a;
+    q.fillStyle = F.ton;
     q.fill();
     q.lineWidth = 0.025;
     q.strokeStyle = "rgba(0,0,0,0.35)";
     q.stroke();
     // Das Tor: so dunkel wie ein Schatten, damit die Farbe die Farbe bleibt.
-    q.fillStyle = F.b === "#20262c" ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.3)";
+    q.fillStyle = F.name === "schwarz" ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.3)";
     eckig(q, -0.1, 0.1, 0.2, 0.3, 0.05);
     q.save();
     q.clip();
@@ -835,7 +833,7 @@
     q.lineWidth = 0.075;
     q.strokeStyle = LINIE;
     q.stroke();
-    q.fillStyle = F.a;
+    q.fillStyle = F.ton;
     q.fill();
     q.fillStyle = "rgba(0,0,0,0.28)";
     q.fillRect(-LOK / 2 + 0.02, -0.12, 0.05, 0.24);
@@ -849,7 +847,7 @@
     q.lineWidth = 0.075;
     q.strokeStyle = LINIE;
     q.stroke();
-    q.fillStyle = F.b;
+    q.fillStyle = F.ton;
     q.fill();
     q.fillStyle = "rgba(0,0,0,0.2)";
     q.fillRect(-WAGEN / 2 + 0.05, -0.035, WAGEN - 0.1, 0.07);
@@ -964,30 +962,26 @@
       g.stroke();
       if (da < 1) continue;
       g.lineCap = "round";
-      // Das Gleis, das gerade nicht gilt, dunkel; das gestellte hell, mit
-      // einem Pfeil am Ausgang.
-      for (const [j, hell] of [[1 - S.w[i].lage, false], [S.w[i].lage, true]]) {
-        const aus = w.aus[j];
-        const lang = aus === w.ein ? 1 : K.BOGEN;
-        const von = lang * 0.13, bis = lang * (hell ? lerp(0.45, 0.8, k) : 0.87);
-        const punkte = [];
-        for (let n = 0; n <= 8; n += 1) { kern.ortIn(w.x, w.y, w.ein, aus, von + ((bis - von) * n) / 8, T1); punkte.push([T1.x, T1.y, T1.dx, T1.dy]); }
-        g.strokeStyle = hell ? WEG_HELL : "#33495a";
-        g.lineWidth = (hell ? 0.17 : 0.13) * s;
-        linie(g, punkte);
-        if (hell) {
-          const e = punkte[8];
-          const vx = view.quer ? e[3] : e[2], vy = view.quer ? e[2] : e[3];
-          const ex = PX(e[0], e[1]), ey = PY(e[0], e[1]);
-          g.fillStyle = WEG_HELL;
-          g.beginPath();
-          g.moveTo(ex + vx * 0.17 * s, ey + vy * 0.17 * s);
-          g.lineTo(ex - vy * 0.17 * s, ey + vx * 0.17 * s);
-          g.lineTo(ex + vy * 0.17 * s, ey - vx * 0.17 * s);
-          g.closePath();
-          g.fill();
-        }
-      }
+      // Nur das gestellte Gleis, mit einem Pfeil am Ausgang. Das andere bleibt
+      // weg: Auch dunkel gezeichnet verwirrte es beim Spielen.
+      const aus = w.aus[S.w[i].lage];
+      const lang = aus === w.ein ? 1 : K.BOGEN;
+      const von = lang * 0.13, bis = lang * lerp(0.45, 0.8, k);
+      const punkte = [];
+      for (let n = 0; n <= 8; n += 1) { kern.ortIn(w.x, w.y, w.ein, aus, von + ((bis - von) * n) / 8, T1); punkte.push([T1.x, T1.y, T1.dx, T1.dy]); }
+      g.strokeStyle = WEG_HELL;
+      g.lineWidth = 0.17 * s;
+      linie(g, punkte);
+      const e = punkte[8];
+      const vx = view.quer ? e[3] : e[2], vy = view.quer ? e[2] : e[3];
+      const ex = PX(e[0], e[1]), ey = PY(e[0], e[1]);
+      g.fillStyle = WEG_HELL;
+      g.beginPath();
+      g.moveTo(ex + vx * 0.17 * s, ey + vy * 0.17 * s);
+      g.lineTo(ex - vy * 0.17 * s, ey + vx * 0.17 * s);
+      g.lineTo(ex + vy * 0.17 * s, ey - vx * 0.17 * s);
+      g.closePath();
+      g.fill();
       // Ein Ring zeigt, dass der Tipp angekommen ist – und wo etwas neu ist.
       const ring = clamp((state.zeit - state.gestellt[i]) / 0.35, 0, 1);
       if (ring < 1) kreis(px, py, (0.42 + 0.2 * ring) * s, `rgba(217,242,255,${0.8 * (1 - ring)})`, 0.05 * s);
@@ -1030,8 +1024,9 @@
     for (const z of S.fahrt) {
       const d = weg - z.weg0;
       const f = farben[z.ziel];
-      const alt = z.falsch ? (S.aus && S.falsch.k === z.k ? 0 : (S.tick - z.falsch) / HZ) : 0;
-      if (z.falsch) g.globalAlpha = clamp(1.1 - alt / K.VERBLASST, 0, 1) * (0.65 + 0.35 * Math.cos(state.zeit * 22));
+      // Der Zug, der die Runde beendet, bleibt voll sichtbar: Man soll sehen,
+      // welcher es war. Ein falscher davor (LEBEN über 1) blinkt und verblasst.
+      if (z.falsch && !(S.aus && S.falsch.k === z.k)) g.globalAlpha = clamp(1.1 - (S.tick - z.falsch) / HZ / K.VERBLASST, 0, 1) * (0.65 + 0.35 * Math.cos(state.zeit * 22));
       for (const [bild, mitte, lang] of [[wagenBild(f), d - LOK - KUPPLUNG - WAGEN / 2, WAGEN], [lokBild(f), d - LOK / 2, LOK]]) {
         if (mitte < -0.3) continue;
         const v = stelleAuf(z, mitte + lang * 0.36, O1), h = stelleAuf(z, mitte - lang * 0.36, O2);
@@ -1043,7 +1038,7 @@
   }
 
   // Der Tunnel: ein Hügel über dem Feld, aus dem die Züge kommen, und darauf
-  // die drei Lampen – so viele Züge dürfen noch falsch abbiegen.
+  // die Lampe: grün, solange die Runde läuft, rot am Ende.
   function zeichneTunnel() {
     const S = state.S;
     const s = view.s;
@@ -1065,14 +1060,13 @@
       q.fill();
     }), px, py, Math.atan2(dy, dx) || 1e-6);
     for (let i = 0; i < LEBEN; i += 1) {
-      // Von hinten nach vorn gezählt: Die letzte Lampe ist die, die am längsten brennt.
       const an = i >= S.fehler;
       const quer1 = (i - (LEBEN - 1) / 2) * 0.24;
       const x = px - dx * 0.26 * s - dy * quer1 * s, y = py - dy * 0.26 * s + dx * quer1 * s;
       const aus = state.zeit - state.lampe[i];
-      g.fillStyle = an ? "#7dff9a" : "#4b2a2a";
+      g.fillStyle = an ? "#7dff9a" : "#ff4a36";
       g.beginPath();
-      g.arc(x, y, 0.085 * s, 0, TAU);
+      g.arc(x, y, (LEBEN === 1 ? 0.12 : 0.085) * s, 0, TAU);
       g.fill();
       if (!an && aus < 1.2) kreis(x, y, (0.1 + 0.5 * (aus / 1.2)) * s, `rgba(255,80,60,${1 - aus / 1.2})`, 0.07 * s);
     }
@@ -1326,7 +1320,7 @@
     gegner?.runde();
 
     shell.clear();
-    const prompt = shell.el("p", "cm-prompt wk-prompt", "Tippen startet. Jeder Tipp stellt eine Weiche: alle Züge in den Bahnhof ihrer Farbe. Beim dritten falschen ist Schluss.");
+    const prompt = shell.el("p", "cm-prompt wk-prompt", "Tippen startet. Jeder Tipp stellt eine Weiche: jeden Zug in den Bahnhof seiner Farbe. Fährt einer falsch, ist Schluss.");
     shell.play.append(prompt, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;
@@ -1391,11 +1385,11 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "signalBox", fassung: "z3", zufall, zuege: true, einheit: "Züge", nochmal: zuschauenStarten,
+    host, spiel: "signalBox", fassung: "z5", zufall, zuege: true, einheit: "Züge", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
     gegner = window.LernappGeist?.fuer?.({ spiel: "signalBox", host, art: "ziel" }) || null;
-    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z3", zufall }) || null;
+    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z5", zufall }) || null;
   }
 
   startRun();
