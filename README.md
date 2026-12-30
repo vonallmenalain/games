@@ -4540,7 +4540,7 @@ sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 
 ### Stellwerk (Dezember 2026, neu gebaut am 30.12.)
 
-**Stellwerk** (`stellwerk.js`, `signalBox`, Fassung `z3`) – ein Gleisnetz von
+**Stellwerk** (`stellwerk.js`, `signalBox`, Fassung `z4`) – ein Gleisnetz von
 oben (2D-Canvas). Eine Regel: **Jeder Zug muss in den Bahnhof seiner Farbe.**
 Ein Tipp auf eine Weiche stellt sie um, sofort und immer; es zählt die
 nächste, bis ein Feld weit daneben (`GRIFF`). Jeder Zug, der richtig ankommt,
@@ -4562,21 +4562,31 @@ waren mehr Farben und mehr Weichen, die nach und nach dazukommen, und mehr
 Zeit zum Reagieren. Vorbild für das Prinzip: «Zügige Gedanken» von Lumosity.
 
 **Das Netz wächst.** Es beginnt mit zwei Weichen und drei Farben. Mit festen
-Zügen (`AB`: dem 5., 9., 13., 18., 23., 29., 35., 42. und 49.) erscheint
+Zügen (`AB`: dem 7., 13., 20., 27., 35., 43., 52., 61. und 71., also nach rund
+16, 31, 47, 62, 77, 91, 105, 118 und 130 Sekunden) erscheint
 mitten auf einem Gleis eine neue Weiche, daraus wächst ein Gleis zu einem
 neuen Bahnhof in einer neuen Farbe, bis elf Weichen und zwölf Bahnhöfe da
 sind. Das geschieht `VORHER` (1,1 s), bevor der erste Zug dorthin losfährt,
 mit einer Atempause davor (`PAUSE`). Eine neue Weiche steht immer so, wie das
 Gleis schon lief: Ein Zug, der unterwegs ist, wird nie abgelenkt.
 
-**Zeit zum Reagieren.** Alle Züge fahren gleich schnell (`tempoBei`: 1,1
-Felder je Sekunde, nach 100 Sekunden 1,75) – so fährt nie einer auf. Bis zur
+**Zeit zum Reagieren.** Alle Züge fahren gleich schnell (`tempoBei`: 1,05
+Felder je Sekunde, nach einer Minute 1,22, höchstens 1,5) – so fährt nie einer auf. Bis zur
 ersten Weiche liegen mindestens gut drei Felder Gleis, also rund drei
 Sekunden, und ein Zug kommt im Schnitt über vier Weichen, verteilt über das
 ganze Netz. Schwer wird es, weil immer mehr Züge zugleich unterwegs sind:
-`abstandBei` sinkt stetig von 2,6 Sekunden auf 0,72. Ein Zug entscheidet sich
+`abstandBei` sinkt stetig von 2,7 Sekunden auf 0,8. Ein Zug entscheidet sich
 `GNADE` (0,12 Felder) hinter dem Rand der Weiche; der Bogen weicht bis dort
 um keine zwei Hundertstel ab, und ein Tipp im letzten Moment zählt noch.
+
+**Sanfter seit `z4`.** Die erste Fassung (`z3`) wurde beim Spielen zu schnell
+zu schwierig: Neue Abschnitte kamen nach 10, 20, 29, 40 … Sekunden, und nach
+einer Minute fuhren die Züge schon 1,49 Felder je Sekunde. Jetzt kommt alles
+rund anderthalbmal so spät, und das Tempo steigt weniger als halb so schnell.
+
+**Eine Weiche zeigt nur in eine Richtung.** Gezeichnet wird allein das
+gestellte Gleis mit seinem Pfeil. Das andere lag anfangs dunkel darunter und
+verwirrte; wohin es ginge, zeigt das Gleis, das neben der Scheibe weiterläuft.
 
 **Die Farben** sind nur Farben. Eine Zwischenfassung hatte auf Lok und Haus
 je ein Zeichen; das verwirrte beim Spielen mehr, als es half. Zuerst kommen
@@ -4592,7 +4602,7 @@ das erste Gleis beginnt im Tunnel, jedes weitere an der nächsten neuen
 Weiche. Gefunden hat sie eine Suche über sehr viele gewürfelte Netze: wenige
 enge Kurven, Weichen nicht direkt hintereinander, kein Weg viel länger als
 die anderen. Von den 24 besten sind es die zwölf, auf denen nachgebildete
-Spieler am gleichmässigsten weit kommen (25 bis 28 Punkte beim mittleren).
+Spieler am gleichmässigsten weit kommen (mit der Kurve von `z3` 25 bis 28 Punkte beim mittleren).
 
 **Ausgespielt** (Dezember 2026, je 1500 Läufe mit dem echten Kern) mit
 nachgebildeten Spielern, die eins nach dem andern tun, das Dringendste
@@ -4601,10 +4611,10 @@ sie falsch, tippen sie (`griff`).
 
 | Spieler | Blick / Griff | Züge (Median) | Dauer | erster Fehler | Weichen |
 |---|---|---|---|---|---|
-| Neuling | 420 / 500 ms | 15 | 48 s | Zug 10 | 6 |
-| mittel | 300 / 360 ms | 27 | 69 s | Zug 19 | 8 |
-| gut | 210 / 270 ms | 41 | 88 s | Zug 34 | 11 |
-| Könner | 150 / 200 ms | 55 | 102 s | Zug 53 | 11 |
+| Neuling | 420 / 500 ms | 22 | 67 s | Zug 12 | 6 |
+| mittel | 300 / 360 ms | 39 | 97 s | Zug 21 | 8 |
+| gut | 210 / 270 ms | 60 | 128 s | Zug 42 | 10 |
+| Könner | 150 / 200 ms | 82 | 151 s | Zug 77 | 11 |
 
 Die Zahlen taugen zum Vergleich vorher/nachher, nicht als Mass. Wer nichts
 tut, verliert den dritten Zug nach etwa 13 Sekunden. Die Schrauben: `AB`,
@@ -4615,15 +4625,15 @@ Sekunde). Aufgezeichnet werden die Tipps (`geist.js`, `zuege`): `a` der
 Schritt, `c` die laufende Nummer × 16 und welche Weiche. Wer einen Lauf
 anschaut, stellt mit derselben Saat dieselben Weichen im selben Schritt. Im
 Multiplayer reisen die Tipps davor mit (`b`, `meldeZug`); kommt einer zu spät
-an, baut sich die Runde still bis hierher neu. Läufe der Fassung `z2` werden
-nicht mehr abgespielt, und ihre Punkte stehen noch in der Bestenliste – der
+an, baut sich die Runde still bis hierher neu. Läufe der Fassungen `z2`
+und `z3` werden nicht mehr abgespielt, und ihre Punkte stehen noch in der Bestenliste – der
 Admin leert sie beim Veröffentlichen («Bestenliste leeren»).
 
 Acht Klänge, alle aus vorhandenen bis auf die Ankunft (`tschutschu` in
 klang.js). Prüfung 4g60: Alle Netze gehen auf, auch gespiegelt; der Pilot
-kommt auf jedem anderthalb Minuten ohne Fehler durch, zweimal gleich; wer
+kommt auf jedem zweieinhalb Minuten ohne Fehler durch, zweimal gleich; wer
 nichts tut, ist bald draussen; das Netz wächst mit den richtigen Zügen, die
-stetig dichter kommen; ein Tipp legt sofort um und lenkt keinen Zug ab, der
+stetig dichter kommen, nicht zu früh und nicht zu schnell; ein Tipp legt sofort um und lenkt keinen Zug ab, der
 schon auf der Weiche ist; erst der dritte falsche beendet die Runde; Finger
 treffen hochkant und quer die richtige Weiche; ein eigener Lauf wird
 hinterlegt und läuft angeschaut genau gleich ab.

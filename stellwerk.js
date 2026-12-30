@@ -15,7 +15,7 @@
  * und ohne Sprung.
  *
  * Alle Züge fahren gleich schnell, darum fährt nie einer auf einen anderen
- * auf. Bis zur ersten Weiche sind es immer mindestens vier Felder: So sieht
+ * auf. Bis zur ersten Weiche sind es immer gut drei Felder oder mehr: So sieht
  * man einen Zug lange, bevor man für ihn etwas tun muss, und die meisten
  * Entscheide fallen unterwegs, nicht am Tunnel.
  *
@@ -181,14 +181,14 @@
     // --- Die Kurve ------------------------------------------------------------
     // Fest und vorhersehbar, nach der Zahl der Züge (k zählt ab 0).
     // AB[i]: Mit diesem Zug kommt Weiche i dazu.
-    const AB = [0, 0, 4, 8, 12, 17, 22, 28, 34, 41, 48];
+    const AB = [0, 0, 6, 12, 19, 26, 34, 42, 51, 60, 70];
     const VORHER = 1.1;         // so lange vor seinem ersten Zug erscheint ein Bahnhof (Sekunden)
     const PAUSE = 0.9;          // die Atempause, wenn das Netz wächst (Sekunden mehr Abstand)
     // Das Tempo in Feldern je Sekunde, nach der Zeit: für alle Züge dasselbe.
-    const tempoBei = (sek) => Math.min(2, 1.1 + 0.0065 * sek);
+    const tempoBei = (sek) => Math.min(1.5, 1.05 + 0.0028 * sek);
     // Der Abstand von Zug zu Zug (Sekunden, im Mittel): Je Sekunde kommen
     // stetig mehr.
-    const abstandBei = (k) => Math.max(0.72, 1 / (1 / 2.6 + 0.0075 * k + 0.0001 * k * k));
+    const abstandBei = (k) => Math.max(0.8, 1 / (1 / 2.7 + 0.0045 * k + 0.00005 * k * k));
     const STREU = 0.22;         // so weit weicht ein Abstand vom Mittel ab
     const MIN_FELDER = 1.15;    // so weit liegen zwei Züge immer mindestens auseinander
 
@@ -964,30 +964,26 @@
       g.stroke();
       if (da < 1) continue;
       g.lineCap = "round";
-      // Das Gleis, das gerade nicht gilt, dunkel; das gestellte hell, mit
-      // einem Pfeil am Ausgang.
-      for (const [j, hell] of [[1 - S.w[i].lage, false], [S.w[i].lage, true]]) {
-        const aus = w.aus[j];
-        const lang = aus === w.ein ? 1 : K.BOGEN;
-        const von = lang * 0.13, bis = lang * (hell ? lerp(0.45, 0.8, k) : 0.87);
-        const punkte = [];
-        for (let n = 0; n <= 8; n += 1) { kern.ortIn(w.x, w.y, w.ein, aus, von + ((bis - von) * n) / 8, T1); punkte.push([T1.x, T1.y, T1.dx, T1.dy]); }
-        g.strokeStyle = hell ? WEG_HELL : "#33495a";
-        g.lineWidth = (hell ? 0.17 : 0.13) * s;
-        linie(g, punkte);
-        if (hell) {
-          const e = punkte[8];
-          const vx = view.quer ? e[3] : e[2], vy = view.quer ? e[2] : e[3];
-          const ex = PX(e[0], e[1]), ey = PY(e[0], e[1]);
-          g.fillStyle = WEG_HELL;
-          g.beginPath();
-          g.moveTo(ex + vx * 0.17 * s, ey + vy * 0.17 * s);
-          g.lineTo(ex - vy * 0.17 * s, ey + vx * 0.17 * s);
-          g.lineTo(ex + vy * 0.17 * s, ey - vx * 0.17 * s);
-          g.closePath();
-          g.fill();
-        }
-      }
+      // Nur das gestellte Gleis, mit einem Pfeil am Ausgang. Das andere bleibt
+      // weg: Auch dunkel gezeichnet verwirrte es beim Spielen.
+      const aus = w.aus[S.w[i].lage];
+      const lang = aus === w.ein ? 1 : K.BOGEN;
+      const von = lang * 0.13, bis = lang * lerp(0.45, 0.8, k);
+      const punkte = [];
+      for (let n = 0; n <= 8; n += 1) { kern.ortIn(w.x, w.y, w.ein, aus, von + ((bis - von) * n) / 8, T1); punkte.push([T1.x, T1.y, T1.dx, T1.dy]); }
+      g.strokeStyle = WEG_HELL;
+      g.lineWidth = 0.17 * s;
+      linie(g, punkte);
+      const e = punkte[8];
+      const vx = view.quer ? e[3] : e[2], vy = view.quer ? e[2] : e[3];
+      const ex = PX(e[0], e[1]), ey = PY(e[0], e[1]);
+      g.fillStyle = WEG_HELL;
+      g.beginPath();
+      g.moveTo(ex + vx * 0.17 * s, ey + vy * 0.17 * s);
+      g.lineTo(ex - vy * 0.17 * s, ey + vx * 0.17 * s);
+      g.lineTo(ex + vy * 0.17 * s, ey - vx * 0.17 * s);
+      g.closePath();
+      g.fill();
       // Ein Ring zeigt, dass der Tipp angekommen ist – und wo etwas neu ist.
       const ring = clamp((state.zeit - state.gestellt[i]) / 0.35, 0, 1);
       if (ring < 1) kreis(px, py, (0.42 + 0.2 * ring) * s, `rgba(217,242,255,${0.8 * (1 - ring)})`, 0.05 * s);
@@ -1391,11 +1387,11 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "signalBox", fassung: "z3", zufall, zuege: true, einheit: "Züge", nochmal: zuschauenStarten,
+    host, spiel: "signalBox", fassung: "z4", zufall, zuege: true, einheit: "Züge", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
     gegner = window.LernappGeist?.fuer?.({ spiel: "signalBox", host, art: "ziel" }) || null;
-    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z3", zufall }) || null;
+    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z4", zufall }) || null;
   }
 
   startRun();

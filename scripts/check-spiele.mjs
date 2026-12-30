@@ -17719,7 +17719,7 @@ try {
   // Zwölf feste Netze, jedes auch gespiegelt: elf Weichen, zwölf Bahnhöfe,
   // alle vom Tunnel aus zu erreichen, und bis zur ersten Weiche mindestens
   // drei Felder Weg. Der eingebaute Pilot stellt jede Weiche für den Zug, der
-  // als nächster darüber fährt: In jedem Netz ist er nach anderthalb Minuten
+  // als nächster darüber fährt: In jedem Netz ist er nach zweieinhalb Minuten
   // ohne Fehler dabei – es ist also immer zu schaffen, und kein neues Gleis
   // lenkt einen Zug ab, der schon fährt –, und derselbe Fahrplan gibt
   // denselben Lauf. Das Netz wächst mit festen Zügen, der erste danach fährt
@@ -17770,7 +17770,7 @@ try {
         }
         return { fehler: S.fehler, punkte: S.punkte, offen: S.offen, nah, tipps, meist: S.fahrt.length };
       };
-      const jedes = kern.NETZE.map((_, nr) => allein(plan(nr * 31 + 5, nr, nr % 2), 90));
+      const jedes = kern.NETZE.map((_, nr) => allein(plan(nr * 31 + 5, nr, nr % 2), 150));
 
       // Und im Spiel selbst – Bild für Bild, wie am Gerät.
       const pilot = (saat, sek) => {
@@ -17814,6 +17814,12 @@ try {
         kurve.sprung = Math.max(kurve.sprung, Math.abs(da), Math.abs(dt));
       }
 
+      // Zeit zum Hineinfinden: Die dritte Weiche kommt frühestens nach einer
+      // Viertelminute, die letzte erst nach zwei Minuten, und nach einer Minute
+      // fahren die Züge höchstens ein Fünftel schneller als am Anfang.
+      const ruhe = plaene.map((_, i) => { const F = plan((i + 1) * 104729); const s = K.AB.slice(2).map((k) => kern.zugNr(F, k).tick0 / K.HZ - K.VORHER); return [s[0], s[s.length - 1]].map(Math.round); });
+      kurve.minute = kern.tempoBei(60) / kern.tempoBei(0);
+
       // Ein Tipp legt sofort um; der Zug auf der Weiche fährt seinen Weg, und
       // der dritte falsche beendet die Runde – die ersten zwei nicht.
       const S = kern.neuerLauf(plan(99));
@@ -17833,18 +17839,19 @@ try {
         for (const e of S.ereignis) if (e.art === "falsch") folge.push(S.aus);
       }
       W.halte(null);
-      return { netze, jedes, genau, nochmal, nichts, plaene, kurve, weiche, folge, min: K.MIN_FELDER };
+      return { netze, jedes, genau, nochmal, nichts, plaene, ruhe, kurve, weiche, folge, min: K.MIN_FELDER };
     });
     pruefe(befund.netze.length === 0, `Stellwerk: Ein Gleisnetz stimmt nicht: ${JSON.stringify(befund.netze)}`);
     pruefe(befund.jedes.length === 12 && befund.jedes.every((r) => r.fehler === 0 && r.offen === 11 && r.punkte >= 40 && r.nah >= befund.min * 0.97),
       `Stellwerk: Der Pilot kommt nicht auf jedem Netz ohne Fehler durch, oder zwei Züge fahren zu nahe: ${JSON.stringify(befund.jedes)}`);
-    pruefe(befund.genau.every((r) => r.t >= 60 && r.fehler === 0 && r.punkte >= 20 && r.offen >= 7 && r.tipps >= r.punkte)
+    pruefe(befund.genau.every((r) => r.t >= 60 && r.fehler === 0 && r.punkte >= 18 && r.offen >= 5 && r.tipps >= r.punkte)
       && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]) && new Set(befund.genau.map((r) => r.kurs)).size === 3,
       `Stellwerk: Der Pilot macht im Spiel Fehler, oder derselbe Fahrplan gibt nicht denselben Lauf: ${JSON.stringify([...befund.genau, befund.nochmal].map((r) => ({ ...r, kurs: undefined })))}`);
     pruefe(befund.nichts.every((r) => r.aus && r.fehler === 3 && r.punkte <= 8 && r.erster >= 2.5 && r.erster <= 12 && r.t <= 45),
       `Stellwerk: Wer nichts tut, verliert nicht bald drei Züge, oder der erste kommt zu früh an die Weiche: ${JSON.stringify(befund.nichts)}`);
-    pruefe(befund.plaene.every((p) => p.neu && p.offen && p.dreimal === 0 && p.alle === 12 && p.farben && p.frueh >= 2 && p.frueh <= 3.4 && p.spaet <= 1.1) && befund.kurve.stetig && befund.kurve.sprung <= 0.1,
-      `Stellwerk: Das Netz wächst nicht mit den richtigen Zügen, oder sie kommen nicht stetig dichter: ${JSON.stringify({ plaene: befund.plaene, kurve: befund.kurve })}`);
+    pruefe(befund.plaene.every((p) => p.neu && p.offen && p.dreimal === 0 && p.alle === 12 && p.farben && p.frueh >= 2 && p.frueh <= 3.4 && p.spaet <= 1.1) && befund.kurve.stetig && befund.kurve.sprung <= 0.1
+      && befund.kurve.minute <= 1.2 && befund.ruhe.every(([erste, letzte]) => erste >= 13 && letzte >= 115),
+      `Stellwerk: Das Netz wächst nicht mit den richtigen Zügen, zu früh, oder sie kommen nicht stetig dichter: ${JSON.stringify({ plaene: befund.plaene, ruhe: befund.ruhe, kurve: befund.kurve })}`);
     pruefe(Object.values(befund.weiche).every(Boolean) && befund.folge.join() === "false,false,true",
       `Stellwerk: Ein Tipp legt die Weiche nicht sofort um, lenkt den Zug darauf ab, oder nicht der dritte falsche Zug beendet die Runde: ${JSON.stringify({ weiche: befund.weiche, folge: befund.folge })}`);
 
@@ -17941,7 +17948,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, level: geist?.level, saat: d?.s ?? null, zuege: d?.z?.t?.length || 0, punkte: geist?.punkte || 0, kurs: window.LernappStellwerk.kursText(12), runde: new Function(`return (${quelle})()`)() };
     }, runde.toString());
-    pruefe(gespielt.kennung && gespielt.level === "z3" && Number.isInteger(gespielt.saat) && gespielt.zuege >= 5
+    pruefe(gespielt.kennung && gespielt.level === "z4" && Number.isInteger(gespielt.saat) && gespielt.zuege >= 5
       && gespielt.punkte === gespielt.runde.punkte && gespielt.runde.punkte >= 2 && gespielt.runde.fehler === 3 && gespielt.runde.offen >= 3 && gespielt.runde.endTick > 0,
       `Stellwerk: Die Runde wird nicht mit Zügen und Saat hinterlegt: ${JSON.stringify(gespielt)}`);
     await seite.goto(`${BASIS}/stellwerk?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
