@@ -401,8 +401,10 @@
       } else if (d[ART] === LICHTER && w.ph === 0) {
         if (Math.hypot(d[X], d[Y]) < WURFKREIS) { d[ZU] = WEG; d[UHR] = 2; d[VZ] = 9; K.effekt(w, "leuchtet", w.g, d[X], d[Y]); w.g += 1; }
       } else if (w.ph === 1) { d[ZU] = WEG; d[UHR] = 3; d[VZ] = 10 + (d[NR] % 3); }
-      d[VX] = -d[X] * 0.35;
-      d[VY] = -d[Y] * 0.35;
+      // Was wiederkommt, fällt zur Mitte zurück; was davonfliegt, verteilt sich.
+      const hin = d[ZU] === WEG ? 0.7 : -0.35;
+      d[VX] = d[X] * hin;
+      d[VY] = d[Y] * hin;
     }
     if (p.art === "sterne" && w.ph === 0 && w.it.length) {
       if (stern) { K.effekt(w, "stern", w.g, stern); w.g += 1; } else K.effekt(w, "daneben");

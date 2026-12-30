@@ -111,7 +111,7 @@
     const griff = [{ x0: 0, y0: 1, x1: 0, y1: 0 }, { x0: 0, y0: 1, x1: 0, y1: 0 }];
     function messen() {
       const k = `${s.b}|${s.h}|${s.dpr}`;
-      if (k === masse) return;
+      if (k === masse || s.b < 120 || s.h < 160) return;
       masse = k;
       const q = s.b / s.h;
       const w = q > 1.2 ? 0.64 : q > 0.95 ? 0.72 : 0.86;
@@ -449,13 +449,15 @@
       m.q = klemm(m.q + m.qv * dt, -0.35, 0.45);
       if (d[F.ZU] === ZU.FORT) { pelikanMalen(d, x, y, zeit); return; }
       const a = Math.max(0, d[F.A]);
+      // Den letzten Flug der beiden Grossen zeigen eigene Szenen (kuh-fliegt, fest).
+      if (d[F.ZU] === ZU.WEG && ((art === AR.DRACHE && w.ph === 2) || (art === AR.KUH && a > 4))) return;
       const auf = tuchHoehe(x, y);
       const drin = Math.abs(x) < 1.02 && Math.abs(y) < 1.02;
       const z = a < 0.03 ? auf : Math.max(auf, L.hoehe(w.h, w.bu, klemm(d[F.X], -1, 1), klemm(d[F.Y], -1, 1)) + steigt(a));
       if (drin) fleck(x, y, k.r * (1 - 0.5 * Math.min(1, a / 3)), (nacht ? 0.36 : 0.26) * (1 - 0.7 * Math.min(1, a / 4)));
       ort(x, y, z);
       const gr = (2.6 * k.r * PS) / (1 + Math.max(0, a - 0.6) * 0.17);
-      if (PY < -gr * 1.5) return;
+      if (a > 0.6) PY = Math.max(PY, 62 + gr + (d[F.NR] % 4) * 15);
       if (art === AR.LICHTER) { lichterMalen(PX, PY - gr * 0.2, gr * (d[F.ZU] === ZU.WEG ? 0.5 + (2 - d[F.UHR]) * 0.9 : 0.5), d[F.ZU] === ZU.WEG ? klemm(d[F.UHR], 0, 1) : 1, zeit, d[F.NR]); return; }
       if (art === AR.TROPFEN) { const r = k.r * PS * Math.cbrt(d[F.MASS]) * 1.12; tropfenMalen(PX, PY - r * 0.6, r, m.q + Math.sin(zeit * 7 + d[F.NR]) * 0.05); return; }
       const v = d[F.VX] * dreh;
@@ -636,7 +638,7 @@
         const hh = eckH[e];
         const zieht = klemm(eckV[e] * 0.05, -0.12, 0.12);
         const hopp = Math.max(0, hh - 0.86) * 0.8;
-        ort(CX[e] * (vorne ? cam.neben - 0.03 : cam.neben + 0.04), vorne ? cam.vorn : -1.42, (vorne ? BODEN : BODEN + 0.12) + hopp);
+        ort(CX[e] * (vorne ? Math.min(cam.neben - 0.03, 1.13 + (cam.neben - 1.22) * 1.3) : cam.neben + 0.04), vorne ? cam.vorn : -1.42, (vorne ? BODEN : BODEN + 0.12) + hopp);
         const gr = (vorne ? 0.7 : 0.66) * PS;
         g.fillStyle = nacht ? "rgba(5,6,30,0.35)" : "rgba(38,62,24,0.25)";
         g.beginPath();
@@ -1088,6 +1090,8 @@
     };
     function zeichne(w, dt, jetzt) {
       messen();
+      // Noch ohne Grösse (die Seite wird gerade umgebaut): nichts malen.
+      if (!masse) return;
       zeit += dt;
       s.frisch(false);
       if (plan.art === "nacht" && w.ende && !zeltAb) zeltAb = jetzt - 2500;
@@ -1273,7 +1277,7 @@
 
     return {
       zeichne,
-      effekt: (art, daten, w) => { messen(); WIRKUNG[art]?.(daten, w); },
+      effekt: (art, daten, w) => { messen(); if (masse) WIRKUNG[art]?.(daten, w); },
       halt() { finger.halt(); s.halt(); },
     };
   }
