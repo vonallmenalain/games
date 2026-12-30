@@ -37707,13 +37707,18 @@ try {
     const griff = (() => {
       const r = {}, neu = () => { const S = kern.neuerLauf(welt(3)); S.dinge = []; S.geladen = 99; return S; }, setz = (S, art, k) => { const d = { id: S.dinge.length + 1, art, hand: ARTEN[art].hand, k, w: ARTEN[art].w, tipp: k - ARTEN[art].vor, auf: -99, mal: 0 }; S.dinge.push(d); return d; }, geht = (S, x) => { while (S.x < x && !S.aus) kern.schritt(S); };
       let S = neu(), a = setz(S, "store", 4), t = setz(S, "topf", 4.5), b = setz(S, "store", 7); geht(S, 2.6); kern.tu(S, TU.LINKS); r.nurLinks = a.auf > 0 && t.auf < 0 && b.auf < 0; kern.tu(S, TU.LINKS); r.dannDasNaechste = b.auf > 0; kern.tu(S, TU.RECHTS); r.rechts = t.auf > 0; S.ereignis.length = 0; kern.tu(S, TU.LINKS); r.leer = S.ereignis[0]?.art === "leer";
-      S = neu(); a = setz(S, "store", 6); geht(S, 1); kern.tu(S, TU.LINKS); geht(S, 9); r.zuFrueh = S.aus && S.grund === "boden"; S = neu(); setz(S, "topf", 3); geht(S, 9); r.stoss = S.grund === "stoss" && S.x > 3 && S.x < 3.4;
+      S = neu(); a = setz(S, "store", 6); geht(S, 1); kern.tu(S, TU.LINKS); geht(S, 9); r.zuFrueh = S.aus && S.grund === "boden"; S = neu(); setz(S, "topf", 3); geht(S, 9); r.stoss = S.grund === "stoss" && S.x > 2.85 && S.x < 3 && S.punkte === 3;
       S = neu(); a = setz(S, "store", 7); geht(S, 1.2); kern.tu(S, TU.LINKS); geht(S, a.auf + ARTEN.store.zurueck + 0.1); S.ereignis.length = 0; kern.tu(S, TU.LINKS); r.klemmt = S.ereignis[0]?.art === "klemmt"; geht(S, a.auf + ARTEN.store.frei + 0.02); kern.tu(S, TU.LINKS); r.nochmal = a.mal === 2;
       // Der längste Weg: zuerst aus der Mitte des Fensters getippt, dann an beiden Rändern
       r.fenster = Object.keys(ARTEN).filter((n) => { const A = ARTEN[n]; return [-0.45, 0, 0.45].some((v) => { const X = neu(); setz(X, n, 9); geht(X, 9 - A.vor + v * A.luft); kern.tu(X, A.hand + 1); geht(X, 9 + A.w + 0.5); return X.aus; }) || [-0.75 - (A.mehr || 0) / A.luft, 0.75].some((v) => { const X = neu(); setz(X, n, 9); geht(X, 9 - A.vor + v * A.luft); kern.tu(X, A.hand + 1); geht(X, 9 + A.w + 0.5); return !X.aus; }); });
+      // Es zählt, ob etwas offen ist, wenn er darunter durchgeht, auf den Schritt der Rechnung genau.
+      // Ist das nicht mehr zu schaffen, läuft er schon vorher hinein, solange man es im Weg sieht –
+      // mit den gleichen Metern, als wäre er bis zur Mitte gekommen.
+      r.kante = Object.keys(ARTEN).filter((n) => { const A = ARTEN[n]; if (A.anlauf < 0.05) return false; const probe = (zuSpaet) => { const X = neu(), d = setz(X, n, 9); let da = 0; for (;;) { da = X.x; while (da <= 9 + K.KULANZ) da += kern.tempo(da) / HZ; if (da - X.x - kern.tempo(X.x) / HZ < A.anlauf) break; kern.schritt(X); } if (zuSpaet) kern.schritt(X); kern.tu(X, A.hand + 1); geht(X, 9 + A.w + 0.5); return [X, d, da]; };
+        const [gut] = probe(false), [S2, d, da] = probe(true), sichtbar = !A.hand || (S2.x < d.k - A.nah + 0.05 && kern.offen(d, S2.x) < 0.65); return gut.aus || !S2.aus || S2.an !== d || S2.punkte !== Math.floor(da) || kern.stand(d, S2.x) !== kern.STAND.GEHT || !sichtbar; });
       return r;
     })();
-    pruefe(griff.fenster.length === 0 && Object.entries(griff).every(([n, v]) => n === "fenster" || v === true), `Schlafwandler: Ein Tippen trifft das Falsche, oder ein Ding verzeiht zu viel oder zu wenig: ${JSON.stringify(griff)}`);
+    pruefe(griff.fenster.length === 0 && griff.kante.length === 0 && Object.entries(griff).every(([n, v]) => n === "fenster" || n === "kante" || v === true), `Schlafwandler: Ein Tippen trifft das Falsche, oder ein Ding verzeiht zu viel oder zu wenig: ${JSON.stringify(griff)}`);
 
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     // Gezeichnet wird hier nur, wenn es die Prüfung sagt.
@@ -37736,7 +37741,7 @@ try {
       return { meter: st.S.punkte, tick: st.S.tick, x: Math.round(st.S.x * 1e6), tipps: st.S.tipps, zuege: st.zugNr };
     }, tasten);
     const haende = []; for (const [width, height] of [[420, 760], [320, 568], [844, 390], [1440, 900]]) { await seite.setViewportSize({ width, height }); await seite.waitForTimeout(100); haende.push(await vonHand(false)); } haende.push(await vonHand(true));
-    pruefe(haende[0].tipps > 40 && haende[0].zuege === haende[0].tipps + 1 && haende.every((h) => JSON.stringify(h) === JSON.stringify(haende[0])), `Schlafwandler: Ein anderer Bildschirm oder die Tasten geben einen anderen Lauf: ${JSON.stringify(haende)}`);
+    pruefe(haende[0].tipps >= 40 && haende[0].zuege === haende[0].tipps + 1 && haende.every((h) => JSON.stringify(h) === JSON.stringify(haende[0])), `Schlafwandler: Ein anderer Bildschirm oder die Tasten geben einen anderen Lauf: ${JSON.stringify(haende)}`);
 
     // Alles, worauf es ankommt, ist im Bild: er selbst, und sieben Schritte Welt vor ihm.
     const sicht = []; for (const [width, height] of [[320, 568], [390, 844], [820, 1180], [844, 390], [1440, 900], [2560, 1080]]) { await seite.setViewportSize({ width, height }); await seite.waitForTimeout(60); sicht.push(await seite.evaluate(() => { const L = window.LernappSchlafwandler, v = L.view; L.messen(); return { b: v.cssW, kopf: Math.round(v.boden - 2.35 * v.U), hinten: Math.round(v.anker), voraus: +((v.cssW - v.anker) / v.U).toFixed(2), unten: Math.round(v.cssH - v.boden) }; })); }
@@ -37781,27 +37786,35 @@ try {
     });
     pruefe(klang.length === 0, `Schlafwandler: Ein Ding hat keinen Klang, oder er fehlt im Pult: ${klang.join(", ")}`);
 
-    // Man sieht, woran es lag: Jedes Ding geht sichtbar zu, bevor er fällt oder getroffen wird, die
-    // Tafel nennt den Grund, und wo er landet, stand nichts plötzlich im Bild.
+    // Man sieht, woran es lag: Wer zu früh tippt, dem geht es sichtbar zu, bevor er fällt oder
+    // getroffen wird. Zu spät kommt nichts zurück: Er läuft in ein Hindernis, das noch im Weg ist,
+    // und ein Boden kommt erst an, wenn er schon fällt (Tablett, Schaf und Zahnrad fangen ihn auf).
+    // Die Tafel nennt den Grund, und wo er landet, stand nichts plötzlich im Bild.
     const grund = await seite.evaluate(() => {
       const L = window.LernappSchlafwandler, st = L.state, A = L.kern.ARTEN, schlecht = [], bild = 1 / 60;
       const lauf = (n, fall, x = 12) => {
         L.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); L.stopLoop(); L.messen(); L.losGehts(); L.stopLoop(); if (x > 20) L.springe(x); else st.S.x = x; const S = st.S, a = A[n], d = { id: 1, art: n, hand: a.hand, k: Math.ceil(S.x) + 5, w: a.w, tipp: 0, auf: -99, mal: 0 }; S.dinge = [d]; S.geladen = 999; L.anfang(S); st.stumm = true;
-        const ziel = d.k + (fall === "frueh" ? 0.4 * a.w + 0.1 - a.zurueck : 0.14 - 0.5 * a.anlauf); for (let i = 0; i < 1500 && !st.endet; i += 1) { if (fall !== "nie" && d.mal === 0 && S.x >= ziel) L.kern.tu(S, a.hand + 1); L.takt(bild); }
+        // Knapp: der erste Schritt der Rechnung, an dem es nicht mehr reicht. Zu spät: mitten zwischen dem und dem Ende.
+        const da = () => { let y = S.x; while (y <= d.k + 0.14) y += L.kern.tempo(y) * bild; return y; }, ziel = d.k + (fall === "frueh" ? 0.4 * a.w + 0.1 - a.zurueck : fall === "knapp" ? 0.1 - a.anlauf : a.hand ? (0.14 - a.anlauf - a.nah) / 2 : 0.14 - 0.5 * a.anlauf);
+        for (let i = 0; i < 1500 && !st.endet; i += 1) { if (fall !== "nie" && d.mal === 0 && S.x >= ziel && (fall !== "knapp" || da() - S.x < a.anlauf)) L.kern.tu(S, a.hand + 1); L.takt(bild); }
         st.stumm = false; return d;
       };
-      for (const n of Object.keys(A)) for (const fall of ["frueh", "spaet", "nie"]) {
-        if (fall === "spaet" && A[n].anlauf < 0.05) continue; // Kater und Eule springen sofort
-        const d = lauf(n, fall), S = st.S, p0 = L.offenheit(d), text = L.warum(S), soll = { frueh: "zu früh", spaet: "zu spät", nie: "nicht" }[fall]; for (let i = 0; i < 28; i += 1) L.takt(bild);
+      for (const n of Object.keys(A)) for (const fall of ["frueh", "knapp", "spaet", "nie"]) {
+        if ((fall === "knapp" || fall === "spaet") && A[n].anlauf < (fall === "spaet" && A[n].hand ? 0.5 : 0.05)) continue; // Kater und Eule springen sofort, und zwischen knapp und Topf ist kein Platz
+        const d = lauf(n, fall), S = st.S, p0 = L.offenheit(d), text = L.warum(S), soll = { frueh: "zu früh", knapp: "zu spät", spaet: "zu spät", nie: "nicht" }[fall], spaet = soll === "zu spät", faengt = ["tablett", "schaf", "zahn"].includes(n);
+        let hoch = p0; for (let i = 0; i < 28; i += 1) { L.takt(bild); hoch = Math.max(hoch, L.offenheit(d)); } const p1 = L.offenheit(d); let p2 = p1; if (spaet) { for (let i = 0; i < 70; i += 1) L.takt(bild); p2 = L.offenheit(d); }
+        const bleibt = !spaet || faengt ? p1 === 0 : A[n].hand ? p1 === p0 && p2 === p0 && p0 < 0.65 && S.x < d.k - A[n].nah + 0.05 : p1 < 0.85 && hoch === p0 && p2 === 1;
         const E = A[n].hand ? null : L.schlussOrt(S), v = L.view, rechts = L.cam.x + (v.cssW - v.anker) / v.U;
-        if (S.an !== d || S.grund !== (A[n].hand ? "stoss" : "boden") || (fall === "nie" ? p0 !== 0 : fall === "frueh" ? p0 < 0.8 : p0 <= 0 || p0 >= 1) || L.offenheit(d) !== 0 || !/^[A-ZÄÖÜ][a-zäöü]+: /.test(text) || !text.endsWith(`: ${soll} getippt`)
-          || (E && (E.m < d.k || E.m > d.k + d.w || (E.n && E.n !== "brunnen" && E.m + E.von - E.breit / 2 < rechts)))) schlecht.push([n, fall, S.grund, +p0.toFixed(2), +L.offenheit(d).toFixed(2), text, E && [E.n, E.von]]);
+        if (S.an !== d || S.grund !== (A[n].hand ? "stoss" : "boden") || (fall === "nie" ? p0 !== 0 : fall === "frueh" ? p0 < 0.8 : p0 <= 0 || p0 >= 1) || !bleibt || !/^[A-ZÄÖÜ][a-zäöü]+: /.test(text) || !text.endsWith(`: ${soll} getippt`)
+          || (E && (E.m < d.k || E.m > d.k + d.w || (E.n && E.n !== "brunnen" && E.m + E.von - E.breit / 2 < rechts)))) schlecht.push([n, fall, S.grund, +p0.toFixed(2), +p1.toFixed(2), +p2.toFixed(2), text, E && [E.n, E.von]]);
       }
       // Er selbst springt dabei nirgends hin, und im Salon taucht keine Torte auf.
-      const sprung = []; for (const [n, x] of [["store", 12], ["laden", 12], ["topf", 12], ["waesche", 12], ["wagen", 62], ["tablett", 62], ["zeiger", 270]]) {
-        lauf(n, "frueh", x); let vor = null, weit = 0; for (let i = 0; i < 132; i += 1) { L.takt(bild); if (i % 2) continue; L.zeichnen(); const o = [L.opa.x, L.opa.y]; if (vor) weit = Math.max(weit, Math.abs(o[0] - vor[0]) / 0.3, Math.abs(o[1] - vor[1]) / 0.65); vor = o; }
-        const E = A[n].hand ? null : L.schlussOrt(st.S); if (weit > 1 || (x === 62 && E.n)) sprung.push([n, +weit.toFixed(2), E?.n]);
+      const sprung = []; for (const [n, x, fall = "frueh"] of [["store", 12], ["laden", 12], ["topf", 12], ["waesche", 12], ["wagen", 62], ["tablett", 62], ["zeiger", 270], ["topf", 12, "knapp"], ["waesche", 12, "knapp"], ["kran", 12, "knapp"], ["leuchter", 62, "knapp"], ["leuchter", 62, "nie"], ["wagen", 62, "knapp"]]) {
+        lauf(n, fall, x); let vor = null, weit = 0; for (let i = 0; i < 132; i += 1) { L.takt(bild); if (i % 2) continue; L.zeichnen(); const o = [L.opa.x, L.opa.y]; if (vor) weit = Math.max(weit, Math.abs(o[0] - vor[0]) / 0.3, Math.abs(o[1] - vor[1]) / 0.65); vor = o; }
+        const E = A[n].hand ? null : L.schlussOrt(st.S); if (weit > 1 || (x === 62 && E?.n)) sprung.push([n, fall, +weit.toFixed(2), E?.n]);
       }
+      // Wer einen Wimpernschlag nach dem Stoss noch tippt, hat zu spät getippt, nicht nicht – mit der falschen Hand schon.
+      const nachher = [1, 2].map((h) => { lauf("leuchter", "nie", 62); for (let i = 0; i < 9; i += 1) L.takt(bild); L.handle(h); return L.warum(st.S).split(": ")[1]; }).join(" / "); if (nachher !== "nicht getippt / zu spät getippt") sprung.push(["nachher", nachher]);
       return { schlecht, sprung, fehler: L.gl().getError() };
     });
     pruefe(!grund.schlecht.length && !grund.sprung.length && grund.fehler === 0, `Schlafwandler: Am Ende sieht man nicht, woran es lag, oder etwas springt: ${JSON.stringify([grund.schlecht.length, grund.schlecht.slice(0, 6), grund.sprung, grund.fehler])}`);

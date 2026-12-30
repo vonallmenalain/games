@@ -46,6 +46,7 @@
      *   w     so viele Schritte ist die Lücke breit (Hindernisse: K.BRUST)
      *   zu    so lange dauert das Zurückklappen
      *   haengt  hängt von oben, darf auch über einer Lücke sein
+     *   nah   so viele Schritte vor der Mitte des Hindernisses stösst er daran an
      * Daraus folgen Anlauf und Dauer – für jedes Ding immer dieselben.
      */
     const ARTEN = {
@@ -54,31 +55,31 @@
       laden:   { hand: 0, vor: 1, luft: 1.35, mehr: 0.25, w: 1, zu: 0.3 },
       kran:    { hand: 0, vor: 3, luft: 1.65, mehr: 0.25, w: 3, zu: 0.8 },
       bruecke: { hand: 0, vor: 4, luft: 1.7, mehr: 0.25, w: 3, zu: 1.0 },
-      topf:    { hand: 1, klein: 1, vor: 1, luft: 1.45, mehr: 0.35, zu: 0.35 },
+      topf:    { hand: 1, klein: 1, vor: 1, luft: 1.45, mehr: 0.35, zu: 0.35, nah: 0.1 },
       kater:   { hand: 1, klein: 1, vor: 0.5, luft: 1.0, mehr: 0.2, zu: 0.25 },
-      waesche: { hand: 1, vor: 2, luft: 1.5, mehr: 0.25, zu: 0.5, haengt: 1 },
-      hahn:    { hand: 1, vor: 3, luft: 1.5, mehr: 0.25, zu: 0.8 },
+      waesche: { hand: 1, vor: 2, luft: 1.5, mehr: 0.25, zu: 0.5, haengt: 1, nah: 0.75 },
+      hahn:    { hand: 1, vor: 3, luft: 1.5, mehr: 0.25, zu: 0.8, nah: 0.75 },
       // Abendgesellschaft
       tablett: { hand: 0, vor: 1, luft: 1.35, mehr: 0.25, w: 1, zu: 0.3 },
       wagen:   { hand: 0, vor: 2, luft: 1.55, mehr: 0.25, w: 2, zu: 0.6 },
-      torte:   { hand: 1, klein: 1, vor: 1, luft: 1.45, mehr: 0.25, zu: 0.35 },
-      leuchter:{ hand: 1, vor: 2, luft: 1.5, mehr: 0.25, zu: 0.5, haengt: 1 },
+      torte:   { hand: 1, klein: 1, vor: 1, luft: 1.45, mehr: 0.25, zu: 0.35, nah: 0.1 },
+      leuchter:{ hand: 1, vor: 2, luft: 1.5, mehr: 0.25, zu: 0.5, haengt: 1, nah: 0.75 },
       // Nachttram
       blech:   { hand: 0, vor: 1, luft: 1.35, mehr: 0.25, w: 1, zu: 0.3 },
       leiter:  { hand: 0, vor: 3, luft: 1.65, mehr: 0.25, w: 3, zu: 0.8 },
-      schild:  { hand: 1, klein: 1, vor: 1, luft: 1.45, mehr: 0.25, zu: 0.35, haengt: 1 },
-      buegel:  { hand: 1, vor: 2, luft: 1.5, mehr: 0.25, zu: 0.5 },
+      schild:  { hand: 1, klein: 1, vor: 1, luft: 1.45, mehr: 0.25, zu: 0.35, haengt: 1, nah: 0.1 },
+      buegel:  { hand: 1, vor: 2, luft: 1.5, mehr: 0.25, zu: 0.5, nah: 0.75 },
       // Kirchturm
       zahn:    { hand: 0, vor: 1, luft: 1.35, mehr: 0.25, w: 1, zu: 0.3 },
       zeiger:  { hand: 0, vor: 2, luft: 1.55, mehr: 0.25, w: 2, zu: 0.6 },
       eule:    { hand: 1, klein: 1, vor: 0.5, luft: 1.0, mehr: 0.2, zu: 0.25 },
-      glocke:  { hand: 1, vor: 2, luft: 1.5, mehr: 0.25, zu: 0.6, haengt: 1 },
+      glocke:  { hand: 1, vor: 2, luft: 1.5, mehr: 0.25, zu: 0.6, haengt: 1, nah: 0.75 },
       // Traum
       schaf:   { hand: 0, vor: 1, luft: 1.35, mehr: 0.25, w: 1, zu: 0.3 },
       wolke:   { hand: 0, vor: 2, luft: 1.55, mehr: 0.25, w: 2, zu: 0.6 },
       sichel:  { hand: 0, vor: 3, luft: 1.65, mehr: 0.25, w: 3, zu: 0.8 },
-      wecker:  { hand: 1, klein: 1, vor: 1, luft: 1.45, mehr: 0.25, zu: 0.35 },
-      stern:   { hand: 1, vor: 2, luft: 1.5, mehr: 0.25, zu: 0.5, haengt: 1 },
+      wecker:  { hand: 1, klein: 1, vor: 1, luft: 1.45, mehr: 0.25, zu: 0.35, nah: 0.1 },
+      stern:   { hand: 1, vor: 2, luft: 1.5, mehr: 0.25, zu: 0.5, haengt: 1, nah: 0.7 },
     };
     for (const n in ARTEN) { const a = ARTEN[n]; a.name = n; if (a.hand) a.w = K.BRUST; a.anlauf = a.vor - a.luft / 2; a.dauer = a.luft + (a.mehr || 0) + a.w - 2 * K.KULANZ; a.zurueck = a.anlauf + a.dauer; a.frei = a.zurueck + a.zu + K.FEDER; }
 
@@ -193,6 +194,8 @@
     // Wo ein Ding steht: 0 zu, 1 geht auf, 2 offen, 3 geht zu, 4 klemmt
     const STAND = { ZU: 0, GEHT: 1, OFFEN: 2, ZURUECK: 3, KLEMMT: 4 };
     function stand(d, x) { const a = ARTEN[d.art], u = x - d.auf; return d.auf < -9 || u >= a.frei ? 0 : u < a.anlauf ? 1 : u < a.zurueck ? 2 : u < a.zurueck + a.zu ? 3 : 4; }
+    // Wie weit ein Ding offen steht, 0 bis 1
+    function offen(d, x) { const a = ARTEN[d.art], u = x - d.auf; if (d.auf < -9 || u >= a.frei) return 0; if (u < a.anlauf) return u > a.anlauf * 0.001 ? u / a.anlauf : 0.001; if (u < a.zurueck) return 1; return u < a.zurueck + a.zu ? 1 - (u - a.zurueck) / a.zu : 0; }
     // Was ein Tippen trifft: das nächste seiner Sorte, das er noch nicht erreicht hat
     // und das nicht schon aufgeht oder offen steht.
     function naechstes(S, hand) { for (const d of S.dinge) { if (d.hand !== hand || d.k + K.KULANZ < S.x) continue; if (d.k - S.x > K.REICHT) return null; const s = stand(d, S.x); if (s === 1 || s === 2) continue; return d; } return null; }
@@ -205,11 +208,20 @@
       if (stand(d, S.x) !== 0) { melde(S, "klemmt", d); return true; }
       d.auf = S.x; d.mal += 1; melde(S, "auf", d); return true;
     }
-    function ende(S, grund, d) { if (S.aus) return; S.aus = true; S.grund = grund; S.an = d; S.punkte = Math.floor(S.x); melde(S, "ende", d, { grund }); }
+    function ende(S, grund, d, meter = S.x) { if (S.aus) return; S.aus = true; S.grund = grund; S.an = d; S.punkte = Math.floor(meter); melde(S, "ende", d, { grund }); }
+    // Der erste Ort hinter ziel, an dem er nach einem ganzen Schritt der Rechnung ist
+    const hinter = (x, ziel) => { while (x <= ziel) x += tempo(x) * DT; return x; };
+    // So weit wäre er noch gekommen: bis unter das Hindernis, oder bis davor ein Boden nachgibt
+    const gekommen = (S, da) => { for (let y = S.x; y < da; y += tempo(y) * DT) if (S.dinge.some((b) => !b.hand && y > b.k + K.KULANZ && y < b.k + b.w - K.KULANZ && stand(b, y) !== 2)) return y; return da; };
+    // Er steht vor einem Hindernis, und es ist nicht mehr zu schaffen: Er läuft hinein, solange
+    // man es noch im Weg sieht – nicht erst mitten darunter, wenn es im Bild schon weg ist.
+    // Welches Tippen reicht, ändert das nicht: Es muss offen sein, wenn er darunter durchgeht.
+    function imWeg(d, x, da) { const s = stand(d, x); return s !== 2 && !(s === 3 && offen(d, x) > 0.5) && da - (s === 1 ? d.auf : x) < ARTEN[d.art].anlauf; }
     function schritt(S) {
       if (S.aus) return; const vor = S.x; S.tick += 1; S.x += tempo(S.x) * DT; const x = S.x; laden(S);
       for (const d of S.dinge) {
-        if (d.k > x) break; const e = d.k + d.w; if (e < vor) continue;
+        if (d.k - 0.75 > x) break; const e = d.k + d.w, nah = ARTEN[d.art].nah; if (e < vor) continue;
+        if (nah && x > d.k - nah && x <= d.k + K.KULANZ) { const da = hinter(x, d.k + K.KULANZ); if (imWeg(d, x, da)) { ende(S, "stoss", d, gekommen(S, da)); return; } }
         // Solange er darüber geht, muss es offen sein – mit ein wenig Kulanz an beiden Enden.
         if (x > d.k + K.KULANZ && x < e - K.KULANZ && stand(d, x) !== 2) { ende(S, d.hand ? "stoss" : "boden", d); return; }
       }
@@ -250,7 +262,7 @@
       return raus;
     }
 
-    return { K, TU, HZ, ARTEN, ORTE, LANG, RUNDE, WAS, STAND, GUETE, wuerfel, neueWelt, ort, vonO, ortBei, tempo, neuerLauf, tu, schritt, stand, naechstes, pilotNeu, pilot, clamp, mischt };
+    return { K, TU, HZ, ARTEN, ORTE, LANG, RUNDE, WAS, STAND, GUETE, wuerfel, neueWelt, ort, vonO, ortBei, tempo, neuerLauf, tu, schritt, stand, offen, naechstes, pilotNeu, pilot, clamp, mischt };
   })();
   // KERN-ENDE
 
@@ -562,13 +574,24 @@ void main() {
   // Geglättet von Schritt zu Schritt, für den Körper; und noch ruhiger, für den Blick
   const gehHoehe = (x) => { const n = Math.floor(x); return lerp(hoehe(n), hoehe(n + 1), weich(x - n)); };
   const blickHoehe = (x) => { let s = 0; for (let i = 0; i < 8; i += 1) s += gehHoehe(x - 1.5 + i * 0.55); return s / 8; };
-  const auf = (d, x) => { const a = ARTEN[d.art], u = x - d.auf; if (d.auf < -9 || u >= a.frei) return 0; if (u < a.anlauf) return max(0.001, u / a.anlauf); if (u < a.zurueck) return 1; return max(0, 1 - (u - a.zurueck) / a.zu); };
+  const auf = kern.offen;
+  // Ein Boden rastet erst ganz am Schluss ein: Solange er nicht trägt, sieht man die Lücke.
+  const rastet = (p) => p * p * (1.6 - 0.6 * p);
   // Wie weit es schon seit dem Aufgehen offen steht (für das Nachfedern)
   const seitOffen = (d, x) => { const a = ARTEN[d.art], u = x - d.auf; return d.auf < -9 || u < a.anlauf || u > a.zurueck ? -1 : u - a.anlauf; };
-  // Der Kern steht am Ende still, das Ding aber geht weiter zu: Man sieht, woran es lag. Wer zu
-  // spät getippt hat, dem klappt es ebenso schnell zurück.
+  // Der Kern steht am Ende still, das Ding aber geht weiter zu: Man sieht, woran es lag. Nach
+  // einem zu späten Tippen bleibt das Hindernis dort, wo er hineingelaufen ist, und ein Boden
+  // stockt – und kommt erst an, wenn er schon fällt. (Was ihn auffängt, sackt unter ihm weg.)
   const amEnde = (d) => (state.endet && lauf()?.an === d ? state.zeit - state.endet : -1);
-  function offenheit(d) { const te = amEnde(d), p = auf(d, cam.x); return te < 0 ? p : max(0, p - te / (state.grund === "boden" ? clamp(1.4 * ARTEN[d.art].zu / kern.tempo(cam.x), 0.3, 0.45) : 0.2)); }
+  const zuSpaet = (d) => amEnde(d) >= 0 && kern.stand(d, lauf().x) === ST.GEHT;
+  function offenheit(d) {
+    const te = amEnde(d), p = auf(d, cam.x); if (te >= 0 && zuSpaet(d)) { if (state.grund === "stoss") return p; if (!FAENGT[d.art]) return lerp(lerp(p, min(p, HAELT[d.art] ?? 0.6), weich(te / 0.3)), 1, clamp((te - NACH) / KOMMT, 0, 1)); }
+    return te < 0 ? p : max(0, p - te / (state.grund === "boden" ? clamp(1.4 * ARTEN[d.art].zu / kern.tempo(cam.x), 0.3, 0.45) : 0.2));
+  }
+  // Er tritt darauf, bevor es sitzt: Was an einem Seil hängt, schwenkt weg, die Wolke gibt nach.
+  // Und so weit offen wartet es, bis er fällt: Die Store rollt ganz ein, sonst stünde er im Bild darauf.
+  const SCHWENKT = { kran: 1.25, sichel: 1.25 }, HAELT = { store: 0.03, kran: 0.82, sichel: 0.82 };
+  const weicht = (d) => { const te = amEnde(d); return te >= 0 && state.grund === "boden" && zuSpaet(d) ? weich(te / 0.34) * (1 - weich((te - NACH) / KOMMT)) : 0; };
   // Kurz bevor es von selbst zugeht, beginnt es zu zittern.
   const bald = (d) => { const v = ARTEN[d.art].zurueck - (cam.x - d.auf); return d.auf > -9 && v > 0 && v < 0.45 ? 1 - v / 0.45 : 0; };
   const feder = (d, x, k = 0.07) => { const u = seitOffen(d, x); return u < 0 ? 0 : k * sin(u * 16) * Math.exp(-u * 5); };
@@ -902,7 +925,7 @@ void main() {
   // ---------------------------------------------------------------------------
   // Die Dinge. Wer klemmt, zittert; wer aufgegangen ist, federt nach.
   // ---------------------------------------------------------------------------
-  const wackel = (d) => { const te = amEnde(d); if (te >= 0) { const t = te - 0.1; return state.grund === "stoss" && t > 0 ? 0.1 * Math.exp(-t * 3) * sin(t * 24) : 0; } const t = state.zeit - (d.klemmt ?? -9); return t < 0.32 ? sin(state.zeit * 58) * 0.045 * (1 - t / 0.32) : 0.036 * bald(d) * sin(state.zeit * 64); };
+  const wackel = (d) => { const te = amEnde(d); if (te >= 0) { const t = te - (kommtZurueck(lauf()) ? 0.1 : 0); return state.grund === "stoss" && t > 0 ? 0.1 * Math.exp(-t * 3) * sin(t * 24) : 0; } const t = state.zeit - (d.klemmt ?? -9); return t < 0.32 ? sin(state.zeit * 58) * 0.045 * (1 - t / 0.32) : 0.036 * bald(d) * sin(state.zeit * 64); };
   const licht = (d) => LICHT[d.ort].f;
   const HOLZ = [0.42, 0.28, 0.17], EISEN = [0.2, 0.21, 0.25];
   // Der nächste feste Boden links und rechts einer Stelle (für die Stangen der Wäscheleine)
@@ -919,12 +942,12 @@ void main() {
     },
     // Der Kellner taucht aus einer Luke im Boden auf.
     tablett(d, a, p) {
-      const g = weich(p), x = a + 0.5 + wackel(d), y = hoehe(a + 0.5) - (1 - g) * 0.9 + feder(d, cam.x) + 0.035 * 1.448 - gedrueckt(d), h = 1.448, r = clamp((y - DIELE + 0.02) / h, 0.05, 1), l = x - 0.505 * 1.13;
+      const g = rastet(p), x = a + 0.5 + wackel(d), y = hoehe(a + 0.5) - (1 - g) * 0.9 + feder(d, cam.x) + 0.035 * 1.448 - gedrueckt(d), h = 1.448, r = clamp((y - DIELE + 0.02) / h, 0.05, 1), l = x - 0.505 * 1.13;
       kreis(a + 0.5, DIELE - 0.03, 0.62, 0.1, [0.03, 0.015, 0.01]); kreis(a + 0.5, DIELE - 0.05, 0.56, 0.075, [0, 0, 0]); fleck("kellner", 0, 0, 1, r, l, y, l + 1.13, y, l + 1.13, y - h * r, l, y - h * r, licht(d));
     },
-    wagen(d, a, p) { let ende = 1e9; for (const b of nahe.boden) if (b.von >= a + 1.9) { ende = b.bis; break; } const x0 = a - 0.06 + (1 - weich(p)) * 2.02 + feder(d, cam.x, 0.05) + wackel(d), y = hoehe(a) + 0.05, r = clamp((ende - x0) / 2.12, 0.02, 1); fleck("wagen", 0, 0, r, 1, x0, y, x0 + 2.12 * r, y, x0 + 2.12 * r, y - 1.5, x0, y - 1.5, licht(d)); },
-    schaf(d, a, p) { const y = hoehe(a + 0.5), g = weich(p); teil("schaf", a + 0.5 + wackel(d), y - (1 - g) * (0.95 + 0.07 * sin(state.zeit * 2.2 + a)) + (p < 1 ? 0.28 * sin(p * Math.PI) : 0) + feder(d, cam.x) - gedrueckt(d), 1.24, { ay: 0.165, f: licht(d), w: (1 - g) * 0.12 }); },
-    zahn(d, a, p) { const y = hoehe(a + 0.5), g = weich(p); teil("zahn", a + 0.5 + wackel(d), y - (1 - g) * 1.02 + feder(d, cam.x, 0.04) - gedrueckt(d), 1.2, { ay: 0.19, f: licht(d) }); },
+    wagen(d, a, p) { let ende = 1e9; for (const b of nahe.boden) if (b.von >= a + 1.9) { ende = b.bis; break; } const x0 = a - 0.06 + (1 - rastet(p)) * 2.02 + feder(d, cam.x, 0.05) + wackel(d), y = hoehe(a) + 0.05, r = clamp((ende - x0) / 2.12, 0.02, 1); fleck("wagen", 0, 0, r, 1, x0, y, x0 + 2.12 * r, y, x0 + 2.12 * r, y - 1.5, x0, y - 1.5, licht(d)); },
+    schaf(d, a, p) { const y = hoehe(a + 0.5), g = rastet(p); teil("schaf", a + 0.5 + wackel(d), y - (1 - g) * (0.95 + 0.07 * sin(state.zeit * 2.2 + a)) + (p < 1 ? 0.28 * sin(p * Math.PI) : 0) + feder(d, cam.x) - gedrueckt(d), 1.24, { ay: 0.165, f: licht(d), w: (1 - g) * 0.12 }); },
+    zahn(d, a, p) { const y = hoehe(a + 0.5), g = rastet(p); teil("zahn", a + 0.5 + wackel(d), y - (1 - g) * 1.02 + feder(d, cam.x, 0.04) - gedrueckt(d), 1.2, { ay: 0.19, f: licht(d) }); },
   };
   // Eine Hand kommt hervor, packt es und zieht es weg.
   function hebt(n, hand, b, sitz, hb, x, p, d) {
@@ -934,27 +957,27 @@ void main() {
   const DAVOR = {
     // Die Store rollt aus: Das Tuch kommt mit seiner Kante voran aus der Rolle.
     store(d, a, p) {
-      const b = a + d.w, ya = hoehe(a - 0.01), yb = hoehe(b + 0.01), g = weich(p), l = d.w * g + 0.12 * (g > 0 ? 1 : 0), f = licht(d), n = 16, q = feder(d, cam.x, 0.08), wind = (s) => 0.014 * sin(state.zeit * 4 + a + s * 2.6), z = amEnde(d) < 0 ? 0.045 * bald(d) : 0, Y = (s) => lerp(ya, yb, s / d.w) - 0.02 + q * sin(s / d.w * Math.PI) - (1 - g) * s * 0.35 + z * sin(state.zeit * 60 - s * 5);
+      const b = a + d.w, ya = hoehe(a - 0.01), yb = hoehe(b + 0.01), g = rastet(p), l = d.w * g + 0.12 * (g > 0 ? 1 : 0), f = licht(d), n = 16, q = feder(d, cam.x, 0.08), wind = (s) => 0.014 * sin(state.zeit * 4 + a + s * 2.6), z = amEnde(d) < 0 ? 0.045 * bald(d) : 0, Y = (s) => lerp(ya, yb, s / d.w) - 0.02 + q * sin(s / d.w * Math.PI) - (1 - g) * s * 0.35 + z * sin(state.zeit * 60 - s * 5);
       if (l > 0.03) { strich(a + 0.02, ya - 0.95, a + l * 0.62, Y(l * 0.62) - 0.1, 0.055, EISEN); strich(a + 0.02, ya - 0.95, a + l * 0.62, Y(l * 0.62) - 0.1, 0.02, [0.5, 0.53, 0.6]); for (let i = 0; i < n; i += 1) { const s0 = l * i / n, s1 = l * (i + 1) / n, u = (s) => clamp(1 - (l - s) / (d.w + 0.12), 0, 1); fleck("tuch", u(s0), 0, u(s1), 1, a + s0, Y(s0) + 0.03, a + s1, Y(s1) + 0.03, a + s1, Y(s1) - 0.52 + wind(s1), a + s0, Y(s0) - 0.52 + wind(s0), f); } kreis(a + l - 0.03, Y(l) - 0.02, 0.055, 0.055, EISEN); kreis(a + l - 0.03, Y(l) - 0.02, 0.035, 0.035, [0.66, 0.68, 0.74]); }
       teil("rolle", a + 0.12, ya - 0.13 + wackel(d), 0.4 - 0.1 * g, { ay: 0.5, f });
     },
     brett(d, a, p) { const w = Math.atan2(hoehe(a + d.w + 0.01) - hoehe(a - 0.01), d.w), q = lerp(1.78, w, p * p) + feder(d, cam.x, 0.05) + wackel(d); teil("brett", a - 0.14, hoehe(a - 0.01) + 0.01, 2.36, { ax: 0.03, ay: 0.32, w: q, f: licht(d) }); },
     zeiger(d, a, p) { const w = Math.atan2(hoehe(a + d.w + 0.01) - hoehe(a - 0.01), d.w), q = lerp(1.78, w, p * p) + feder(d, cam.x, 0.05) + wackel(d); teil("zeiger", a - 0.14, hoehe(a - 0.01) - 0.05, 2.78, { ax: 0.189, ay: 0.38, sy: 1.25, w: q, f: [1.75, 1.6, 1.25] }); },
-    laden(d, a, p) { const w = Math.atan2(hoehe(a + d.w + 0.01) - hoehe(a - 0.01), d.w); teil("laden", a - 0.03, hoehe(a - 0.01), 1.13, { ax: 0.03, ay: 0.3, w: lerp(-1.42, w, weich(p)) + feder(d, cam.x) + wackel(d) * 2, f: licht(d) }); },
-    blech(d, a, p) { teil("blech", a - 0.05, hoehe(a), 1.14, { ax: 0.03, ay: 0.3, w: lerp(-1.42, 0, weich(p)) + feder(d, cam.x) + wackel(d) * 2, f: licht(d) }); },
+    laden(d, a, p) { const w = Math.atan2(hoehe(a + d.w + 0.01) - hoehe(a - 0.01), d.w); teil("laden", a - 0.03, hoehe(a - 0.01), 1.13, { ax: 0.03, ay: 0.3, w: lerp(-1.42, w, rastet(p)) + feder(d, cam.x) + wackel(d) * 2, f: licht(d) }); },
+    blech(d, a, p) { teil("blech", a - 0.05, hoehe(a), 1.14, { ax: 0.03, ay: 0.3, w: lerp(-1.42, 0, rastet(p)) + feder(d, cam.x) + wackel(d) * 2, f: licht(d) }); },
     // Der Balken hängt hoch über der Lücke und schwebt am Haken herunter.
     kran(d, a, p) {
-      const b = a + d.w, ya = hoehe(a - 0.01), yb = hoehe(b + 0.01), g = weich(p), w = Math.atan2(yb - ya, d.w) * g + (1 - g) * 0.07 * sin(state.zeit * 1.3 + a) + 0.1 * sin(g * Math.PI), x = (a + b) / 2 + (1 - g) * 0.5 + 0.03 * sin(state.zeit * 1.3 + a) * (1 - g) + wackel(d), y = (ya + yb) / 2 + (1 - g) * 2.62 + feder(d, cam.x, 0.05), hx = x + (1 - g) * 0.05, hy = y + 1.3, f = licht(d);
+      const b = a + d.w, ya = hoehe(a - 0.01), yb = hoehe(b + 0.01), g = rastet(p), w = Math.atan2(yb - ya, d.w) * g + (1 - g) * 0.07 * sin(state.zeit * 1.3 + a) + 0.1 * sin(g * Math.PI), x = (a + b) / 2 + (1 - g) * 0.5 + 0.03 * sin(state.zeit * 1.3 + a) * (1 - g) + SCHWENKT.kran * weicht(d) + wackel(d), y = (ya + yb) / 2 + (1 - g) * 2.62 + feder(d, cam.x, 0.05), hx = x + (1 - g) * 0.05, hy = y + 1.3, f = licht(d);
       seil(x - 1.03 * cos(w), y - 1.03 * sin(w), hx, hy, 0.045); seil(x + 1.03 * cos(w), y + 1.03 * sin(w), hx, hy, 0.045); teil("balken", x, y, 3.3, { ay: 0.3, w, f }); seil(hx - 0.05, hy + 0.55, hx + 0.12, hy + 9, 0.035); seil(hx + 0.07, hy + 0.55, hx + 0.24, hy + 9, 0.035); teil("haken", hx + 0.03, hy - 0.16, 0.34, { f });
     },
     sichel(d, a, p) {
-      const b = a + d.w, g = weich(p), ya = hoehe(a - 0.01), yb = hoehe(b + 0.01), x = (a + b) / 2 + (1 - g) * 0.4 + wackel(d), y = (ya + yb) / 2 + (1 - g) * 2.7 + feder(d, cam.x, 0.07) + 0.05 * (1 - g) * sin(state.zeit * 1.5), px = 262, h = 1.34, l = 0.916, m = d.w / 2 - 0.1, yo = y + (428 - 288) / px, f = licht(d);
+      const b = a + d.w, g = rastet(p), ya = hoehe(a - 0.01), yb = hoehe(b + 0.01), x = (a + b) / 2 + (1 - g) * 0.4 + SCHWENKT.sichel * weicht(d) + wackel(d), y = (ya + yb) / 2 + (1 - g) * 2.7 + feder(d, cam.x, 0.07) + 0.05 * (1 - g) * sin(state.zeit * 1.5), px = 262, h = 1.34, l = 0.916, m = d.w / 2 - 0.1, yo = y + (428 - 288) / px, f = licht(d);
       glanz(x, y, 2.6, [1, 0.85, 0.5], 0.3, 1.4); stueck("sichel", 1800, 288, 2040, 640, x - m - l, yo, x - m, yo - h, f); stueck("sichel", 2040, 288, 2330, 640, x - m, yo, x + m, yo - h, f); stueck("sichel", 2330, 288, 2584, 640, x + m, yo, x + m + 0.97, yo - h, f);
       strich(x - 0.6, y + 0.1, x - 0.6, y + 13, 0.014, [1, 0.96, 0.85], 0.6); strich(x + 0.6, y + 0.1, x + 0.6, y + 13, 0.014, [1, 0.96, 0.85], 0.6);
     },
     // Hochgezogen steht die Brücke am nächsten Haus; dann senkt sie sich zu ihm hinüber.
     bruecke(d, a, p) {
-      const b = a + d.w, ya = hoehe(a - 0.01), yb = hoehe(b + 0.01), zu = 1.5, w = lerp(zu, Math.PI + Math.atan2(yb - ya, d.w), p * p * (1.6 - 0.6 * p)) + feder(d, cam.x, 0.02) * -1 + wackel(d), f = licht(d), tx = b + 0.3, ty = yb + 2.95, ex = b + cos(w) * 2.5, ey = yb + sin(w) * 2.5;
+      const b = a + d.w, ya = hoehe(a - 0.01), yb = hoehe(b + 0.01), zu = 1.5, w = lerp(zu, Math.PI + Math.atan2(yb - ya, d.w), rastet(p)) + feder(d, cam.x, 0.02) * -1 + wackel(d), f = licht(d), tx = b + 0.3, ty = yb + 2.95, ex = b + cos(w) * 2.5, ey = yb + sin(w) * 2.5;
       teil("balken", tx, yb - 0.1, 3.1, { ax: 0, ay: 0.5, w: Math.PI / 2, f: [0.62, 0.62, 0.7], sy: 0.5 }); kette(ex, ey, tx, ty - 0.1, 0.05); fleckBruecke(b, yb, w, 3.28, f); kreis(tx, ty - 0.08, 0.13, 0.13, EISEN); kreis(tx, ty - 0.08, 0.06, 0.06, [0.5, 0.52, 0.58]);
     },
     leiter(d, a, p) { const b = a + d.w, w = lerp(1.62, Math.PI, p * p) + wackel(d); fleckTeil("leiter", b + 0.12, hoehe(b), w, 3.3, 0.62, 0.3, licht(d)); },
@@ -972,9 +995,9 @@ void main() {
     stern(d, x, p) { const y = hoehe(x) + 1.3 + weich(p) * 1.75; glanz(x, y + 0.1, 1.1, [1, 0.85, 0.45], 0.45); haengt(d, x, p, "stern", 0.86, 0.72); },
     schild(d, x, p) { const y = DRAHT, w = 1.38 * weich(p) + feder(d, cam.x, 0.12) + 0.03 * sin(state.zeit * 2.3 + x) + wackel(d), f = licht(d), c = cos(w), s = sin(w); for (const q of [-0.246, 0.246]) kette(x + q * c, y + q * s, x + q * c + 0.96 * s, y + q * s - 0.96 * c, 0.044, EISEN, [0.36, 0.37, 0.42]); teil("schild", x + 0.92 * s, y - 0.92 * c, 0.98, { ay: 0, w, f }); const mx = x + 1.68 * s, my = y - 1.68 * c; kreis(mx, my, 0.24, 0.24, [0.93, 0.92, 0.86]); kreis(mx + 0.1, my + 0.05, 0.2, 0.2, [0.17, 0.26, 0.5]); },
     glocke(d, x, p) { const y = hoehe(x) + 3.35, w = 1.3 * weich(p) + feder(d, cam.x, 0.12) + 0.03 * sin(state.zeit * 1.9 + x) + wackel(d), f = licht(d), s = sin(w), c = cos(w); seil(x, y + 10, x, y, 0.05); seil(x, y, x + 1.12 * s, y - 1.12 * c, 0.05); teil("glocke", x + 1.05 * s, y - 1.05 * c, 1.26, { ay: 0, w, f: [f[0] * 1.32, f[1] * 1.24, f[2] * 1.06] }); },
-    hahn(d, x, p) { const y = hoehe(x), t = weich(p) * Math.PI / 2 + feder(d, cam.x, 0.25) + wackel(d) * 4, s = max(0.07, abs(cos(t))); fleckSchatten(x, y + 0.02, 0.3, 0.4); teil("hahn", x, y - 0.05, 1.36, { ax: 0.465, sx: s, f: licht(d) }); },
+    hahn(d, x, p) { const y = hoehe(x), t = rastet(p) * Math.PI / 2 + feder(d, cam.x, 0.25) + wackel(d) * 4, s = max(0.07, abs(cos(t))); fleckSchatten(x, y + 0.02, 0.3, 0.4); teil("hahn", x, y - 0.05, 1.36, { ax: 0.465, sx: s, f: licht(d) }); },
     buegel(d, x, p) { const g = weich(p), y = hoehe(x), sy = lerp(1.42, 0.13, g) * (1 + feder(d, cam.x, 0.5)); teil("buegel", x + wackel(d), y - 0.04, 1.52, { sy, f: licht(d) }); if (g < 0.02 && streu(Math.floor(state.zeit * 12), d.k) > 0.8) glanz(x, y + 2.86, 0.5, [0.7, 0.85, 1], 0.9); },
-    wolke(d, a, p) { const g = 0.16 + 0.84 * weich(p), x = a + d.w / 2 + wackel(d), y = (hoehe(a) + hoehe(a + d.w)) / 2; if (g < 1) for (let i = 0; i < 3; i += 1) kreis(x + (i - 1) * 0.3 * g, y - 0.35 + 0.1 * sin(state.zeit * 2 + i), 0.3, 0.24, [1, 0.94, 0.98], 0.8, 2); teil("wolke2", x, y + 0.02 - (1 - g) * 0.3 + feder(d, cam.x), 2.55 * g, { ay: 0.04, f: licht(d) }); },
+    wolke(d, a, p) { const g = 0.16 + 0.84 * rastet(p), x = a + d.w / 2 + wackel(d), y = (hoehe(a) + hoehe(a + d.w)) / 2; if (g < 1) for (let i = 0; i < 3; i += 1) kreis(x + (i - 1) * 0.3 * g, y - 0.35 + 0.1 * sin(state.zeit * 2 + i), 0.3, 0.24, [1, 0.94, 0.98], 0.8, 2); teil("wolke2", x, y + 0.02 - (1 - g) * 0.8 - 0.7 * weicht(d) + feder(d, cam.x), 2.55 * g, { ay: 0.04, f: licht(d) }); },
   };
   function haengt(d, x, p, n, b, tief) { const g = weich(p), t = TEILE[n], h = b * t[6] / t[5], y = hoehe(x) + tief + g * 1.75 + feder(d, cam.x, 0.07), w = 0.035 * sin(state.zeit * 1.7 + x) + wackel(d); if (d.ort === "tafel") kette(x, y + h - 0.05, x, max(4.36, y + h), 0.034, [0.42, 0.3, 0.12], [0.78, 0.6, 0.3]); else strich(x, y + h - 0.03, x, y + h + 9, 0.013, [0.62, 0.46, 0.36]); teil(n, x, y + h, b, { ay: 0, w, f: licht(d) }); }
   function springt(d, x, n, sprung, b, b2, sitz) {
@@ -1030,9 +1053,10 @@ void main() {
   // Wo der Knöchel ist, wenn der Fuss sich über Ferse oder Ballen abrollt
   function knoechel(fx, fy, phi) { const px = 1 / 1280, ax = -0.115, ay = 0.148; if (phi > 0) { const hx = -0.198, c = cos(phi), s = sin(phi), dx = ax - hx; return [fx + hx + dx * c - ay * s, fy + dx * s + ay * c]; } const bx = 0.105 + 0 * px, c = cos(phi), s = sin(phi), dx = ax - bx; return [fx + bx + dx * c - ay * s, fy + dx * s + ay * c]; }
 
+  const kommtZurueck = (S) => S.an.auf > -9 && auf(S.an, S.x) > 0 && !zuSpaet(S.an);
   // Wie weit ihn ein Hindernis zurückwirft: immer an dieselbe Stelle davor, aber nie ins Leere.
   function zurueckgestossen(S) {
-    if (S.stoss !== undefined) return S.stoss; const x = S.x, ziel = S.an.k - 0.38, traegt = (v) => nahe.boden.some((b) => v >= b.von + 0.1 && v <= b.bis - 0.1) || S.dinge.some((d) => !d.hand && v >= d.k - 0.1 && v <= d.k + d.w + 0.1 && auf(d, x) >= 1);
+    if (S.stoss !== undefined) return S.stoss; const x = S.x, ziel = min(S.an.k - 0.38, x - 0.22), traegt = (v) => nahe.boden.some((b) => v >= b.von + 0.1 && v <= b.bis - 0.1) || S.dinge.some((d) => !d.hand && v >= d.k - 0.1 && v <= d.k + d.w + 0.1 && auf(d, x) >= 1);
     let v = x; while (v > ziel && traegt(v - 0.04)) v -= 0.04; S.stoss = v - x; return S.stoss;
   }
   const opa = { x: 0, y: 0, unten: 0, wach: 0 };
@@ -1048,7 +1072,7 @@ void main() {
       if (te >= t3) { const u = te - t3, k = Math.exp(-u * 7) * cos(u * 24); y = E.unten - (E.drauf ? druck(E) : E.n ? 0.12 * k : 0); lang = 0.8 - 0.1 * k; sitz = 1; arme = lerp(1.3, 0.02, weich(u * 4)); arme2 = lerp(1.5, 0.12, weich(u * 4)); kopfW = 0.1 * Math.exp(-u * 4) * sin(u * 20); saum = 0.16; }
     } else if (stoss) {
       // Kommt es zurück, während er vorbeigeht, trifft es ihn einen Augenblick später.
-      const tr = max(0, te - (S.an.auf > -9 ? 0.1 : 0)), u = min(1.2, tr), k = tr > 0 ? Math.exp(-u * 6) : 0; wach = tr > 0.12; ox = zurueckgestossen(S) * weich(tr * 5); y = lerp(y, gehHoehe(x + ox), weich(tr * 5)) + 0.12 * abs(sin(min(u, 0.5) * TAU)) * k; neig = -0.14 * k; dreh = 0.1 * sin(u * 22) * k; arme = lerp(0.1, -0.75, weich((tr - 0.1) * 6)); arme2 = lerp(0.13, 0.45, weich((tr - 0.1) * 6)); kopfW = 0.16 * sin(u * 17) * k - 0.2 * weich((tr - 0.45) * 5);
+      const tr = max(0, te - (kommtZurueck(S) ? 0.1 : 0)), u = min(1.2, tr), k = tr > 0 ? Math.exp(-u * 6) : 0; wach = tr > 0.12; ox = zurueckgestossen(S) * weich(tr * 5); y = lerp(y, gehHoehe(x + ox), weich(tr * 5)) + 0.12 * abs(sin(min(u, 0.5) * TAU)) * k; neig = -0.14 * k; dreh = 0.1 * sin(u * 22) * k; arme = lerp(0.1, -0.75, weich((tr - 0.1) * 6)); arme2 = lerp(0.13, 0.45, weich((tr - 0.1) * 6)); kopfW = 0.16 * sin(u * 17) * k - 0.2 * weich((tr - 0.45) * 5);
     }
     opa.x = x + ox; opa.y = y; opa.wach = wach ? 1 : 0; opa.faellt = luft === 2 && !sitz;
     // Schweben: ganz leicht, der höchste Punkt mitten über dem Standbein
@@ -1092,7 +1116,7 @@ void main() {
    * Häusern durch. Brunnen und Kissen auf der Gasse gibt es nur, wo man sie erst im Fallen sieht.
    */
   const FAENGT = { tablett: 0.85, schaf: 0.95, zahn: 1.02 };   // so tief liegt es, wenn es zu ist
-  const MERKT = 0.52, FAELLT = 1.02;                           // Sekunden nach dem Ende
+  const MERKT = 0.52, FAELLT = 1.02, NACH = 1.3, KOMMT = 0.24; // Sekunden nach dem Ende; ab NACH kommt der verspätete Boden doch noch
   function schlussOrt(S) {
     if (S.schluss) return S.schluss; const alt = { ...T }; ebene(1); const re = rechts(), un = unten(); Object.assign(T, alt); const d = S.an, a = d ? d.k : S.x, w = d ? d.w : 1, art = kern.ORTE[kern.ortBei(a) % 8], rand = min(0.5, w / 2), m = clamp(S.x + 0.3, a + rand, a + w - rand), oben1 = hoehe(m), tief = d ? FAENGT[d.art] : 0;
     const E = { d, m, art, oben: oben1, n: "", breit: 0, vorn: 0, von: 0, drauf: Boolean(tief) };
@@ -1189,7 +1213,7 @@ void main() {
     if (state.demo) { state.demo = null; return; }
     if (state.endet) return; state.endet = state.zeit || 1e-3; state.dauer = S.tick / HZ; state.grund = e.grund; nachtKlang?.laut?.(0.25);
     // Was gerade zugeht, hört man auch.
-    const spaeter = e.d?.auf > -9 ? 0.1 : 0; if (e.d && auf(e.d, S.x) > 0) { const [id, hoehe = 1, laut = 1] = KLINGT[e.d.art] || ["schlafwandler.weg"]; ton(id, { hoehe: hoehe * 0.84, laut }, 0); }
+    const zurueck = Boolean(e.d) && kommtZurueck(S), spaeter = zurueck ? 0.1 : 0; if (zurueck) { const [id, hoehe = 1, laut = 1] = KLINGT[e.d.art] || ["schlafwandler.weg"]; ton(id, { hoehe: hoehe * 0.84, laut }, 0); }
     if (e.grund === "boden") ton("schlafwandler.staunen", { verzoegerung: 0.55, laut: 0.9 }); else if (e.grund === "stoss") { ton("schlafwandler.klapp", { hoehe: 0.75, laut: 0.8, verzoegerung: spaeter }, 0); ton("schlafwandler.staunen", { verzoegerung: 0.16 + spaeter, laut: 0.9 }); }
     if (state.stumm || state.phase === "zuschauen") return; clearStep(); stepTimer = window.setTimeout(finish, 1000 * (ENDE_S[e.grund] || 2));
   }
@@ -1213,7 +1237,11 @@ void main() {
     const ms = performance.now(); if (ms - liveMs < 2) window.setTimeout(() => live.zug(p, zug), 3); else { liveMs = ms; live.zug(p, zug); }
   }
   function nachSchritt(S) { ereignisse(S); if (!state.demo && S.punkte !== state.punkte) { state.punkte = S.punkte; if (!state.stumm) shell.setCount(state.punkte); gegner?.takt(state.punkte); } }
-  function handle(art) { if (state.phase !== "spiel" || state.endet || state.autopilot || !state.S) return false; const ok = kern.tu(state.S, art); if (ok) meldeZug(art); nachSchritt(state.S); return ok; }
+  function handle(art) {
+    // Wer einen Wimpernschlag nach dem Ende noch tippt, hat nicht «nicht», sondern zu spät getippt.
+    if (state.phase === "spiel" && state.endet && state.zeit - state.endet < 0.6 && state.S.an?.hand === (art === TU.RECHTS ? 1 : 0)) state.S.nachher = true;
+    if (state.phase !== "spiel" || state.endet || state.autopilot || !state.S) return false; const ok = kern.tu(state.S, art); if (ok) meldeZug(art); nachSchritt(state.S); return ok;
+  }
 
   // ---------------------------------------------------------------------------
   // Hände: links und rechts, mit Fingern, Maus oder Tasten
@@ -1225,7 +1253,7 @@ void main() {
   function griff(event, taste) {
     if (event.target.closest("button, a, input") || !canvas) return;
     if (state.phase === "bereit") { if (!shell.live && bereit) losGehts(); return; }
-    if (state.phase !== "spiel" || state.endet) return; const [x, y] = ortIm(event); handle(taste || (x < view.cssW / 2 ? TU.LINKS : TU.RECHTS)); tippZeichen(0, x, y);
+    if (state.phase !== "spiel") return; const [x, y] = ortIm(event), laeuft = !state.endet; handle(taste || (x < view.cssW / 2 ? TU.LINKS : TU.RECHTS)); if (laeuft) tippZeichen(0, x, y);
   }
   host.addEventListener("pointerdown", (event) => { zeigerArt = event.pointerType; if (zeigerArt !== "mouse" && !(event.button > 0)) griff(event); });
   // Die zweite Maustaste meldet sich nicht als pointerdown, solange die erste noch
@@ -1258,7 +1286,7 @@ void main() {
     const S = lauf(); if (!S || !bereit) return; const rest = state.demo ? state.demo.rest : state.rest; cam.x = S.x + (S.aus ? 0 : clamp(rest, 0, 1) * kern.tempo(S.x) / HZ);
     sammeln(S, S.x - 6, S.x + 12); for (const d of S.dinge) { const p = auf(d, cam.x); if (p >= 1 && !d.fest) { d.fest = 1; angekommen(d); } else if (p <= 0) d.fest = 0; }
     // Fällt er, schaut man ihm nach.
-    let ziel = 0; if (state.endet && state.grund === "boden") { const E = schlussOrt(S), te = state.zeit - state.endet; if (te > FAELLT) ziel = clamp(E.oben - E.unten - (view.quer ? 1.2 : 1.9), 0, 6) * weich((te - FAELLT) / (E.faellt + 0.12)); if (te > FAELLT + E.faellt && !S.gelandet) { S.gelandet = 1; gelandet(E); } } cam.sink = ziel;
+    let ziel = 0; if (state.endet && state.grund === "boden") { const E = schlussOrt(S), te = state.zeit - state.endet; if (te > FAELLT) ziel = clamp(E.oben - E.unten - (view.quer ? 1.2 : 1.9), 0, 6) * weich((te - FAELLT) / (E.faellt + 0.12)); if (te > FAELLT + E.faellt && !S.gelandet) { S.gelandet = 1; gelandet(E); } if (te > NACH + KOMMT && !S.da && zuSpaet(S.an) && !E.drauf) { S.da = 1; angekommen(S.an); } } cam.sink = ziel;
     schrittKlang(S); cam.y = blickHoehe(cam.x) - cam.sink; cam.ruck = max(0, cam.ruck - dt * 2.6); zipTakt(min(dt, 0.03)); flockenTakt(dt);
   }
   function loop(now) { frame = window.requestAnimationFrame(loop); const roh = (now - last) / 1000, dt = clamp(roh, 0, 0.1); last = now; gueteTakt(roh); messen(); takt(dt); zeichnen(); }
@@ -1321,7 +1349,7 @@ void main() {
   }
   // Woran die Runde endete, in einer Zeile: welches Ding, und was mit dem Tippen war.
   const HEISST = { store: "Store", brett: "Brett", laden: "Fensterladen", kran: "Kranbalken", bruecke: "Zugbrücke", topf: "Blumentopf", kater: "Kater", waesche: "Wäsche", hahn: "Wetterhahn", tablett: "Kellner", wagen: "Servierwagen", torte: "Torte", leuchter: "Kronleuchter", blech: "Blech", leiter: "Leiter", schild: "Schild", buegel: "Stromabnehmer", zahn: "Zahnrad", zeiger: "Uhrzeiger", eule: "Eule", glocke: "Glocke", schaf: "Schaf", wolke: "Wolke", sichel: "Mondsichel", wecker: "Wecker", stern: "Stern" };
-  function warum(S) { const d = S.an; return d ? `${HEISST[d.art]}: ${d.auf < -9 ? "nicht" : kern.stand(d, S.x) === kern.STAND.GEHT ? "zu spät" : "zu früh"} getippt` : ""; }
+  function warum(S) { const d = S.an; return d ? `${HEISST[d.art]}: ${d.auf < -9 ? (S.nachher ? "zu spät" : "nicht") : kern.stand(d, S.x) === kern.STAND.GEHT ? "zu spät" : "zu früh"} getippt` : ""; }
   function finish() {
     if (state.phase === "zuschauen") return;
     if (state.phase === "ende") return; clearStep(); stopLoop(); kulissenAus();
