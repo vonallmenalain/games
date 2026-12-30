@@ -1701,8 +1701,15 @@
     const reiterZwei = reiterKnopf("zwei", "\u{1F465}", "Zu zweit");
     reiterLeiste.append(reiterAllein, reiterZwei);
     kopf.append(reiter);
+    // Unter «Zu zweit» stehen auch die Spiele zu viert (vier.js) – dann sagt
+    // es der Reiter.
+    function reiterWort() {
+      const arten = new Set(zweiImTurnier(stand.t).map((spiel) => Boolean((m.ZWEI_SPIELER || []).find((z) => z.id === spiel)?.vier)));
+      return arten.has(true) ? (arten.has(false) ? "Zu zweit & viert" : "Zu viert") : "Zu zweit";
+    }
     function reiterZeichnen(allein, zuZweit) {
       reiter.hidden = !(allein && zuZweit);
+      reiterZwei.querySelector(".tn-bereich-text").textContent = reiterWort();
       [[reiterAllein, "allein", allein], [reiterZwei, "zwei", zuZweit]].forEach(([k, wahl, zahl]) => {
         const offen = reiterWahl === wahl;
         k.setAttribute("aria-selected", String(offen));
@@ -1715,7 +1722,7 @@
       const namen = [...new Set(stand.duelle.map((d) => d.name).filter(Boolean))];
       const leuchtet = !reiter.hidden && reiterWahl !== "zwei" && namen.length > 0;
       reiterZwei.classList.toggle("ist-wartet", leuchtet);
-      reiterZwei.setAttribute("aria-label", leuchtet ? `Zu zweit – ${namen.join(" und ")} ${namen.length === 1 ? "wartet" : "warten"}` : "Zu zweit");
+      reiterZwei.setAttribute("aria-label", leuchtet ? `${reiterWort()} – ${namen.join(" und ")} ${namen.length === 1 ? "wartet" : "warten"}` : reiterWort());
     }
     // Oben: wer gerade wartet – jede Person hat höchstens ein Spiel offen,
     // und von jeder steht nur eines da (mini-games.js, zweiOffen) –, dazu

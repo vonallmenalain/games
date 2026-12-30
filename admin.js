@@ -1041,7 +1041,9 @@
    * die Spiele mit Bestenliste, und als solche werden sie gezählt und
    * gewählt.
    */
-  const zweiSpieler = () => (mini()?.ZWEI_SPIELER || []).map((s) => s.id);
+  const zweiSpieler = () => (mini()?.ZWEI_SPIELER || []).filter((s) => !s.vier).map((s) => s.id);
+  // Die zu viert an zwei Tablets (vier.js) stehen für sich darunter.
+  const vierSpieler = () => (mini()?.ZWEI_SPIELER || []).filter((s) => s.vier).map((s) => s.id);
   // Gleich unter den Tiers, vor denen zu zweit: die eigenen Spiele
   // (EIGENE_SPIELE), allein gespielt. Dieselbe Zeile, dasselbe Feld in der
   // Datenbank (zweiSpieler).
@@ -2339,6 +2341,7 @@
     };
     ohneListe(eigeneSpiele(), "Eigene Spiele", "selbst erfunden");
     ohneListe(zweiSpieler(), "2 Spieler", "zu zweit");
+    ohneListe(vierSpieler(), "4 Spieler", "zu viert an zwei Tablets");
     zaehle();
     const setze = (ids) => haken.forEach((box) => {
       const soll = ids.includes(box.value);
@@ -6140,6 +6143,7 @@
     };
     ohneListe(eigeneSpiele(), "Eigene Spiele", "selbst erfunden");
     ohneListe(zweiSpieler(), "2 Spieler", "zu zweit");
+    ohneListe(vierSpieler(), "4 Spieler", "zu viert an zwei Tablets");
     // Die Meldung beim Speichern steht gleich über den Feldern, wo getippt wurde.
     bereich.inhalt.append(filter.leiste, summe, meldung, gitter, knoepfe, zwei);
 

@@ -2175,6 +2175,11 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     && /spieleGruppe\.append\(zweiTitel\(/.test(adminVr) && (adminVr.match(/ohneListe\(zweiSpieler\(\), "2 Spieler", "zu zweit"\);/g) || []).length === 2
     && (adminVr.match(/ohneListe\(eigeneSpiele\(\), "Eigene Spiele", "selbst erfunden"\);/g) || []).length === 2
     && /setzeZweiSpieler\(\[\.\.\.stand\.zweiOffen\]/.test(adminVr) && /zweiSpieler: zweiGewaehlt\(\),/.test(adminVr));
+  pruefe("Der Adminbereich zeigt die Spiele zu viert für sich, unter denen zu zweit («4 Spieler») – und keines doppelt",
+    (adminVr.match(/ohneListe\(vierSpieler\(\), "4 Spieler", "zu viert an zwei Tablets"\);/g) || []).length === 2
+    && /const zweiSpieler = \(\) => [^;]*\.filter\(\(s\) => !s\.vier\)/.test(adminVr) && /const vierSpieler = \(\) => [^;]*\.filter\(\(s\) => s\.vier\)/.test(adminVr));
+  pruefe("Welche Spiele zu viert sind, steht in seiten-bauen.mjs und mini-games.js gleich",
+    ZWEI.filter((z) => z.vier).map((z) => z.seite).join() === [...miniJs.matchAll(/\{ id: "[a-z]+", seite: "([a-z]+)"[^}]*\bvier: true/g)].map((x) => x[1]).join());
   pruefe("cloud.js nimmt die Spiele zu zweit und die eigenen aus mini-games.js (zweiSpielerIds)",
     /function zweiSpielerIds\(\)[\s\S]*?LernappMini\?\.ZWEI_SPIELER[\s\S]*?LernappMini\?\.EIGENE_SPIELE/.test(lies("cloud.js")) && !/ZWEI_SPIELER_IDS/.test(lies("cloud.js")));
   const turnierJsVr = lies("turnier.js");

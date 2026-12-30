@@ -184,6 +184,25 @@ for (const id of SEITEN) {
     await g.seite.goto(`${H.BASIS}/${id}`);
     await g.seite.locator(".vr-eroeffnen").waitFor();
     await g.foto(`${id}-0-menue`);
+    // Im Turnier: die Karte unter dem Reiter, der auch «viert» sagt, und wer
+    // wartet, steht oben.
+    await g.seite.goto(`${H.BASIS}/turnier?t=${H.TURNIER_ID}`);
+    const reiter = g.seite.locator('.tn-bereich-knopf[data-reiter="zwei"]');
+    pruefe(await bis(async () => (await reiter.locator(".tn-bereich-text").textContent()) === "Zu zweit & viert"), `${id}: Im Turnier heisst der Reiter «Zu zweit & viert»`);
+    await reiter.click();
+    const karte = g.seite.locator(`.tn-zwei-karten .zw-kachel-${id}`);
+    pruefe(await bis(async () => (await karte.count()) && /turnier=/.test(await karte.getAttribute("href"))), `${id}: Die Karte steht im Turnier und behält es in der Adresse`);
+    await karte.scrollIntoViewIfNeeded();
+    await warte(600);
+    await g.foto(`${id}-0-turnier`);
+    const h = await H.geraet("Tablet Zwei", {});
+    await h.seite.goto(`${H.BASIS}/${id}?turnier=${H.TURNIER_ID}`);
+    await h.seite.locator(".vr-eroeffnen").click();
+    const ruf = g.seite.locator(`.tn-vr-ruf[data-zwei="${id}"]`);
+    pruefe(await bis(() => ruf.count(), { ms: 25000 }), `${id}: Wer im Turnier wartet, steht auf der Turnierseite`);
+    await ruf.click();
+    pruefe(await bis(async () => (await h.phase()) === "platz" && (await g.phase()) === "platz"), `${id}: Ein Tipp darauf verbindet die zwei Tablets`);
+    await h.zu();
     await g.zu();
   }
 }
