@@ -565,7 +565,9 @@ await darfNicht("Admin nimmt Viererreihe als Spiel mit Bestenliste", () => admin
 await darf("Admin nimmt Spiele zu zweit als Liste ins Turnier", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: ["viererreihe"] })));
 await darf("Admin legt ein Turnier nur mit Spielen zu zweit an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ["viererreihe"] })));
 await darf("Admin legt ein Turnier mit einem eigenen Spiel an (Himmelszauber)", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ zweiSpieler: ["himmelszauber", "einhorninsel"] })));
-await darfNicht("Admin nimmt ein eigenes Spiel als Spiel mit Bestenliste", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: ["himmelszauber"] })));
+await darf("Admin legt ein Turnier mit den beiden eigenen Spielen an (Reitplatzferien)", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ["himmelszauber", "reitplatzferien"] })));
+await darfNicht("Admin nimmt ein eigenes Spiel als Spiel mit Bestenliste (Reitplatzferien)", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: ["reitplatzferien"] })));
+await darfNicht("Admin nimmt ein eigenes Spiel als Spiel mit Bestenliste",() => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: ["himmelszauber"] })));
 await darf("Admin legt ein Turnier nur mit Tic Tac Toe an",() => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ["tictactoe"] })));
 await darf("Admin legt ein Turnier mit allen neuen Spielen zu zweit an", () => admin().doc("miniTurniere/still-q2w4e6r8").set(turnierDaten({ spiele: [], zweiSpieler: ["tictactoe", "schiffe", "kaesekaestchen", "muehle", "schach", "paare", "farbcode", "blitzpaar", "schatzkarte", "malen", "wackelturm", "zwillinge", "bohnen", "wolf", "ratetier", "brueckenschlag", "kippen", "rechnen", "leiter", "baumeister", "echo", "kanu", "weichensteller", "raumschiff", "garten", "einhorninsel"] })));
 // Alle Spiele zu zweit, auch Viererreihe – mehr als 20 (bis November 2026 die
