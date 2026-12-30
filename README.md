@@ -10957,6 +10957,360 @@ Ergebnis, zwei Finger, Verlust der Grafikkarte, Tafel, weniger Bewegung,
 Zuschauen und Mehrspieler. Zum Ausprobieren: `LernappSchwarzesLoch.springe(3)`
 springt in die vierte Gegend.
 
+### Drehtür (Dezember 2026)
+
+Winternacht am Palasthotel, von oben gesehen: hier die warme Halle, dort der
+blaue Schnee, dazwischen die Drehtür. **Links oder rechts halten dreht sie,
+loslassen hält sie an.** Die Gäste bleiben nicht stehen. Trifft einer eine Lücke,
+steht er im Abteil und fährt mit; läuft er in einen Flügel oder in ein besetztes
+Abteil, ist die Runde aus. Jeder, der drüben aussteigt, gibt einen Punkt.
+
+**Mehr Regeln gibt es nicht, nur mehr Leute.** Mit drei Flügeln steht der einen
+Öffnung ein Flügel gegenüber, wenn die andere frei ist: Halle und Strasse wollen
+immer Verschiedenes. Alles Weitere kommt aus Breite, Tempo und Länge
+(`ARTEN`, in Zehntelgrad am Türrand und Türradien je Sekunde):
+
+| Wer | halb so breit | Tempo | was sie besonders macht |
+| --- | --- | --- | --- |
+| Herr, Dame | 165, 170 | 0,58 | |
+| Page | 150 | 1,08 | rennt, überholt die anderen |
+| Reisegruppe | 155 | 0,58 | gelbe Pelerinen, dicht hintereinander |
+| Grossmutter | 155 | 0,35 | ist lange unterwegs, wird überholt |
+| Herr im Pelz | 270 | 0,5 | braucht fast die ganze Öffnung |
+| Kofferwagen | 420 | 0,58 | passt nur, wenn das Abteil genau offen steht |
+| mit Dackel | 165 | 0,54 | der Hund kommt 0,75 s danach, durch dieselbe Lücke |
+| Braut | 200 | 0,46 | die Schleppe braucht 1,25 s |
+
+**Die Tür antwortet sofort**: `DREH` ist immer gleich schnell (168° je Sekunde),
+ohne Anlauf und ohne Nachlaufen. Grosszügig ist sie auch: Jeder Gast ist
+schmaler, als er gemalt ist (`NACHSICHT`), und ein Flügel darf bei der Ankunft
+noch fünf Schritte im Weg sein (`GNADE`).
+
+**Zuerst läuft die Tür, dann kommen die Gäste.** `nachlegen` lässt eine
+Tür im Voraus laufen (`vorlauf`) und setzt die Leute in ihre Lücken; darum ist
+jede Runde zu schaffen. Aus kurzen Mustern (`MUSTER`: Paar, Zange von beiden
+Seiten, Kehrtwende, Fächer, Gewühl …) nimmt sie die Fassung, an der eine blind
+durchgedrehte Tür scheitert. Bis 40 s kommen Einzelne und Paare, dann Neues,
+eines nach dem andern: Gedränge von beiden Seiten, Pelz (45 s), Reisegruppe
+(50 s), Dackel (66 s), Koffer (80 s), Braut (90 s). Wie dicht und wie eilig,
+steht in `KURVE`.
+
+Simuliert mit Händen, die spät reagieren und danebengreifen (`kern.pilot`),
+200 Läufe je Zeile, der Fehlerlose 48; in Klammern das unterste und das
+oberste Zehntel:
+
+| Güte | Gäste | Runde |
+| --- | --- | --- |
+| Neuling | 24 (5–49) | 42 s (12–65) |
+| geübt | 51 (22–83) | 69 s (40–95) |
+| Könner | 110 (73–167) | 112 s (87–142) |
+| fast fehlerlos | 162 (103–230) | 142 s (107–176) |
+| blind im Takt von 1 s hin und her | 5 (3–6) | 14 s |
+| blind in Stössen von 120° | 6 (4–12) | 14 s |
+| immer in dieselbe Richtung | 1 (1–14) | 5 s |
+| nichts tun, zappeln, zufällig drücken | 0 (0–2) | 5 s |
+
+**Gerechnet in Türradien.** Quer liegt die Strasse links, hoch unten – dieselbe
+Welt, gedreht. Die Gäste kommen so spät ins Spiel, dass man sie auf jedem
+Bildschirm gleich früh sieht (`SICHT`). Der Kern kennt nur + − × ÷ und Wurzel;
+Winkel sind ganze Zehntelgrade. Gemischt wird von Hand (`mische`): Ein `sort` mit
+einem Würfel vergleicht je Browser verschieden oft, und Chrome wechselt sogar
+mitten im Spiel das Verfahren – damit kam ab 84 s nicht überall dieselbe Welt.
+
+**Das Bild** (WebGL 2) lebt vom Licht. Eine kleine Karte (`FS_LICHT`, höchstens
+540 Punkte breit) rechnet für jede Stelle, was von den Leuchtern der Halle an
+Flügeln, Nabe und Gästen vorbeikommt: Dreht die Tür, wandern die Strahlen über
+den Schnee, und wer hinausgeht, wirft einen langen Schatten. Boden, Leute und
+Tür stehen alle in diesem Licht. Schultern, Köpfe und Hüte der Gäste sind
+gemalt, Mäntel, Röcke und Ärmel rechnet ein eigenes Programm (`FS_STOFF`,
+`TUCH`) aus einem Bogen Stoffe: Falten vom Kragen zum Saum, ein gewellter Saum,
+der beim Gehen mitschwingt, helle Stoffe mit bläulichem statt grauem Schatten.
+Hut und Schultern verschieben sich zur Kamera hin, darum sieht man sie am Rand
+von der Seite. Die Tür selbst ist gerechnet, nicht gemalt. Wird es zäh, rechnet
+das Spiel gröber (`gueteTakt`); verliert die Grafikkarte ihr Gedächtnis, wartet
+es. Ohne WebGL gibt es ein schlichtes Bild (zum Ansehen: `?ohnegl`).
+
+**Auseinanderhalten.** Mäntel und Hüte wiederholen sich nicht unter den letzten
+vier Gästen (ausser Uniformen), ähnliche Farben (`TON`) nicht direkt nacheinander. Wer aussteigt,
+geht rasch schräg aus der Bahn und wird etwas dunkler und kleiner. Hochkant sitzt
+die Tür in der Mitte zwischen den Marken und dem unteren Rand, so sieht man auf
+beiden Seiten gleich weit.
+
+**Am Rand** (`szeneNeu`, `szenenTakt`, `kleide`), das meiste nicht in jeder
+Runde, nie über einer Bahn:
+
+- Der Portier grüsst, wer hinausgeht. Einmal rutscht ihm der Schnee vom Dach auf
+  die Mütze.
+- Ein Kind rollt einen Schneemann, je länger die Runde, desto höher. Am Schluss
+  trägt er eine Melone.
+- Auf der Nabe schläft manchmal die Hotelkatze und dreht sich mit.
+- Unter die Gäste mischen sich ein Clown mit grossen Schuhen, ein Pinguin und ein
+  Filmstar, dem ein Fotograf auflauert.
+- Einer rennt mit der Serviette im Kragen hinaus. Ein Kellner wartet mit dem
+  Tablett.
+- Ab 84 s beginnt der Ball, die Spiegelkugel wirft Punkte über den Marmor. Um
+  Mitternacht (119 s) schlägt die Glocke, draussen ist Feuerwerk.
+
+**Das Ende** (`fallPlanen`, `fallBild`) ist nur Bild, der Kern steht da schon:
+Die Tür ruckt, das Glas bebt, der Unglückliche setzt sich auf den Hosenboden,
+und bis zu vier Nachrückende laufen auf ihn auf. Hüte, Schirme und Tabletts
+fliegen. Der Rest hängt davon ab, wer beteiligt ist: Ein Kofferwagen platzt auf
+(Hemden, Unterhosen, die Hutschachtel rollt davon), die Schleppe der Braut
+reisst, der Dackel wickelt die Leine um den Nächsten, die Grossmutter haut zu,
+die Katze springt von der Nabe. Nach knapp zwei Sekunden steht alles still.
+
+**Die Dateien** (`bilder/drehtuer/`, `STAND` im Skript): der Boden (`grund`) und
+ein Bogen mit allen Leuten und Dingen (`gaeste`), die Stoffe (`stoff`) und, erst
+nach dem Start geladen, was es nur am Ende braucht (`ende`: Beine, Wäsche,
+Katze). Alle ausser `stoff` gibt es für grosse Bildschirme feiner (`-g`). Ein
+Handy lädt rund 840 KB, davon 130 KB erst nach dem Start. Bilder und Klänge sind
+mit Higgsfield gemacht.
+
+**Klänge** `drehtuer.*`: Aufnahmen (`klang/drehtuer-*.mp3`), Schritte, Glocke und
+Rempler sind gerechnet (`klang.js`). Das Orchester spielt in der Halle: Man hört
+es dumpf durch das Glas und klarer, je weiter die Lücke zur Strasse offen steht.
+Dafür kennt `klang.js` neu `filter: [von, bis]` bei einer Aufnahme – `setze(0…1)`
+verschiebt dann die Grenze eines Tiefpasses in Hertz statt der Lautstärke.
+
+**Aufzeichnung** (Fassung `z1`): ein Zug je Griff; a der Schritt, b und c was und
+der wievielte. Im Multiplayer tragen b und c den Zug davor mit, falls einer
+verloren geht.
+
+**Prüfung** (Block 4g119): dieselbe Saat = dieselbe Welt, auch im warmgelaufenen
+Browser, und derselbe Lauf, die Lernkurve, sieben blinde Muster, der Weg des
+Vorlaufs bringt jeden durch, jede Regel einzeln, die Tür dreht sofort und gleich
+schnell, die Szenen stehen neben den Bahnen, nie zwei gleich Gekleidete
+hintereinander, fünf Arten von Ende mit unberührtem Kern, gleiche Sicht oben und
+unten, vier Bildschirme und die Tasten mit demselben Lauf, zwei Finger, Ziehen,
+Verlust der Grafikkarte, das wandernde Licht, Tafel, weniger Bewegung, ohne
+Netz, ohne WebGL, Zuschauen und Mehrspieler. Zum Ausprobieren:
+`LernappDrehtuer.halte(5)` hält die Saat fest,
+`LernappDrehtuer.autopilot({ guete: "koenner" })` spielt selbst.
+
+### Schlafwandler (Dezember 2026)
+
+Grossvater schlafwandelt über die Dächer und bleibt nie stehen. **Man lenkt nicht
+ihn, sondern die Welt:** Links tippen, und der nächste Boden klappt ihm unter die
+Füsse. Rechts tippen, und das nächste Hindernis ist weg. Beides nur für einen
+Augenblick, dann klappt es zurück. Er merkt von allem nichts.
+
+**Ein Tippen, eine Wirkung.** Getroffen wird immer das nächste Ding seiner Sorte,
+das er noch nicht erreicht hat und das nicht schon offen steht (`naechstes`), bis
+sechs Schritte voraus (`REICHT`). Es antwortet sofort, geht nach fester Strecke auf
+und wieder zu. Zu spät ist zu spät, und wer zu früh tippt, dem klappt es vor der
+Nase zu. Was zurückgeklappt ist, klemmt kurz (`FEDER`): Hämmern hilft nicht.
+
+**Gerechnet in Schritten.** Ein Schritt ist ein Meter und ein Punkt. Alle Strecken
+stehen in Schritten, darum bleibt das Gefühl für ein Ding gleich, auch wenn er
+schneller geht: Der Kran braucht immer drei Schritte Vorlauf, der Kater fast keinen.
+Jedes Ding hat vier Zahlen (`ARTEN`):
+
+| | Boden (links) | Hindernis (rechts) | tippen |
+| --- | --- | --- | --- |
+| Dächer | Store, Laden | Blumentopf | 1 Schritt vorher |
+| | Brett | Wäsche | 2 |
+| | Kran | Wetterhahn | 3 |
+| | Zugbrücke | | 4 |
+| | | Kater | ½ (erst wenn er davorsteht, sonst ist er wieder da) |
+| Abendgesellschaft | Tablett, Servierwagen | Torte, Leuchter | 1 · 2 |
+| Nachttram | Blech, Leiter | Schild, Bügel | 1 · 3 / 1 · 2 |
+| Kirchturm | Zahnrad, Uhrzeiger | Eule, Glocke | 1 · 2 / ½ · 2 |
+| Traum | Schaf, Wolke, Mondsichel | Wecker, Stern | 1 · 2 · 3 / 1 · 2 |
+
+Das Fenster ist 1 bis 1,7 Schritte breit (`luft`), dazu kommt etwas Nachsicht für
+alle, die zu früh tippen (`mehr`). Am Anfang ist ein Schritt eine Dreiviertelsekunde,
+nach 400 Metern gut eine Viertelsekunde (`tempo`).
+
+**Der Weg** entsteht aus der Saat, und zwar vom Tippen her: Zuerst steht fest, wann
+welche Hand etwas tut (`MOTIVE`: vier Schritte, je Schritt links, rechts, beide oder
+nichts, zwei- bis dreimal hintereinander), dann wird das Ding dazu gewählt. Darum
+liegt immer ein Rhythmus darin, und alles ist zu schaffen. Der Anfang ist fest: drei
+Storen, dann Blumentöpfe, dann beides. Neues kommt einzeln und mit Ruhe davor.
+
+**Die Reise.** Zwischen den Schaustücken liegen immer die Dächer: 54 m Dächer,
+Abendgesellschaft auf den Tischen, Dächer, auf dem fahrenden Nachttram, Dächer, im
+Kirchturm vor dem Zifferblatt, Dächer, und zuletzt sein Traum. Eine Runde ist 438 m
+(`LANG`), danach beginnt es schneller von vorn.
+
+Simuliert mit zwei Händen, die sich verspäten, zu früh kommen, Neues erst lernen und
+unter Druck ungenauer werden (`kern.pilot`, je 300 Läufe; 10 / 50 / 90 von hundert):
+
+| Güte | Runde | Meter |
+| --- | --- | --- |
+| Neuling | 9 / 23 / 44 s | 12 / 35 / 77 |
+| geübt | 20 / 52 / 99 s | 29 / 94 / 223 |
+| Könner | 48 / 134 / 246 s | 84 / 341 / 833 |
+| fast fehlerlos | 118 / 320 / 454 s | 282 / 1250 / 2218 |
+
+Blind kommt man nicht weit: nichts tun 5 m, beide Seiten hämmern oder abwechselnd
+tippen 5 bis 15 m, bei jedem Auftauchen tippen 5 m, Zufall 5 m. Wer jedes Ding stur
+einen Schritt vorher antippt, kommt 32 m weit – bis zum ersten Brett.
+
+**Die Übergänge** (`grenze`): Ins Haus und in den Kirchturm führt ein Tor in einer
+gemalten Mauer, mit offenem Flügel, Laterne und wehendem Vorhang; sie verdeckt die
+Naht zwischen den Hintergründen. Zum Tram und in den Traum geht es unter freiem
+Himmel: Dort wird der neue Hintergrund in ein eigenes Bild gemalt und über knapp vier
+Schritte eingeblendet (`blende`), davor stehen Strassenlaterne und Feuerleiter oder
+quellen Wolken. Auch das Licht auf ihm wechselt nur nach und nach (`lichtHier`).
+
+**Gut zu sehen** ist, was man antippen muss, ohne Leuchten und Umrandung: Metall und
+Fell sind hell gemalt, der Hintergrund ist auf Laufhöhe dunkler, weicher und ärmer an
+Kontrast, und wer auf hinteren Dächern steht, steht höher als jedes Hindernis. Prüfen
+lässt sich das am verkleinerten Bild: 390 × 844 auf halbe Breite.
+
+**Das Ende** ist eine kleine Szene, dann steht die Welt still: Fehlt der Boden, geht
+er zwei Schritte in der Luft weiter, wacht auf, schaut einen an und fällt weich, je
+nach Ort in einen Heuwagen, einen Brunnen, Kissen oder die Torte (`schlussOrt`). An
+einem Hindernis prallt er ab.
+
+**Am Rand** geschieht selten etwas und nie davor: Das Liebespaar löscht das Licht,
+ein Cellist übt, jemand badet mit Seifenblasen, die Katze spielt Schach, ein Dieb
+grüsst, der Mond zwinkert, zwei andere Schlafwandelnde kommen entgegen, und bei Tisch
+prostet man ihm zu. Wer hochkant spielt, sieht unten auf dem nassen Pflaster einen Herrn
+mit Dackel, zwei Katzen und ab und zu den Bäcker auf dem Velo (`strassenleute`).
+
+**Das Bild** (WebGL 2) ist ein einziger Stapel aus Dreiecken (`viereck`, `teil`,
+`stueck`): Bilderbogen mit Unschärfe und Dunst je Ebene, dazu Glühen, Kreise und
+Flächen. Grossvater ist eine Gliederpuppe (`puppe`). Sein Fuss setzt genau auf jedem
+Meter auf und bleibt dort stehen, bis er ihn wieder hebt. Er wird zuerst für sich
+gemalt und kommt dann als eine Figur ins Bild: So bekommt er eine Mondkante, und
+derselbe Umriss liegt als schräger Schatten auf den Ziegeln. Mit
+`prefers-reduced-motion` rüttelt nichts.
+
+**Hoch und quer** sieht man gleich weit voraus (`SIEHT`, 7,5 Schritte), auf breiten
+Bildschirmen mehr Hintergrund. Wird es zäh, rechnet das Spiel gröber (`gueteTakt`);
+verliert die Grafikkarte ihr Gedächtnis, wartet es.
+
+**Die Dateien** (`bilder/schlafwandler/`, `STAND` im Skript): Bilderbogen und
+Hintergründe, je einmal gross und einmal klein (`-k`) für kleine Bildschirme. Vor dem
+Start laden nur die Dächer und er, der Rest nebenher. Bilder und Aufnahmen sind mit
+Higgsfield gemacht.
+
+**Klänge** `schlafwandler.*`: Schnarchen, Store, Kran, Brücke, Kater, Schaf, Staunen
+und Plumps sind Aufnahmen (`klang/schlafwandler-*.mp3`), Finken, Knarren, Seilzug und
+Glocken gerechnet (`klang.js`). Kommt er wieder auf die Dächer, schlägt fern eine
+Turmuhr. Eine Spieluhr spielt ganz leise das Wiegenlied von
+Brahms, einen Schlag je Schritt (`LIED`): Geht er schneller, eilt auch das Lied.
+
+**Aufzeichnung** (Fassung `z1`): jedes Tippen; a der Schritt der Rechnung, c Nummer
+und Seite (`meldeZug`). Im Multiplayer tragen a und b die zwei Tipps davor mit, falls
+einer verloren geht.
+
+**Prüfung** (Block 4g120): Kern ohne Zufall und Sinus, jede Welt schaffbar (auch ein
+Stück zu früh oder zu spät getippt), ruhiger Anfang, Dauer je Güte, neun blinde
+Muster, jedes Ding mit seinem Fenster, Finger auf vier Bildschirmen und Tasten mit
+demselben Lauf, Kopf und Voraussicht auf sechs Bildschirmen, alle Orte gemalt, auch
+nach dem Verlust der Grafikkarte und ohne die Bilder der Schaustücke, Klänge, Ende
+und Tafel, weniger Bewegung, Zuschauen und Mehrspieler. Zum Ausprobieren:
+`LernappSchlafwandler.springe(170)` springt aufs Tram.
+
+### Boxenstopp (Dezember 2026)
+
+Ein Langstreckenrennen durch die Nacht, und man ist die ganze Boxencrew: Räder
+wechseln, tanken, Scheibe putzen und raus damit. In zwei Boxen steht je ein
+Wagen, genau von der Seite, kurz und mit riesigen Rädern. **Wartet ein Fahrer zu
+lange, steigt er aus und geht** – das ist das einzige Ende. Alle anderen Fehler
+fahren hinaus und kommen zurück.
+
+**Drei Bewegungen**, und zwei Finger dürfen zugleich arbeiten:
+
+| Bewegung | wo | was geschieht |
+| --- | --- | --- |
+| halten | Radmitte | der Schrauber rattert, nach 0,45 s «Klack»: Mutter ab oder wieder fest |
+| halten | Tankstutzen | es läuft bis zum Messingring am Glas; deutlich darüber gibt es eine Pfütze |
+| ziehen | Rad | das lose weg, ein neues vom Gestell auf die Nabe; wer dort hält, schraubt gleich |
+| ziehen | Schnauze | die verbeulte weg, die neue vom Ständer |
+| wischen | Scheibe oder Gesicht, Bremse, Pfütze | Dreck, Flammen und Benzin weg |
+| tippen | Reifenstapel | der Reifen kommt in eine freie Heizdecke |
+| tippen | Ampel | raus damit – egal, was vergessen ging |
+
+Mit den Tasten: A S D die Räder der linken (hoch: oberen) Box, F tanken, G
+putzen, löschen und Schnauze, H los; für die andere Q W E, R, T und Z. 1 2 3
+legen einen Reifen in eine Decke.
+
+**Vorausdenken** ist der Kern: Ein Reifen braucht in der Decke 5 s, es gibt vier
+Decken und drei Sorten (Slicks, Regenreifen, Spikes). Der Funk sagt 12 bis 20 s
+vorher, dass das Wetter umschlägt; der Himmel zieht vorher zu. Es zählt das
+Wetter beim **Losfahren**. Der Funk nennt auch, wer als Nächstes kommt.
+
+**Was vergessen geht** (`mangel`; der gröbste Fehler zählt), kommt nach 3,6 bis
+5,4 s zurück (`K.WEG`), mit 30 % weniger Geduld: Mutter lose – das Rad rollt
+davon und überholt den Wagen; keins an der Nabe – er schleift; alter Reifen – er
+platzt; falsch oder kalt – er dreht sich auf der Gegengeraden; Tank leer – er
+schiebt; Scheibe dreckig – er kommt rückwärts von der falschen Seite.
+
+**Die Punkte.** Je Rad 10, Tank 8, Scheibe 6, Schnauze 8, Feuer 6; dazu bis zum
+Doppelten davon, je schneller er wieder draussen ist. Die Standzeit steht kurz
+über der Box.
+
+**Das Rennen** hängt nur an der Saat und der Nummer des Wagens (`wagen`):
+
+| Wagen | Tageszeit | neu |
+| --- | --- | --- |
+| 1–5 | goldener Abend | erst ein Rad, dann tanken (3) und putzen (5); ein Wagen aufs Mal, ausser man trödelt |
+| 6–9 | blaue Stunde | zwei Wagen zugleich (7), Regen angesagt (8) |
+| 10–20 | Nacht mit Flutlicht | verbeulte Schnauze (11), trocken (12), brennende Bremse (13), Regen (15), Schnee (18) |
+| ab 21 | Morgenrot | trocken (23), dann schlägt das Wetter alle sechs Wagen um (`spaeter`) |
+
+Neues kommt immer einzeln, nie zwei Dinge beim selben Wagen (`NEU`, `LICHT`,
+`WETTER`). Elf Fahrzeuge, bis Wagen 14 waren alle einmal da: drei
+Rennwagen, Taxi mit Fahrgast, Glacewagen, Postauto mit drei Rädern, Seifenkiste
+(7), Leichenwagen (9), Traktor, die Kuh aus dem Döner (11) und der Käselaster
+aus Ohne Bremsen (13).
+
+**Die Kurve**: sanft bis Wagen 6 – der Nächste kommt, wenn die Box leer ist,
+spätestens nach `ERSTE` Sekunden –, dann rasch steiler. Abstand und Geduld sinken
+nach `ABSTAND` und `GEDULD`; fährt einer los und steht höchstens noch einer da,
+rückt der Nächste nach 1,5 s nach (`NACH`). Wer schnell ist, hat also immer zwei
+Wagen. Die Geduld rechnet die eigene Arbeit nur zu vier Fünfteln (`EIGEN`) und ein
+Stück für den Nachbarn dazu (`FREMD`), sonst liefe sie den Wagen mit wenig Arbeit
+davon.
+
+Simuliert mit je 200 Rennen und Händen, die Zeit brauchen (`kern.pilot`; Sekunden
+bei 10, 50 und 90 %, sonst die Mitte):
+
+| Hände | Dauer | Punkte | Wagen |
+| --- | --- | --- | --- |
+| Neulinge | 92 / 117 / 137 s | 102 | 6 |
+| Geübte | 96 / 128 / 163 s | 235 | 10 |
+| Könner | 130 / 213 / 291 s | 1307 | 32 |
+| fast fehlerlos | 149 / 267 / 326 s | 2178 | 46 |
+| Könner mit nur einer Hand | 115 / 165 / 220 s | 473 | 16 |
+
+Geübte scheitern verteilt über Wagen 6 bis 16, höchstens 17 % am selben; neun von
+zehn erleben den Regen in der Nacht. Könner haben ab Wagen 10 beim Losfahren im
+Mittel noch 55 % der Geduld übrig, und neun von zehn sehen Schnee und Morgenrot.
+Nichts tun endet nach 49 s, nur auf die Ampel tippen nach 27 s, beides mit 0
+Punkten. Wer nie festschraubt, bekommt nichts, wer immer Slicks nimmt, 139, wer
+nie vorwärmt, 110.
+
+**Das Bild** (`bilder/boxenstopp/`, gut 80 WebP mit fester `?v=`-Nummer im
+Skript, `STAND`). Alles ist ein Bild auf einem Viereck, mit WebGL2 in einem Zug
+je Textur (`M`), sonst mit Canvas 2D (`?ohnegl`). `ERST` lädt mit Balken vor dem
+Start, `DANN` im Hintergrund. `planen` rechnet aus, wo was steht: hoch die Boxen
+übereinander, quer nebeneinander. Karosserie, Räder, Naben, Fahrer, Dreck und
+Schnauze sind eigene Teile; wo sie sitzen, steht in `FIGUR` in Bruchteilen der
+Wagenlänge. Die Fahrer haben mehrere Mienen – sie und die Stoppuhr zeigen, wie
+lange jemand noch wartet. Auf der Gegengeraden fahren die Losgeschickten vorbei,
+und alle paar Wagen geschieht dort etwas ohne Wirkung aufs Spiel (`SZENEN`).
+
+**Klänge**: elf Aufnahmen (`klang/boxenstopp-*.mp3`) und einige gebaute. Der
+Schrauber wird höher, je näher das Klack ist, der Zapfhahn, je voller der Tank –
+beide laufen, solange der Finger hält (`kulissenTakt`).
+
+**Aufzeichnung** (Fassung `z1`): die Handgriffe als Züge, a der Schritt (60 je
+Sekunde), c Nummer × 256 + Handgriff (`meldeZug`); im Multiplayer trägt b die
+drei davor, falls einer unterwegs verloren geht. Der längste simulierte Lauf hat
+1295 Handgriffe (362 s) und passt mit 7450 Zeichen gut hinein.
+
+**Prüfung** (Block 4g121): dieselbe Saat = derselbe Lauf, die Dauer je Güte,
+dass Geübte an keinem Wagen gehäuft scheitern und Könner ab Wagen 10 gefordert
+sind, dass Neues einzeln kommt, blinde Strategien, dass jedes Wetter vorher angesagt ist und die Reifen dazu
+bereitliegen, jeder Handgriff einzeln, ein Roboter mit Zeigerereignissen auf
+vier Bildschirmen (überall derselbe Lauf), die Tasten, die Tafel mit der
+Rechnung, ein sehr langer Lauf in der Aufzeichnung, zweimal Zuschauen und der
+Multiplayer mit verlorenen Zügen.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-30-2";
+export const FASSUNG = "2026-12-30-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -775,6 +775,24 @@ export const SPIELE = [
     titel: "Schwarzes Loch", buehne: { id: "swl-stage", klasse: "cm-stage swl-stage" }, gross: "bilder/schwarzes-loch",
     text: "Schwarzes Loch: Dein Finger ist die Schwerkraft – wo du ihn hältst, entsteht ein schwarzes Loch, das ganze Bild biegt sich darum, und dein Schiff schwingt um den Rand. Loslassen schleudert es weiter, durch Trümmer, Sonnen und sterbende Sterne. Wer zu nah kommt, fällt hinein.",
     baut: "den Weltraum mit seinen Nebeln und Sonnen, das schwarze Loch, das alles verbiegt, und das Schiff",
+  },
+  {
+    seite: "drehtuer", spiel: "revolvingDoor", page: "drehtuer", js: "drehtuer.js",
+    titel: "Drehtür", buehne: { id: "dtr-stage", klasse: "cm-stage dtr-stage" }, gross: "bilder/drehtuer",
+    text: "Drehtür: Du drehst die Tür des Palasthotels, und keiner der Gäste bleibt stehen – von der Strasse und aus der Halle kommen sie in stetem Schritt auf dich zu. Halte links oder rechts und dreh so, dass jeder eine Lücke trifft: der Page, der rennt, der dicke Herr im Pelz, der Kofferberg, die Dame mit dem Dackel an der langen Leine. Wer im falschen Augenblick kommt, läuft ins Glas.",
+    baut: "das Hotel von oben, die Drehtür, das Licht, das durch sie auf den Schnee fällt, und die Gäste",
+  },
+  {
+    seite: "schlafwandler", spiel: "sleepWalker", page: "schlafwandler", js: "schlafwandler.js",
+    titel: "Schlafwandler", buehne: { id: "slw-stage", klasse: "cm-stage slw-stage" }, gross: "bilder/schlafwandler",
+    text: "Schlafwandler: Grossvater geht mit geschlossenen Augen über die Dächer – und du räumst ihm den Weg. Tippe links, und Store, Brett oder Kranbalken klappt ihm unter die Füsse, tippe rechts, und Blumentopf, Kater oder Wetterhahn ist weg, aber nur für einen Augenblick. Er geht durch eine Abendgesellschaft, übers Nachttram und durchs Uhrwerk im Kirchturm, und wer ihn lange genug schlafen lässt, geht mit ihm durch seinen Traum.",
+    baut: "die Dächer der Altstadt im Mondlicht, Grossvater im Nachthemd und alles, was ihm unter die Füsse klappt oder aus dem Weg geht",
+  },
+  {
+    seite: "boxenstopp", spiel: "pitStop", page: "boxenstopp", js: "boxenstopp.js",
+    titel: "Boxenstopp", buehne: { id: "bxs-stage", klasse: "cm-stage bxs-stage" }, gross: "bilder/boxenstopp",
+    text: "Boxenstopp: Du bist die ganze Boxencrew – Räder wechseln, tanken, Scheibe putzen und raus damit. Vergisst du etwas, rollt draussen das Rad davon, und der Wagen steht gleich wieder da. Der Rennwagen kommt zuerst, dann das Taxi, die Seifenkiste und der Leichenwagen, und der Funk meldet Regen in zwanzig Sekunden. Wartet einer zu lange, steigt er aus.",
+    baut: "die Boxengasse mit ihren Wagen, die Reifen in den Heizdecken, Schrauber und Zapfsäule und das Wetter darüber",
   },
 ];
 

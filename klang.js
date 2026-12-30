@@ -54,6 +54,8 @@
   // s: im Browser erzeugt (SYNTH/SCHLEIFE unten), d: Datei unter klang/.
   // tempo: setze() einer Aufnahme verstellt die Abspielgeschwindigkeit
   // (Motoren); sonst nur ihre Lautstärke.
+  // filter: setze() öffnet einen Tiefpass, von der ersten zur zweiten
+  // Frequenz (Musik hinter einer Tür).
   const PLAETZE = {
     punkt: { s: "pop" },
     perfekt: { s: "harfe" },
@@ -1270,6 +1272,72 @@
     "schwarzesloch.aufprall": { d: "schwarzesloch-aufprall" },
     "schwarzesloch.verglueht": { d: "schwarzesloch-verglueht" },
     // === Schwarzes Loch: Klangplätze – Ende ===
+    // === Drehtür: Klangplätze – Anfang ===
+    // Das Orchester spielt in der Halle. filter heisst: setze() öffnet einen
+    // Tiefpass von dumpf (die Tür ist zu) bis hell (ein Abteil steht offen).
+    // Schritte, Bürsten und Glocke entstehen hier, der Rest sind Aufnahmen.
+    "drehtuer.musik": { d: "drehtuer-musik", schleife: true, filter: [420, 9000] },
+    "drehtuer.halle": { d: "drehtuer-halle", schleife: true, filter: [700, 9000] },
+    "drehtuer.strasse": { d: "drehtuer-strasse", schleife: true },
+    "drehtuer.drehen": { d: "drehtuer-drehen", schleife: true },
+    "drehtuer.schnee": { s: "dtr-schnee" },
+    "drehtuer.marmor": { s: "dtr-marmor" },
+    "drehtuer.gast": { s: "dtr-gast" },
+    "drehtuer.glocke": { s: "dtr-glocke" },
+    "drehtuer.rempler": { s: "dtr-rempler" },
+    "drehtuer.koffer": { d: "drehtuer-koffer" },
+    "drehtuer.dackel": { d: "drehtuer-dackel" },
+    "drehtuer.schleppe": { d: "drehtuer-schleppe" },
+    "drehtuer.blitz": { d: "drehtuer-blitz" },
+    "drehtuer.mitternacht": { d: "drehtuer-mitternacht" },
+    "drehtuer.glas": { d: "drehtuer-glas" },
+    "drehtuer.kofferfall": { d: "drehtuer-kofferfall" },
+    "drehtuer.ooh": { d: "drehtuer-ooh" },
+    "drehtuer.plumps": { d: "drehtuer-plumps" },
+    "drehtuer.katze": { d: "drehtuer-katze" },
+    // === Drehtür: Klangplätze – Ende ===
+    // === Schlafwandler: Klangplätze – Anfang ===
+    // Finken auf Ziegeln, seliges Schnarchen und Dinge, die nach sich selbst
+    // klingen. Die Spieluhr spielt je Schritt einen Schlag des Wiegenlieds von
+    // Brahms: Geht er schneller, geht auch das Lied schneller.
+    "schlafwandler.schritt": { s: "slw-schritt" },
+    "schlafwandler.schnarchen": { d: "schlafwandler-schnarchen" },
+    "schlafwandler.spieluhr": { s: "slw-spieluhr" },
+    "schlafwandler.store": { d: "schlafwandler-store" },
+    "schlafwandler.knarz": { s: "slw-knarz" },
+    "schlafwandler.klapp": { d: "schlafwandler-klapp" },
+    "schlafwandler.kran": { d: "schlafwandler-kran" },
+    "schlafwandler.bruecke": { d: "schlafwandler-bruecke" },
+    "schlafwandler.kater": { d: "schlafwandler-kater" },
+    "schlafwandler.schaf": { d: "schlafwandler-schaf" },
+    "schlafwandler.weg": { s: "slw-weg" },
+    "schlafwandler.zug": { s: "slw-zug" },
+    "schlafwandler.glocke": { s: "slw-glocke" },
+    "schlafwandler.klopf": { s: "slw-klopf" },
+    "schlafwandler.staunen": { d: "schlafwandler-staunen" },
+    "schlafwandler.plumps": { d: "schlafwandler-plumps" },
+    "schlafwandler.nacht": { s: "a-grillen", schleife: true },
+    // === Schlafwandler: Klangplätze – Ende ===
+    // === Boxenstopp: Klangplätze – Anfang ===
+    // Schrauber und Tank laufen, solange der Finger hält, und werden dabei
+    // höher; den Rest hört man, wenn etwas geschieht.
+    "boxenstopp.schrauber": { d: "boxenstopp-schrauber", schleife: true, tempo: true },
+    "boxenstopp.tank": { d: "boxenstopp-tank", schleife: true, tempo: true },
+    "boxenstopp.klack": { d: "boxenstopp-klack" },
+    "boxenstopp.gummi": { s: "bxs-gummi" },
+    "boxenstopp.wisch": { s: "bxs-wisch" },
+    "boxenstopp.los": { d: "boxenstopp-los" },
+    "boxenstopp.motor": { d: "boxenstopp-motor" },
+    "boxenstopp.traktor": { d: "boxenstopp-traktor" },
+    "boxenstopp.glocke": { d: "boxenstopp-glocke" },
+    "boxenstopp.funk": { d: "boxenstopp-funk" },
+    "boxenstopp.rad": { d: "boxenstopp-rad" },
+    "boxenstopp.scheppern": { d: "boxenstopp-scheppern" },
+    "boxenstopp.platzt": { s: "bxs-platzt" },
+    "boxenstopp.ende": { d: "boxenstopp-ende" },
+    "boxenstopp.regen": { s: "a-regen", schleife: true },
+    "boxenstopp.raenge": { s: "a-publikum", schleife: true },
+    // === Boxenstopp: Klangplätze – Ende ===
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1340,6 +1408,9 @@
     goliath: "goliath",
     worldRift: "riss",
     blackHole: "schwarzesloch",
+    revolvingDoor: "drehtuer",
+    sleepWalker: "schlafwandler",
+    pitStop: "boxenstopp",
   };
 
   // ---------------------------------------------------------------------------
@@ -2868,7 +2939,85 @@
       ton(92, t + 1.26, { f2: 24, gleit: 0.3, a: 0.002, r: 0.62, laut: 0.62 });
       rausch(t + 1.26, { dauer: 0.34, typ: "lowpass", f: 900, f2: 90, a: 0.002, r: 0.3, laut: 0.4 });
     },
+    // --- Drehtür ---
+    // Ein Schritt im Schnee: dumpf, mit ein paar Körnern darin
+    "dtr-schnee": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.6, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 0.085, typ: "lowpass", f: 1500 * h, f2: 600 * h, q: 0.7, a: 0.012, r: 0.055, laut: 0.3 });
+      for (let i = 0; i < 3; i += 1) rausch(t + 0.012 + Math.random() * 0.045, { dauer: 0.014, f: 2300 * h + Math.random() * 900, q: 2.2, r: 0.011, laut: 0.09 });
+    },
+    // Ein Absatz auf Marmor: ein trockenes Klacken, das in der Halle kurz nachhallt
+    "dtr-marmor": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.6, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 0.012, f: 2700 * h, q: 1.6, a: 0.0008, r: 0.01, laut: 0.4 });
+      ton(980 * h, t, { a: 0.0008, r: 0.028, laut: 0.12 });
+      ton(430 * h, t, { typ: "triangle", f2: 360 * h, gleit: 0.03, a: 0.001, r: 0.04, laut: 0.1 });
+      rausch(t + 0.035, { dauer: 0.13, f: 1500 * h, q: 0.8, a: 0.01, r: 0.1, laut: 0.025 });
+    },
+    // Einer tritt aus der Tür: Die Bürsten am Rahmen lassen ihn los, und ein
+    // Hauch Luft geht mit.
+    "dtr-gast": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.6, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 0.16, f: 700 * h, f2: 2100 * h, q: 0.8, a: 0.05, r: 0.08, laut: 0.24 });
+      rausch(t + 0.1, { dauer: 0.05, typ: "highpass", f: 3600, q: 0.6, a: 0.004, r: 0.035, laut: 0.07 });
+      ton(300 * h, t + 0.09, { f2: 240 * h, gleit: 0.05, a: 0.006, r: 0.06, laut: 0.1 });
+    },
+    // Die Tischglocke am Empfang
+    "dtr-glocke": (t, o) => {
+      const h = Math.max(0.8, Math.min(1.25, Number(o?.hoehe) || 1));
+      [[1, 0.16, 0.9], [2.76, 0.07, 0.5], [5.4, 0.035, 0.22], [8.9, 0.015, 0.1]].forEach(([m, laut, r]) => ton(1420 * h * m, t, { a: 0.001, r, laut }));
+      rausch(t, { dauer: 0.008, f: 5200, q: 2, a: 0.0005, r: 0.006, laut: 0.12 });
+    },
+    // Zwei Pelzmäntel stossen zusammen: ein weicher Plumps und «uff»
+    "dtr-rempler": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.6, Number(o?.hoehe) || 1));
+      rausch(t, { dauer: 0.11, typ: "lowpass", f: 900 * h, f2: 300 * h, q: 0.8, a: 0.004, r: 0.08, laut: 0.4 });
+      ton(210 * h, t, { f2: 135 * h, gleit: 0.08, a: 0.002, r: 0.09, laut: 0.24 });
+      rausch(t + 0.05, { dauer: 0.16, f: 620 * h, f2: 420 * h, q: 3.2, a: 0.03, r: 0.1, laut: 0.3 });
+    },
     // === Schwarzes Loch: erzeugte Klänge – Ende ===
+    // === Schlafwandler: erzeugte Klänge – Anfang ===
+    // Ein Finken setzt auf: weich, mit einem kurzen Schlurfen davor.
+    "slw-schritt": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.94 + Math.random() * 0.12); rausch(t, { dauer: 0.05, f: 2500 * h, f2: 1300 * h, q: 0.8, a: 0.015, r: 0.03, laut: 0.12 }); ton(165 * h, t + 0.03, { f2: 82 * h, gleit: 0.05, a: 0.002, r: 0.07, laut: 0.4 }); rausch(t + 0.03, { dauer: 0.06, typ: "lowpass", f: 950 * h, f2: 320, a: 0.001, r: 0.055, laut: 0.4 }); },
+    // Eine Zunge der Spieluhr, o.note ist der Ton (MIDI).
+    "slw-spieluhr": (t, o) => { const f = note(Number(o?.note) || 72); ton(f, t, { a: 0.002, r: 0.95, laut: 0.2 }); ton(f * 2.004, t, { a: 0.001, r: 0.42, laut: 0.07 }); ton(f * 5.4, t, { typ: "triangle", a: 0.0006, r: 0.045, laut: 0.045 }); },
+    // Holz oder Blech knarrt in den Angeln, immer schneller.
+    "slw-knarz": (t, o) => { const h = Number(o?.hoehe) || 1; let s = t; for (let i = 0; i < 10; i += 1) { ton((172 + i * 17) * h, s, { typ: "sawtooth", a: 0.001, r: 0.016, laut: 0.24, tief: 1500 * h }); rausch(s, { dauer: 0.014, f: (880 + i * 70) * h, q: 2.4, a: 0.0008, r: 0.012, laut: 0.3 }); s += 0.024 - i * 0.0012; } },
+    // Weggezogen: ein Schaben über den First, dann ist die Stelle frei.
+    "slw-weg": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.12, f: 620 * h, f2: 2300 * h, q: 1.2, a: 0.012, r: 0.05, laut: 0.4 }); ton(410 * h, t + 0.07, { f2: 820 * h, gleit: 0.07, a: 0.002, r: 0.09, laut: 0.26 }); [2180, 3410].forEach((f, i) => ton(f * h, t + 0.01, { a: 0.0006, r: 0.07 - i * 0.02, laut: 0.05 })); },
+    // Ein Seil läuft durch die Rolle und zieht etwas hoch.
+    "slw-zug": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.24, f: 700 * h, f2: 2700 * h, q: 1.6, a: 0.02, r: 0.09, laut: 0.34 }); for (let i = 0; i < 7; i += 1) rausch(t + i * 0.028, { dauer: 0.01, f: (1500 + i * 160) * h, q: 3, a: 0.0006, r: 0.009, laut: 0.34 }); ton(980 * h, t + 0.04, { f2: 1620 * h, gleit: 0.17, a: 0.02, h: 0.1, r: 0.06, laut: 0.04 }); },
+    // Eine Glocke mit ihren Teiltönen; hoch ist sie der Wecker oder das Tram.
+    "slw-glocke": (t, o) => { const f = 392 * (Number(o?.hoehe) || 1); [[0.5, 0.07, 1.3], [1, 0.16, 1.1], [1.19, 0.09, 0.85], [1.5, 0.05, 0.6], [2, 0.1, 0.7], [2.66, 0.05, 0.35], [4.07, 0.03, 0.18]].forEach(([k, a, r]) => ton(f * k, t, { a: 0.002, r: r / Math.max(1, Math.sqrt(f / 500)), laut: a })); rausch(t, { dauer: 0.02, f: 2600, q: 1, a: 0.0006, r: 0.016, laut: 0.12 }); },
+    // Ein Knöchel auf Holz: Hier war nichts zu tun.
+    "slw-klopf": (t, o) => { const h = Number(o?.hoehe) || 1; ton(250 * h, t, { f2: 165 * h, gleit: 0.03, a: 0.001, r: 0.055, laut: 0.42 }); rausch(t, { dauer: 0.02, f: 1050 * h, q: 1.1, a: 0.0006, r: 0.018, laut: 0.3 }); },
+    // === Schlafwandler: erzeugte Klänge – Ende ===
+    // === Boxenstopp: erzeugte Klänge – Anfang ===
+    // Boxenstopp: Ein Rad geht auf oder ab – dumpfer, federnder Gummi mit
+    // einem kurzen Quietschen vorweg. hoehe: tiefer sitzt er auf.
+    "bxs-gummi": (t, o) => {
+      const h = (Number(o?.hoehe) || 1) * (0.96 + 0.08 * Math.random());
+      ton(210 * h, t, { f2: 92 * h, gleit: 0.07, a: 0.002, r: 0.13, laut: 0.5 });
+      ton(330 * h, t + 0.045, { typ: "triangle", f2: 190 * h, gleit: 0.05, a: 0.003, r: 0.07, laut: 0.16 });
+      rausch(t, { dauer: 0.05, f: 760 * h, q: 1.4, a: 0.001, r: 0.045, laut: 0.4 });
+      ton(980 * h, t, { typ: "sawtooth", f2: 1320 * h, gleit: 0.03, a: 0.004, r: 0.03, laut: 0.05, tief: 2600 });
+    },
+    // Der Schwamm über Glas, Lack oder Nase: nass und kurz. zisch: der
+    // Feuerlöscher, breit und lang.
+    "bxs-wisch": (t, o) => {
+      const h = (Number(o?.hoehe) || 1) * (0.94 + 0.12 * Math.random());
+      if (o?.zisch) { rausch(t, { dauer: 0.42, typ: "highpass", f: 2200, f2: 3400, q: 0.5, a: 0.008, r: 0.3, laut: 0.16 }); rausch(t, { dauer: 0.3, f: 620, q: 0.8, a: 0.01, r: 0.2, laut: 0.14 }); return; }
+      rausch(t, { dauer: 0.15, f: 1150 * h, f2: 2500 * h, q: 1.3, a: 0.02, r: 0.09, laut: 0.5 });
+      ton(720 * h, t + 0.015, { f2: 1080 * h, gleit: 0.08, a: 0.012, r: 0.06, laut: 0.07 });
+    },
+    // Ein Reifen platzt: ein trockener Knall, dann zischt die Luft weg.
+    "bxs-platzt": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      rausch(t, { dauer: 0.07, typ: "lowpass", f: 5200 * h, f2: 700, q: 0.6, a: 0.0006, r: 0.06, laut: 0.95 });
+      ton(260 * h, t, { f2: 62, gleit: 0.06, a: 0.0008, r: 0.13, laut: 0.6 });
+      rausch(t + 0.05, { dauer: 0.7, f: 3800 * h, f2: 900, q: 1.6, a: 0.02, r: 0.5, laut: 0.24 });
+    },
+    // === Boxenstopp: erzeugte Klänge – Ende ===
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -2992,6 +3141,15 @@
     // Schwarzes Loch: Pegel – Anfang
     "swl-auf": 2.6, "swl-drohne": 1.5, "swl-sturz": -5,
     // Schwarzes Loch: Pegel – Ende
+    // Drehtür: Pegel – Anfang
+    "dtr-schnee": 10.7, "dtr-marmor": 11.3, "dtr-gast": 9.2, "dtr-glocke": 5.3, "dtr-rempler": 6,
+    // Drehtür: Pegel – Ende
+    // Schlafwandler: Pegel – Anfang
+    "slw-schritt": 6, "slw-spieluhr": 5, "slw-knarz": 6.5, "slw-weg": 5, "slw-zug": 5.2, "slw-glocke": 4.2, "slw-klopf": 9,
+    // Schlafwandler: Pegel – Ende
+    // Boxenstopp: Pegel – Anfang
+    "bxs-gummi": 5, "bxs-wisch": 5.8, "bxs-platzt": 6.5,
+    // Boxenstopp: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {
@@ -3958,11 +4116,14 @@
     const huelle = c.createGain();
     huelle.gain.value = 0.0001;
     huelle.connect(kulissen);
-    const ziel = () => pegel * lautheit * (platz.d ? (platz.tempo ? 0.75 + 0.5 * k : 0.6 + 0.8 * k) : 1);
+    const tuer = platz.d && platz.filter ? filter("lowpass", platz.filter[0], 0.5) : null;
+    if (tuer) tuer.connect(huelle);
+    const ziel = () => pegel * lautheit * (platz.d && !tuer ? (platz.tempo ? 0.75 + 0.5 * k : 0.6 + 0.8 * k) : 1);
     const blende = () => huelle.gain.setTargetAtTime(Math.max(0.0001, ziel()), c.currentTime, 0.08);
 
     function anwenden() {
       if (bau) bau.setze(k);
+      if (tuer) tuer.frequency.setTargetAtTime(platz.filter[0] * Math.pow(platz.filter[1] / platz.filter[0], k), c.currentTime, 0.07);
       if (quelle && platz.tempo) quelle.playbackRate.setTargetAtTime(0.8 + 0.5 * k, c.currentTime, 0.1);
       blende();
     }
@@ -3978,7 +4139,7 @@
         quelle = c.createBufferSource();
         quelle.buffer = b;
         quelle.loop = true;
-        quelle.connect(huelle);
+        quelle.connect(tuer || huelle);
         quelle.start(c.currentTime, Math.random() * b.duration);
         anwenden();
       });
