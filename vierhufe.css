@@ -1,1 +1,2 @@
 /* Vier Hufe (vierhufe.js). Die Klassen fangen mit vh- an. */
+.vh-aufgabe { display: block; width: clamp(96px, 20vmin, 168px); height: auto; margin: -6px 0 -4px; }
