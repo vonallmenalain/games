@@ -202,6 +202,8 @@
     K.effekt(w, "schritt", p, st.s);
   }
 
+  const halbeStraehne = (st) => st.e.findIndex((c, q) => c !== null && c !== undefined && st.z.slice(q * 3, q * 3 + 3).some((x) => x > 0));
+
   // Wer die Sachen nimmt: sonst jede für sich, in der verkehrten Welt für
   // die Nachbarin auf demselben Tablet.
   const fuerWen = (pl, p) => (pl.verkehrt ? nachbar(p) : p);
@@ -250,8 +252,10 @@
         if (!(st.z[i] > 0)) continue;
         if (j === 1 && st.s === 1) {
           // Die erste Berührung mit dem Pinsel entscheidet: richtige Farbe?
+          // Solange eine Strähne nur halb gefärbt ist, gilt der Pinsel ihr.
           const teil = Math.floor(i / 3);
-          if (st.g < 0) continue;
+          const halb = halbeStraehne(st);
+          if (st.g < 0 || (halb >= 0 && halb !== teil)) continue;
           if (st.e[teil] === undefined || st.e[teil] === null) {
             if (!W.frei && W.teile[teil] !== st.g) { falsch(w, p, st.g); return; }
             while (st.e.length <= teil) st.e.push(null);
@@ -269,6 +273,8 @@
         } else if (j === 2 && st.s === 1) continue;
         st.z[i] -= 1;
         etwas = true;
+        // Strähne fertig: Für die nächste braucht es einen neuen Topf.
+        if (j === 1 && st.s === 1 && halbeStraehne(st) < 0) { st.g = -1; break; }
         if (j === 2 && st.s === 2 && st.z.every((x) => x <= 0)) t.h = st.e[0];
       }
       if (etwas && st.z.every((x) => x <= 0)) schrittWeiter(pl, w, p);
@@ -299,9 +305,9 @@
     const alles = 4 * pl.besuche;
     const ganz = w.fe >= alles;
     // Fertig werden, richtig hinhören, Glanz – und was von der Kerze übrig ist.
-    const tempo = ganz ? Math.min(1, w.k / (pl.kerze * 0.25)) : 0;
+    const tempo = ganz ? Math.min(1, w.k / (pl.kerze * 0.33)) : 0;
     const teil = 0.4 * (w.fe / alles) + 0.35 * (w.he / alles) + 0.1 * (w.gl / pl.besuche) + 0.15 * tempo;
-    return { sterne: ganz && teil >= 0.9 ? 3 : teil >= 0.64 ? 2 : teil >= 0.26 ? 1 : 0, punkte: Math.round(teil * 1000), warte: PARADE_S * 1000 };
+    return { sterne: ganz && teil >= 0.93 ? 3 : teil >= 0.64 ? 2 : teil >= 0.26 ? 1 : 0, punkte: Math.round(teil * 1000), warte: PARADE_S * 1000 };
   }
   // Was eine Station für das Team bringt, wenn die Glocke läutet.
   function zaehlen(w) {
@@ -458,6 +464,6 @@
 
   window.LernappVierLogik = {
     id: "einhornsalon", titel: "Einhornsalon", seite: "einhornsalon", etappen, saetze, plan, neu, schritt, ereignis, computer, mische,
-    FERTIG, PARADE_S, GLOCKE_S, TRAB_S, NIES_S, ansager, nachbar, tierAn, arbeit, tierVon, wunschVon, brauchtWahl, straehnen, fuerWen, zellen,
+    FERTIG, PARADE_S, GLOCKE_S, TRAB_S, NIES_S, ansager, nachbar, tierAn, arbeit, tierVon, wunschVon, brauchtWahl, straehnen, halbeStraehne, fuerWen, zellen,
   };
 })();

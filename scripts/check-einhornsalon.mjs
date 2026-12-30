@@ -6,9 +6,11 @@
  *      Rufkarte des anderen Tablets.
  *   2  Die Gesten einzeln: falscher Wunsch, Nase zu, Hatschi und wischen;
  *      kein Platz bedient einen anderen.
- *   3  Verkehrte Welt, Robi hört auf die Rufkarte, das Seil am Schluss.
+ *   3  Verkehrte Welt, Robi hört auf die Rufkarte; das längste Einhorn und
+ *      das Seil am Schluss.
+ *   4  Die Ponybabys halten nicht still – die Finger treffen sie trotzdem.
  *
- * Aufruf:  node scripts/check-einhornsalon.mjs   (TEIL=1,2,3)
+ * Aufruf:  node scripts/check-einhornsalon.mjs   (TEIL=1,2,3,4)
  * Umgebung: siehe vier-geraete.mjs.
  */
 import { mitEmulator, werkstatt, bis, warte } from "./vier-geraete.mjs";
@@ -16,7 +18,7 @@ import { mitEmulator, werkstatt, bis, warte } from "./vier-geraete.mjs";
 mitEmulator(import.meta.url);
 const H = await werkstatt();
 const { pruefe } = H;
-const TEILE = (process.env.TEIL || "1,2,3").split(",");
+const TEILE = (process.env.TEIL || "1,2,3,4").split(",");
 const SPIEL = "einhornsalon";
 const FERTIG = 9;
 const ALLE = { sterne: "3333333333" };
@@ -195,10 +197,15 @@ if (TEILE.includes("3")) {
     await H.plaetze(p.a, [0, 1]);
     await H.plaetze(p.b, [2, 3]);
     await H.indieRunde(gs, 9);
-    await Promise.all(gs.map((g) => g.automat(true, { tempo: 3 })));
-    pruefe(await bis(async () => (await welt(p.a))?.ph === 4, { ms: 60000, schritt: 40 }), "Das längste Einhorn ist fertig, das Seil kommt herunter");
-    await Promise.all(gs.map((g) => g.automat(false)));
-    await warte(500);
+    let laeuft = true;
+    const haende = vierHaende(p.a, p.b, () => laeuft);
+    const gewendet = await bis(async () => (await welt(p.a))?.r === 1, { ms: 40000 });
+    pruefe(gewendet, "Das längste Einhorn: Vier Hände an einem Tier, dann dreht es sich um");
+    await bis(async () => (await welt(p.a))?.u > 3, { ms: 5000 });
+    await Promise.all([p.a.foto("salon-3-lang-a"), p.b.foto("salon-3-lang-b")]);
+    pruefe(await bis(async () => (await welt(p.a))?.ph === 4, { ms: 45000, schritt: 40 }), "Auch andersherum fertig: Das Seil kommt herunter");
+    laeuft = false;
+    await haende;
     const halte = [[p.a, 1, 300], [p.a, 2, 880], [p.b, 3, 300]];
     await Promise.all(halte.map(([g, id, x]) => g.ab(id, x, 500)));
     await warte(1500);
@@ -210,5 +217,24 @@ if (TEILE.includes("3")) {
     await p.zu();
   };
   await Promise.all([verkehrt(), seil()]);
+}
+
+// --- 4. Ponybabys, hochkant --------------------------------------------------------
+if (TEILE.includes("4")) {
+  const hoch = { ...ALLE, viewport: { width: 820, height: 1180 } };
+  const p = await H.paar(SPIEL, { a: hoch, b: hoch });
+  await H.plaetze(p.a, [0, 1]);
+  await H.plaetze(p.b, [2, 3]);
+  await H.indieRunde([p.a, p.b], 4);
+  let laeuft = true;
+  const haende = vierHaende(p.a, p.b, () => laeuft);
+  await warte(5000);
+  await Promise.all([p.a.foto("salon-4-a"), p.b.foto("salon-4-b")]);
+  pruefe(await bis(async () => (await welt(p.a))?.r === 1, { ms: 45000 }), "Vier hüpfende Ponybabys werden fertig und traben weiter");
+  laeuft = false;
+  await haende;
+  const w = await welt(p.b);
+  pruefe(w.ti.filter((t) => t.f >= 0 && !t.o[0]).length >= 1 && w.he >= 3, `Gewaschen, gekämmt, beschlagen und geschmückt nach Wunsch (${w.he.toFixed(1)} von 4)`);
+  await p.zu();
 }
 await H.schluss("Einhornsalon");

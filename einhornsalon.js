@@ -533,6 +533,11 @@
       f.lx = f.x;
       f.ly = f.y;
       if (!treffer.length) return;
+      // Welche Strähne gemeint ist, entscheidet die Stelle, die am nächsten liegt.
+      if (!wisch && j === 1 && st.s === 1 && treffer.length > 1 && L.halbeStraehne(st) < 0) {
+        const weitWeg = (i) => Math.hypot(orte[i][0] - f.x, orte[i][1] - f.y);
+        treffer.splice(0, treffer.length, treffer.reduce((a, i) => (weitWeg(i) < weitWeg(a) ? i : a)));
+      }
       ctx.ereignis(p, wisch ? "k" : "r", treffer);
       const [x, y] = orte[treffer[0]];
       if (wisch || j === 0) {
@@ -748,6 +753,19 @@
       }
     }
 
+    // Der endlose Bauch: eine schmale Spalte, weit gezogen. In vielen Stücken,
+    // damit eine Welle hindurchlaufen kann.
+    function rumpf(g, kahl, x0, x1, y, k, welle) {
+      const q = kahl.width / 450;
+      const n = Math.ceil((x1 - x0) / 24);
+      const b = (x1 - x0) / n;
+      for (let i = 0; i < n; i += 1) {
+        const x = x0 + (i + 0.5) * b;
+        const rand = Math.min(1, (x - x0) / (90 * k), (x1 - x) / (90 * k));
+        g.drawImage(kahl, (LANG.schnitt - 2) * q, 0, 4 * q, 360 * q, x - b / 2 - 0.5, y + Math.sin(x * 0.014 - uhr * 3.4) * welle * rand, b + 1, 360 * k);
+      }
+    }
+
     // Das längste Einhorn der Welt.
     function langMalen(g, w, { dx = 0, hoch = 0, halbe = true } = {}) {
       const m = masse();
@@ -764,7 +782,6 @@
       if (S.sp) { g.translate(m.b, 0); g.scale(-1, 1); }
       g.translate(dx, S.y - hoch);
       const k = S.m;
-      const atem = Math.sin(uhr * 2) * 1.5;
       const x0 = S.vorne ? -30 : S.x + c * k;
       const x1 = S.vorne ? S.x + c * k : m.b + 30;
       g.fillStyle = "rgba(50, 28, 60, 0.2)";
@@ -785,9 +802,7 @@
         }
         const stueck = (von, bis, zx) => { g.save(); g.beginPath(); g.rect(zx, -20 * k, (bis - von) * k, 460 * k); g.clip(); g.translate(zx - von * k, 0); g.scale(k, k); koerperMalen(g, t, was); g.restore(); };
         // Der Rumpf: ein schmales Stück Bauch, weit auseinandergezogen
-        const kahl = tierBild({ ...t, m: [-1, -1, -1] }, was, 1);
-        const q = kahl.width / 450;
-        g.drawImage(kahl, (c - 2) * q, 0, 4 * q, 360 * q, x0 - 1, atem * 0.2, x1 - x0 + 2, 360 * k);
+        rumpf(g, tierBild({ ...t, m: [-1, -1, -1] }, was, 1), x0 - 1, x1 + 1, 0, k, ctx.ruhig ? 0 : 3);
         if (S.vorne) stueck(c, 450, S.x + c * k); else stueck(0, c, S.x);
       }
       g.restore();
@@ -1336,9 +1351,7 @@
         koerperMalen(g, { ...t, d: [-1, -1, -1, -1], m: [-1, -1, -1] }); g.restore();
       }
       const wo = y - 8;
-      const kahl = tierBild({ ...t, m: [-1, -1, -1] }, {}, 1);
-      const q = kahl.width / 450;
-      g.drawImage(kahl, (c - 2) * q, 0, 4 * q, 360 * q, x + c * k - 1, wo, mitte + 2, 360 * k);
+      rumpf(g, tierBild({ ...t, m: [-1, -1, -1] }, {}, 1), x + c * k - 1, x + c * k + mitte + 1, wo, k, ctx.ruhig ? 0 : sprung * 0.6);
       const stueck = (von, bis, zx) => { g.save(); g.beginPath(); g.rect(zx, wo - 40 * k, (bis - von) * k, 480 * k); g.clip(); g.translate(zx - von * k, wo); g.scale(k, k); koerperMalen(g, t, { band: true }); g.restore(); };
       stueck(0, c, x);
       stueck(c, 450, x + c * k + mitte);
