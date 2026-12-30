@@ -60,6 +60,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     garten.html           Gemüsegarten, erzeugt
     einhorninsel.html     Einhorninsel, erzeugt
     himmelszauber.html    Himmelmagie, ein eigenes Spiel, erzeugt
+    reitplatzferien.html  Reitplatzferien, ein eigenes Spiel, erzeugt
     admin.html            der Adminbereich, erzeugt
     app.webmanifest       erzeugt
     service-worker.js     erzeugt
@@ -149,6 +150,17 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     himmelszauber.js      Himmelmagie: Auswahl, Magien, Stall, Spielstand
     himmelszauber-flug.js  der Flug: Stufen, Hindernisse, die 15 Zauber
     himmelszauber-bild.js  seine Bilder und Farben, Stimme, Musik, Klänge
+    reitplatzferien.js    Reitplatzferien: das Buch, die Knöpfe, die Steuerung,
+                          die Malstube, der Spielstand
+    reitplatz-spiel.js    seine Welt: Figuren bewegen, Magie, Sprünge, Gegner
+    reitplatz-abenteuer.js  die Geschichte, die Ereignisse, das Rennen, die
+                          Tunnel-Länder
+    reitplatz-stuben.js   die Stuben: Stall, Zimmer, Bäckerei, Feenhaus …
+    reitplatz-land.js     die Länder: Hof, Grummoria, Wolken, Eis, Grau
+    reitplatz-figuren.js  Einhörner, Mädchen, Tiere und Gegner aus Teilen
+    reitplatz-bild.js     die Zeichenfläche (WebGL): Papier, Schatten, Licht
+    reitplatz-klang.js    Stimme, Musik und Klänge
+    reitplatz-atlas.js    wo welches Teil auf den Bögen liegt
     einhorninsel.js       Einhorninsel: der Rahmen, der Spielstand, das
                           Vorlesen, Magien verteilen, die Insel, Geschichte
     einhorninsel-logik.js  die Regeln der Partie und der Knobel-Orte, ohne Bild
@@ -217,6 +229,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     scripts/einhorninsel-automat.mjs  läuft mit zwei Einhörnern durch jede
                                Karte der freien Welt
     scripts/himmelszauber-stimme.mjs  nimmt die Sätze von Himmelmagie auf
+    scripts/reitplatz-stimme.mjs  nimmt die Sätze von Reitplatzferien auf
     scripts/einhorninsel-stimme.mjs  nimmt ihre Sätze auf (nur neue und
                                geänderte)
     scripts/check-zuschauen.mjs  schaut den anderen zu, in jedem Spiel, in dem
@@ -13964,6 +13977,40 @@ ausweichen oder sie wegzaubern.
   Musik und Klänge zurück; nach dem Tipp auf eine Magie kommt zuerst der
   Klang, dann der Satz. Sturm und Eis sind aufgenommene Klänge (`k-….mp3`),
   der Rest entsteht im Browser.
+
+### Reitplatzferien (Dezember 2026)
+
+`/reitplatzferien`, ebenfalls von einem Kind erfunden, für Kinder, die noch
+nicht lesen: Alles wird vorgelesen, jeder Knopf ist ein Bild. Ein Aufklappbuch
+aus Papier; allein mit einem Einhorn oder zu zweit an einem Gerät mit zweien.
+Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
+`data-titel`. Land, Figuren und Namen sind eigene Erfindungen.
+
+* **Steuern.** Wo der Finger aufsetzt, entsteht der Steuerknopf; ein Tipp auf
+  den Boden schickt die Figur dorthin. Zu zweit gehört die linke Hälfte dem
+  einen Kind, die rechte dem anderen. Der grosse Knopf zaubert auf das nächste
+  Ziel (`W.besteZiel`), der Regenbogenknopf lässt auf- und absteigen, der
+  Flügel springt und fliegt. Tasten: Pfeile und WASD.
+* **Die Geschichte** (`REIHE` in `reitplatz-abenteuer.js`): springen → Teich
+  (die Pferde werden Einhörner) → zaubern → Moosloch → Regen und Schlafen →
+  Krone → Rennen (sechs Übungsrunden, dann das richtige) → Waffe → Grummoria →
+  Fest → frei. Knöpfe kommen erst, wenn sie gebraucht werden (`stand.knopf`).
+  Ein Kapitel braucht `start`, `tick` und `ziel`: Dorthin fliegen die
+  Schmetterlinge (`W.wegweiser`).
+* **Nie steckenbleiben.** Verlieren gibt es nicht. Was andere Magie braucht,
+  löst das Glöckchen; wer es nicht läutet, bekommt die Hilfe nach einer Weile
+  von selbst. Jedes Ereignis (`E`) endet spätestens nach 100 Sekunden.
+* **Frei spielen.** Der Feldstecher zeigt als Bilder, was man machen kann
+  (`A.vorschlaege`); dazwischen kommen Ereignisse. Glitzer kauft Farben, Kleider
+  und Sachen fürs Zimmer, die Krone bestimmt Wetter und Jahreszeit.
+* **Die Bilder** sind Papierteile auf sechs Bögen (`a-….webp`, Plan in
+  `reitplatz-atlas.js`), von `reitplatz-figuren.js` an Gelenken bewegt. Haar,
+  Mähne und Kleider färbt die Zeichenfläche beim Malen um (`B.ton`). Ist ein
+  Gerät zu langsam, sinkt die Auflösung (`B.guete`). Neue Bilder oder Klänge
+  unter altem Namen: `STAND` in `reitplatz-bild.js` erhöhen.
+* **Die Stimme:** `scripts/reitplatz-stimme.mjs`, wie bei Himmelmagie; hier hat
+  jede Figur ihre eigene. Der Spielstand liegt unter `reitplatzferien-v1`, die
+  gemalten Bilder unter `reitplatzferien-blatt-…`.
 
 ## Ohne Netz
 

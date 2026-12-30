@@ -219,6 +219,35 @@ for (const s of SPIELE) {
   pruefe("Himmelszauber: styles.css hat seinen Block", /\.hmz\b/.test(css));
 }
 
+// --- 7c. Reitplatzferien: jeder Satz, jedes Bild und jedes Teil liegt da ------
+{
+  const ordner = path.join(WURZEL, "bilder", "reitplatzferien");
+  const da = new Set(readdirSync(ordner));
+  const eintrag = EIGENE.find((e) => e.seite === "reitplatzferien");
+  const quellen = eintrag.js.filter((n) => n !== "reitplatz-atlas.js").map(lies).join("\n");
+  const { SAETZE } = await import("./reitplatz-stimme.mjs");
+  const text = (s) => (Array.isArray(s) ? s[1] : s);
+  for (const id of Object.keys(SAETZE)) pruefe(`Reitplatzferien: der Satz s-${id}.mp3 liegt da`, da.has(`s-${id}.mp3`));
+  for (const [id, satz] of Object.entries(SAETZE)) pruefe(`Reitplatzferien: ${id} ist ein ganzer Satz (ein einzelnes Wort nuschelt die Stimme)`, text(satz).trim().split(/\s+/).length >= 3);
+  for (const [, id] of quellen.matchAll(/sprich\("([\w-]+)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  for (const [, id] of quellen.matchAll(/return "((?:schlaf|kette|sauger|graben|gommeli|selbst|ball|edel|fest|regen|moosloch|rennen|waffe|krone)-\d)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  // Was der Feldstecher vorschlägt, wird vorgelesen: Kein Kind muss lesen.
+  for (const id of ["springen", "rennen", "zimmer", "stall", "malen", "feen", "tunnel"]) pruefe(`Reitplatzferien: der Vorschlag «${id}» wird vorgelesen`, `will-${id}` in SAETZE);
+  const fenster = {};
+  new Function("window", lies("reitplatz-atlas.js"))(fenster);
+  const atlas = fenster.ReitplatzAtlas;
+  for (const [blatt] of atlas.blatt) pruefe(`Reitplatzferien: das Blatt ${blatt}.webp liegt da`, da.has(`${blatt}.webp`));
+  pruefe("Reitplatzferien: das Blatt mit den Zeichen liegt da", da.has("a-zeichen.webp"));
+  for (const [, name] of quellen.matchAll(/(?:zeichen|bildFoto)\("(z-[\w-]+)"/g)) pruefe(`Reitplatzferien: das Zeichen «${name}» ist im Atlas`, name in atlas.zeichen);
+  for (const n of [1, 2, 3]) pruefe(`Reitplatzferien: das Blatt zum Ausmalen ${n} liegt da`, da.has(`ausmalen-${n}.webp`));
+  for (const n of ["hof", "wunder", "finster", "rennen", "fest"]) pruefe(`Reitplatzferien: die Musik ${n} liegt da`, da.has(`musik-${n}.mp3`));
+  // «rpf-» gehört diesem Spiel: Jede Klasse, die es setzt, kennt das Stylesheet.
+  pruefe("Reitplatzferien: styles.css hat seinen Block", /\.rpf\b/.test(css));
+  // Der Name des Kindes steht nur im Titel (seiten-bauen.mjs, mini-games.js).
+  const kind = eintrag.titel.match(/\((.+)\)/)[1];
+  pruefe("Reitplatzferien: der Name im Titel steht sonst nirgends im Spiel", !new RegExp(`\\b${kind}\\b`).test(quellen));
+}
+
 // --- 8. Nichts mehr von der App, was es hier nicht gibt ---------------------
 // Die Extraktion ist nur sauber, wenn niemand mehr nach etwas fragt, das
 // hier nie antwortet: die Schranke, die Reise, der grosse Firebase-Client.

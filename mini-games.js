@@ -1036,6 +1036,7 @@
   // gespeichert sind sie im selben Feld wie die Spiele zu zweit (zweiSpieler).
   const EIGENE_SPIELE = [
     { id: "himmelszauber", seite: "himmelszauber", titel: "Himmelmagie (Lielle)" },
+    { id: "reitplatzferien", seite: "reitplatzferien", titel: "Reitplatzferien (Elin)" },
   ];
   // Alles ohne Bestenliste: was in zweiSpieler stehen darf.
   const OHNE_LISTE = new Map([...ZWEI_SPIELER, ...EIGENE_SPIELE].map((s) => [s.id, s]));
@@ -5831,6 +5832,11 @@
       const himmel = el("span", "ar-hz-himmel");
       himmel.style.backgroundImage = 'url("bilder/himmelszauber/kachel.webp?v=2")';
       bild.append(himmel);
+    },
+    reitplatzferien(bild) {
+      const platz = el("span", "ar-rp-platz");
+      platz.style.backgroundImage = 'url("bilder/reitplatzferien/kachel.webp?v=1")';
+      bild.append(platz);
     },
     garten(bild) {
       const garten = el("span", "ar-gg-garten");
