@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-7";
+export const FASSUNG = "2026-12-31-8";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -809,7 +809,7 @@ export const SPIELE = [
   {
     seite: "lavaflucht", spiel: "lavaEscape", page: "lavaflucht", js: "lavaflucht.js",
     titel: "Lavaflucht", buehne: { id: "lvf-stage", klasse: "cm-stage lvf-stage" },
-    text: "Lavaflucht: Du bist ein Maulwurf, und über dir ist der Vulkan ausgebrochen – die Lava fliesst durch genau die Gänge, die du gräbst. Grab nach unten, bieg um die Ecken, lösch sie mit Wasser, und lass dich vom Gold nicht zu weit verlocken.",
+    text: "Lavaflucht: Du bist ein Maulwurf, und über dir ist der Vulkan ausgebrochen – die Lava fliesst durch genau die Gänge, die du gräbst. Grab nach unten, bieg um die Ecken, stau sie in Becken, lösch sie mit Wasser, und lass dich vom Gold nicht zu weit verlocken.",
     baut: "das Erdreich mit seinen Schichten, den Maulwurf und die Lava, die durch seine Gänge fliesst",
   },
   {

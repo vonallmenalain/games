@@ -38725,16 +38725,17 @@ try {
   // --- 4g124. Lavaflucht ----
   // Ein Maulwurf gräbt, und die Lava fliesst durch genau seinen Gang nach: steil
   // schnell, um Ecken langsam; Wasser macht sie zu Stein. Geprüft wird jede Regel
-  // einzeln in einer Kammer am Kern (Gefälle, Stein, Fressen, Tropfen, Druck, Gas,
-  // Brocken, Graben, Punkte, die drei Enden), dass es nie eine Sackgasse gibt, und
+  // einzeln in einer Kammer am Kern (Gefälle, Stein, Fressen, Tropfen, Druck, Becken,
+  // Gas, Brocken, Graben, Punkte, die drei Enden), dass sie stetig schneller wird und
+  // niemand länger als zwei Minuten durchhält, dass es nie eine Sackgasse gibt, und
   // im Browser echte Finger, Maus und Tasten auf mehreren Bildschirmen.
   {
     // Blind hin und her zwischen den Rändern, st: wie steil (rad unter der Waagrechten)
     const lvfZick = (st) => () => { let s = 1; return (S) => { if (S.x > 62) s = -1; if (S.x < 9) s = 1; const w = s > 0 ? st : Math.PI - st; return { a: Math.round(w / Math.PI * 32), b: 0, c: 1 }; }; };
     await kernSpiel({
-      pfad: "lavaflucht", name: "Lavaflucht", id: "lavaEscape", global: "LernappLavaflucht", vor: "lvf", art: "h", fassung: "h1",
+      pfad: "lavaflucht", name: "Lavaflucht", id: "lavaEscape", global: "LernappLavaflucht", vor: "lvf", art: "h", fassung: "h2",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [30, 62], geuebt: [42, 95], koenner: [65, 150] },
+      kurve: { neuling: [35, 68], geuebt: [52, 95], koenner: [72, 115] },
       // Ohne Plan: geradeaus hinunter (so gräbt er von selbst), flach und steil hin und her, irgendwohin
       blind: {
         nichts: () => () => ({ a: 16, b: 0, c: 0 }), flach: lvfZick(0.35), schraeg: lvfZick(0.5), steil: lvfZick(1.1),
@@ -38744,7 +38745,7 @@ try {
 
     const quelle = readFileSync(path.join(WURZEL, "lavaflucht.js"), "utf8"), kern = new Function(`${quelle.slice(quelle.indexOf("// KERN-ANFANG"), quelle.indexOf("// KERN-ENDE"))}; return kern;`)(), { K, zelle, setz } = kern, Z = K.ZELLE;
     // Eine Kammer tief in der Erde, ringsum dicht: Darin geschieht nur, was die Prüfung hineinstellt.
-    const kammer = (x0, y0, x1, y1, mit = Z.LUFT) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(5))); S.brocken.length = 0; S.schaetze.length = 0; S.front = -1e9; S.tick = 300; S.takte = 40; S.frass = 0; S.zischt = 0; for (let y = y0 - 1; y <= y1 + 1; y += 1) for (let x = x0 - 1; x <= x1 + 1; x += 1) setz(S, x, y, x < x0 || x > x1 || y < y0 || y > y1 ? Z.RAND : mit); return S; };
+    const kammer = (x0, y0, x1, y1, mit = Z.LUFT) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(5))); S.brocken.length = 0; S.schaetze.length = 0; S.tick = 300; S.takte = 40; S.frass = 0; S.zischt = 0; for (let y = y0 - 1; y <= y1 + 1; y += 1) for (let x = x0 - 1; x <= x1 + 1; x += 1) setz(S, x, y, x < x0 || x > x1 || y < y0 || y > y1 ? Z.RAND : mit); return S; };
     const fuelle = (S, x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) setz(S, x, y, v); }, zaehle = (S, x0, y0, x1, y1, v) => { let n = 0; for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) if (zelle(S, x, y) === v) n += 1; return n; };
     const takte = (S, n) => { for (let i = 0; i < n; i += 1) { S.ereignis.length = 0; kern.lavaTakt(S); kern.nassTakt(S); } return S; };
     const lenk = (S, a, n) => { for (let i = 0; i < n && !S.aus; i += 1) { S.ereignis.length = 0; kern.schritt(S, { a, b: 0, c: 1 }); } return S; };
@@ -38754,7 +38755,9 @@ try {
       const wielang = (x0, y0, x1, y1, ziel) => { const S = kammer(x0, y0, x1, y1); let n = 0; while (n < 900 && !ziel(S)) { fuelle(S, x0, y0, x0 + 6, y0 + 6, Z.LAVA); takte(S, 1); n += 1; } return n; };
       { const steil = wielang(30, 40, 36, 104, (S) => zaehle(S, 30, 98, 36, 104, Z.LAVA) > 3), flach = wielang(4, 60, 68, 66, (S) => zaehle(S, 62, 60, 68, 66, Z.LAVA) > 3); r.steilSchnell = steil < 110 && flach > steil * 1.6; r.zeiten = [steil, flach]; }
       // Schneller als der Maulwurf, der in weicher Erde rund 24 Zellen in der Sekunde schafft
-      r.schnellerAlsEr = kern.lavaTempo(0) > K.TEMPO * 1.25 && kern.lavaTempo(60) > kern.lavaTempo(0) && kern.lavaFrass(60) > kern.lavaFrass(0);
+      r.schnellerAlsEr = kern.lavaTempo(0) > K.TEMPO * 1.25;
+      // Die Steigerung ist stetig und hört nicht auf: am Anfang sanft, nach einer Minute gut doppelt, nach zwei fast neunmal so schnell
+      { let gut = kern.lavaTempo(15) < kern.lavaTempo(0) * 1.15 && kern.lavaTempo(60) > kern.lavaTempo(0) * 2 && kern.lavaTempo(120) > kern.lavaTempo(60) * 2.5; for (let t = 1; t <= 180; t += 1) if (!(kern.lavaTempo(t) > kern.lavaTempo(t - 1) && kern.lavaTempo(t) - kern.lavaTempo(t - 1) < kern.lavaTempo(t) * 0.05 && kern.lavaFrass(t) > kern.lavaFrass(t - 1))) gut = false; r.stetigSchneller = gut; }
       // Lava und Wasser geben Stein, und der Stein hält eine Weile, aber nicht für immer
       { const S = kammer(30, 60, 40, 90); fuelle(S, 30, 76, 40, 90, Z.WASSER); fuelle(S, 30, 60, 40, 66, Z.LAVA); takte(S, 40); r.wasserMachtStein = zaehle(S, 30, 60, 40, 90, Z.STEIN) > 8 && zaehle(S, 30, 60, 40, 90, Z.WASSER) < 165; }
       { const S = kammer(30, 60, 40, 90); fuelle(S, 30, 72, 40, 78, Z.STEIN); let durch = 0; for (let n = 0; n < 900 && !durch; n += 1) { fuelle(S, 30, 60, 40, 71, Z.LAVA); takte(S, 1); if (zaehle(S, 30, 79, 40, 90, Z.LAVA)) durch = n; } r.steinSchmilzt = durch > 12 && durch < 400; }
@@ -38764,6 +38767,13 @@ try {
       { const S = kammer(20, 60, 50, 100); for (let x = 22; x < 50; x += 5) setz(S, x, 62, Z.LAVA); takte(S, 90); r.tropfenKuehlen = zaehle(S, 20, 60, 50, 100, Z.LAVA) < 2; }
       // Druck: Aus einem hohen Rohr steigt sie im anderen, auch über einen Buckel
       { const S = kammer(20, 40, 50, 100, Z.RAND); fuelle(S, 20, 40, 26, 100, Z.LUFT); fuelle(S, 27, 94, 43, 100, Z.LUFT); fuelle(S, 44, 70, 50, 100, Z.LUFT); for (let n = 0; n < 900; n += 1) { fuelle(S, 20, 40, 26, 44, Z.LAVA); takte(S, 1); } r.druck = zaehle(S, 44, 78, 50, 84, Z.LAVA) > 20; }
+      // Ein Becken: quer, hinauf, über die Kante, wieder hinunter. Die Lava staut sich darin, jeder Tritt
+      // zählt, voll erstarrt sie an der Kante, und die Kruste hält eine Weile, aber nicht für immer.
+      { const S = kammer(4, 40, 66, 150, Z.ERDE); S.x = 12; S.y = 90; S.spur.length = 0; S.grund0 = 90; S.tiefst = 90; lenk(S, 0, 40); lenk(S, 50, 62); lenk(S, 0, 34); const gebaut = S.becken.length === 1 && S.bau; lenk(S, 14, 60); const zu = !S.bau && S.becken[0]?.p.length, kante = S.becken[0]?.kante, unten = S.becken[0]?.y; const p0 = S.punkte - S.meter; let voll = 0, drueber = 0, n = 0, summe = 0, stein = 0, stau = 0;
+        for (; n < 4000 && !drueber && !S.aus; n += 1) { fuelle(S, 9, 44, 14, 88, Z.LAVA); S.ereignis.length = 0; S.x = 58; S.y = 140; kern.schritt(S, { a: 16, b: 0, c: 1 }); for (const e of S.ereignis) { if (e.art === "becken") summe += e.p; if (e.art === "kruste") { voll = n; stau = S.stau; stein = zaehle(S, 4, 40, 66, 150, Z.STEIN); } } if (voll && zaehle(S, 44, 60, 66, 100, Z.LAVA) > 3) drueber = n; }
+        r.becken = Boolean(gebaut) && zu >= 6 && unten - kante > 18 && summe === stau && stau === zu * K.STAU && S.punkte - S.meter - p0 === stau && S.voll0 === 1; r.kruste = stein > 16 && drueber - voll > 200 && drueber < 4000; r.beckenZeiten = [zu, stau, stein, voll, drueber]; }
+      // Bloss auf und ab zu wackeln ist noch kein Becken, und durch alte Gänge hinauf zählt nichts.
+      { const S = kammer(4, 40, 66, 150, Z.ERDE); S.x = 8; S.y = 90; S.spur.length = 0; S.grund0 = 90; for (let i = 0; i < 4; i += 1) { lenk(S, 58, 16); lenk(S, 6, 16); } r.wackelnIstKeins = S.beckenNr === 0; }
       // Gas: Berührt es Lava, geht alles auf einmal hoch und hinterlässt Luft
       { const S = kammer(20, 60, 50, 80); fuelle(S, 28, 64, 42, 74, Z.GAS); fuelle(S, 28, 60, 34, 62, Z.LAVA); let knall = false; for (let n = 0; n < 60; n += 1) { takte(S, 1); if (S.ereignis.some((e) => e.art === "knall")) knall = true; } r.gasKnallt = knall && zaehle(S, 20, 60, 50, 80, Z.GAS) < 5 && zaehle(S, 20, 60, 50, 80, Z.FEUER) === 0; }
       // Der Maulwurf: gräbt immer weiter, dreht zum Ziel, Fels bremst ihn stark
@@ -38780,8 +38790,15 @@ try {
       { const a = unterBrocken(false), b = unterBrocken(true), wann = (l, art) => l.find((e) => e[0] === art)?.[1] ?? -1; r.endeBrocken = a.da && a.S.grund === "brocken" && wann(a.l, "ende") - wann(a.l, "wackelt") > 25; r.brockenLandet = !b.S.aus && wann(b.l, "rumms") > 25 && b.S.brocken[0].y > 80; }
       return r;
     })();
-    const zeitenLvf = regeln.zeiten; delete regeln.zeiten;
-    pruefe(Object.keys(regeln).length === 18 && Object.values(regeln).every((v) => v === true), `Lavaflucht: Eine Regel gilt nicht (Takte steil und flach: ${zeitenLvf}): ${JSON.stringify(regeln)}`);
+    const zeitenLvf = [regeln.zeiten, regeln.beckenZeiten]; delete regeln.zeiten; delete regeln.beckenZeiten;
+    pruefe(Object.keys(regeln).length === 22 && Object.values(regeln).every((v) => v === true), `Lavaflucht: Eine Regel gilt nicht (Takte steil und flach, dann das Becken: ${JSON.stringify(zeitenLvf)}): ${JSON.stringify(regeln)}`);
+
+    // Über zwei Minuten kommt niemand: nicht der beste Pilot mit seinen Becken, nicht, wer immer nur quer
+    // gräbt. Und wer Becken baut, hält deutlich länger durch als derselbe Pilot ohne.
+    const runde = (saat, o) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 31 + 7))), P = Object.assign(kern.pilotNeu({ guete: "perfekt", saat }), o); let H; while (!S.aus && S.t < 200) { S.ereignis.length = 0; if (S.tick % 2 === 0) H = kern.pilot(S, P); kern.schritt(S, H); } return S; }, mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1];
+    const mitBecken = [], ohneBecken = []; for (let saat = 1; saat <= 15; saat += 1) { mitBecken.push(runde(saat, {})); ohneBecken.push(runde(saat, { hoch: 0 })); }
+    const lange = [mitBecken, ohneBecken].map((l) => [Math.round(mitte(l.map((S) => S.t))), Math.round(Math.max(...l.map((S) => S.t))), mitte(l.map((S) => S.punkte))]);
+    pruefe(lange[0][1] <= 120 && lange[1][1] <= 120 && lange[0][0] > lange[1][0] * 1.2 && lange[0][2] > lange[1][2] * 1.2, `Lavaflucht: Eine Runde dauert zu lange, oder Becken lohnen sich nicht (Median, längste, Punkte; mit und ohne Becken): ${JSON.stringify(lange)}`);
 
     // Nie eine Sackgasse: Durch jede Schicht führt ein Weg ohne harten Stein, breit genug für ihn;
     // Gold liegt nie im Fels; und jede der acht Schichten kommt in den ersten acht dran.
@@ -38847,8 +38864,8 @@ try {
       await seite.goto(`${BASIS}/lavaflucht`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLavaflucht?.bereit?.(), null, { timeout: 30000 });
       const reise = await seite.evaluate(() => {
         window.__still = true; const G = window.LernappLavaflucht, st = G.state, c = document.querySelector(".lvf-stage canvas"), k = document.createElement("canvas"), q = k.getContext("2d", { willReadFrequently: true }), bilder = new Map(); k.width = k.height = 4;
-        for (const saat of [7, 9, 12, 27, 40]) {
-          G.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "koenner", saat }); G.losGehts();
+        for (const saat of [2, 5, 13, 17, 20]) {
+          G.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "perfekt", saat }); G.losGehts();
           for (let n = 0; n < 14000 && !st.endet && bilder.size < 8; n += 1) { G.takt(1 / 60); const L = st.S.lagen[st.S.lage]; if (!bilder.has(L.art) && st.S.y > L.y + 60) { G.zeichnen(); q.drawImage(c, 0, c.height * 0.45, c.width, c.height * 0.2, 0, 0, 4, 4); const d = [...q.getImageData(0, 0, 4, 4).data], m = [0, 1, 2].map((f) => Math.round(d.filter((_, i) => i % 4 === f).reduce((a, b) => a + b) / 16)); bilder.set(L.art, m); } }
         }
         G.autopilot(false); return [...bilder];
@@ -38862,13 +38879,13 @@ try {
           for (let n = 0; n < 900 && !st.endet; n += 1) G.takt(1 / 60); G.autopilot(false);
           const S = st.S, x0 = Math.round(S.x), y0 = Math.round(S.y), fuelle = (a, b, c, d, v) => { for (let y = b; y <= d; y += 1) for (let x = a; x <= c; x += 1) if (zelle(S, x0 + x, y0 + y) !== Z.RAND) setz(S, x0 + x, y0 + y, v); };
           if (grund === "lava") fuelle(-3, -3, 3, 3, Z.LAVA); if (grund === "gas") { fuelle(-8, -4, 8, 12, Z.GAS); fuelle(-3, -8, 3, -5, Z.LAVA); }
-          if (grund === "brocken") { fuelle(-5, -14, 5, 12, Z.LUFT); S.brocken.push({ x: x0, y: y0 - 9, px: x0, py: y0 - 9, v: 30, lage: 2, zeit: 1, glut: 0, roll: 0, proll: 0, nr: 99 }); }
+          if (grund === "brocken") { fuelle(-5, -14, 5, 12, Z.LUFT); S.w0 = S.soll = -Math.PI / 2; S.brocken.push({ x: x0, y: y0 - 9, px: x0, py: y0 - 9, v: 60, lage: 2, zeit: 1, glut: 0, roll: 0, proll: 0, nr: 99 }); }
           for (let n = 0; n < 90 && !st.endet; n += 1) G.takt(1 / 60); const tick = S.tick;
-          for (let i = 0; i < 100; i += 1) { G.takt(1 / 60); if (i % 10 === 0) G.zeichnen(); } window.__still = false; return { grund: S.grund, steht: S.tick === tick, punkte: S.punkte, meter: S.meter, gold: S.gold, edel: S.edel };
+          for (let i = 0; i < 100; i += 1) { G.takt(1 / 60); if (i % 10 === 0) G.zeichnen(); } window.__still = false; return { grund: S.grund, steht: S.tick === tick, punkte: S.punkte, meter: S.meter, gold: S.gold, edel: S.edel, stau: S.stau };
         }, grund);
         await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {}); await seite.waitForFunction((p) => document.querySelector(".cm-result-score")?.textContent === String(p), v.punkte, { timeout: 4000 }).catch(() => {});
         const tafel = await seite.evaluate(() => document.querySelector(".cm-panel")?.innerText || "");
-        enden[grund] = v.grund === grund && v.steht && v.punkte === v.meter + v.gold * 25 + v.edel * 60 && v.punkte > 0 && tafel.includes(wort) && tafel.includes(`${v.meter} Meter tief`) && (!v.gold || tafel.includes(`${v.gold} Gold`)) || [v, tafel];
+        enden[grund] = v.grund === grund && v.steht && v.punkte === v.meter + v.gold * 25 + v.edel * 60 + v.stau && v.punkte > 0 && (v.stau > 0) === tafel.includes("Lava in Becken gestaut") && tafel.includes(wort) && tafel.includes(`${v.meter} Meter tief`) && (!v.gold || tafel.includes(`${v.gold} Gold`)) || [v, tafel];
       }
       pruefe(Object.values(enden).every((v) => v === true), `Lavaflucht: Ein Ende stimmt nicht, oder die Tafel nennt es nicht: ${JSON.stringify(enden)}`);
       await kontext.close();

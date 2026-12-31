@@ -915,7 +915,7 @@
     noBrakes: { fassung: "o2", auch: ["o1"], eingabe: "c" },
     // Lavaflucht: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // lavaflucht.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
-    lavaEscape: { fassung: "h1", eingabe: "abc" },
+    lavaEscape: { fassung: "h2", eingabe: "abc" },
     // Nicht blinzeln: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // nicht-blinzeln.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     dontBlink: { fassung: "h1", eingabe: "abc" },

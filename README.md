@@ -11612,24 +11612,41 @@ graben kann, um die Ecke nur noch langsam.** Wer stur nach unten gräbt, ist nac
 elf Sekunden eingeholt; wer in Kehren gräbt, Wasser anzapft und trotzdem Gold
 mitnimmt, kommt weit.
 
+**Sie wird stetig schneller** (`lavaTempo`): eine Viertelminute lang kaum, nach
+einer Minute gut doppelt, nach anderthalb fast fünfmal so schnell. Auch ausserhalb des
+Bildes holt sie auf (`fernTakt`). Über zwei Minuten kommt niemand.
+
+**Das Becken:** Geht der Gang hinab und mindestens sieben Zellen wieder hinauf,
+staut sich die Lava im tiefen Teil und muss erst über die Kante steigen
+(`beckenBauen`). Je zwei Zellen, die sie darin steigt, gibt es 5 Punkte
+(`beckenFuellen`; im Bild zählt eine einzige Zahl mit), und ist es voll, erstarrt
+sie an der Kante. Diese Kruste glüht von unten her durch und bricht am Anfang nach
+rund fünfzehn Sekunden, nach einer Minute schon nach vier (`krusteHaelt`, `krustenTakt`). Mit Becken
+hält derselbe Pilot anderthalbmal so lange durch wie ohne.
+
 **Steuerung:** Er gräbt immer. Der Finger zieht ihn, egal wo er liegt: Es zählt
 die Richtung vom Aufsetzen aus, und der Anker läuft nach. Loslassen heisst
 weitergraben, ein blosser Tipp gräbt zum Tipp hin. Die Maus führt ohne Klick,
 Pfeile und WASD gehen auch schräg.
 
-**Punkte:** 1 je Meter Tiefe, 25 je Gold, 60 je Edelstein.
+**Punkte:** 1 je Meter Tiefe, 25 je Gold, 60 je Edelstein, 5 je zwei Zellen im
+Becken.
 
 **Acht Schichten**, jede mit einer neuen Sache: Garten, Lehm (Wasser: Lava wird
 zu Stein, der langsam wieder schmilzt), Alte Mine (offene Stollen, durch die auch
 die Lava schiesst, und die Lore voll Gold), Saurierfriedhof (Knochen im Weg),
-Kristallhöhlen (Edelsteine in grossen Hohlräumen), Faule Erde (Gas, das
-explodiert, sobald Lava es berührt), Unterirdischer See, Tiefer Fels (Brocken,
+Kristallhöhlen (Edelsteine in grossen Hohlräumen), Grubengas (gelbgrüne Schwaden:
+hindurchgraben ist harmlos, aber sobald Lava sie berührt, explodieren sie und
+reissen die Erde auf; offen steigt das Gas durch die Gänge der Lava entgegen),
+Unterirdischer See, Tiefer Fels (Brocken,
 die fallen, wenn man sie untergräbt; sie verstopfen den Gang oder treffen einen).
 Danach kommen sie gemischt und härter. Nach unten führt immer ein Weg ohne Stein.
+Was eine Schicht Neues bringt, steht unter ihrem Namen (`dazu`), und vor den ersten
+Gastaschen stecken Warntafeln in der Erde.
 
 **Der Kern** (`lavaflucht.js`, `lavaEscape`) ist ein Feld aus Zellen, 72 breit, im
 Ring von 512 Zeilen: Erde, Luft, Fels, Lava, Wasser, Stein, Gas, Feuer. Die Lava
-rechnet 33 bis 40 Takte in der Sekunde (`lavaTempo`), fällt, läuft schräg und zur
+rechnet am Anfang 33 Takte in der Sekunde, am Schluss rund 300, fällt, läuft schräg und zur
 Seite, drückt nach (auch über einen Buckel) und frisst sich mit der Zeit nach
 unten durch die Erde (`lavaFrass`). Einzelne Tropfen kühlen ab; erst drei Zellen
 Lava am Maulwurf sind das Ende. Aufgezeichnet wird die Richtung in 64 Stufen.
@@ -11640,9 +11657,14 @@ etwas geändert hat. Dazwischen fliessen Lava und Wasser, darüber liegt das Lic
 Die Glut leuchtet durch die Gänge voraus, bevor man die Lava sieht. Noch ohne
 gemalte Bilder: Alle Dinge stehen in `dingeMalen` und lassen sich dort ersetzen.
 
-**Gemessen** (Pilot, je 60 Runden, Median): Neuling 46 s und 600 Punkte, geübt
-62 s und 1000, Könner 99 s und 2200. Blind hin und her gibt höchstens die Hälfte
-des Neulings.
+**Aufzeichnung** in Fassung `h2`: Die erste Fassung hatte eine Lava, die kaum
+schneller wurde und einen langen Aufstieg nie schaffte; eine Runde dauerte bis zu
+sieben Minuten. Bestenlisten von damals zählen nach den alten Regeln – der Admin
+leert sie beim Veröffentlichen («Bestenliste leeren»).
+
+**Gemessen** (Pilot, je 15 Runden, Median): Neuling 57 s und 830 Punkte, geübt
+80 s und 1270, Könner 102 s und 1770. Der längste von 52 Läufen des besten Piloten
+dauerte 118 s. Blind hin und her gibt höchstens die Hälfte des Neulings.
 
 ### Loch in der Wand (Dezember 2026)
 
