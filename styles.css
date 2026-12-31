@@ -4949,16 +4949,20 @@ h2 {
   backdrop-filter: blur(10px) saturate(1.3);
   text-shadow: none;
 }
-.las-stage .las-prompt { top: calc(var(--cm-oben) + 8px); }
+/* Oben hängen Uhr und Tafel, am Horizont steht der Zug: Der Satz steht unten, vor dem Pferd. */
+.las-stage .las-prompt { top: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 .las-stage:not([data-phase="intro"]) .las-prompt { opacity: 0; }
 .las-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
-/* Auf dem schmalsten Handy drei Zeilen; quer steht der Satz neben der Weide statt auf der Herde. */
+/* Quer steht er links neben der Weide statt auf der Herde. */
 @media (max-width: 360px) { .las-prompt { padding: 6px 8px; } }
-@media (orientation: landscape) and (max-height: 520px) {
-  .las-stage .las-prompt { left: auto; right: calc(12px + var(--safe-right, 0px)); transform: none; max-width: 25ch; }
+@media (min-aspect-ratio: 1.3) {
+  .las-stage .las-prompt { top: calc(var(--cm-oben) + 8px); bottom: auto; left: calc(12px + var(--safe-left, 0px)); transform: none; max-width: 24ch; }
 }
 .las-feld { width: 100%; background: #4a2a16; }
 .las-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.las-laden { position: absolute; inset: 0; display: grid; place-items: center; background: #4a2a16; }
+.las-balken { position: relative; width: min(46%, 220px); height: 5px; border-radius: 3px; overflow: hidden; background: rgb(255 240 215 / 0.16); }
+.las-balken::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #e8b45a; transform: scaleX(var(--k, 0)); transform-origin: 0 50%; transition: transform 0.2s ease-out; }
 /* === Lasso – Ende === */
 
 /* === Planetensuppe (planetensuppe.js) – Anfang === */

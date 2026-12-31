@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-23";
+export const FASSUNG = "2026-12-31-24";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -838,9 +838,9 @@ export const SPIELE = [
   },
   {
     seite: "lasso", spiel: "lassoLoop", page: "lasso", js: "lasso.js",
-    titel: "Lasso", buehne: { id: "las-stage", klasse: "cm-stage las-stage" },
-    text: "Lasso: Zieh mit dem Finger eine Schlinge um die Herde – je mehr Tiere auf einmal drin sind, desto mehr zählt jedes. Aber nie um einen Stier: Ist auch nur einer mit drin, ist sofort Schluss. Es werden immer mehr, sie sprinten immer öfter los – und wer trödelt, den rennt einer um.",
-    baut: "die Prärie, die Herde, die Stiere und die Schlinge aus Seil",
+    titel: "Lasso", buehne: { id: "las-stage", klasse: "cm-stage las-stage" }, gross: "bilder/lasso",
+    text: "Lasso: Zieh mit dem Finger eine Schlinge um die Herde – je mehr Tiere auf einmal drin sind, desto mehr zählt jedes. Alle steigen in den Viehzug, und der muss voll sein, bevor er abfährt; was danach noch dazukommt, zählt doppelt. Aber nie um einen Stier: Ist auch nur einer mit drin, ist sofort Schluss.",
+    baut: "die Prärie, den Viehzug, die Herde, die Stiere und den Cowboy mit seinem Seil",
   },
   {
     seite: "planetensuppe", spiel: "planetSoup", page: "planetensuppe", js: "planetensuppe.js",
