@@ -11605,7 +11605,8 @@ der nächste bleiben). Vergrössert gelegt brauchte ein Bild gut dreimal so lang
 **Klänge** (`rueckstoss.*`, 21 Plätze): dreizehn erzeugte (`rks-*`), vier geteilte und
 vier Kulissen, die mit der Gegend wechseln (`kulissenTakt`).
 
-**Aufzeichnung** (Fassung `z2`): jeder Schuss als Zug, a der Schritt (60 je Sekunde),
+**Aufzeichnung** (Fassung `z2`; die Bestenlisten aus `z1` zählen nach den alten Regeln,
+der Admin leert sie beim Veröffentlichen): jeder Schuss als Zug, a der Schritt (60 je Sekunde),
 b die Richtung in 4096steln eines Kreises, c Nummer und Art. Ein Tipp mit leerem
 Rohr steht nicht darin.
 
@@ -11959,6 +11960,9 @@ gemalt: Jede Haltung eines Tiers entsteht einmal (`MAL`, `figur`), mit Licht
 von oben und Umriss, und wird dann nur aufgelegt; ihr Schattenriss ist
 zugleich der Schatten. Die Gegenden malt `landMalen` in kleinen Stücken
 voraus, damit der Wechsel nicht stockt.
+
+Aufgezeichnet wird in Fassung `h2`; die Bestenlisten aus `h1`, als die Sonne noch die
+Uhr war, zählen nach den alten Regeln, der Admin leert sie beim Veröffentlichen.
 
 Gemessen mit nachgebildeten Spielern (80 Runden je Güte, im Median): Neuling
 38 s und 504 Punkte, geübt 51 s und 1416, Könner 79 s und 2454, fehlerlos
