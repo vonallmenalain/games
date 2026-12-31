@@ -749,9 +749,10 @@ const ATTRAPPE = `
 const browser = await playwright.chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const fehlerAufSeite = [];
 
-// Der Adminbereich, angemeldet, mit eigenen Turnieren (3d, 3d3).
-async function wochenAdmin(anfang) {
-  const kontext = await browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: "block" });
+// Der Adminbereich, angemeldet, mit eigenen Turnieren (3d, 3d3, 4j2b) – und,
+// wer es braucht, in einer anderen Zeitzone oder Grösse (mehr).
+async function wochenAdmin(anfang, mehr = {}) {
+  const kontext = await browser.newContext({ viewport: { width: 1100, height: 900 }, serviceWorkers: "block", ...mehr });
   const seite = await kontext.newPage();
   seite.on("pageerror", (fehler) => fehlerAufSeite.push(String(fehler.message || fehler)));
   await seite.addInitScript((daten) => { window.__miniTurniereAnfang = daten; }, anfang);
@@ -41266,9 +41267,11 @@ try {
   // --- 4j2. Die Aktivität oben im Adminbereich ------------------------------------
   // Wer zuletzt gespielt hat, welche Runden und wie lange (admin.js,
   // baueAktivitaet): je Name ein Bereich, wer gerade was spielt (live, aus
-  // denselben Zetteln wie im Wochencup), jede Runde zum Aufklappen, Tage zum Wählen (einer, mit Ctrl/⌘/Shift oder «Mehrere Tage»
-  // mehrere), Rekorde und Bestwerte, wer neu ist, was am meisten gespielt
-  // wurde (über die gewählten Tage). Gelesen wird einmal, danach nur, was dazukam –
+  // denselben Zetteln wie im Wochencup), jede Runde zum Aufklappen, Tage zum
+  // Wählen (einer, mit Ctrl/⌘/Shift oder «Mehrere Tage» mehrere), Rekorde und
+  // Bestwerte, wer neu ist, was am meisten gespielt wurde – alles über die
+  // gewählten Tage. Der Filter, Wochen und Monate: 4j2b. Gelesen wird einmal,
+  // danach nur, was dazukam –
   // und solange die Seite offen ist, kommt jede neue Runde als Strom.
   {
     const MIN = 60 * 1000;
@@ -41400,13 +41403,16 @@ try {
     await zettel("", MIA, { name: "Mia", spiel: "towerStack", p: 3, lebt: JETZT + 2 });
     await lageWird("Mia spielt Turmbau");
 
-    // Heute und die letzten 7 Tage. Die Runde vor 20 Tagen zählt nicht mehr
-    // mit.
-    const zahlen = await seite.$$eval(".adm-aktiv-gruppe", (g) => g.map((x) => [...x.querySelectorAll(".adm-aktiv-zahl")].map((z) => z.textContent.replace(/\s+/g, " ").trim())));
-    pruefe(JSON.stringify(zahlen) === JSON.stringify([["1Spieler", "4Runden", "4minSpielzeit"], ["3Spieler", "9Runden", "8minSpielzeit"]]),
-      `Die Zahlen für heute und die letzten 7 Tage stimmen nicht: ${JSON.stringify(zahlen)}`);
-    pruefe(await seite.locator(".adm-aktiv-gruppe").nth(1).locator(".adm-aktiv-kopfknopf").count() === 3,
-      "Unter den Zahlen der letzten 7 Tage stehen nicht die drei, die gespielt haben.");
+    // Zuerst der Filter, daneben eine Kachel mit den Zahlen über das, was er
+    // zeigt – ohne Filter die 14 Tage. Die Runde vor 20 Tagen zählt nicht
+    // mehr mit. (Bis zum 31. Dezember 2026 waren es zwei, «Heute» und «Letzte
+    // 7 Tage».)
+    const zahlen = () => seite.$$eval(".adm-aktiv-gruppe", (g) => g.map((x) => [x.querySelector(".adm-aktiv-ueber").textContent, ...[...x.querySelectorAll(".adm-aktiv-zahl")].map((z) => z.textContent.replace(/\s+/g, " ").trim())]));
+    pruefe(JSON.stringify(await zahlen()) === JSON.stringify([["Letzte 14 Tage", "3Spieler", "9Runden", "8minSpielzeit"]])
+      && await seite.evaluate(() => document.querySelector(".adm-aktiv-oben").firstElementChild.classList.contains("adm-aktiv-filter")) && await seite.locator(".adm-filter-weg:visible").count() === 0,
+      `Oben stehen nicht der Filter und eine Kachel mit den Zahlen der 14 Tage: ${JSON.stringify(await zahlen())}`);
+    pruefe(await seite.locator(".adm-aktiv-gruppe .adm-aktiv-kopfknopf").count() === 3,
+      "Unter den Zahlen der letzten 14 Tage stehen nicht die drei, die gespielt haben.");
     const tage = await seite.$$eval(".adm-tage .adm-tag", (t) => t.map((b) => ({ tag: Number(b.dataset.tag), leer: b.classList.contains("ist-leer"), heute: b.classList.contains("ist-heute") })));
     pruefe(tage.length === 14 && tage[13].heute && tage[13].tag === tagVon(JETZT)
       && JSON.stringify(tage.filter((t) => !t.leer).map((t) => t.tag)) === JSON.stringify([tagVon(umTag(3, 10)), tagVon(umTag(1, 18)), tagVon(JETZT)]),
@@ -41497,9 +41503,13 @@ try {
       && JSON.stringify(await gedrueckt()) === JSON.stringify([tagVon(umTag(3, 10))])
       && await seite.locator(".adm-spieler-tage.hat-wahl .adm-spieler-tag.ist-gewaehlt").count() === 1,
       `Ein Tipp auf einen Tag zeigt nicht nur ihn: ${JSON.stringify(await karten())} / ${await text(".adm-aktiv-wahl")}`);
-    // «Meistgespielt» folgt: nur Grosis zwei Runden Turmbau an dem Tag.
+    // «Meistgespielt» folgt: nur Grosis zwei Runden Turmbau an dem Tag. Die
+    // Zahlen, die Rekorde und «Neu dabei» auch – dort war an dem Tag nichts.
     pruefe(JSON.stringify(await meist()) === JSON.stringify(["towerStack:2 Runden · 1 Spieler"]) && /^Meistgespielt · \w\w \d\d\.\d\d\.$/i.test(await meistTitel()),
       `«Meistgespielt» zeigt nicht nur den gewählten Tag: ${await meistTitel()} / ${JSON.stringify(await meist())}`);
+    pruefe(JSON.stringify((await zahlen())[0].slice(1)) === JSON.stringify(["1Spieler", "2Runden", "2minSpielzeit"]) && /^\w\w \d\d\.\d\d\.\d{4}$/.test((await zahlen())[0][0])
+      && /Keine neuen Rekorde oder Bestwerte an diesem Tag\.$/.test(await text(".adm-aktiv-hoch")) && /An diesem Tag ist niemand neu dazugekommen\.$/.test(await text(".adm-aktiv-neu")),
+      `Zahlen, Rekorde oder «Neu dabei» gelten nicht nur für den gewählten Tag: ${JSON.stringify(await zahlen())} / ${await text(".adm-aktiv-hoch")} / ${await text(".adm-aktiv-neu")}`);
     // Mit Ctrl ein zweiter dazu, mit ⌘ wieder weg.
     await tagKnopf(1).click({ modifiers: ["Control"] });
     pruefe(JSON.stringify(await karten()) === JSON.stringify(["leo:1:3", "grosi:1:2"]) && /^Gespielt an 2 Tagen$/i.test(await text(".adm-aktiv-zuletzt .adm-aktiv-ueber"))
@@ -41591,7 +41601,7 @@ try {
     await seite.waitForFunction(() => document.querySelectorAll(".adm-spieler.ist-jetzt .adm-spieler-spiel").length === 2, null, { timeout: 4000 }).catch(() => {});
     const nachStrom = await hoch();
     pruefe(await seite.locator(".adm-spieler.ist-jetzt .adm-runde").count() === 5 && /^R Mia 20 .*Rekord in Fischteich · gerade eben$/.test(nachStrom[0] || "")
-      && JSON.stringify((await seite.$$eval(".adm-aktiv-gruppe", (g) => g.map((x) => x.querySelectorAll(".adm-aktiv-zahl strong")[1].textContent)))) === JSON.stringify(["5", "10"]),
+      && (await zahlen())[0][2] === "10Runden",
       `Die neue Runde kam nicht als Strom dazu: ${JSON.stringify(nachStrom)}`);
     // Mias 20 schlägt Leos 15: Seiner ist jetzt ein Bestwert.
     pruefe(nachStrom.length === 1 && JSON.stringify(await hochWahl()) === JSON.stringify(["*Rekorde1", "Bestwerte2"]),
@@ -41657,6 +41667,211 @@ try {
     });
     pruefe(handy.breit && handy.raus.length === 0 && handy.dauer, `Am Handy ragt die Aktivität hinaus, oder die Dauer der Runden fehlt: ${JSON.stringify(handy)}`);
     pruefe(fehlerHier.length === 0, `Die Aktivität im Adminbereich hat sich beschwert – ${fehlerHier.join(" / ")}`);
+    await kontext.close();
+  }
+
+  // --- 4j2b. Der Filter der Aktivität, Wochen und Monate ----------------------------
+  // Ein Filter oder ein Tipp auf einen Balken gilt für die ganze Aktivität:
+  // Zahlen, Balken, Spieler, Rekorde, Neue, Meistgespieltes. Es ist
+  // Donnerstag, 17. Dezember 2026, 20:40 in Zürich (KW 51), auf jedem Rechner.
+  {
+    const um = (mo, t, h = 0, mi = 0) => zuerichZeit(2026, mo, t, h, mi);
+    const NUN = um(12, 17, 20, 40);
+    const [CUP50, CUP51, CUP52] = [-7, 0, 7].map((t) => wocheIn(NUN + t * TAG));
+    const ADVENT = "advent-test234567";
+    const cup = (w, spiele) => turnierVorlage(w.id, { name: `Wochencup KW ${w.kw}`, spiele, startMs: w.startMs, endeMs: w.endeMs, versuche: 0, wertung: "punkte", sichtbar: "link", woche: true });
+    const [MIA, LEO, GROSI] = ["mini_miamiamiamia", "mini_leoleoleoleo", "mini_grosigrosigro"];
+    const runde = (game, spieler, name, nr, punkte, minuten, zeitMs, quelle = "") => ({ id: `${game}_${spieler}_${nr}`, game, spieler, name, nr, punkte, ms: minuten * MINUTE, zeitMs, quelle });
+    const runden = [
+      runde("towerStack", MIA, "Mia", 1, 30, 2, um(10, 1, 10)),
+      runde("towerStack", MIA, "Mia", 2, 40, 3, um(11, 29, 15), "turnier"),
+      runde("fishPond", LEO, "Leo", 1, 12, 1, um(12, 9, 18), "turnier"),
+      runde("towerStack", MIA, "Mia", 3, 25, 2, um(12, 15, 12), "turnier"),
+      runde("towerStack", MIA, "Mia", 4, 44, 2, um(12, 15, 12, 10), "turnier"),
+      runde("towerStack", MIA, "Mia", 5, 60, 1, um(12, 16, 9)),
+      runde("fishPond", GROSI, "Grosi", 1, 20, 1, um(12, 17, 19)),
+      runde("fishPond", GROSI, "Grosi", 2, 9, 1, um(12, 17, 19, 30), "live"),
+      runde("towerStack", LEO, "Leo", 1, 33, 4, um(12, 17, 20), "turnier"),
+    ];
+    const eintrag = (game, spieler, name, punkte, versuche, erstesMs, updatedAtMs) => ({ id: `${game}_${spieler}`, game, spieler, name, punkte, versuche, spielMs: MINUTE, erstesMs, updatedAtMs });
+    const imTurnier = (turnier, game, spieler, name, punkte, updatedAtMs) => ({ turnier, game, spieler, name, punkte, versuche: 1, offen: false, updatedAtMs });
+    const { kontext, seite } = await wochenAdmin({
+      turniere: [cup(CUP50, ["fishPond"]), cup(CUP51, ["towerStack", "liftBoy"]), cup(CUP52, ["numberLine"]),
+        turnierVorlage(ADVENT, { name: "Adventscup", spiele: ["towerStack"], startMs: um(11, 28, 12), endeMs: um(11, 29, 22) })],
+      eintraege: [imTurnier(ADVENT, "towerStack", MIA, "Mia", 40, um(11, 29, 15)), imTurnier(CUP50.id, "fishPond", LEO, "Leo", 12, um(12, 9, 18)),
+        imTurnier(CUP51.id, "towerStack", MIA, "Mia", 44, um(12, 15, 12, 10)), imTurnier(CUP51.id, "towerStack", LEO, "Leo", 33, um(12, 17, 20))],
+    }, { timezoneId: "Europe/Zurich" });
+    await seite.clock.setFixedTime(new Date(NUN));
+    await seite.addInitScript((d) => {
+      if (localStorage.getItem("__mini_attrappe")) return;
+      localStorage.setItem("__mini_attrappe", JSON.stringify(d.eintraege.map((e) => [e.id, e])));
+      localStorage.setItem("__mini_runden_attrappe", JSON.stringify(d.runden.map((r) => [r.id, r])));
+    }, { runden, eintraege: [eintrag("towerStack", MIA, "Mia", 60, 5, um(10, 1, 10), um(12, 16, 9)), eintrag("fishPond", LEO, "Leo", 12, 1, um(12, 9, 18), um(12, 9, 18)),
+      eintrag("towerStack", LEO, "Leo", 33, 1, um(12, 17, 20), um(12, 17, 20)), eintrag("fishPond", GROSI, "Grosi", 20, 2, um(12, 17, 19), um(12, 17, 19, 30))] });
+    const auf = async () => {
+      await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+      await bereichAuf(seite, "aktivitaet");
+      await seite.waitForSelector(".adm-aktiv .adm-spieler", { timeout: 8000 });
+      await seite.waitForSelector(`.adm-aktiv-quelle option[value="t:${CUP51.id}"]`, { state: "attached", timeout: 8000 }).catch(() => {});
+    };
+    await auf();
+    // Was dasteht, in einem Stück. Wartet, bis nichts mehr lädt.
+    const steht = async () => {
+      await seite.waitForFunction(() => !document.querySelector(".adm-tage-laedt"), null, { timeout: 6000 }).catch(() => {});
+      return seite.evaluate(() => {
+        const t = (wo, von = document) => von.querySelector(wo)?.textContent.replace(/\s+/g, " ").trim() || "";
+        const alle = (wo) => [...document.querySelectorAll(wo)];
+        return {
+          titel: t(".adm-aktiv-gruppe .adm-aktiv-ueber"),
+          dazu: t(".adm-aktiv-gruppe .adm-aktiv-dazu"),
+          zahlen: alle(".adm-aktiv-gruppe .adm-aktiv-zahl strong").map((x) => x.textContent).join(" | "),
+          schalter: alle(".adm-aktiv-zeit .adm-chip").map((b) => `${b.getAttribute("aria-pressed") === "true" ? "*" : ""}${b.textContent}`).join(" | "),
+          balken: alle(".adm-tag").map((b) => `${b.getAttribute("aria-pressed") === "true" ? "*" : ""}${b.disabled ? "-" : ""}${t(".adm-tag-name", b)}${b.classList.contains("ist-leer") ? "" : "!"}`).join(" "),
+          arten: alle(".adm-tage-arten .adm-chip").map((b) => `${b.getAttribute("aria-pressed") === "true" ? "*" : ""}${b.disabled ? "-" : ""}${b.textContent}`).join(" "),
+          ueber: t(".adm-aktiv-zuletzt .adm-aktiv-ueber"),
+          wahl: t(".adm-aktiv-wahl"),
+          spieler: alle(".adm-aktiv-zuletzt .adm-spieler").map((k) => `${k.dataset.wer}:${t(".adm-spieler-summe strong", k)}`).join(" "),
+          hoch: alle(".adm-aktiv-hoch .adm-hoch").map((h) => `${t(".adm-person", h)} ${t(".adm-hoch-wert", h)}`).join(" | ") || t(".adm-aktiv-hoch .adm-hinweis"),
+          hochTitel: t(".adm-aktiv-hoch .adm-aktiv-ueber"),
+          neu: alle(".adm-aktiv-neu .adm-person").map((p) => p.textContent).join(" ") || t(".adm-aktiv-neu .adm-hinweis"),
+          meist: alle(".adm-aktiv-meist .adm-meist").map((m) => `${m.dataset.spiel}:${parseInt(t(".adm-meist-zahl", m), 10)}`).join(" "),
+          gefiltert: document.querySelector(".adm-aktiv-filter").classList.contains("ist-gefiltert"),
+          weg: Boolean(document.querySelector(".adm-aktiv-filter .adm-filter-weg")?.getClientRects().length),
+        };
+      });
+    };
+    // Nur, was nicht so dasteht wie erwartet.
+    const soll = async (erwartet, satz) => {
+      const ist = await steht();
+      const anders = Object.keys(erwartet).filter((k) => ist[k] !== erwartet[k]);
+      pruefe(anders.length === 0, `${satz}: ${anders.map((k) => `${k} «${ist[k]}» statt «${erwartet[k]}»`).join(", ")}`);
+    };
+    const quelle = (wert) => seite.locator(".adm-aktiv-quelle").selectOption(wert);
+    const schalter = (wort) => seite.locator(".adm-aktiv-zeit .adm-chip", { hasText: new RegExp(`^${wort}$`) }).click();
+    const art = (wert) => seite.locator(`.adm-tage-arten [data-art="${wert}"]`).click();
+    const balken = (ms) => seite.locator(`.adm-tag[data-tag="${ms}"]`);
+
+    // Ohne Filter die 14 Tage. In der Auswahl stehen die Wochen und die
+    // Turniere, die schon begonnen haben, die neuesten zuerst.
+    const VIERZEHN = { titel: "Letzte 14 Tage", dazu: "Fr 04.12. – Do 17.12.", zahlen: "3 | 7 | 12min", schalter: "Heute | Gestern | 7 Tage | *14 Tage", arten: "*Tage Wochen Monate", ueber: "Zuletzt gespielt",
+      spieler: "leo:2 grosi:2 mia:3", hoch: "Grosi 20 Fische | Mia 60 Blöcke", neu: "Grosi Leo", meist: "towerStack:4 fishPond:3", gefiltert: false, weg: false };
+    await soll(VIERZEHN, "Ohne Filter steht in der Aktivität nicht, was in 14 Tagen war");
+    const auswahl = await seite.$$eval(".adm-aktiv-quelle option", (o) => o.map((x) => `${x.value}=${x.textContent}`));
+    pruefe(JSON.stringify(auswahl) === JSON.stringify(["alle=Alles", "app=Nur App, ohne Turniere", "cup=Wochencup, alle Wochen", "turniere=Andere Turniere, alle", "live=Nur Multiplayer",
+      `t:${CUP51.id}=KW 51 · 14.12.–20.12. · läuft`, `t:${CUP50.id}=KW 50 · 7.12.–13.12.`, `t:${ADVENT}=Adventscup`]),
+      `Im Filter der Aktivität stehen nicht die Wochen und Turniere, die begonnen haben: ${JSON.stringify(auswahl)}`);
+
+    // Ein Tag: alles nur noch über ihn. Die Schalter wählen dieselben Balken.
+    await balken(um(12, 16)).click();
+    await soll({ titel: "Gestern", dazu: "Mi 16.12.2026", zahlen: "1 | 1 | 1min", schalter: "Heute | *Gestern | 7 Tage | 14 Tage", ueber: "Gespielt am Mi 16.12.2026", spieler: "mia:1", hoch: "Mia 60 Blöcke",
+      hochTitel: "Rekorde und Bestwerte · Mi 16.12.", neu: "An diesem Tag ist niemand neu dazugekommen.", meist: "towerStack:1", gefiltert: true, weg: true }, "Ein Tipp auf einen Tag gilt nicht für die ganze Aktivität");
+    await schalter("Heute");
+    await soll({ titel: "Heute", zahlen: "2 | 3 | 6min", balken: "Fr Sa So Mo Di Mi! Do Fr Sa So Mo Di! Mi! *Do!", spieler: "leo:1 grosi:2", hoch: "Grosi 20 Fische", neu: "Grosi", meist: "fishPond:2 towerStack:1" }, "«Heute» im Filter zeigt nicht nur heute");
+    await schalter("7 Tage");
+    await soll({ titel: "Letzte 7 Tage", dazu: "Fr 11.12. – Do 17.12.", zahlen: "3 | 6 | 11min", ueber: "Gespielt an 7 Tagen", neu: "Grosi" }, "«7 Tage» im Filter zeigt nicht die letzten sieben Tage");
+
+    // Nur der Wochencup – zu welchem Turnier eine Runde gehört, sagen seine
+    // Einträge. Die Wahl der Tage bleibt dabei stehen, «Aufheben» nimmt beides.
+    await quelle("cup");
+    await soll({ titel: "Letzte 7 Tage", dazu: "Fr 11.12. – Do 17.12. · nur Wochencup", zahlen: "2 | 3 | 8min", spieler: "leo:1 mia:2" }, "Der Wochencup der letzten sieben Tage stimmt nicht");
+    await schalter("14 Tage");
+    await soll({ zahlen: "2 | 4 | 9min", balken: "Fr Sa So Mo Di Mi! Do Fr Sa So Mo Di! Mi Do!", wahl: "Letzte 14 Tage · nur Wochencup · 2 Spieler · 4 Runden · 9 min", hoch: "Keine neuen Rekorde oder Bestwerte im Wochencup in den letzten 14 Tagen.",
+      neu: "Leo", meist: "towerStack:3 fishPond:1", gefiltert: true }, "Der Filter «Wochencup» zeigt nicht nur, was im Wochencup gespielt wurde");
+    await quelle("app");
+    await soll({ zahlen: "2 | 2 | 2min", spieler: "grosi:1 mia:1" }, "Der Filter «Nur App» stimmt nicht");
+    await quelle("live");
+    await soll({ zahlen: "1 | 1 | 1min", spieler: "grosi:1" }, "Der Filter «Multiplayer» stimmt nicht");
+    await quelle("turniere");
+    await soll({ zahlen: "0 | 0 | –", ueber: "Zuletzt gespielt", spieler: "" }, "Der Filter «Andere Turniere» zählt in den letzten 14 Tagen etwas");
+    await seite.locator(".adm-aktiv-filter .adm-filter-weg").click();
+    await soll(VIERZEHN, "«Aufheben» zeigt nicht wieder alles");
+
+    // Ein einzelner Wochencup: seine sieben Tage, auch die, die noch kommen.
+    // Rekorde gelten darin – Mias 60 aus der App zählt nicht, ihre 44 führt.
+    await quelle(`t:${CUP51.id}`);
+    const WOCHE = { titel: "Wochencup KW 51", dazu: "Mo 14.12. – So 20.12.", zahlen: "2 | 3 | 8min", schalter: "Heute | Gestern | *Ganze Woche", balken: "Mo Di! Mi Do! -Fr -Sa -So", arten: "*Tage -Wochen -Monate",
+      spieler: "leo:1 mia:2", hoch: "Mia 44 Blöcke", hochTitel: "Rekorde und Bestwerte · Wochencup KW 51", neu: "Im Wochencup KW 51 ist niemand neu dazugekommen.", meist: "towerStack:3" };
+    await soll(WOCHE, "Ein einzelner Wochencup zeigt nicht nur seine Runden und Tage");
+    await balken(um(12, 15)).click();
+    await soll({ titel: "Di 15.12.2026", dazu: "Wochencup KW 51", zahlen: "1 | 2 | 4min", spieler: "mia:2", hoch: "Mia 44 Blöcke", meist: "towerStack:2" }, "Ein Tag im Wochencup zeigt nicht nur ihn");
+    await schalter("Ganze Woche");
+    // Der Strom: Leo überholt Mia. Es zählt, ohne dass jemand neu lädt.
+    await seite.evaluate(() => document.activeElement?.blur());
+    await seite.evaluate((r) => window.__miniRundenNeu([r]), runde("towerStack", LEO, "Leo", 2, 50, 1, NUN - 1000, "turnier"));
+    await seite.waitForFunction(() => /^4$/.test(document.querySelectorAll(".adm-aktiv-gruppe .adm-aktiv-zahl strong")[1]?.textContent || ""), null, { timeout: 4000 }).catch(() => {});
+    await soll({ ...WOCHE, zahlen: "2 | 4 | 9min", spieler: "leo:2 mia:2", hoch: "Leo 50 Blöcke", meist: "towerStack:4" }, "Eine neue Runde kommt im gewählten Wochencup nicht dazu");
+    // Und «Neu laden» behält die Wahl.
+    await seite.evaluate((e) => { window.__miniEintraege.set(e.id, e); localStorage.setItem("__mini_attrappe", JSON.stringify([...window.__miniEintraege])); }, eintrag("towerStack", LEO, "Leo", 50, 2, um(12, 17, 20), NUN - 1000));
+    await seite.locator(".adm-kopf button", { hasText: "Neu laden" }).click();
+    await seite.waitForTimeout(400);
+    await seite.waitForFunction(() => /KW 51/.test(document.querySelector(".adm-aktiv-gruppe .adm-aktiv-ueber")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    await soll({ ...WOCHE, zahlen: "2 | 4 | 9min", spieler: "leo:2 mia:2", hoch: "Leo 50 Blöcke", meist: "towerStack:4" }, "«Neu laden» behält den gewählten Wochencup nicht");
+    await quelle("alle");
+
+    // Wochen: ein Balken je Kalenderwoche. Was vor den 14 Tagen liegt, liest
+    // das Gerät jetzt – einmal, und nur, was es noch nicht hat.
+    pruefe(await seite.evaluate(() => window.__miniRundenGefragt === undefined), "Schon die 14 Tage lesen ältere Runden.");
+    await art("wochen");
+    await soll({ titel: "Letzte 12 Wochen", dazu: "KW 40 – KW 51", zahlen: "3 | 10 | 18min", schalter: "Diese Woche | Letzte Woche | 4 Wochen | *12 Wochen", arten: "Tage *Wochen Monate",
+      balken: "40! 41 42 43 44 45 46 47 48! 49 50! 51!", spieler: "leo:3 grosi:2 mia:5", neu: "Grosi Leo Mia", gefiltert: false }, "Die Wochen stimmen nicht");
+    pruefe(await seite.evaluate(() => document.activeElement?.dataset?.art) === "wochen", "Nach dem Wechsel auf die Wochen ist der Fokus weg.");
+    const gefragt = await seite.evaluate(() => window.__miniRundenGefragt);
+    pruefe(gefragt?.vonMs === um(9, 28) && gefragt?.bisMs === um(12, 4) - 1, `Für die Wochen wurde nicht genau das Fehlende gelesen: ${JSON.stringify(gefragt)}`);
+    await balken(um(11, 23)).click();
+    await soll({ titel: "KW 48", dazu: "23.11. – 29.11.2026", zahlen: "1 | 1 | 3min", ueber: "Gespielt in KW 48", wahl: "23.11. – 29.11.2026 · 1 Spieler · 1 Runde · 3 min", spieler: "mia:1", hoch: "Keine neuen Rekorde oder Bestwerte in dieser Woche.",
+      hochTitel: "Rekorde und Bestwerte · KW 48", neu: "In dieser Woche ist niemand neu dazugekommen.", meist: "towerStack:1" }, "Ein Tipp auf eine Woche zeigt nicht nur sie");
+    await quelle("turniere");
+    await soll({ dazu: "23.11. – 29.11.2026 · nur andere Turniere", zahlen: "1 | 1 | 3min" }, "Der Adventscup zählt nicht als anderes Turnier");
+    await quelle("cup");
+    await soll({ zahlen: "0 | 0 | –", hoch: "Keine neuen Rekorde oder Bestwerte im Wochencup in dieser Woche." }, "Der Adventscup zählt als Wochencup");
+    await seite.locator(".adm-aktiv-filter .adm-filter-weg").click();
+
+    // Monate: mindestens sechs, dahinter nur, was es schon gab.
+    await art("monate");
+    await soll({ titel: "Letzte 6 Monate", dazu: "Juli 2026 – Dez. 2026", zahlen: "3 | 10 | 18min", balken: "Jul Aug Sep Okt! Nov! Dez!", schalter: "Dieser Monat | Letzter Monat | 3 Monate | *6 Monate" }, "Die Monate stimmen nicht");
+    await balken(um(12, 1)).click();
+    await soll({ titel: "Dieser Monat", dazu: "Dezember 2026", ueber: "Gespielt im Dezember 2026", zahlen: "3 | 8 | 13min", neu: "Grosi Leo" }, "Ein Tipp auf einen Monat zeigt nicht nur ihn");
+
+    // Beim nächsten Mal wieder die 14 Tage – und die Monate liegen schon auf
+    // dem Gerät, auch die Tage des Adventscups.
+    await seite.waitForTimeout(1700);
+    await auf();
+    await soll({ titel: "Letzte 14 Tage", zahlen: "3 | 8 | 13min", gefiltert: false }, "Beim nächsten Mal stehen nicht wieder die 14 Tage da");
+    await art("monate");
+    await soll({ zahlen: "3 | 10 | 18min", balken: "Jul Aug Sep Okt! Nov! Dez!" }, "Die Monate stimmen beim zweiten Mal nicht");
+    await quelle(`t:${ADVENT}`);
+    await soll({ titel: "Adventscup", dazu: "Sa 28.11. – So 29.11.", zahlen: "1 | 1 | 3min", schalter: "*Ganzes Turnier", balken: "Sa So!", spieler: "mia:1", hoch: "Mia 40 Blöcke" }, "Ein Turnier, das vorbei ist, zeigt nicht seine Runden");
+    const nochmal = await seite.evaluate(() => ({ gefragt: window.__miniRundenGefragt || null, ab: window.__miniRundenAb || 0, einzeln: (window.__miniRundenEinzeln || []).length }));
+    pruefe(nochmal.gefragt === null && nochmal.ab === 0 && nochmal.einzeln === 0, `Beim zweiten Mal wurden die älteren Runden noch einmal gelesen: ${JSON.stringify(nochmal)}`);
+
+    // Ist etwas nicht zu haben, steht es da – und «Noch einmal» holt es.
+    await quelle("alle");
+    await seite.evaluate(() => new Promise((fertig) => { const weg = indexedDB.deleteDatabase("arcade-admin"); weg.onsuccess = weg.onerror = weg.onblocked = () => fertig(); }));
+    await seite.reload({ waitUntil: "load" });
+    await seite.waitForSelector(".adm-aktiv .adm-spieler", { timeout: 8000 });
+    await seite.evaluate(() => { const c = window.MiniCloud; window.__runden = c.runden; c.runden = async () => { throw new Error("kein Netz"); }; });
+    await art("wochen");
+    await seite.waitForSelector(".adm-aktiv-gruppe .ist-fehler", { timeout: 4000 }).catch(() => {});
+    pruefe(/kein Netz/.test(await seite.locator(".adm-aktiv-gruppe").innerText()) && await seite.locator(".adm-aktiv-gruppe .adm-aktiv-zahl").count() === 0, "Sind die älteren Runden nicht zu haben, steht das nicht da.");
+    await seite.evaluate(() => { window.MiniCloud.runden = window.__runden; });
+    await seite.locator(".adm-aktiv-gruppe button", { hasText: "Noch einmal" }).click();
+    await soll({ titel: "Letzte 12 Wochen", zahlen: "3 | 10 | 18min" }, "«Noch einmal» holt die älteren Runden nicht");
+
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Im Filter der Aktivität stehen Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    // Am Handy ragt nichts hinaus, weder mit Tagen noch mit Wochen und Monaten.
+    await seite.setViewportSize({ width: 360, height: 800 });
+    for (const wert of ["wochen", "monate", "tage"]) {
+      await art(wert);
+      await steht();
+      const raus = await seite.evaluate(() => {
+        const box = document.querySelector(".adm-aktiv");
+        const r = box.getBoundingClientRect();
+        return [...(document.documentElement.scrollWidth > window.innerWidth ? ["Seite"] : []),
+          ...[...box.querySelectorAll("*")].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.right > r.right + 1 || b.left < r.left - 1); }).map((e) => e.className)].slice(0, 5);
+      });
+      pruefe(raus.length === 0, `Am Handy ragt die Aktivität mit «${wert}» hinaus: ${raus.join(", ")}`);
+    }
     await kontext.close();
   }
 
