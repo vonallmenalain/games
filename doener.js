@@ -592,6 +592,12 @@
   const DANN = ["p-tomate1", "p-tomate2", "p-zwiebel1", "p-zwiebel2", "p-mais1", "p-mais2", "tomate0", "tomate1", "tomate2", "tomate3", "tomate-matsch", "s-tomate", "zwiebel0", "zwiebel1", "zwiebel2", "zwiebel3", "zwiebel4", "schale", "s-schale", "s-zwiebel", "dose0", "dose1", "s-mais", "s-fleisch3", "s-fleisch4", "s-fleisch5",
     "flasche-cocktail", "flasche-kraeuter", "flasche-scharf", "tee", "p-fleisch-trocken", "rollladen", "strasse-abend", "hundekopf", "k-touristin", "k-tourist", "k-tourist2", "car", "car2", "hutjagd", "rasantin", "taube", "hund", "k-dirigent", "k-kuh", "kuh-weide",
     "strasse-nacht", "k-nacht", "k-bergsteiger", "k-fan", "k-fan2", "putzwagen", "strasse-schnee", "k-samichlaus", "k-ski", "k-kurier", "samichlaus-toeffli", "trychler", "k-lockenwickler", "k-taucher"];
+  // Davon zuerst, was die Vorführung zeigt (demoNeu).
+  const DEMO_BILDER = [
+    "p-tomate1", "p-tomate2", "p-zwiebel1", "p-zwiebel2", "p-mais1", "p-mais2", "tomate0", "tomate1", "tomate2", "tomate3", "s-tomate", "zwiebel0", "zwiebel1", "zwiebel2", "zwiebel3", "zwiebel4",
+    "schale", "s-schale", "s-zwiebel", "dose0", "s-fleisch3", "s-fleisch4", "s-fleisch5", "flasche-cocktail", "flasche-kraeuter", "flasche-scharf", "tee", "strasse-abend", "k-touristin", "k-tourist",
+    "car", "car2", "hutjagd", "rasantin", "taube", "hund", "kuh-weide"
+  ];
   const quelle = new Map();
   function ladeListe(liste, zugleich, melde) {
     let i = 0, fertig = 0; melde?.(0);
@@ -1623,16 +1629,16 @@
     }
     if (S.aus) state.rest = 0;
   }
-  // Vor dem Start führt sich der Stand selbst vor – mit dem, was die ersten
-  // Kunden wollen.
-  let demoSaat = 4;
+  // Vor dem Start führt sich der Stand selbst vor – nie mit den ersten Kunden, sonst meint man, die eigene
+  // Runde laufe schon. Geprüfte Läufe, still vorgespult: Zu sehen ist der Betrieb am Abend.
+  const DEMO_SAATEN = [16, 9, 22, 24], DEMO_AB = 12, DEMO_S = 32; let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length), demoDa = false;
   function demoNeu() {
-    demoSaat += 1; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))); state.demo = { S, P: kern.pilotNeu({ guete: "geuebt", saat: demoSaat, lern: 0, ziel: 2, brote: 1 }), rest: 0 };
-    state.stumm = true; for (let i = 0; i < 260; i += 1) demoSchritt(state.demo); state.stumm = false; abgleichen(S);
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length; const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))), D = state.demo = { S, P: kern.pilotNeu({ guete: "geuebt", saat, lern: 0, ziel: 2, brote: 1 }), rest: 0, bis: 0 };
+    state.stumm = true; for (let n = 0; n < 9000 && !S.aus && S.kommt.nr < DEMO_AB; n += 1) demoSchritt(D); state.stumm = false; D.bis = S.tick + DEMO_S * HZ; abgleichen(S);
   }
   function demoSchritt(D) { for (const e of kern.pilot(D.S, D.P)) kern.tu(D.S, e.art, e.p); kern.schritt(D.S); if (D.S.ereignis.length) ereignisse(D.S); }
   function demoTakt(dt) {
-    if (!bereit || !L) return; if (!state.demo || state.demo.S.kommt.nr > 5) demoNeu();
+    if (!demoDa || !L) return; if (!state.demo || state.demo.S.aus || state.demo.S.tick > state.demo.bis) demoNeu();
     const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 8); while (D.rest >= 1) { D.rest -= 1; demoSchritt(D); if (!state.demo) return; }
   }
 
@@ -1699,7 +1705,7 @@
   // ---------------------------------------------------------------------------
   function losGehts() {
     if (state.phase !== "bereit") return;
-    state.phase = "spiel"; state.demo = null; state.rest = 0; state.ansage = null; for (const p of TEILE) p.leben = 0; abgleichen(state.S); state.tatSeit = state.zeit; schauNaechste = 6; schauZahl = 0; schauLetzte = "";
+    state.phase = "spiel"; state.demo = null; state.rest = 0; ladeEl?.remove(); ladeEl = null; state.ansage = null; for (const p of TEILE) p.leben = 0; abgleichen(state.S); state.tatSeit = state.zeit; schauNaechste = 6; schauZahl = 0; schauLetzte = "";
     shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START, 0); kulissenAn(); kids()?.vibrate?.(8); ton("doener.deckel", { laut: 0.6 }, 0);
   }
   function startRun() {
@@ -1711,15 +1717,16 @@
     shell.setCount(0); gegner?.runde(); shell.clear();
     promptEl = shell.el("p", "cm-prompt dnr-prompt", "Schneide, röste und packe ein, was auf den Bons steht. Geht jemand ohne Döner, ist Feierabend.");
     shell.play.append(promptEl, buildPlatz()); view.cssW = 0; view.cssH = 0;
-    if (!bereit) { ladeEl = shell.el("div", "dnr-laden"); ladeEl.append(shell.el("div", "dnr-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = true; }
-    messen(); if (bereit) demoNeu();
+    if (!demoDa) { ladeEl = shell.el("div", "dnr-laden"); ladeEl.append(shell.el("div", "dnr-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = !bereit; }
+    messen(); if (demoDa) demoNeu();
     last = performance.now(); frame = window.requestAnimationFrame(loop);
   }
   let ladeAnteil = 0, alles = false, ersteBilder = null;
   function ladeStand(k) { ladeAnteil = k; const b = ladeEl?.firstChild; if (b) b.style.setProperty("--k", String(k)); }
   function geladen() {
-    bereit = true; ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false; ebenen.clear(); vorrat.clear(); vorratPunkte = 0; spiessBild = null;
-    if (state.phase === "bereit") demoNeu(); ladeListe(DANN, 3).then(() => { alles = true; });
+    bereit = true; if (promptEl) promptEl.hidden = false; ebenen.clear(); vorrat.clear(); vorratPunkte = 0; spiessBild = null;
+    // Ab jetzt startet ein Tipp die Runde; die Vorführung wartet noch auf ihre Bilder.
+    ladeListe(DEMO_BILDER, 6).then(() => { demoDa = true; ladeEl?.remove(); ladeEl = null; if (state.phase === "bereit") demoNeu(); return ladeListe(DANN.filter((n) => !DEMO_BILDER.includes(n)), 3); }).then(() => { alles = true; });
   }
 
   function zaehleHoch(ziel) {

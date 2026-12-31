@@ -1034,15 +1034,19 @@
     }
     if (S.aus) state.rest = 0;
   }
-  let demoSaat = 2;
-  function demoNeu() { demoSaat += 1; state.demo = { S: kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))), P: kern.pilotNeu({ guete: "perfekt", saat: demoSaat }), rest: 0 }; anfang(state.demo.S); }
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Drei geprüfte Läufe, still vorgespult: Zu sehen ist er erst auf dem zweiten Kampfplatz.
+  const DEMO_SAATEN = [28, 39, 37], DEMO_S = 35, demoDa = (S) => S.gegend >= 1 && S.pause <= 0;
+  let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
+  function demoSchritt(D) { for (const e of kern.pilot(D.S, D.P)) kern.tu(D.S, e.art, e.p); kern.schritt(D.S); }
+  function demoNeu() {
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length; const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))), D = { S, P: kern.pilotNeu({ guete: "perfekt", saat }), rest: 0, bis: 0 };
+    for (let n = 0; n < 6000 && !S.aus && !demoDa(S); n += 1) demoSchritt(D);
+    S.ereignis.length = 0; D.bis = S.tick + DEMO_S * 1000 / K.TAKT_MS; state.demo = D; anfang(S);
+  }
   function demoTakt(dt) {
-    if (!DEMO) return; if (!state.demo) demoNeu(); const D = state.demo; D.rest = Math.min(D.rest + dt * 1000 / K.TAKT_MS, 8);
-    while (D.rest >= 1 && state.demo === D) {
-      D.rest -= 1;
-      for (const e of kern.pilot(D.S, D.P)) kern.tu(D.S, e.art, e.p);
-      kern.schritt(D.S); ereignisse(D.S);
-    }
+    if (!DEMO) return; if (!state.demo || state.demo.S.tick > state.demo.bis) demoNeu(); const D = state.demo; D.rest = Math.min(D.rest + dt * 1000 / K.TAKT_MS, 8);
+    while (D.rest >= 1 && state.demo === D) { D.rest -= 1; demoSchritt(D); ereignisse(D.S); }
   }
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
   function anfang() { for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; RAUS.length = 0; HALTUNG.clear(); state.wechsel = null; for (const D of DINGE) for (const d of D) { d.kaputt = false; d.stoss = 0; } }

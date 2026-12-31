@@ -502,6 +502,7 @@
   const state = {
     phase: "bereit",        // bereit | spiel | zuschauen | ende
     S: null,                // der Lauf des Kerns
+    eigen: null,            // der eigene Lauf, solange vor dem Start ein spätes Gefäss steht
     punkte: 0,
     grund: "",
     endet: 0,               // die Bildzeit, zu der es endete
@@ -2209,6 +2210,7 @@
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
+    eigenNehmen(); state.auf = 9; state.tag = 0;
     state.phase = "zuschauen";
     shell.setPhase("play");
     zuschauer.los();
@@ -2245,12 +2247,29 @@
   // gemeinsamen Start (game-shell.js, live.los). Der Griff zählt schon.
   function losGehts() {
     if (state.phase !== "bereit") return;
+    eigenNehmen();
     state.phase = "spiel";
     state.rest = 0;
     shell.setPhase("play");
     gegner?.los();
     kulisseAn();
     kids()?.vibrate?.(8);
+  }
+
+  // Vor dem Start macht der Ton vor, was man tun soll – nie am ersten Gefäss,
+  // sonst meint man, die eigene Runde laufe schon. Auf der Scheibe steht ein
+  // spätes, am Abend, und im Regal, was bis dahin fertig wäre.
+  function spaeter() {
+    const D = kern.neuerLauf(kern.neueWelt(wuerfelVon(11))), W = D.W; D.k = 15; kern.weltBis(W, D.k); const T = D.T = W.t[D.k];
+    for (let i = 0; i < K.N; i += 1) D.r[i] = T.R[i];
+    D.x = D.zx = kern.sollBei(T, K.H0); D.ereignis.length = 0;
+    for (let k = 1; k < D.k; k += 1) { const t = W.t[k]; state.regal.push({ F: { k, T: t, H: t.H, r: t.R.slice(), p: 0, gold: k % 4 === 3, zurueck: false }, nr: k - 1, x: 0, y: 0, da: false, t: 0, slot: 0 }); }
+    return D;
+  }
+  function eigenNehmen() {
+    if (!state.eigen) return;
+    state.S = state.eigen; state.eigen = null;
+    regalLeeren(); state.vormachen = 0; ereignisse(state.S);
   }
 
   function startRun() {
@@ -2285,9 +2304,10 @@
     messen();
     teileLeeren();
     regalLeeren();
-    state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
-    ereignisse(state.S);
-    state.auf = 9;
+    state.eigen = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
+    state.S = spaeter();
+    formNeu(state.S.T); glasurBeginnen(state.S.T);
+    state.auf = 9; state.tag = 0.67;
     gegner?.runde();
 
     last = performance.now();

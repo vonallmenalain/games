@@ -1275,9 +1275,17 @@ void main() {
     while (state.rest >= 1 && !S.aus) { state.rest -= 1; if (state.autopilot) for (const e of kern.pilot(S, state.autopilot)) if (kern.tu(S, e)) meldeZug(e); kern.schritt(S); nachSchritt(S); }
     if (S.aus) state.rest = 0;
   }
-  function demoNeu() { state.demo = { S: kern.neuerLauf(kern.neueWelt(kern.wuerfel(5))), P: kern.pilotNeu({ guete: "vorfuehrung", saat: 1 }), rest: 0 }; anfang(state.demo.S); }
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Still vorgespult: Zu sehen ist er erst
+  // im Tram, dem vierten Ort. Dessen Bilder lädt demoLaden gleich nach den ersten.
+  const DEMO_SAATEN = [5, 6, 7], DEMO_VON = 151, DEMO_BIS = 203, DEMO_BILDER = ["fahrt", "neon"]; let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length), demoDa = false;
+  function demoNeu() {
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(DEMO_SAATEN[demoNr]))), P = kern.pilotNeu({ guete: "vorfuehrung", saat: 1 });
+    for (let n = 0; n < 9000 && !S.aus && S.x < DEMO_VON; n += 1) { for (const e of kern.pilot(S, P)) kern.tu(S, e); kern.schritt(S); }
+    S.ereignis.length = 0; state.demo = { S, P, rest: 0 }; anfang(S);
+  }
   function demoTakt(dt) {
-    if (!bereit) return; if (!state.demo || state.demo.S.x > 50 || state.demo.S.aus) demoNeu(); const D = state.demo; D.rest = min(D.rest + dt * HZ, 8);
+    if (!demoDa) return; if (!state.demo || state.demo.S.x > DEMO_BIS || state.demo.S.aus) demoNeu(); const D = state.demo; D.rest = min(D.rest + dt * HZ, 8);
     while (D.rest >= 1) { D.rest -= 1; for (const e of kern.pilot(D.S, D.P)) { kern.tu(D.S, e); tippZeichen(e, view.cssW * (e === TU.LINKS ? 0.2 : 0.8), view.cssH * 0.86); } kern.schritt(D.S); ereignisse(D.S); if (!state.demo) return; }
   }
   function anfang(S) { sammeln(S, S.x - 6, S.x + 12); cam.x = S.x; cam.y = blickHoehe(S.x); cam.ruck = 0; cam.sink = 0; TIPPS.length = 0; FLOCKEN.length = 0; for (const d of S.dinge) d.fest = auf(d, S.x) >= 1 ? 1 : 0; }
@@ -1326,7 +1334,7 @@ void main() {
   // Ablauf
   // ---------------------------------------------------------------------------
   function losGehts() {
-    if (state.phase !== "bereit" || !bereit) return; state.phase = "spiel"; state.demo = null; state.rest = 0; state.zeit = 0; anfang(state.S);
+    if (state.phase !== "bereit" || !bereit) return; state.phase = "spiel"; state.demo = null; state.rest = 0; state.zeit = 0; ladeEl?.remove(); ladeEl = null; anfang(state.S);
     shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); kids()?.vibrate?.(8);
   }
   function startRun() {
@@ -1335,15 +1343,19 @@ void main() {
     if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {}); shell.setCount(0); gegner?.runde(); shell.clear();
     promptEl = shell.el("p", "cm-prompt slw-prompt", `${mitMaus() ? "Linke Maustaste" : "Links tippen"}: Der nächste Boden klappt ihm unter die Füsse. ${mitMaus() ? "Rechte Maustaste" : "Rechts tippen"}: Das nächste Hindernis ist weg. Beides nur kurz.`); shell.play.append(promptEl, buildPlatz()); view.cssW = 0;
     messen(); if (!gl) { feld.append(shell.el("p", "slw-fehlt", "Dieser Browser kann das Bild nicht zeichnen (WebGL 2 fehlt). Auf einem neueren Gerät klappt es.")); return; } if (!G && !glWeg) grafikBauen();
-    if (bereit) demoNeu(); else { ladeEl = shell.el("div", "slw-laden"); ladeEl.append(shell.el("div", "slw-balken")); feld.append(ladeEl); } last = performance.now(); frame = window.requestAnimationFrame(loop);
+    if (demoDa) demoNeu(); else { ladeEl = shell.el("div", "slw-laden"); ladeEl.append(shell.el("div", "slw-balken")); feld.append(ladeEl); } last = performance.now(); frame = window.requestAnimationFrame(loop);
   }
   let ersteBilder = null;
   // Zuerst die Dächer und er; die Schaustücke kommen, während man schon spielt.
   function ladeRest() { ladeKette = [...ZUERST, ...DANACH].reduce((v, n) => v.then(() => ladeBild(datei(n))), ladeKette); return ladeKette; }
   let ladeKette = Promise.resolve();
   async function ladeErstes() {
-    const balken = ladeEl?.firstChild; let da = 0; await Promise.all(ZUERST.map((n) => ladeBild(datei(n)).then(() => { da += 1; balken?.style.setProperty("--k", da / ZUERST.length); })));
-    if (G) hinauf(true); bereit = true; ladeEl?.remove(); ladeEl = null; if (state.phase === "bereit") demoNeu(); ladeRest();
+    const balken = ladeEl?.firstChild; let da = 0; await Promise.all(ZUERST.map((n) => ladeBild(datei(n)).then(() => { da += 1; balken?.style.setProperty("--k", da / (ZUERST.length + DEMO_BILDER.length)); })));
+    if (G) hinauf(true); bereit = true; demoLaden();
+  }
+  // Ab jetzt startet ein Tipp die Runde; die Vorführung wartet noch auf ihren Ort.
+  async function demoLaden() {
+    await Promise.all(DEMO_BILDER.map((n) => ladeBild(datei(n)))); if (G) hinauf(true); demoDa = true; ladeEl?.remove(); ladeEl = null; if (state.phase === "bereit") demoNeu(); ladeRest();
   }
   function zaehleHoch(ziel) {
     const zahlEl = host.querySelector(".cm-result-score"); if (!zahlEl) return; if (ruhig() || ziel <= 1) { zahlEl.textContent = String(ziel); return; } const dauer = min(900, 200 + ziel * 4), start = performance.now(); zahlEl.textContent = "0";

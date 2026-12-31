@@ -1345,7 +1345,7 @@
     const m = (59 + t / 60) * TAU / 60, nach = state.neujahrT ? clamp(1 - (state.zeit - state.neujahrT) / 3, 0, 1) : 0;
     if (nach > 0) { farbe(1, 0.86, 0.5, nach * 0.9, 1); punkt(R.halo, x, y, r * (3 + 2 * Math.sin(state.zeit * 9))); }
     farbe(0.16, 0.10, 0.10, 1, 0); zeiger(((23 + (59 + t / 60) / 60) % 12) * TAU / 12, 0.54, Math.max(1.6, r * 0.13), 0.1); zeiger(m, 0.8, Math.max(1.3, r * 0.09), 0.12);
-    farbe(0.88, 0.10, 0.12, 1, 0); zeiger((state.demo ? state.zeit : t) * TAU / 60, 0.88, Math.max(1.1, r * 0.055), 0.2); punkt(R.kern, x, y, Math.max(2, r * 0.13));
+    farbe(0.88, 0.10, 0.12, 1, 0); zeiger(t * TAU / 60, 0.88, Math.max(1.1, r * 0.055), 0.2); punkt(R.kern, x, y, Math.max(2, r * 0.13));
   }
 
   // ---------------------------------------------------------------------------
@@ -1498,13 +1498,13 @@
   function zeichnen() {
     if (gl && (!bild.ok || gl.isContextLost())) return;
     if (!land) return;
-    const S = lauf(), t = Math.max(0, jetztZeit()), sek = state.demo ? 6 : t;
+    const S = lauf(), t = Math.max(0, jetztZeit()), sek = t;
     stimmungStellen(sek);
     const mx = view.mx, my = view.my, st = ruhig() ? 0 : state.stoss * state.stoss * view.R * 0.05;
     if (st > 0.2) { view.mx += Math.sin(state.zeit * 91) * st; view.my += Math.cos(state.zeit * 77) * st; }
     ecken = 0;
     if (!gl) see2d(sek);
-    zeichneHimmel(state.demo ? 0 : t); zeichneGegner(S);
+    zeichneHimmel(t); zeichneGegner(S);
     for (let h = 0; h < 2; h += 1) { const H = hand[h]; KZ[h * 3] = (X(H.x) - view.cssW / 2) / view.R; KZ[h * 3 + 1] = Y(H.y) / view.R; KZ[h * 3 + 2] = H.flamme * (0.9 + 0.1 * Math.random()); KF[h * 3] = 1; KF[h * 3 + 1] = 0.66; KF[h * 3 + 2] = 0.32; }
     if (gl) seeZeigen();
     for (let h = 0; h < 2; h += 1) zeichneHand(h);
@@ -1642,13 +1642,15 @@
     else if (state.autopilot) for (const H of hand) { kern.pilotHand(S.W, state.autopilot, H.h, jetztZeit(), Z1); H.x = Z1.x; H.y = Z1.y; }
   }
 
-  // Vor dem Start führt sich das Spiel selbst vor.
-  let demoSaat = 3;
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Geprüfte Läufe, still vorgespult: Zu sehen ist er erst weit nach Mitternacht.
+  const DEMO_SAATEN = [3, 4, 5], DEMO_AB = 62000, DEMO_S = 36;
+  let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
   function demoNeu() {
-    demoSaat += 1; const W = kern.neueWelt(kern.wuerfel(demoSaat * 7919)), S = kern.neuerLauf(W);
-    state.demo = { S, p: kern.pilotNeu({ fehler: 0.05, saat: demoSaat }), rest: 0 };
-    // Es läuft schon eine Weile.
-    for (let i = 0; i < 45; i += 1) demoSchritt(state.demo, true);
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length;
+    const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))), D = state.demo = { S, p: kern.pilotNeu({ fehler: 0.05, saat }), rest: 0 };
+    while (!S.aus && S.ms < DEMO_AB) demoSchritt(D, true);
+    S.ereignis.length = 0;
   }
   function demoSchritt(D, still = false) {
     const n = D.S.tick + 1; kern.pilotHand(D.S.W, D.p, n & 1, n * kern.DT, Z1); kern.alsZahl(D.S, Z1.x, Z1.y, ZA); kern.schritt(D.S, ZA.a, ZA.b); if (!still && D.S.ereignis.length) ereignisse(D.S);
@@ -1659,13 +1661,13 @@
     if (!state.demo) demoNeu();
     const D = state.demo; D.rest = Math.min(D.rest + dt * 1000, 200);
     while (D.rest >= K.TAKT_MS) { D.rest -= K.TAKT_MS; demoSchritt(D); if (!state.demo) return; }
-    if (D.S.ms > 27000) { demoNeu(); return; }
+    if (D.S.ms > DEMO_AB + DEMO_S * 1000) { demoNeu(); return; }
     for (const H of hand) { kern.pilotHand(D.S.W, D.p, H.h, jetztZeit(), Z1); H.x = Z1.x; H.y = Z1.y; }
   }
 
   const tick = [0, 0]; let naechste = 2;
   function nebenbei(dt) {
-    const S = lauf(), t = jetztZeit(), sek = state.demo ? 6 : t;
+    const S = lauf(), t = jetztZeit(), sek = t;
     state.stoss = Math.max(0, state.stoss - dt * 3.2);
     state.dunkel = naeher(state.dunkel, state.endet ? 1 : 0, dt * (state.endet ? 2.6 : 20));
     state.rauch = naeher(state.rauch, sek < K.MITTERNACHT ? 0.05 + 0.3 * (sek / K.MITTERNACHT) ** 2 : clamp(0.75 - (sek - 70) / 160, 0.2, 0.75), dt * 0.25);

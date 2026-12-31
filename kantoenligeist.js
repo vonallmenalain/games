@@ -1012,15 +1012,19 @@
     }
     if (S.aus) state.rest = 0;
   }
-  let demoSaat = 2;
-  function demoNeu() { demoSaat += 1; state.demo = { S: kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))), P: kern.pilotNeu({ guete: "koenner", saat: demoSaat }), rest: 0, H: { a: 0, b: 0, c: 0 } }; anfang(state.demo.S); }
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Drei geprüfte Läufe, still vorgespult: Zu sehen ist er erst wenn ihm schon drei Kantone gehören.
+  const DEMO_SAATEN = [20, 21, 10], DEMO_S = 35, demoDa = (S) => S.kantone >= 3 && S.punkte > 300;
+  let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
+  function demoSchritt(D) { if (D.S.tick % K.EIN === 0) Object.assign(D.H, kern.pilot(D.S, D.P)); kern.schritt(D.S, D.H); }
+  function demoNeu() {
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length; const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))), D = { S, P: kern.pilotNeu({ guete: "koenner", saat }), rest: 0, bis: 0, H: { a: 0, b: 0, c: 0 } };
+    for (let n = 0; n < 6000 && !S.aus && !demoDa(S); n += 1) demoSchritt(D);
+    S.ereignis.length = 0; D.bis = S.tick + DEMO_S * 1000 / K.TAKT_MS; state.demo = D; anfang(S);
+  }
   function demoTakt(dt) {
-    if (!DEMO) return; if (!state.demo) demoNeu(); const D = state.demo; D.rest = Math.min(D.rest + dt * 1000 / K.TAKT_MS, 8);
-    while (D.rest >= 1 && state.demo === D) {
-      D.rest -= 1;
-      if (D.S.tick % K.EIN === 0) Object.assign(D.H, kern.pilot(D.S, D.P));
-      kern.schritt(D.S, D.H); ereignisse(D.S);
-    }
+    if (!DEMO) return; if (!state.demo || state.demo.S.tick > state.demo.bis) demoNeu(); const D = state.demo; D.rest = Math.min(D.rest + dt * 1000 / K.TAKT_MS, 8);
+    while (D.rest >= 1 && state.demo === D) { D.rest -= 1; demoSchritt(D); ereignisse(D.S); }
   }
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
   function anfang(S) { for (const p of TEILE) p.leben = 0; ZAHLEN.length = TOTE.length = 0; meldung.t = 9; jagdVor = 0; if (S && view.cssW) { S.ereignis.length = 0; karteFrisch(S); kameraSetzen(S); } }

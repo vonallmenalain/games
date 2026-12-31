@@ -1953,19 +1953,29 @@
     if (S.aus) state.rest = 0;
   }
 
-  // Der stumme Probelauf hinter dem Startbild.
-  const demoNeu = () => { let a = 20261222; const rnd = () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; }; const S = kern.neuerLauf(kern.neueWelt(rnd)); state.demo = S; state.demoPilot = pilot.pilotNeu(); state.demoRest = 0; state.demoZ = { y: 72, d: 0 }; for (let i = 0; i < 215; i += 1) demoSchritt(true); };
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Geprüfte Läufe, still vorgespult: Gezeigt wird stumm die dritte Arie.
+  const DEMO_SAATEN = [1, 2, 3], DEMO_ARIE = 2, DEMO_S = 40;
+  let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
+  function demoNeu(sofort = false) {
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length;
+    let a = DEMO_SAATEN[demoNr] * 7919; const rnd = () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; }, S = kern.neuerLauf(kern.neueWelt(rnd));
+    state.demo = S; state.demoPilot = pilot.pilotNeu(); state.demoRest = 0; state.demoZ = { y: 72, d: 0 };
+    while (!S.aus && (S.arie < DEMO_ARIE || !S.da.length || !S.an)) demoSchritt(true);
+    state.demoBis = S.t + DEMO_S; if (sofort) state.buehne = S.arie % 7; else demoBuehne();
+  }
+  function demoBuehne() { umbauen(state.demo.arie); plakatZeigen(state.demo.arie); }
   function demoSchritt(still) {
     const S = state.demo; state.vorY = S.y;
     if (S.tick % K.EIN === 0) state.demoZ = pilot.ziel(S, state.demoPilot);
     kern.schritt(S, state.demoZ.y, state.demoZ.d); vibratoMerken(S);
-    if (!still) for (const e of S.ereignis) if (e.art === "klirr") scherben(xBild(e.o.x), yBild(e.o.y), e.o.lang ? 16 : 10, e.o.lang ? 1.2 : 0.9, e.o.lang ? 1.5 : 1);
+    if (!still) for (const e of S.ereignis) if (e.art === "arie") demoBuehne(); else if (e.art === "klirr") scherben(xBild(e.o.x), yBild(e.o.y), e.o.lang ? 16 : 10, e.o.lang ? 1.2 : 0.9, e.o.lang ? 1.5 : 1);
   }
   function demoTakt(dt) {
     if (!state.demo) return;
     state.demoRest += dt * 1000;
     while (state.demoRest >= K.TAKT_MS) { state.demoRest -= K.TAKT_MS; demoSchritt(false); }
-    if (state.demo.t > 16.6) demoNeu();
+    if (state.demo.t > state.demoBis || state.demo.aus) demoNeu();
   }
 
   function nebenbei(dt) {
@@ -2049,7 +2059,7 @@
     if (!zuschauer?.lauf) return;
     freigeben();
     startRun();
-    state.phase = "zuschauen"; state.demo = null;
+    state.phase = "zuschauen"; state.demo = null; state.buehne = 0; buehneFertig(0); plakatZeigen(0);
     shell.setPhase("play");
     state.vorhangZiel = 0;
     zuschauer.los();
@@ -2086,6 +2096,8 @@
     // Was der Probelauf noch auf der Bühne hat, zerspringt mit dem ersten Ton.
     for (const o of state.demo?.da || []) if (!o.weg && o.art === "glas") scherben(xBild(o.x), yBild(o.y), 8, 1, 1);
     state.demo = null;
+    // Die eigene Runde beginnt mit der ersten Arie: Hinter ihr wird umgebaut.
+    umbauen(0); plakatZeigen(0);
     state.phase = "spiel"; state.rest = 0; state.vorhangZiel = 0; state.vorhangT = 0.5;
     state.S.y = state.vorY = zeiger.da || tasten.an ? stVonFinger() : 72;
     shell.setPhase("play");
@@ -2114,7 +2126,7 @@
     for (const p of teile) p.da = false;
     if (state.autopilot) state.autopilot = pilot.pilotNeu(state.autopilotArt || {});
     zeiger.da = false; tasten.an = false; tasten.aktiv = false; tasten.st = 72; rand.ab = rand.auf = false; rand.letzte = 0;
-    state.buehne = 0;
+    demoNeu(true);
     shell.setCount(0);
     gegner?.runde();
 
@@ -2123,10 +2135,9 @@
     promptEl = shell.el("p", "cm-prompt pri-prompt", "");
     shell.play.append(promptEl, buildPlatz());
     view.cssW = 0; sicherPx = null;
-    messen(); kunstNeu(true);
-    plakatZeigen(0);
+    messen(); kunstNeu(true); buehneFertig(state.buehne);
+    plakatZeigen(state.demo.arie);
     promptSetzen();
-    demoNeu();
     nebenbei(0);
 
     last = performance.now();

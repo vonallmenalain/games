@@ -37080,6 +37080,7 @@ try {
     const satz = await seite.evaluate(() => document.querySelector(".ris-prompt")?.textContent || "");
     pruefe(satz.length > 20 && satz.length <= 110 && /[Kk]urz/.test(satz) && /halten/.test(satz) && !/ß/.test(satz), `Riss: Der Satz vor dem Start fehlt, ist zu lang oder erklärt das Drücken nicht: «${satz}»`);
     // Vor dem Start führt sich das Spiel vor und zeigt dazu, wie lange es drückt.
+    await seite.waitForFunction(() => window.LernappRiss.state.demo, null, { timeout: 30000 });   // sie wartet auf die dritte Welt
     const vorfuehrung = await seite.evaluate(() => { const G = window.LernappRiss, st = G.state, e = document.querySelector(".ris-druck"), l = new Set(); for (let n = 0; n < 2400 && l.size < 2; n += 1) { G.takt(1 / 60); if (e?.classList.contains("ist-an")) { const S = st.demo.S; if (S.riss && !S.riss.haelt) continue; if (st.zeit - st.demo.an > 0.3) l.add(e.textContent); else if (st.zeit - st.demo.an < 0.1) l.add(e.textContent); } } return { worte: [...l].sort(), phase: st.phase }; });
     pruefe(vorfuehrung.phase === "bereit" && vorfuehrung.worte.join() === "halten,kurz", `Riss: Die Vorführung zeigt nicht beides, kurz drücken und halten: ${JSON.stringify(vorfuehrung)}`);
     const befund = await seite.evaluate(() => {
@@ -39579,6 +39580,85 @@ try {
     }
   }
   // Planetensuppe: Ende.
+
+  // --- 4g131. Vorführung vor dem Start: nie der Spielanfang ----
+  // Vor dem ersten Tipp führt sich das Spiel selbst vor. Zeigt es dabei den
+  // Anfang, meint man, die eigene Runde laufe schon (Dezember 2026). Darum für
+  // jedes Spiel mit laufender Vorführung: Jeder Durchgang beginnt erst nach
+  // ab Sekunden, läuft eine Weile und bleibt nie tot stehen; der Tipp
+  // beginnt trotzdem ganz am Anfang (anfang: was dann wieder stehen muss),
+  // und nach «Neu» ist wieder ein späterer Abschnitt zu sehen.
+  {
+    const SPIELE = [
+      ["apfelschuss", "LernappApfelschuss", 20, "!(st.wechsel?.zu || st.szene).akt"], ["blitzfaenger", "LernappBlitzfaenger", 40, "!st.feuer?.length"], ["boxenstopp", "LernappBoxenstopp", 70, "st.S.wetter.art !== 1"],
+      ["burgbelagerung", "LernappBurgbelagerung", 18, "!st.seite"], ["doener", "LernappDoener", 70, "st.licht < 1"], ["drehtuer", "LernappDrehtuer", 90, "st.sek < 3"],
+      ["fahnenschwinger", "LernappFahnenschwinger", 45, "true"], ["geisselchloepfer", "LernappGeisselchloepfer", 90, "true"], ["goliath", "LernappGoliath", 20, "st.S.nr === 0"],
+      ["kantoenligeist", "LernappKantoenligeist", 15, "true"], ["lasso", "LernappLasso", 15, "true"], ["lavaflucht", "LernappLavaflucht", 15, "true"], ["loch-in-der-wand", "LernappLochWand", 12, "true"],
+      ["nicht-blinzeln", "LernappNichtBlinzeln", 12, "true"], ["planetensuppe", "LernappPlanetensuppe", 15, "st.S.wuerfe === 0"], ["primadonna", "LernappPrimadonna", 20, "!st.buehne"],
+      ["ringkuh", "LernappRingkuh", 12, "true"], ["riss", "LernappRiss", 12, "st.S.welt === 0"], ["rueckstoss", "LernappRueckstoss", 12, "true"], ["schlafwandler", "LernappSchlafwandler", 50, "st.S.x < 12"],
+      ["schwarzes-loch", "LernappSchwarzesLoch", 14, "st.S.g === 0"], ["trychler", "LernappTrychler", 25, "!st.ort"], ["tunnelflug-2", "LernappTunnelflug2", 18, "st.S.ai === 0"],
+      ["wunderkerzen", "LernappWunderkerzen", 45, "true"], ["zapping", "LernappZapping", 25, "!st.tag"],
+    ];
+    // Der Lauf, der gerade vorgeführt wird, und seine Schritte je Sekunde
+    const HILFE = `window.__vor = (N) => { const T = window[N], st = T.state, k = T.kern || {}, ms = T.K?.TAKT_MS || k.K?.TAKT_MS || 1000 / (k.HZ || k.K?.HZ || 60);
+      const vor = () => ("demo" in st ? st.demo : st.schau) || null;
+      return { T, st, vor, S: () => { const D = vor(); return D && (D.S || (D.tick !== undefined ? D : st.S)); }, sek: (S) => S.tick * ms / 1000 }; };`;
+    const eines = async ([pfad, N, ab, anfang]) => {
+      const { kontext, seite } = await neueSeite({ width: 390, height: 664 }, { handy: true });
+      try {
+        await seite.addInitScript(HILFE);
+        await seite.goto(`${BASIS}/${pfad}`, { waitUntil: "load" });
+        const da = (wo) => seite.waitForFunction((n) => { const V = window[n]?.state && window.__vor(n); return V && V.st.phase === "bereit" && V.S()?.tick > 0; }, N, { timeout: 25000 }).then(() => true, () => { pruefe(false, `Vorführung ${pfad}: ${wo} führt sich nichts vor.`); return false; });
+        if (!await da("Vor dem Start")) return;
+        // Zeitraffer: zwei Durchgänge und der Anfang des dritten
+        const v = await seite.evaluate((n) => {
+          const V = window.__vor(n), l = []; let S = null, a = null, tot = 0, still = 0, vorher = -1, schlimm = "", lang = 0;
+          for (let i = 0; i < 60 * 130 && l.length < 3; i += 1) {
+            const J = V.S(); if (!J) { schlimm = "ohne Lauf"; break; }
+            if (J !== S) { S = J; a = { von: V.sek(J), bis: V.sek(J) }; l.push(a); tot = still = 0; } else a.bis = V.sek(J);
+            tot = J.aus ? tot + 1 : 0; still = J.tick === vorher ? still + 1 : 0; vorher = J.tick; if (tot > 240 || still > 240) { schlimm = `steht nach ${a.bis.toFixed(1)} s`; break; }
+            const t = performance.now(); V.T.takt(1 / 60); lang = Math.max(lang, performance.now() - t);
+          }
+          return { l: l.map((d) => [d.von, d.bis].map((x) => Math.round(x * 10) / 10)), schlimm, lang: Math.round(lang), phase: V.st.phase };
+        }, N);
+        pruefe(v.phase === "bereit" && !v.schlimm && v.l.length >= 3, `Vorführung ${pfad}: Sie läuft nicht durch: ${JSON.stringify(v)}`);
+        pruefe(v.l.every(([von]) => von >= ab), `Vorführung ${pfad}: Sie beginnt nicht spät genug (ab ${ab} s): ${JSON.stringify(v.l)}`);
+        pruefe(v.l.slice(0, 2).every(([von, bis]) => bis - von >= 8), `Vorführung ${pfad}: Ein Durchgang ist nach weniger als 8 s vorbei: ${JSON.stringify(v.l)}`);
+        pruefe(v.lang < 700, `Vorführung ${pfad}: Ein Neubeginn hält das Bild ${v.lang} ms an.`);
+        const los = await seite.evaluate(([n, a]) => {
+          const V = window.__vor(n), st = V.st; V.T.losGehts(); for (let i = 0; i < 6; i += 1) V.T.takt(1 / 60);
+          return { phase: st.phase, demo: Boolean(V.vor()), sek: Math.round(V.sek(st.S) * 100) / 100, laden: Boolean(document.querySelector("[class$='-laden']")), anfang: Boolean(new Function("st", `return ${a};`)(st)) };
+        }, [N, anfang]);
+        pruefe(los.phase === "spiel" && !los.demo && los.sek < 0.6 && !los.laden && los.anfang, `Vorführung ${pfad}: Der Tipp beginnt nicht ganz am Anfang: ${JSON.stringify(los)}`);
+        await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again").click());
+        if (!await da("Nach «Neu»")) return;
+        const neu = await seite.evaluate((n) => { const V = window.__vor(n); return V.sek(V.S()); }, N);
+        pruefe(neu >= ab, `Vorführung ${pfad}: Nach «Neu» beginnt sie bei ${neu.toFixed(1)} s statt ab ${ab} s.`);
+      } finally { await kontext.close(); }
+    };
+    const warten = [...SPIELE], arbeiter = async () => { while (warten.length) await eines(warten.shift()); };
+    await Promise.all([arbeiter(), arbeiter(), arbeiter()]);
+    // Zwei zeigen vor dem Start ein stehendes Bild von später: Abbruch den Kran
+    // bei Nacht, die Töpferscheibe ein spätes Gefäss am Abend, mit vollem Regal.
+    for (const [pfad, N, spaet, frueh] of [
+      ["abbruch", "LernappAbbruch", "st.S.f > 400 && T.bauten() >= 1", "st.S.f < 3 && st.S.W === T.eigen.W"],
+      ["toepferscheibe", "LernappToepferscheibe", "st.S.k >= 12 && st.regal.length >= 11 && st.tag > 0.5", "st.S.k === 1 && !st.regal.length && st.S.W === T.eigen.W"],
+    ]) {
+      const { kontext, seite } = await neueSeite({ width: 390, height: 664 }, { handy: true });
+      await seite.goto(`${BASIS}/${pfad}`, { waitUntil: "load" });
+      await seite.waitForFunction((n) => window[n]?.state?.S, N, { timeout: 15000 });
+      const bild = await seite.evaluate(async ([n, a, b]) => {
+        const G = window[n], st = G.state, T = { eigen: st.eigen, bauten: () => st.S.h.filter((H) => H.x0 > st.S.f + 4 && H.x0 < st.S.f + 40).length }, sagt = (w) => Boolean(new Function("st", "T", `return ${w};`)(st, T));
+        const vor = sagt(a), tick = st.S.tick; for (let i = 0; i < 120; i += 1) G.takt(1 / 60);
+        const still = st.S.tick === tick && st.phase === "bereit" && sagt(a); G.losGehts(); for (let i = 0; i < 6; i += 1) G.takt(1 / 60);
+        const los = st.phase === "spiel" && st.S.ms < 600 && !st.eigen && sagt(b); document.querySelector(".cm-bar-left .cm-icon-again").click(); T.eigen = st.eigen;
+        return { vor, still, los, neu: st.phase === "bereit" && sagt(a) };
+      }, [N, spaet, frueh]);
+      pruefe(bild.vor && bild.still && bild.los && bild.neu, `Vorführung ${pfad}: Vor dem Start steht nicht ein Bild von später, oder der Tipp beginnt nicht am Anfang: ${JSON.stringify(bild)}`);
+      await kontext.close();
+    }
+  }
+  // Vorführung vor dem Start: Ende.
 
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es

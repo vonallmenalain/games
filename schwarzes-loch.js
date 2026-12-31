@@ -1042,7 +1042,7 @@ void main() {
     if (!G.schrift.n) return; const u = gemeinsam(G.ding); if (tafelNeu) { tafelNeu = false; gl.activeTexture(gl.TEXTURE0 + P.tafel); gl.bindTexture(gl.TEXTURE_2D, G.tafel); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, tafelC); } gl.uniform1i(u.uTafel, P.tafel); G.schrift.hinauf(); G.schrift.male(); G.schrift.leer();
   }
   function zeichnen() {
-    if (!G || !gl || gl.isContextLost()) return; const S = lauf(); if (!S || !bereit) { gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0.02, 0.03, 0.05, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    if (!G || !gl || gl.isContextLost()) return; const S = lauf(); if (!S || !bereit || (state.phase === "bereit" && !state.demo)) { gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0.02, 0.03, 0.05, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
     const L = S.loch, rest = state.phase === "spiel" || state.phase === "zuschauen" || state.demo ? clamp(state.demo ? state.demo.rest : state.rest, 0, 1) * S.z / HZ : 0, X = schau(S.g), mitte = (view.vorn - view.hinten) / 2, te = state.endet ? state.zeit - state.endet : 0;
     // --- Abbildung
     const z = cam.zoom, sx = 2 / view.lang * z, sy = 1 / view.breit * z, ru = state.ruck * state.ruck * 0.02, wx = Math.sin(state.zeit * 71) * ru, wy = Math.cos(state.zeit * 83) * ru;
@@ -1276,13 +1276,23 @@ void main() {
     }
     if (S.aus) state.rest = 0;
   }
-  // Vor dem Start fliegt das Schiff von selbst.
-  let demoSaat = 2;
+  // Vor dem Start fliegt das Schiff von selbst – nie vom Anfang an, sonst meint man, die eigene Runde laufe
+  // schon. Zu sehen ist das zweite Gebiet. Den Piloten bis dahin vorauszurechnen dauert zu lange; darum
+  // stehen hier seine Züge ([Schritt, Zug, s, q]) durchs erste, still nachgespielt. Ändert sich der Kern,
+  // müssen sie neu her.
+  const DEMO = [
+    { saat: 3, zuege: [[46, 1, 61, -13], [74, 3, 0, 0], [229, 1, 234, 12], [257, 3, 0, 0], [305, 1, 302, -30], [458, 3, 0, 0]] },
+    { saat: 4, zuege: [[46, 1, 61, -13], [74, 3, 0, 0], [228, 1, 233, 12], [255, 3, 0, 0], [309, 1, 306, -29], [459, 3, 0, 0]] },
+    { saat: 6, zuege: [[45, 1, 61, 13], [72, 3, 0, 0], [261, 1, 264, 1], [419, 3, 0, 0]] },
+    { saat: 7, zuege: [[45, 1, 61, 13], [73, 3, 0, 0], [227, 1, 232, -12], [255, 3, 0, 0], [374, 1, 369, 7], [540, 3, 0, 0]] }
+  ], DEMO_S = 34; let demoNr = Math.floor(Math.random() * DEMO.length), demoDa = false;
   function demoNeu() {
-    demoSaat += 1; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))); state.demo = { S, P: kern.pilotNeu({ guete: "vorfuehrung", saat: demoSaat }), rest: 0 }; anfang(S);
+    demoNr = (demoNr + 1) % DEMO.length; const { saat, zuege } = DEMO[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))); let i = 0;
+    while (!S.aus && S.g < 1 && S.tick < 3000) { for (; i < zuege.length && zuege[i][0] === S.tick; i += 1) kern.tu(S, zuege[i][1], zuege[i][2], zuege[i][3]); kern.schritt(S); }
+    S.ereignis.length = 0; state.demo = { S, P: kern.pilotNeu({ guete: "vorfuehrung", saat }), rest: 0, bis: S.tick + DEMO_S * HZ }; anfang(S);
   }
   function demoTakt(dt) {
-    if (!bereit) return; if (!state.demo || state.demo.S.g > 0 || state.demo.S.aus) demoNeu(); const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 8);
+    if (!demoDa) return; if (!state.demo || state.demo.S.g > 1 || state.demo.S.aus || state.demo.S.tick > state.demo.bis) demoNeu(); const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 8);
     while (D.rest >= 1) { D.rest -= 1; for (const e of kern.pilot(D.S, D.P)) kern.tu(D.S, e.art, e.s, e.q); kern.schritt(D.S); ereignisse(D.S); if (!state.demo) return; }
   }
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
@@ -1337,7 +1347,7 @@ void main() {
   // Ablauf
   // ---------------------------------------------------------------------------
   function losGehts() {
-    if (state.phase !== "bereit" || !bereit) return; state.phase = "spiel"; state.demo = null; state.rest = 0; state.zeit = 0; state.ansage = null; anfang(state.S);
+    if (state.phase !== "bereit" || !bereit) return; state.phase = "spiel"; state.demo = null; state.rest = 0; state.zeit = 0; state.ansage = null; ladeEl?.remove(); ladeEl = null; anfang(state.S);
     shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); kids()?.vibrate?.(8); ansagen(schau(0).name); state.ansage.seit = 0.7;
   }
   function startRun() {
@@ -1345,13 +1355,17 @@ void main() {
     Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, halt: 0, ruck: 0, blitz: 0, schwuenge: 0, rat: null, ratUhr: 0.4, ansage: null, zugNr: 0, zugVor: null, stumm: false, oeffnet: -9 });
     state.neuling = (Number(store.read()?.runs) || 0) < NEULING; if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {}); finger.id = null; shell.setCount(0); gegner?.runde(); shell.clear();
     promptEl = shell.el("p", "cm-prompt swl-prompt", "Halte den Finger neben das Schiff: Dort entsteht ein schwarzes Loch, und das Schiff schwingt darum herum. Loslassen schleudert es weiter."); shell.play.append(promptEl, buildPlatz()); view.cssW = 0;
-    if (!bereit) { ladeEl = shell.el("div", "swl-laden"); ladeEl.append(shell.el("div", "swl-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = true; }
-    messen(); if (!gl) { ladeEl?.replaceChildren(shell.el("p", "swl-fehlt", "Dieser Browser kann das Bild nicht zeichnen (WebGL 2 fehlt). Auf einem neueren Gerät klappt es.")); return; } if (!G && !glWeg) grafikBauen(); if (bereit) demoNeu(); last = performance.now(); frame = window.requestAnimationFrame(loop);
+    if (!demoDa) { ladeEl = shell.el("div", "swl-laden"); ladeEl.append(shell.el("div", "swl-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = !bereit; }
+    messen(); if (!gl) { ladeEl?.replaceChildren(shell.el("p", "swl-fehlt", "Dieser Browser kann das Bild nicht zeichnen (WebGL 2 fehlt). Auf einem neueren Gerät klappt es.")); return; } if (!G && !glWeg) grafikBauen(); if (demoDa) demoNeu(); last = performance.now(); frame = window.requestAnimationFrame(loop);
   }
   let ladeAnteil = 0, ersteBilder = null; function ladeStand(k) { ladeAnteil = k; ladeEl?.firstChild?.style.setProperty("--k", String(k)); }
   async function ladeErstes() {
-    const l = ["bogen", "relief", gemaeldeName("nebel"), "nebel-t"]; let n = 0; await Promise.all(l.map((x) => ladeBild(x).then(() => { if (G) bildFertig(x); n += 1; ladeStand(n / l.length); }))); bereit = true; ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false; if (state.phase === "bereit") demoNeu();
-    (async () => { for (let g = 1; g < 6; g += 1) await holeSchau(g); state.alles = true; })();
+    const l = ["bogen", "relief", gemaeldeName("nebel"), "nebel-t"]; let n = 0; await Promise.all(l.map((x) => ladeBild(x).then(() => { if (G) bildFertig(x); n += 1; ladeStand(n / l.length); }))); bereit = true; if (promptEl) promptEl.hidden = false;
+    // Ab jetzt startet ein Tipp die Runde; die Vorführung wartet noch auf das Bild des zweiten Gebiets.
+    (async () => {
+      await holeSchau(1); demoDa = true; ladeEl?.remove(); ladeEl = null; if (state.phase === "bereit") demoNeu();
+      for (let g = 2; g < 6; g += 1) await holeSchau(g); state.alles = true;
+    })();
   }
   function zaehleHoch(ziel) {
     const zahlEl = host.querySelector(".cm-result-score"); if (!zahlEl) return; if (ruhig() || ziel <= 1) { zahlEl.textContent = String(ziel); return; } const dauer = Math.min(900, 200 + ziel * 4), start = performance.now(); zahlEl.textContent = "0";

@@ -2238,12 +2238,17 @@
     if (S.aus) state.rest = 0;
   }
 
-  // Vor dem Start führt sich das Spiel selbst vor: ein Pilot in einer eigenen Welt.
-  let demoSaat = 4;
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Geprüfte Läufe, still vorgespult: Zu sehen ist er erst im Abendglühen.
+  const DEMO_SAATEN = [9, 18, 26, 27], DEMO_S = 34, demoDa = (S) => S.n >= 15 && S.haelt;
+  let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
+  function demoSchritt(D) { const h = pilot.hand(D.S, D.p); D.S.kreis = clamp(D.S.kreis, -7, 7); return h; }   // gezeigt wird nur, was der Satz erklärt
   function demoNeu() {
-    demoSaat += 1;
-    const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919)));
-    state.demo = { S, p: pilot.pilotNeu({ zeit: 0, pause: 0.25, runden: 1, takt: 2.2, mut: 1.4, saat: demoSaat }), rest: 0 };
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length;
+    const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919)));
+    const D = state.demo = { S, p: pilot.pilotNeu({ zeit: 0, pause: 0.25, runden: 1, takt: 2.2, mut: 1.4, saat }), rest: 0, bis: 0 };
+    for (let n = 0; n < 9000 && !S.aus && !demoDa(S); n += 1) kern.schritt(S, demoSchritt(D));
+    S.ereignis.length = 0; D.bis = S.tick + DEMO_S * 1000 / K.TAKT_MS; lichtSofort(S.W.akt);
     vorMerken(S); BAND.unten.riss = 0; BAND.oben.riss = 0; tuchE.da = false; schweif.n = 0;
   }
   function demoTakt(dt) {
@@ -2252,12 +2257,11 @@
     D.rest = Math.min(D.rest + dt * 1000, 200);
     while (D.rest >= K.TAKT_MS) {
       D.rest -= K.TAKT_MS;
-      const h = pilot.hand(D.S, D.p);
-      D.S.kreis = clamp(D.S.kreis, -7, 7);   // gezeigt wird nur, was der Satz erklärt
+      const h = demoSchritt(D);
       vorMerken(D.S);
       kern.schritt(D.S, h);
       ereignisse(D.S);
-      if (!state.demo || D.S.n >= 9) { demoNeu(); return; }
+      if (!state.demo || D.S.tick > D.bis) { demoNeu(); return; }
     }
   }
 
@@ -2380,7 +2384,7 @@
   function losGehts() {
     if (state.phase !== "bereit") return;
     state.phase = "spiel";
-    state.demo = null; state.rest = 0; state.probe = 0; state.halt = 0;
+    state.demo = null; state.rest = 0; state.probe = 0; state.halt = 0; lichtSofort(0);
     effekteLeeren();
     state.ziel.x = state.S.hx; state.ziel.y = state.S.hy;
     vorMerken(state.S);

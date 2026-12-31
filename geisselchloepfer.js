@@ -1986,7 +1986,7 @@
   function zeichnen() {
     if (gl && (!bild.ok || gl.isContextLost())) return;
     if (!szene) return;
-    const S = lauf(), P = state.P, t = state.zeit, sek = state.demo ? 4 : S.ms / 1000;
+    const S = lauf(), P = state.P, t = state.zeit, sek = S.ms / 1000;
     stimmungStellen(sek);
     // Rütteln: das ganze Bild um ein paar Bildpunkte
     const ox = view.ox, oy = view.oy, st = ruhig() ? 0 : state.stoss * state.stoss * view.m * 0.16;
@@ -2186,16 +2186,25 @@
     else if (state.neuling && !state.autopilot && S.knalle && !state.ansage && state.leer > 900 && !state.angesagt.has("rasch")) { state.angesagt.add("rasch"); state.leer = 0; state.ansage = { text: "Rascher zuschlagen: Erst der Knall vertreibt sie", t0: state.zeit, dauer: 2.6 }; }
   }
 
-  // Vor dem Start führt sich das Spiel selbst vor: ein Pilot auf einer eigenen Welt.
-  let demoSaat = 3;
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Geprüfte Läufe, still vorgespult: Zu sehen ist er erst gegen Morgen, wenn der Himmel sich färbt.
+  const DEMO_SAATEN = [2, 5, 7, 13], DEMO_AB = 108000, DEMO_S = 30;
+  let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
+  function demoSchritt(D) {
+    pilotSchritt(D.S, D.p, state.P, true);
+    const k = state.knallWartet ? kern.ausZahl(kern.alsZahl(state.knallWartet, 1)) : null; state.knallWartet = null;
+    kern.schritt(D.S, k);
+    if ((Math.abs(PW.x) > 60 || Math.abs(PW.y) > 60) && !D.p.zug) { D.p.fx = PW.x * 0.92; D.p.fy = PW.y * 0.92; PW.lx -= PW.x * 0.08; PW.ly -= PW.y * 0.08; PW.x = D.p.fx; PW.y = D.p.fy; }
+  }
   function demoNeu() {
-    demoSaat += 1;
-    const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919)));
-    // Die ersten Geister sind schon im Bild.
-    for (let i = 0; i < 190; i += 1) kern.schritt(S);
-    state.demo = { S, p: kern.pilotNeu({ pause: 0.55, sicht: 0.3, geduld: 0.2, saat: demoSaat }), rest: 0 };
-    state.demo.p.bereit = S.ms / 1000 + 0.5;
-    PW.x = 0; PW.y = 0; PW.lx = 0; PW.ly = 0;
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length;
+    const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919)));
+    const D = state.demo = { S, p: kern.pilotNeu({ pause: 0.2, sicht: 0.2, geduld: 0.2, saat }), rest: 0, bis: 0 };
+    PW.x = 0; PW.y = 0; PW.lx = 0; PW.ly = 0; state.P = kern.geisselNeu(); state.knallWartet = null;
+    // Bis kurz davor ist der Platz leer, das kostet nichts; danach spielt der Pilot.
+    while (S.ms < DEMO_AB - 5000) { S.g.length = 0; S.u.length = 0; S.mann = null; kern.schritt(S); }
+    while (!S.aus && S.ms < DEMO_AB) demoSchritt(D);
+    S.ereignis.length = 0; D.bis = S.tick + DEMO_S * 1000 / K.TAKT_MS;
   }
   function demoTakt(dt) {
     if (!state.demo) demoNeu();
@@ -2203,16 +2212,13 @@
     D.rest = Math.min(D.rest + dt * 1000, 200);
     while (D.rest >= K.TAKT_MS) {
       D.rest -= K.TAKT_MS;
-      pilotSchritt(D.S, D.p, state.P, true);
-      const k = state.knallWartet ? kern.ausZahl(kern.alsZahl(state.knallWartet, 1)) : null; state.knallWartet = null;
-      kern.schritt(D.S, k);
+      demoSchritt(D);
       ereignisse(D.S);
-      if (!state.demo || D.S.k >= 5) { demoNeu(); return; }
+      if (!state.demo || D.S.aus || D.S.tick > D.bis) { demoNeu(); return; }
     }
     // Der Finger der Vorführung
     for (let i = 11; i > 0; i -= 1) { zeig.sx[i] = zeig.sx[i - 1]; zeig.sy[i] = zeig.sy[i - 1]; }
     zeig.x = PW.x * 0.9; zeig.y = PW.y * 0.9; zeig.sx[0] = zeig.x; zeig.sy[0] = zeig.y;
-    if (Math.abs(PW.x) > 60 || Math.abs(PW.y) > 60) { if (!D.p.zug) { D.p.fx = PW.x * 0.92; D.p.fy = PW.y * 0.92; PW.lx -= PW.x * 0.08; PW.ly -= PW.y * 0.08; PW.x = D.p.fx; PW.y = D.p.fy; } }
   }
 
   function nebenbei(dt) {
@@ -2320,7 +2326,7 @@
     state.phase = "spiel";
     state.demo = null;
     Object.assign(state, { rest: 0, restG: 0, probe: 0, knallWartet: null, ansage: null, windBild: 0, letzterKnall: state.zeit });
-    PW.x = 0; PW.y = 0; PW.lx = 0; PW.ly = 0;
+    PW.x = 0; PW.y = 0; PW.lx = 0; PW.ly = 0; for (const z of ZAHLEN) z.t0 = -9;
     finger.dx = 0; finger.dy = 0;
     shell.setPhase("play");
     aufzeichnen();
