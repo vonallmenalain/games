@@ -38615,10 +38615,10 @@ try {
       const blitz = (x, y) => { const S = leer(ORT.GEWITTER); let auf = 0; S.wolke = [{ id: 9, x: 0, y: S.cam + 12, px: 0, py: S.cam + 12, ziel: 12, t: 48, schlag: 0 }]; for (let i = 0; i < 90 && !S.aus; i += 1) { S.x = x; S.y = S.cam + y; S.vy = 0; S.vx = 0; kern.schritt(S); if (!hat(S, "laden")) auf = i; if (hat(S, "blitz") && !S.schlugEin) S.schlugEin = i - auf; } return S; };
       { const drunter = blitz(0, 7), daneben = blitz(1.6, 7), darueber = blitz(0, 13.4); r.blitz = drunter.grund === "blitz" && !daneben.aus && !darueber.aus && daneben.schlugEin >= 60; }
       // Auf dem Heissluftballon landen: Das Rohr ist voll, er sinkt weg, und der nächste Schuss hebt sie ab
-      { const S = leer(ORT.ABENDROT); S.mag = 0; S.vy = -2; S.heiss = [{ id: 9, x: 0, y: S.y - 2, px: 0, py: S.y - 2, vx: 0, v: 0, last: 0, fort: false, f: 0 }]; geht(S, 40); const da = S.sitzt === 9 && S.mag === K.MAG && S.zahl.landungen === 1, y = S.y; geht(S, 90); const sinkt = S.y < y - 0.3; kern.tu(S, TU.TIPP, 3072); r.landung = da && sinkt && !S.sitzt && S.vy > 9; }
-      { const S = leer(ORT.ABENDROT); S.vy = 9; S.heiss = [{ id: 9, x: 0, y: S.y + 1.5, px: 0, py: S.y + 1.5, vx: 0, v: 0, last: 0, fort: false, f: 0 }]; geht(S, 20); r.vonUntenDurch = !S.sitzt && S.y > S.heiss[0].y; }
+      { const S = leer(ORT.POLARLICHT); S.mag = 0; S.vy = -2; S.heiss = [{ id: 9, x: 0, y: S.y - 2, px: 0, py: S.y - 2, vx: 0, v: 0, last: 0, fort: false, f: 0 }]; geht(S, 40); const da = S.sitzt === 9 && S.mag === K.MAG && S.zahl.landungen === 1, y = S.y; geht(S, 90); const sinkt = S.y < y - 0.3; kern.tu(S, TU.TIPP, 3072); r.landung = da && sinkt && !S.sitzt && S.vy > 9; }
+      { const S = leer(ORT.POLARLICHT); S.vy = 9; S.heiss = [{ id: 9, x: 0, y: S.y + 1.5, px: 0, py: S.y + 1.5, vx: 0, v: 0, last: 0, fort: false, f: 0 }]; geht(S, 20); r.vonUntenDurch = !S.sitzt && S.y > S.heiss[0].y; }
       // Im Weltraum fällt sie langsamer, und jede neue Gegend gibt 5
-      { const f = [ORT.ABENDROT, ORT.WELTRAUM].map((o) => { const S = leer(o); S.y += 5; geht(S, 12); return S.vy; }); r.weltraum = f[1] > f[0] * 0.78 && f[1] < 0; }
+      { const f = [ORT.POLARLICHT, ORT.WELTRAUM].map((o) => { const S = leer(o); S.y += 5; geht(S, 12); return S.vy; }); r.weltraum = f[1] > f[0] * 0.78 && f[1] < 0; }
       { const S = leer(); S.cam = S.pcam = K.GEGEND - 0.01; S.y = S.cam + 9; S.vy = 5; geht(S, 3); r.gegend = S.gegend === 1 && S.punkte === K.BONUS && hat(S, "gegend"); }
       return r;
     })();
@@ -38664,6 +38664,17 @@ try {
       // Rohr leer: Es klickt nur, und in der Aufzeichnung steht nichts davon
       await seite.evaluate(() => { window.LernappRueckstoss.state.S.mag = 0; }); const a = await stand(); await tipp(a.x + 50, a.y + 20); const b = await stand();
       const klick = b.schuesse === a.schuesse && b.zuege === a.zuege && b.vx === a.vx && b.phase === "spiel";
+      // Wie viele Schuss noch da sind, steht über ihr: volle Kugeln golden, leere Plätze dunkel, auch am Rand ganz im Bild und gross genug
+      const vorrat = await seite.evaluate(() => {
+        const G = window.LernappRueckstoss, S = G.state.S, c = document.querySelector(".rks-stage canvas"), d = c.width / c.getBoundingClientRect().width, q = c.getContext("2d"), aus = [];
+        for (const x of [0, -4.6, 4.6]) for (const mag of [3, 2, 1, 0]) {
+          S.mag = mag; S.bal = []; S.x = S.px = x; S.vx = S.vy = 0; S.y = S.py = S.cam + 7; G.anfang(S); G.state.ruck = G.state.tritt = 0; for (let i = 0; i < 40; i += 1) { G.state.zeit += 1 / 60; G.zeichnen(); }
+          const [fx, fy] = G.zuBild(x, S.y), orte = [0, 1, 2].map((i) => G.kugelOrt(fx, fy, i)), voll = orte.map(([a, b]) => { const [r, gr] = q.getImageData(Math.round(a * d), Math.round(b * d), 1, 1).data; return r > 200 && gr > 140; });
+          if (voll.filter(Boolean).length !== mag || voll.slice(0, mag).includes(false) || orte.some(([a, b]) => a < 8 || a > c.width / d - 8 || b < 8) || Math.hypot(orte[1][0] - orte[0][0], orte[1][1] - orte[0][1]) < 16) aus.push([x, mag, voll, orte.map((o) => o.map(Math.round))]);
+        }
+        return aus;
+      });
+      pruefe(!vorrat.length, `Rückstoss: Wie viele Schuss noch da sind, ist nicht zu sehen (${width}×${height}): ${JSON.stringify(vorrat)}`);
       pruefe(los.phase === "spiel" && los.schuesse === 0 && los.mag === 3 && l.every(Boolean) && klick, `Rückstoss: Ein Tipp schiesst nicht dorthin (${width}×${height}): ${JSON.stringify({ vor, los, l, klick })}`);
       pruefe(sicht.links >= 0 && sicht.rechts >= 0 && Math.abs(sicht.unten) <= 2 && sicht.frei >= 0 && sicht.ballone >= 4 && !sicht.verdeckt && sicht.zeilen >= 1 && sicht.zeilen <= 3 && sicht.gross >= 20, `Rückstoss: Auf ${width}×${height} ist nicht alles im Bild: ${JSON.stringify(sicht)}`);
       if (!handy) {
