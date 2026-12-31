@@ -4713,7 +4713,7 @@ try {
     ["/schneeball", "Schneeball", () => window.LernappSchneeball.kursText(60)],
     ["/heckenlaeufer", "Heckenläufer", () => window.LernappHeckenlaeufer.kursText(40)],
     ["/flipperturm", "Flipperturm", () => window.LernappFlipperturm.kursText(30)],
-    ["/stellwerk", "Stellwerk", () => window.LernappStellwerk.kursText(40)],
+    ["/brio-bahn", "Brio-Bahn", () => window.LernappBrioBahn.kursText(40)],
     ["/drehwelt", "Drehwelt", () => window.LernappDrehwelt.kursText(12)],
     ["/haengebruecke", "Hängebrücke", () => window.LernappHaengebruecke.kursText(120)],
     ["/zeitdreher", "Zeitdreher", () => window.LernappZeitdreher.kursText(30)],
@@ -17715,7 +17715,7 @@ try {
     await kontext.close();
   }
 
-  // --- 4g60. Stellwerk: jeder Zug in seinen Bahnhof – und das Netz wächst ------
+  // --- 4g60. Brio-Bahn: jeder Zug in seinen Bahnhof – und das Netz wächst ------
   // Zwölf feste Netze, jedes auch gespiegelt: neun Weichen, zehn Bahnhöfe,
   // alle vom Tunnel aus zu erreichen, und bis zur ersten Weiche mindestens
   // drei Felder Weg. Der eingebaute Pilot stellt jede Weiche für den Zug, der
@@ -17729,10 +17729,10 @@ try {
   // Runde. Finger treffen die richtige Weiche, hochkant und quer.
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
-    await seite.goto(`${BASIS}/stellwerk`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappStellwerk?.view?.cssW > 0 && window.LernappStellwerk.state.S, null, { timeout: 8000 });
+    await seite.goto(`${BASIS}/brio-bahn`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappBrioBahn?.view?.cssW > 0 && window.LernappBrioBahn.state.S, null, { timeout: 8000 });
     const befund = await seite.evaluate(() => {
-      const W = window.LernappStellwerk;
+      const W = window.LernappBrioBahn;
       const { K, kern } = W;
       const st = W.state;
       const neu = () => { document.querySelector(".cm-bar-left .cm-icon-again").click(); };
@@ -17843,22 +17843,22 @@ try {
       W.halte(null);
       return { farben, netze, jedes, genau, nochmal, nichts, plaene, ruhe, kurve, weiche, folge, min: K.MIN_FELDER };
     });
-    pruefe(befund.netze.length === 0, `Stellwerk: Ein Gleisnetz stimmt nicht: ${JSON.stringify(befund.netze)}`);
+    pruefe(befund.netze.length === 0, `Brio-Bahn: Ein Gleisnetz stimmt nicht: ${JSON.stringify(befund.netze)}`);
     pruefe(befund.jedes.length === 12 && befund.jedes.every((r) => r.fehler === 0 && r.offen === 9 && r.punkte >= 40 && r.nah >= befund.min * 0.97),
-      `Stellwerk: Der Pilot kommt nicht auf jedem Netz ohne Fehler durch, oder zwei Züge fahren zu nahe: ${JSON.stringify(befund.jedes)}`);
+      `Brio-Bahn: Der Pilot kommt nicht auf jedem Netz ohne Fehler durch, oder zwei Züge fahren zu nahe: ${JSON.stringify(befund.jedes)}`);
     pruefe(befund.genau.every((r) => r.t >= 60 && r.fehler === 0 && r.punkte >= 14 && r.offen >= 5 && r.tipps >= r.punkte)
       && JSON.stringify(befund.nochmal) === JSON.stringify(befund.genau[0]) && new Set(befund.genau.map((r) => r.kurs)).size === 3,
-      `Stellwerk: Der Pilot macht im Spiel Fehler, oder derselbe Fahrplan gibt nicht denselben Lauf: ${JSON.stringify([...befund.genau, befund.nochmal].map((r) => ({ ...r, kurs: undefined })))}`);
+      `Brio-Bahn: Der Pilot macht im Spiel Fehler, oder derselbe Fahrplan gibt nicht denselben Lauf: ${JSON.stringify([...befund.genau, befund.nochmal].map((r) => ({ ...r, kurs: undefined })))}`);
     pruefe(befund.nichts.every((r) => r.aus && r.fehler === 1 && r.punkte === 0 && r.erster >= 3 && r.erster <= 12),
-      `Stellwerk: Wer nichts tut, ist nicht mit dem ersten Zug draussen, oder der kommt zu früh an die Weiche: ${JSON.stringify(befund.nichts)}`);
+      `Brio-Bahn: Wer nichts tut, ist nicht mit dem ersten Zug draussen, oder der kommt zu früh an die Weiche: ${JSON.stringify(befund.nichts)}`);
     pruefe(befund.plaene.every((p) => p.neu && p.offen && p.dreimal === 0 && p.alle === 10 && p.farben && p.frueh >= 2 && p.frueh <= 3.4 && p.spaet <= 1.4) && befund.kurve.stetig && befund.kurve.sprung <= 0.1
       && befund.kurve.minute <= 1.2 && befund.ruhe.every(([erste, letzte]) => erste >= 13 && letzte >= 90),
-      `Stellwerk: Das Netz wächst nicht mit den richtigen Zügen, zu früh, oder sie kommen nicht stetig dichter: ${JSON.stringify({ plaene: befund.plaene, ruhe: befund.ruhe, kurve: befund.kurve })}`);
+      `Brio-Bahn: Das Netz wächst nicht mit den richtigen Zügen, zu früh, oder sie kommen nicht stetig dichter: ${JSON.stringify({ plaene: befund.plaene, ruhe: befund.ruhe, kurve: befund.kurve })}`);
     pruefe(Object.values(befund.weiche).every(Boolean) && befund.folge.join() === "true",
-      `Stellwerk: Ein Tipp legt die Weiche nicht sofort um, lenkt den Zug darauf ab, oder nicht gleich der erste falsche Zug beendet die Runde: ${JSON.stringify({ weiche: befund.weiche, folge: befund.folge })}`);
+      `Brio-Bahn: Ein Tipp legt die Weiche nicht sofort um, lenkt den Zug darauf ab, oder nicht gleich der erste falsche Zug beendet die Runde: ${JSON.stringify({ weiche: befund.weiche, folge: befund.folge })}`);
 
     pruefe(befund.farben.einzeln && befund.farben.eigen === befund.farben.zahl && befund.farben.zahl === befund.farben.bahnhoefe,
-      `Stellwerk: Nicht jeder Zug hat genau eine eigene Farbe: ${JSON.stringify(befund.farben)}`);
+      `Brio-Bahn: Nicht jeder Zug hat genau eine eigene Farbe: ${JSON.stringify(befund.farben)}`);
 
     // Mit dem Finger: Der erste Tipp startet nur; danach stellt jeder die
     // Weiche, die er trifft, auch knapp daneben, und weit weg keine. Zuerst
@@ -17866,11 +17866,11 @@ try {
     const finger = [];
     for (const groesse of [{ width: 420, height: 760 }, { width: 844, height: 390 }]) {
       await seite.setViewportSize(groesse);
-      await seite.evaluate(() => { const W = window.LernappStellwerk; W.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+      await seite.evaluate(() => { const W = window.LernappBrioBahn; W.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
       await seite.waitForTimeout(150);
-      const lage = () => seite.evaluate(() => { const W = window.LernappStellwerk; return { phase: W.state.phase, lage: W.state.S.w.map((w) => w.lage).join(""), tipps: W.state.tipps, quer: W.view.quer }; });
+      const lage = () => seite.evaluate(() => { const W = window.LernappBrioBahn; return { phase: W.state.phase, lage: W.state.S.w.map((w) => w.lage).join(""), tipps: W.state.tipps, quer: W.view.quer }; });
       const ort = await seite.evaluate(() => {
-        const W = window.LernappStellwerk;
+        const W = window.LernappBrioBahn;
         const s = W.view.s / W.view.dpr;
         const w = [0, 1].map((i) => W.weicheOrt(i));
         // Eine Stelle im Netz, die von beiden Weichen weit weg ist.
@@ -17894,22 +17894,22 @@ try {
       finger.push({ quer: bereit.quer, gross: Math.round(ort.s), gut: bereit.phase === "bereit" && los.phase === "spiel" && los.tipps === 0 && anders(bereit, los) === "" && anders(los, eins) === "0" && anders(eins, zwei) === "1" && ort.weit > 1.2 && anders(zwei, leer) === "" && leer.tipps === 2 });
     }
     pruefe(finger.every((f) => f.gut && f.gross >= 44) && !finger[0].quer && finger[1].quer,
-      `Stellwerk: Ein Finger stellt nicht die Weiche, die er trifft, oder die Felder sind zu klein: ${JSON.stringify(finger)}`);
+      `Brio-Bahn: Ein Finger stellt nicht die Weiche, die er trifft, oder die Felder sind zu klein: ${JSON.stringify(finger)}`);
 
     // Nun stellt niemand mehr: Der erste falsche Zug, und kurz darauf steht
     // die Tafel da.
-    await seite.evaluate(() => { const W = window.LernappStellwerk; for (let n = 0; n < 1e5 && !W.state.S.aus; n += 1) W.takt(1 / 60); });
+    await seite.evaluate(() => { const W = window.LernappBrioBahn; for (let n = 0; n < 1e5 && !W.state.S.aus; n += 1) W.takt(1 / 60); });
     await seite.waitForSelector(".cm-result-score", { timeout: 8000 }).catch(() => {});
     await seite.waitForTimeout(900);
     const ende = await seite.evaluate(() => ({
       zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "",
-      text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappStellwerk.state.phase, punkte: window.LernappStellwerk.state.punkte,
-      fehler: window.LernappStellwerk.state.S.fehler, rollt: window.scrollY,
+      text: document.querySelector(".cm-result-detail")?.textContent || "", phase: window.LernappBrioBahn.state.phase, punkte: window.LernappBrioBahn.state.punkte,
+      fehler: window.LernappBrioBahn.state.S.fehler, rollt: window.scrollY,
     }));
     pruefe(ende.phase === "ende" && ende.fehler === 1 && ende.zahl === String(ende.punkte) && /Züge/.test(ende.label) && ende.rollt === 0 && /^\d+ Weichen · \d+ Sekunden$/.test(ende.text),
-      `Stellwerk: Nach dem Ende steht keine Tafel mit Zügen, Weichen und Sekunden da: ${JSON.stringify(ende)}`);
+      `Brio-Bahn: Nach dem Ende steht keine Tafel mit Zügen, Weichen und Sekunden da: ${JSON.stringify(ende)}`);
     const ohneRegel = await klassenOhneRegel(seite);
-    pruefe(ohneRegel.length === 0, `Stellwerk: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    pruefe(ohneRegel.length === 0, `Brio-Bahn: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
   }
   {
@@ -17918,16 +17918,16 @@ try {
     // Netz, dieselben Weichen und dieselben Züge, die falsch abbiegen.
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
     await seite.addInitScript(() => {
-      if (sessionStorage.getItem("__stellwerk")) return;
-      sessionStorage.setItem("__stellwerk", "1");
+      if (sessionStorage.getItem("__briobahn")) return;
+      sessionStorage.setItem("__briobahn", "1");
       localStorage.setItem("mini.name", "Vreni");
     });
-    await seite.goto(`${BASIS}/stellwerk`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappStellwerk?.view?.cssW > 0 && window.LernappStellwerk.state.S, null, { timeout: 8000 });
+    await seite.goto(`${BASIS}/brio-bahn`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappBrioBahn?.view?.cssW > 0 && window.LernappBrioBahn.state.S, null, { timeout: 8000 });
     // Der Pilot spielt in echter Zeit, bis das Netz einmal gewachsen ist und
     // zwei Züge im Bahnhof sind – dann stellt er jede Weiche falsch.
     await seite.evaluate(() => {
-      const W = window.LernappStellwerk;
+      const W = window.LernappBrioBahn;
       const st = W.state;
       W.autopilot(true);
       W.losGehts();
@@ -17943,7 +17943,7 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 60000 }).catch(() => {});
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith("signalBox_")), null, { timeout: 4000 }).catch(() => {});
     const runde = () => {
-      const S = window.LernappStellwerk.state.S;
+      const S = window.LernappBrioBahn.state.S;
       return { punkte: S.punkte, fehler: S.fehler, endTick: S.endTick, falsch: S.falsch, offen: S.offen, weichen: S.w.map((w) => w.lage).join("") };
     };
     const gespielt = await seite.evaluate((quelle) => {
@@ -17951,35 +17951,35 @@ try {
       const geist = window.__miniGeister?.get(`signalBox_${kennung}`) || null;
       let d = null;
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
-      return { kennung, level: geist?.level, saat: d?.s ?? null, zuege: d?.z?.t?.length || 0, punkte: geist?.punkte || 0, kurs: window.LernappStellwerk.kursText(12), runde: new Function(`return (${quelle})()`)() };
+      return { kennung, level: geist?.level, saat: d?.s ?? null, zuege: d?.z?.t?.length || 0, punkte: geist?.punkte || 0, kurs: window.LernappBrioBahn.kursText(12), runde: new Function(`return (${quelle})()`)() };
     }, runde.toString());
     pruefe(gespielt.kennung && gespielt.level === "z5" && Number.isInteger(gespielt.saat) && gespielt.zuege >= 5
       && gespielt.punkte === gespielt.runde.punkte && gespielt.runde.punkte >= 2 && gespielt.runde.fehler === 1 && gespielt.runde.offen >= 3 && gespielt.runde.endTick > 0,
-      `Stellwerk: Die Runde wird nicht mit Zügen und Saat hinterlegt: ${JSON.stringify(gespielt)}`);
-    await seite.goto(`${BASIS}/stellwerk?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
-    await seite.waitForFunction(() => window.LernappStellwerk?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
+      `Brio-Bahn: Die Runde wird nicht mit Zügen und Saat hinterlegt: ${JSON.stringify(gespielt)}`);
+    await seite.goto(`${BASIS}/brio-bahn?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappBrioBahn?.state?.phase === "zuschauen", null, { timeout: 8000 }).catch(() => {});
     const anfang = await seite.evaluate(() => ({
-      phase: window.LernappStellwerk.state.phase,
+      phase: window.LernappBrioBahn.state.phase,
       leiste: document.querySelector(".gz-leiste")?.textContent || "",
       gegner: document.querySelectorAll(".gs-chip").length,
-      kurs: window.LernappStellwerk.kursText(12),
+      kurs: window.LernappBrioBahn.kursText(12),
     }));
     pruefe(anfang.phase === "zuschauen" && /Vreni/.test(anfang.leiste) && /Züge/.test(anfang.leiste) && anfang.gegner === 0 && anfang.kurs === gespielt.kurs,
-      `Stellwerk: Das Anschauen beginnt nicht mit demselben Netz und Fahrplan, oder es stehen Gegner-Schalter da: ${JSON.stringify({ ...anfang, kurs: anfang.kurs === gespielt.kurs })}`);
+      `Brio-Bahn: Das Anschauen beginnt nicht mit demselben Netz und Fahrplan, oder es stehen Gegner-Schalter da: ${JSON.stringify({ ...anfang, kurs: anfang.kurs === gespielt.kurs })}`);
     // Ein Tipp auf eine Weiche gehört beim Anschauen nicht dem Spiel (griffe
     // er ein, liefe unten eine andere Runde ab).
-    const w0 = await seite.evaluate(() => window.LernappStellwerk.weicheOrt(0));
+    const w0 = await seite.evaluate(() => window.LernappBrioBahn.weicheOrt(0));
     await seite.mouse.click(w0.x, w0.y);
-    pruefe(await seite.evaluate(() => window.LernappStellwerk.state.phase) === "zuschauen", "Stellwerk: Ein Tipp beim Anschauen greift ins Spiel ein.");
+    pruefe(await seite.evaluate(() => window.LernappBrioBahn.state.phase) === "zuschauen", "Brio-Bahn: Ein Tipp beim Anschauen greift ins Spiel ein.");
     await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 80000 }).catch(() => {});
     const angeschaut = await seite.evaluate((quelle) => new Function(`return (${quelle})()`)(), runde.toString());
     pruefe(JSON.stringify(angeschaut) === JSON.stringify(gespielt.runde),
-      `Stellwerk: Beim Anschauen läuft eine andere Runde ab:\n  gespielt ${JSON.stringify(gespielt.runde)}\n  angeschaut ${JSON.stringify(angeschaut)}`);
+      `Brio-Bahn: Beim Anschauen läuft eine andere Runde ab:\n  gespielt ${JSON.stringify(gespielt.runde)}\n  angeschaut ${JSON.stringify(angeschaut)}`);
     await seite.click(".gz-nochmal").catch(() => {});
     await seite.waitForTimeout(300);
-    const nochmal = await seite.evaluate(() => ({ phase: window.LernappStellwerk.state.phase, punkte: window.LernappStellwerk.state.punkte }));
+    const nochmal = await seite.evaluate(() => ({ phase: window.LernappBrioBahn.state.phase, punkte: window.LernappBrioBahn.state.punkte }));
     pruefe(nochmal.phase === "zuschauen" && nochmal.punkte < gespielt.runde.punkte,
-      `Stellwerk: «Nochmal» spielt die Runde nicht von vorn ab: ${JSON.stringify(nochmal)}`);
+      `Brio-Bahn: «Nochmal» spielt die Runde nicht von vorn ab: ${JSON.stringify(nochmal)}`);
     await kontext.close();
   }
 
@@ -41651,7 +41651,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1162, `klang.js kennt nicht alle 1162 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1161, `klang.js kennt nicht alle 1161 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

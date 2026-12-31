@@ -64,7 +64,7 @@ export const SPIELE = {
   "snowBall": ["Schneeball", "Punkte"],
   "hedgeRun": ["Heckenläufer", "Meter"],
   "flipperTower": ["Flipperturm", "Etagen"],
-  "signalBox": ["Stellwerk", "Züge"],
+  "signalBox": ["Brio-Bahn", "Züge"],
   "spinWorld": ["Drehwelt", "Punkte"],
   "ropeBridge": ["Hängebrücke", "Bretter"],
   "clockRewind": ["Zeitdreher", "Meter"],

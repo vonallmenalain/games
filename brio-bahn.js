@@ -1,11 +1,11 @@
 /*
- * stellwerk.js – Stellwerk.
+ * brio-bahn.js – Brio-Bahn (bis zum 30. Dezember 2026 «Stellwerk»).
  * ---------------------------------------------------------------------------
- * Ein Gleisnetz von oben. Aus einem Tunnel kommen farbige Züge, und jeder
- * muss in den Bahnhof seiner Farbe. Dazwischen liegen Weichen, über das ganze
- * Bild verteilt: Ein Tipp auf eine Weiche stellt sie um – sofort und immer.
- * Jeder Zug, der richtig ankommt, ist ein Punkt. Biegt einer falsch ab, wird
- * die Lampe am Tunnel rot, und die Runde ist vorbei.
+ * Eine Holzbahn von oben. Aus einem Tunnel kommen farbige Züge, und jeder
+ * muss in das Haus seiner Farbe (im Code: Bahnhof). Dazwischen liegen
+ * Weichen, über das ganze Bild verteilt: Ein Tipp auf eine Weiche stellt sie
+ * um – sofort und immer. Jeder Zug, der richtig ankommt, ist ein Punkt. Biegt
+ * einer falsch ab, wird die Lampe am Tunnel rot, und die Runde ist vorbei.
  *
  * Die Runde beginnt mit zwei Weichen und drei Farben. Alle paar Züge wächst
  * das Netz: Mitten auf einem Gleis erscheint eine neue Weiche, von ihr ein
@@ -29,15 +29,14 @@
  * Nummer × 16 und was (0 der Start, 1 bis 9 die Weiche), und wer sie
  * anschaut, stellt dieselben Weichen im selben Schritt.
  *
- * Das Bild ist vorläufig: Zuerst soll das Spiel stimmen. Alles Gezeichnete
- * steht deshalb in einem Teil («Das Bild») und besteht aus wenigen Stücken –
- * Haus, Lok, Wagen, Tunnel, Weiche, Gleis –, die sich später durch Bilder
- * ersetzen lassen, ohne dass sich am Spiel etwas ändert.
+ * Zu sehen ist eine Holzbahn auf einer Wolldecke. Alles Gezeichnete steht in
+ * einem Teil («Das Bild»), getrennt vom Kern: Am Bild lässt sich alles ändern,
+ * ohne dass sich am Spiel etwas ändert.
  */
 (() => {
   "use strict";
 
-  if (document.body.dataset.page !== "stellwerk") return;
+  if (document.body.dataset.page !== "brio-bahn") return;
 
   const host = document.querySelector("#wk-stage");
   const shellApi = window.LernappGameShell;
@@ -48,7 +47,7 @@
   const klang = () => window.ArcadeKlang || null;
   const ruhig = () => Boolean(kids()?.prefersReducedMotion?.());
 
-  // Der Zufall: Netz, Farben und Züge. Funken nehmen Math.random.
+  // Der Zufall: Netz, Farben und Züge.
   const zufall = window.LernappZufall?.fuer?.("signalBox") || {
     fest: false, neu() {}, zahl: Math.random,
   };
@@ -393,18 +392,19 @@
   // Die Farben der Züge und Bahnhöfe: jeder Zug und jeder Bahnhof genau eine,
   // ohne Zeichen. Zeichen und zweifarbige Züge gab es kurz; beides verwirrte.
   // Es sind so viele, wie sich einzeln noch klar unterscheiden lassen – mit
-  // einer elften (Braun neben Rot, Hellgrün neben Gelb) würde es eng.
+  // einer elften (Braun neben Rot, Hellgrün neben Gelb) würde es eng. ton ist
+  // der Lack; ausgesucht sind sie so, wie Häuser und Züge damit aussehen.
   const FARBE = [
-    { name: "rot", ton: "#e0243c" },
-    { name: "blau", ton: "#25a0ff" },
-    { name: "gelb", ton: "#ffde26" },
-    { name: "grün", ton: "#149a3a" },
-    { name: "weiss", ton: "#f2f4f5" },
-    { name: "schwarz", ton: "#20262c" },
-    { name: "violett", ton: "#9a3fe0" },
-    { name: "orange", ton: "#ff8c1a" },
-    { name: "rosa", ton: "#ff7abf" },
-    { name: "türkis", ton: "#19d3c5" },
+    { name: "rot", ton: "#c70a1b" },
+    { name: "blau", ton: "#137bd9" },
+    { name: "gelb", ton: "#ffd70d" },
+    { name: "grün", ton: "#096e1d" },
+    { name: "weiss", ton: "#faf6f0" },
+    { name: "schwarz", ton: "#1b1b1c" },
+    { name: "violett", ton: "#852dce" },
+    { name: "orange", ton: "#ed6c06" },
+    { name: "rosa", ton: "#fe8fbe" },
+    { name: "türkis", ton: "#18c7bd" },
   ];
   // Die geläufigsten zuerst; innerhalb einer Gruppe mischt der Fahrplan.
   const FARB_GRUPPEN = [[0, 1, 2], [3, 4, 5], [6, 7], [8, 9]];
@@ -430,7 +430,7 @@
     gesucht: [],            // je Bahnhof: wann zuletzt ein Zug hierher falsch abbog
     lampe: [],              // je Lampe: wann sie ausging
     fehlerRing: [],         // { weiche, seit } – wo einer falsch abbog
-    funken: [],
+    einfahrt: [],           // die Züge, die gerade in ein Haus hineinfahren (nur fürs Bild)
     maus: -1,               // die Weiche unter dem Mauszeiger
     autopilot: false,       // spielt der eingebaute Pilot? (Vorführung, Prüfskripte)
     zugNr: 0,               // die Tipps der Aufzeichnung (geist.js, zuege)
@@ -461,6 +461,8 @@
   // ---------------------------------------------------------------------------
   // Klang
   // ---------------------------------------------------------------------------
+  // Jedes Haus klingt ein wenig anders: fünf Töne eines Holz-Xylophons.
+  const TONLEITER = [0.9, 1, 1.125, 1.2, 1.35];
   const zuletzt = new Map();
   function ton(id, o = {}, pause = 50) {
     if (state.stumm) return;
@@ -471,7 +473,7 @@
   }
 
   function kulissenAn() {
-    klFahrt = klang()?.kulisse?.("stellwerk.fahrt", { laut: 0 }) || null;
+    klFahrt = klang()?.kulisse?.("briobahn.rollen", { laut: 0 }) || null;
   }
 
   function kulissenAus() {
@@ -482,37 +484,28 @@
   // ---------------------------------------------------------------------------
   // Was auf dem Netz geschieht
   // ---------------------------------------------------------------------------
-  function funkenStoss(x, y, n, farbe) {
-    const zahl = ruhig() ? Math.ceil(n / 3) : n;
-    for (let i = 0; i < zahl && state.funken.length < 120; i += 1) {
-      const w = Math.random() * TAU, v = 0.8 + Math.random() * 1.6, leben = 0.3 + Math.random() * 0.35;
-      state.funken.push({ x, y, vx: Math.cos(w) * v, vy: Math.sin(w) * v, leben, max: leben, farbe });
-    }
-  }
-
   function ereignisse(S) {
     for (const e of S.ereignis) {
       if (e.art === "tipp") {
         state.gestellt[e.weiche] = state.stumm ? -9 : state.zeit;
-        ton("stellwerk.weiche", { laut: 0.8, hoehe: 0.92 + (e.weiche % 5) * 0.04 }, 20);
+        ton("briobahn.weiche", { laut: 0.8, hoehe: 0.94 + (e.weiche % 5) * 0.035 }, 20);
       } else if (e.art === "neu") {
         state.daSeit[e.weiche] = state.stumm ? -9 : state.zeit;
-        ton("stellwerk.stufe", { laut: 0.6 }, 0);
+        ton("briobahn.legen", { laut: 0.7 }, 0);
       } else if (e.art === "ankunft") {
         state.punkte = S.punkte;
         if (state.stumm) continue;
         shell.setCount(state.punkte);
         state.ankunft[e.ziel] = state.zeit;
-        const b = S.F.netz.bahnhoefe[e.ziel];
-        funkenStoss(b.x, b.y, 10, FARBE[S.F.farben[e.ziel]].ton);
-        ton("stellwerk.ankunft", { laut: 0.6, hoehe: 0.94 + (e.ziel % 5) * 0.03 }, 0);
+        const z = S.fahrt.find((q) => q.k === e.k);
+        if (z) state.einfahrt.push(z);
+        ton("briobahn.ankunft", { laut: 0.65, hoehe: TONLEITER[e.ziel % TONLEITER.length] }, 0);
         gegner?.takt(state.punkte);
       } else if (e.art === "falsch") {
         state.lampe[S.fehler - 1] = state.stumm ? -9 : state.zeit;
         if (!state.stumm) {
           state.gesucht[e.ziel] = state.zeit;
           state.fehlerRing.push({ weiche: e.weiche, seit: state.zeit });
-          ton("stellwerk.falsch", { laut: 0.5 }, 0);
           kids()?.vibrate?.([30, 40, 60]);
         }
         if (S.aus) schluss(state.phase === "zuschauen");
@@ -526,7 +519,7 @@
     state.endet = state.zeit || 1e-3;
     state.dauer = state.S.endTick / HZ;
     state.grund = "falsch";
-    ton("stellwerk.halt", { laut: 0.9 }, 0);
+    ton("briobahn.sturz", { laut: 0.85 }, 0);
     if (nurBild) return;
     clearStep();
     stepTimer = window.setTimeout(finish, STURZ_MS);
@@ -620,7 +613,7 @@
       while (state.S.tick < soll && !state.S.aus && state.phase === "spiel") simSchritt();
       state.losMs = performance.now() - state.S.tick * (1000 / HZ);
     }
-    nebenbei(dt);
+    nebenbei();
   }
 
   // Wie weit die Züge im Bild sind: der Weg der Runde, zwischen zwei
@@ -636,16 +629,7 @@
     return S.weg + clamp(echt - S.tick, 0, 1) * S.tempo * K.TAKT;
   }
 
-  function nebenbei(dt) {
-    for (let i = state.funken.length - 1; i >= 0; i -= 1) {
-      const f = state.funken[i];
-      f.leben -= dt;
-      if (f.leben <= 0) { state.funken.splice(i, 1); continue; }
-      f.x += f.vx * dt;
-      f.y += f.vy * dt;
-      f.vx *= 1 - dt * 2.5;
-      f.vy *= 1 - dt * 2.5;
-    }
+  function nebenbei() {
     if (state.fehlerRing.length && !state.endet) state.fehlerRing = state.fehlerRing.filter((r) => state.zeit - r.seit < 1.2);
   }
 
@@ -657,7 +641,7 @@
     state.zeit += dt;
     if (state.phase === "spiel") aufholen();
     else if (state.phase === "zuschauen") zuschauenTakt();
-    nebenbei(dt);
+    nebenbei();
     // Das Rollen: lauter, je mehr Züge fahren.
     const S = state.S;
     klFahrt?.laut(S && !S.aus ? clamp(S.fahrt.length * 0.1, 0, 0.65) : 0);
@@ -705,16 +689,18 @@
     const unten = (6 + sicher) * dpr;
     const rand = 6 * dpr;
     const w = pw - 2 * rand, h = ph - oben - unten;
-    const hoch = Math.min(w / K.BREIT, h / K.HOCH), quer = Math.min(w / K.HOCH, h / K.BREIT);
+    // Oben etwas mehr: Die Dächer der ersten Zeile ragen über ihr Feld hinaus.
+    const dach = 0.14;
+    const hoch = Math.min(w / K.BREIT, h / (K.HOCH + dach)), quer = Math.min(w / K.HOCH, h / (K.BREIT + dach));
     view.quer = quer > hoch;
     view.s = Math.max(8, view.quer ? quer : hoch);
     view.ox = (pw - (view.quer ? K.HOCH : K.BREIT) * view.s) / 2;
-    view.oy = oben + (h - (view.quer ? K.BREIT : K.HOCH) * view.s) / 2;
+    view.oy = oben + (h - ((view.quer ? K.BREIT : K.HOCH) - dach) * view.s) / 2;
     view.pw = pw;
     view.ph = ph;
     if (canvas.width !== pw) canvas.width = pw;
     if (canvas.height !== ph) canvas.height = ph;
-    grund.stand = "";
+    grund.stand = -1;
     stuecke.clear();
   }
 
@@ -744,40 +730,105 @@
   // ---------------------------------------------------------------------------
   // Das Bild
   // ---------------------------------------------------------------------------
-  // Vorläufig: flache Formen, einmal je Grösse vorgemalt (stueck) und dann nur
-  // noch aufgelegt. Später treten hier Bilder an ihre Stelle.
-  const BODEN = "#24333d", BETT = "#17222a", SCHWELLE = "#33454f", SCHIENE = "#8ea3b0";
-  const SCHEIBE = "#48667a", SCHEIBE_RAND = "#17222a", WEG_HELL = "#d9f2ff", LINIE = "#ffffff";
-  const ERSCHEINEN = 0.8;         // so lange wächst ein neues Gleis (Sekunden)
+  /*
+   * Eine Holzbahn auf einer Wolldecke. Alle Teile – Schienen, Loks, Wagen,
+   * Häuser, Tunnel, Drehscheiben – sind Bilder aus einer 3D-Szene
+   * (bilder/brio-bahn/), gesehen von schräg oben. Der Boden bleibt dabei
+   * unverzerrt: Ein Feld ist ein Quadrat, und was h hoch ist, ragt um
+   * 0.58 × h nach oben. Jedes Teil hat seinen Fusspunkt auf dem Boden.
+   *
+   *   gleise     4 × 7 Stücke, die Spalte ist die Richtung, aus der man
+   *              einfährt (N O S W): drei Reihen Geraden, dann abwechselnd
+   *              Kurven nach rechts und nach links
+   *   scheiben   4 × 3: geradeaus, nach rechts, nach links
+   *   zug        16 × 8: 64 Richtungen im Uhrzeigersinn ab rechts, zuerst die
+   *              Lok, dann der Wagen
+   *   zug, haus  oben mit schwarzem, unten der Anteil mit weissem Lack; daraus
+   *              mischt gefaerbt() jede Farbe. zug-form, haus-form: der Umriss
+   *
+   * Fehlen die Bilder (schlechtes Netz), malt das Spiel einfache Formen.
+   */
+  const ORT = "bilder/brio-bahn/", STAND = "?v=1";
+  const TEILE = ["decke", "gleise", "zapfen", "scheiben", "scheibenschatten", "haus", "haus-form", "hausschatten", "tunnel", "tunnelschatten", "lampegruen", "lamperot", "zug", "zug-form", "zugschatten"];
+  const DECKE = "#8e9994", BUCHE = "#e6c6a3", NUSS = "#6b4332", AHORN = "#f8e6c6", DUNKEL = "#1a120d", SCHRIFT = "#2b211a";
+  const ERSCHEINEN = 0.8;         // so lange dauert es, ein neues Gleis hinzulegen (Sekunden)
+  const RICHTUNGEN = 64;
+  const bilder = new Map();
+  let bilderDa = false;
+  function ladeBild(name) {
+    return new Promise((ja) => {
+      const b = new Image();
+      let mal = 0;
+      b.decoding = "async";
+      b.onload = () => { bilder.set(name, b); ja(); };
+      // Bei schlechtem Netz noch dreimal, mit längeren Pausen; dann geht es ohne.
+      b.onerror = () => {
+        mal += 1;
+        if (mal < 4) window.setTimeout(() => { b.src = `${ORT}${name}.webp${STAND}`; }, 400 * mal * mal);
+        else ja();
+      };
+      b.src = `${ORT}${name}.webp${STAND}`;
+    });
+  }
+  Promise.all(TEILE.map(ladeBild)).then(() => {
+    bilderDa = true;
+    grund.stand = -1;
+    stuecke.clear();
+  });
 
-  // Ein Stück, w × h Felder gross, vorgemalt mit der Mitte in (0, 0).
+  function leinwand(w, h) {
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w));
+    c.height = Math.max(1, Math.round(h));
+    return c;
+  }
+
+  // Ein Teil in der Grösse des Bildes, einmal vorgemalt: w × h Felder gross,
+  // (ax, ay) sein Fusspunkt von links oben. malen(q) malt in Feldern.
   const stuecke = new Map();
-  function stueck(name, w, h, malen) {
-    let c = stuecke.get(name);
-    if (!c) {
-      c = document.createElement("canvas");
-      c.width = Math.max(1, Math.ceil(w * view.s));
-      c.height = Math.max(1, Math.ceil(h * view.s));
+  function stueck(name, w, h, ax, ay, malen) {
+    let t = stuecke.get(name);
+    if (!t) {
+      const c = leinwand(Math.ceil(w * view.s), Math.ceil(h * view.s));
       const q = c.getContext("2d");
-      q.translate(c.width / 2, c.height / 2);
-      q.scale(view.s, view.s);
+      q.scale(c.width / w, c.height / h);
+      q.imageSmoothingQuality = "high";
       q.lineJoin = "round";
       q.lineCap = "round";
       malen(q);
-      stuecke.set(name, c);
+      t = { c, ax: (ax * c.width) / w, ay: (ay * c.height) / h };
+      stuecke.set(name, t);
     }
-    return c;
+    return t;
   }
-  function auflegen(c, px, py, dreh = 0, gross = 1) {
-    if (!dreh && gross === 1) { g.drawImage(c, Math.round(px - c.width / 2), Math.round(py - c.height / 2)); return; }
-    g.save();
-    g.translate(px, py);
-    if (dreh) g.rotate(dreh);
-    if (gross !== 1) g.scale(gross, gross);
-    g.drawImage(c, -c.width / 2, -c.height / 2);
-    g.restore();
+  function auflegen(t, px, py, gross = 1, dreh = 0, q = g) {
+    if (!dreh && gross === 1) { q.drawImage(t.c, Math.round(px - t.ax), Math.round(py - t.ay)); return; }
+    q.save();
+    q.translate(px, py);
+    if (dreh) q.rotate(dreh);
+    if (gross !== 1) q.scale(gross, gross);
+    q.drawImage(t.c, -t.ax, -t.ay);
+    q.restore();
   }
-
+  // Ein Kästchen aus einem Bild mit spalten × zeilen Kästchen.
+  function kaestchen(q, b, spalten, zeilen, i, j, w, h) {
+    const kw = b.naturalWidth / spalten, kh = b.naturalHeight / zeilen;
+    q.drawImage(b, i * kw, j * kh, kw, kh, 0, 0, w, h);
+  }
+  // Ein lackiertes Teil in einer Farbe: der weisse Anteil mal die Farbe, dazu
+  // alles, was nicht Lack ist (Räder, Magnete, Glanz), im Umriss des Teils.
+  function gefaerbt(q, name, ton, w, h) {
+    const b = bilder.get(name), form = bilder.get(`${name}-form`), hh = b.naturalHeight / 2;
+    q.drawImage(b, 0, hh, b.naturalWidth, hh, 0, 0, w, h);
+    q.globalCompositeOperation = "multiply";
+    q.fillStyle = ton;
+    q.fillRect(0, 0, w, h);
+    q.globalCompositeOperation = "lighter";
+    q.drawImage(b, 0, 0, b.naturalWidth, hh, 0, 0, w, h);
+    q.globalCompositeOperation = "destination-in";
+    q.drawImage(form, 0, 0, w, h);
+    q.globalCompositeOperation = "source-over";
+  }
   function eckig(q, x, y, w, h, r) {
     q.beginPath();
     q.moveTo(x + r, y);
@@ -788,139 +839,337 @@
     q.closePath();
   }
 
-  const hausBild = (f) => stueck(`haus${f}`, 1, 1, (q) => {
-    const F = FARBE[f];
-    const form = () => { q.beginPath(); q.moveTo(-0.3, 0.36); q.lineTo(-0.3, -0.06); q.lineTo(-0.39, -0.06); q.lineTo(0, -0.4); q.lineTo(0.39, -0.06); q.lineTo(0.3, -0.06); q.lineTo(0.3, 0.36); q.closePath(); };
-    form();
-    q.lineWidth = 0.1;
-    q.strokeStyle = LINIE;
-    q.stroke();
-    q.fillStyle = F.ton;
-    q.fill();
-    q.save();
-    q.clip();
-    q.fillStyle = "rgba(0,0,0,0.13)";
-    q.fillRect(0.1, -0.06, 0.3, 0.5);
-    q.restore();
-    q.beginPath();
-    q.moveTo(-0.39, -0.06);
-    q.lineTo(0, -0.4);
-    q.lineTo(0.39, -0.06);
-    q.closePath();
-    q.fillStyle = F.ton;
-    q.fill();
-    q.lineWidth = 0.025;
-    q.strokeStyle = "rgba(0,0,0,0.35)";
-    q.stroke();
-    // Das Tor: so dunkel wie ein Schatten, damit die Farbe die Farbe bleibt.
-    q.fillStyle = F.name === "schwarz" ? "rgba(255,255,255,0.16)" : "rgba(0,0,0,0.3)";
-    eckig(q, -0.1, 0.1, 0.2, 0.3, 0.05);
-    q.save();
-    q.clip();
-    q.fillRect(-0.1, 0.1, 0.2, 0.26);
-    q.restore();
-  });
-  // Lok und Wagen fahren nach rechts.
-  const lokBild = (f) => stueck(`lok${f}`, 0.6, 0.45, (q) => {
-    const F = FARBE[f];
-    eckig(q, -LOK / 2, -0.145, LOK, 0.29, 0.07);
-    q.lineWidth = 0.075;
-    q.strokeStyle = LINIE;
-    q.stroke();
-    q.fillStyle = F.ton;
-    q.fill();
-    q.fillStyle = "rgba(0,0,0,0.28)";
-    q.fillRect(-LOK / 2 + 0.02, -0.12, 0.05, 0.24);
-    q.fillStyle = "#fff6c8";
-    q.fillRect(LOK / 2 - 0.045, -0.1, 0.045, 0.06);
-    q.fillRect(LOK / 2 - 0.045, 0.04, 0.045, 0.06);
-  });
-  const wagenBild = (f) => stueck(`wagen${f}`, 0.5, 0.42, (q) => {
-    const F = FARBE[f];
-    eckig(q, -WAGEN / 2, -0.13, WAGEN, 0.26, 0.045);
-    q.lineWidth = 0.075;
-    q.strokeStyle = LINIE;
-    q.stroke();
-    q.fillStyle = F.ton;
-    q.fill();
-    q.fillStyle = "rgba(0,0,0,0.2)";
-    q.fillRect(-WAGEN / 2 + 0.05, -0.035, WAGEN - 0.1, 0.07);
-  });
+  // Eine Richtung des Netzes (0 hinauf, 1 rechts, 2 hinunter, 3 links), wie sie
+  // im Bild liegt: Im Querformat sind Spalten und Zeilen vertauscht.
+  const imBild = (r) => (view.quer ? 3 - r : r);
 
-  // Die Punkte eines Weges über mehrere Felder, bis zur Länge bis (in Feldern).
+  const hausBild = (f) => stueck(`haus${f}`, 0.96, 1.04, 0.48, 0.61, (q) => {
+    if (bilder.has("haus") && bilder.has("haus-form")) { gefaerbt(q, "haus", FARBE[f].ton, 0.96, 1.04); return; }
+    q.fillStyle = FARBE[f].ton;
+    q.beginPath();
+    for (const [x, y] of [[0.08, 0.96], [0.08, 0.26], [0.48, 0.08], [0.88, 0.26], [0.88, 0.96], [0.65, 0.96], [0.65, 0.74], [0.31, 0.74], [0.31, 0.96]]) q.lineTo(x, y);
+    q.fill();
+  });
+  const tunnelBild = () => stueck("tunnel", 0.96, 1, 0.48, 0.62, (q) => {
+    if (bilder.has("tunnel")) { q.drawImage(bilder.get("tunnel"), 0, 0, 0.96, 1); return; }
+    q.fillStyle = "#5f6870";
+    eckig(q, 0.08, 0.12, 0.8, 0.62, 0.2);
+    q.fill();
+    q.fillStyle = BUCHE;
+    q.fillRect(0.08, 0.7, 0.22, 0.25);
+    q.fillRect(0.66, 0.7, 0.22, 0.25);
+  });
+  const schatten = (name, w, h, ax, ay) => stueck(name, w, h, ax, ay, (q) => { if (bilder.has(name)) q.drawImage(bilder.get(name), 0, 0, w, h); });
+  const lampe = (name) => stueck(name, 0.2, 0.2, 0.1, 0.1, (q) => {
+    if (bilder.has(name)) { q.drawImage(bilder.get(name), 0, 0, 0.2, 0.2); return; }
+    q.fillStyle = name === "lamperot" ? "#ff4a36" : "#5dff8a";
+    q.beginPath();
+    q.arc(0.1, 0.1, 0.07, 0, TAU);
+    q.fill();
+  });
+  const schein = (rot) => stueck(rot ? "scheinrot" : "scheingruen", 0.8, 0.8, 0.4, 0.4, (q) => {
+    const v = q.createRadialGradient(0.4, 0.4, 0.03, 0.4, 0.4, 0.4);
+    const f = rot ? "255,70,45" : "90,255,130";
+    v.addColorStop(0, `rgba(${f},0.6)`);
+    v.addColorStop(0.35, `rgba(${f},0.2)`);
+    v.addColorStop(1, `rgba(${f},0)`);
+    q.fillStyle = v;
+    q.fillRect(0, 0, 0.8, 0.8);
+  });
+  // Die Drehscheibe mit ihrem Pfeil: aus Richtung ein, nach Richtung aus.
+  const scheibenBild = (ein, aus) => stueck(`scheibe${ein}${aus}`, 1, 1, 0.5, 0.53, (q) => {
+    const wie = (aus - ein + 4) % 4;
+    if (bilder.has("scheiben")) { kaestchen(q, bilder.get("scheiben"), 4, 3, ein, wie === 0 ? 0 : wie === 1 ? 1 : 2, 1, 1); return; }
+    q.fillStyle = NUSS;
+    q.beginPath();
+    q.arc(0.5, 0.48, 0.415, 0, TAU);
+    q.fill();
+    q.strokeStyle = AHORN;
+    q.fillStyle = AHORN;
+    q.lineWidth = 0.13;
+    q.beginPath();
+    for (let n = 0; n <= 8; n += 1) { kern.ortIn(0.5, 0.48, ein, aus, (aus === ein ? 1 : K.BOGEN) * (0.14 + 0.056 * n), T1); q.lineTo(T1.x, T1.y); }
+    q.stroke();
+    q.beginPath();
+    q.moveTo(T1.x + T1.dx * 0.18, T1.y + T1.dy * 0.18);
+    q.lineTo(T1.x - T1.dy * 0.15, T1.y + T1.dx * 0.15);
+    q.lineTo(T1.x + T1.dy * 0.15, T1.y - T1.dx * 0.15);
+    q.fill();
+  });
+  // Ein Stück Gleis durch ein Feld; holz wählt das Brett, aus dem es ist.
+  const gleisBild = (ein, aus, holz) => {
+    const wie = (aus - ein + 4) % 4;
+    const reihe = wie === 0 ? holz % 3 : (wie === 1 ? 3 : 4) + 2 * (holz % 2);
+    return stueck(`gleis${ein}-${reihe}`, 1.12, 1.12, 0.56, 0.58, (q) => {
+      if (bilder.has("gleise")) { kaestchen(q, bilder.get("gleise"), 4, 7, ein, reihe, 1.12, 1.12); return; }
+      q.lineCap = "butt";
+      for (const [farbe, breit, seite] of [[BUCHE, 0.35, 0], ["#c39a75", 0.04, 0.118], ["#c39a75", 0.04, -0.118]]) {
+        q.strokeStyle = farbe;
+        q.lineWidth = breit;
+        q.beginPath();
+        for (let n = 0; n <= 12; n += 1) { kern.ortIn(0.56, 0.54, ein, aus, ((aus === ein ? 1 : K.BOGEN) * n) / 12, T1); q.lineTo(T1.x - T1.dy * seite, T1.y + T1.dx * seite); }
+        q.stroke();
+      }
+    });
+  };
+  const zapfenBild = (r) => stueck(`zapfen${r}`, 0.3, 0.3, 0.15, 0.19, (q) => { if (bilder.has("zapfen")) kaestchen(q, bilder.get("zapfen"), 4, 1, r, 0, 0.3, 0.3); });
+
+  // Alle Ansichten von Lok und Wagen in einer Farbe, auf einem Blatt.
+  const ZUG = 0.66;               // so gross ist ein Kästchen (Felder), der Fusspunkt liegt in (0.33, 0.42)
+  function zugBlatt(f) {
+    const name = `zug${f}`;
+    let t = stuecke.get(name);
+    if (!t) {
+      const k = Math.max(4, Math.round(ZUG * view.s));
+      const c = leinwand(16 * k, 8 * k), q = c.getContext("2d");
+      q.imageSmoothingQuality = "high";
+      if (bilder.has("zug") && bilder.has("zug-form")) gefaerbt(q, "zug", FARBE[f].ton, c.width, c.height);
+      else {
+        for (let i = 0; i < 2 * RICHTUNGEN; i += 1) {
+          const lang = i < RICHTUNGEN ? LOK : WAGEN;
+          q.setTransform(k / ZUG, 0, 0, k / ZUG, ((i % 16) + 0.5) * k, (Math.floor(i / 16) + 0.55) * k);
+          q.rotate((i * TAU) / RICHTUNGEN);
+          eckig(q, -lang / 2, -0.12, lang, 0.24, 0.06);
+          q.fillStyle = FARBE[f].ton;
+          q.fill();
+          q.fillStyle = "rgba(0,0,0,0.35)";
+          if (i < RICHTUNGEN) q.fillRect(lang / 2 - 0.13, -0.04, 0.07, 0.08);
+        }
+      }
+      t = { c, k };
+      stuecke.set(name, t);
+    }
+    return t;
+  }
+  // Die Blätter entstehen, bevor sie gebraucht werden, höchstens eines je Bild.
+  function vorbereiten() {
+    const { farben } = state.S.F;
+    const bis = Math.min(farben.length - 1, state.S.offen + 1);
+    for (let i = 0; i <= bis; i += 1) if (!stuecke.has(`zug${farben[i]}`)) { zugBlatt(farben[i]); return; }
+  }
+
+  // --- Die Gleise ---------------------------------------------------------------
+  // Die Punkte eines Weges über mehrere Felder.
   const T1 = { x: 0, y: 0, dx: 0, dy: 0 };
-  function wegPunkte(teile, bis = Infinity) {
+  function wegPunkte(teile) {
     const punkte = [];
-    let rest = bis;
     for (const t of teile) {
-      const lang = t.lang;
       const n = t.aus < 0 || t.aus === t.ein ? 2 : 8;
       for (let i = punkte.length ? 1 : 0; i <= n; i += 1) {
-        const s = Math.min((lang * i) / n, rest);
-        kern.ortIn(t.x, t.y, t.ein, t.aus, s + (t.ab || 0), T1);
-        punkte.push([T1.x, T1.y, T1.dx, T1.dy]);
-        if (s >= rest) return punkte;
+        kern.ortIn(t.x, t.y, t.ein, t.aus, (t.lang * i) / n + (t.ab || 0), T1);
+        punkte.push([T1.x, T1.y]);
       }
-      rest -= lang;
     }
     return punkte;
   }
-  // Das Gleis von Ast i: vom Tunnel oder von seiner Weiche bis in den Bahnhof.
+  // Die Stücke von Ast i: vom Tunnel oder von seiner Weiche bis in das Haus.
+  // Am Anfang und am Ende liegt nur ein halbes, der Rest wäre verdeckt.
   function astTeile(netz, i) {
     const b = netz.bahnhoefe[i];
-    const teile = b.strecke.map((nr) => ({ ...netz.felder[nr] }));
-    return teile.map((f, j) => {
-      const aus = j === 0 ? (i === 0 ? netz.tunnel.r : f.aus[1]) : j === teile.length - 1 ? -1 : f.aus[0];
-      const tunnel = i === 0 && j === 0;
-      return { x: f.x, y: f.y, ein: f.ein, aus, ab: tunnel ? 0.5 : 0, lang: tunnel || aus < 0 ? 0.5 : aus === f.ein ? 1 : K.BOGEN };
+    return b.strecke.map((nr, j) => {
+      const f = netz.felder[nr];
+      const anfang = j === 0, ende = j === b.strecke.length - 1;
+      const aus = anfang ? (i === 0 ? netz.tunnel.r : f.aus[1]) : ende ? -1 : f.aus[0];
+      const ein = anfang ? aus : f.ein;
+      return { x: f.x, y: f.y, ein, aus, halb: anfang ? 1 : ende ? -1 : 0, ab: anfang ? 0.5 : 0, lang: anfang || ende ? 0.5 : aus === ein ? 1 : K.BOGEN, holz: f.x * 7 + f.y * 5 + i };
     });
   }
-  function linie(q, punkte, seite = 0) {
+  // Ein Stück liegt bei (x, y); beim Hinlegen kommt es von oben (gross über 1).
+  function legeGleis(q, t, gross = 1) {
+    const ein = imBild(t.ein), aus = t.aus < 0 ? ein : imBild(t.aus);
+    const px = PX(t.x, t.y), py = PY(t.x, t.y), s = view.s;
+    if (!t.halb) { auflegen(gleisBild(ein, aus, t.holz), px, py, gross, 0, q); return; }
+    const dx = kern.DX[ein] * t.halb, dy = kern.DY[ein] * t.halb, w = 0.7 * s * gross;
+    q.save();
     q.beginPath();
-    punkte.forEach(([x, y, dx, dy], i) => {
-      const a = x - dy * seite, b = y + dx * seite;
-      if (i) q.lineTo(PX(a, b), PY(a, b));
-      else q.moveTo(PX(a, b), PY(a, b));
-    });
-    q.stroke();
+    q.rect(px + Math.min(0, dx) * w - (dx ? 0 : w), py + Math.min(0, dy) * w - (dy ? 0 : w), dx ? w : 2 * w, dy ? w : 2 * w);
+    q.clip();
+    auflegen(gleisBild(ein, ein, t.holz), px, py, gross, 0, q);
+    q.restore();
   }
-  function gleise(q, wege) {
-    const s = view.s;
+  // Der Zapfen am Ende eines Stücks steckt in der Nut des nächsten.
+  function legeZapfen(q, t) {
+    if (t.aus < 0) return;
+    auflegen(zapfenBild(imBild(t.aus)), PX(t.x + kern.DX[t.aus] / 2, t.y + kern.DY[t.aus] / 2), PY(t.x + kern.DX[t.aus] / 2, t.y + kern.DY[t.aus] / 2), 1, 0, q);
+  }
+  // Das Licht kommt von links oben: unter jedem Gleis ein weicher Schatten.
+  function gleisSchatten(q, teile, stark = 1) {
+    const s = view.s, punkte = wegPunkte(teile);
     q.lineCap = "butt";
     q.lineJoin = "round";
-    q.strokeStyle = BETT;
-    q.lineWidth = 0.36 * s;
-    for (const w of wege) linie(q, w);
-    q.strokeStyle = SCHWELLE;
-    q.lineWidth = 0.26 * s;
-    q.setLineDash([0.055 * s, 0.085 * s]);
-    for (const w of wege) linie(q, w);
-    q.setLineDash([]);
-    q.strokeStyle = SCHIENE;
-    q.lineWidth = Math.max(1, 0.032 * s);
-    for (const w of wege) { linie(q, w, 0.08); linie(q, w, -0.08); }
+    for (const [breit, weg, a] of [[0.45, 0.05, 0.07], [0.41, 0.045, 0.1], [0.37, 0.035, 0.16], [0.35, 0.02, 0.22]]) {
+      q.strokeStyle = `rgba(24,30,28,${a * stark})`;
+      q.lineWidth = breit * s;
+      q.beginPath();
+      for (const [x, y] of punkte) q.lineTo(PX(x, y) + weg * s, PY(x, y) + weg * 0.7 * s);
+      q.stroke();
+    }
+  }
+  const vonOben = (a, b) => PY(a.x, a.y) - PY(b.x, b.y);
+  function astLegen(q, i) {
+    const teile = astTeile(state.S.F.netz, i);
+    gleisSchatten(q, teile);
+    for (const t of [...teile].sort(vonOben)) legeGleis(q, t);
+    for (const t of teile) legeZapfen(q, t);
   }
 
-  // Der Grund mit den fertigen Gleisen: neu gemalt, wenn eines dazukommt.
-  const grund = { bild: null, stand: "" };
+  // Der Grund: die Decke mit den fertigen Gleisen. Kommt ein Ast dazu, legt er
+  // sich darüber; neu gemalt wird nur, wenn sich die Grösse oder das Netz ändert.
+  const grund = { bild: null, stand: -1, netz: null };
   function grundMalen(fertig) {
-    const stand = `${fertig}`;
-    if (grund.stand === stand && grund.netz === state.S.F.netz) return;
+    const { netz } = state.S.F;
+    if (grund.stand === fertig && grund.netz === netz) return;
     if (!grund.bild) grund.bild = document.createElement("canvas");
     const c = grund.bild;
+    const weiter = grund.netz === netz && grund.stand >= 0 && grund.stand < fertig;
     if (c.width !== view.pw || c.height !== view.ph) { c.width = view.pw; c.height = view.ph; }
     const q = c.getContext("2d");
-    q.setTransform(1, 0, 0, 1, 0, 0);
-    const v = q.createRadialGradient(view.pw / 2, view.ph / 2, 0, view.pw / 2, view.ph / 2, Math.hypot(view.pw, view.ph) / 2);
-    v.addColorStop(0, "#2c3e49");
-    v.addColorStop(1, BODEN);
-    q.fillStyle = v;
-    q.fillRect(0, 0, view.pw, view.ph);
-    gleise(q, Array.from({ length: fertig + 1 }, (_, i) => wegPunkte(astTeile(state.S.F.netz, i))));
-    grund.stand = stand;
-    grund.netz = state.S.F.netz;
+    q.imageSmoothingQuality = "high";
+    if (!weiter) {
+      const b = bilder.get("decke");
+      if (b) {
+        // Im Querformat liegt auch die Decke auf der Seite; das Licht kommt so weiter von links oben.
+        const w = view.quer ? view.ph : view.pw, h = view.quer ? view.pw : view.ph;
+        const k = Math.max(w / b.naturalWidth, h / b.naturalHeight);
+        if (view.quer) q.setTransform(0, 1, 1, 0, 0, 0);
+        q.drawImage(b, (w - b.naturalWidth * k) / 2, (h - b.naturalHeight * k) / 2, b.naturalWidth * k, b.naturalHeight * k);
+        q.setTransform(1, 0, 0, 1, 0, 0);
+      } else {
+        q.fillStyle = DECKE;
+        q.fillRect(0, 0, view.pw, view.ph);
+      }
+    }
+    for (let i = weiter ? grund.stand + 1 : 0; i <= fertig; i += 1) astLegen(q, i);
+    grund.stand = fertig;
+    grund.netz = netz;
   }
 
+  // Etwas wird hingelegt: Es kommt von oben und liegt nach k = 1.
+  const faellt = (k) => 1 + 0.45 * (1 - k) ** 2;
+
+  // Ein neuer Ast: Stück um Stück wird er hingelegt, von der Weiche bis zum Haus.
+  function zeichneNeue(ab) {
+    const S = state.S;
+    for (let i = ab; i < S.offen; i += 1) {
+      const teile = astTeile(S.F.netz, i + 1);
+      const t = (state.zeit - state.daSeit[i]) / ERSCHEINEN;
+      const k = (j) => clamp((t - 0.62 * (j / teile.length)) / 0.22, 0, 1);
+      teile.forEach((e, j) => { e.k = k(j); });
+      for (const e of teile) if (e.k > 0) gleisSchatten(g, [e], e.k);
+      for (const e of teile.sort(vonOben)) {
+        if (e.k <= 0) continue;
+        g.globalAlpha = Math.min(1, e.k * 2.5);
+        legeGleis(g, e, faellt(e.k));
+        g.globalAlpha = 1;
+      }
+      for (const e of teile) if (e.k >= 1) legeZapfen(g, e);
+    }
+  }
+
+  // --- Die Drehscheiben -----------------------------------------------------------
+  function kreis(px, py, r, farbe, dick) {
+    g.strokeStyle = farbe;
+    g.lineWidth = dick;
+    g.beginPath();
+    g.arc(px, py, r, 0, TAU);
+    g.stroke();
+  }
+  function zeichneWeichen() {
+    const S = state.S;
+    const s = view.s;
+    const { netz } = S.F;
+    for (let i = 0; i < S.offen; i += 1) {
+      const w = netz.weichen[i];
+      const px = PX(w.x, w.y), py = PY(w.x, w.y);
+      const da = clamp((state.zeit - state.daSeit[i]) / 0.22, 0, 1);
+      const k = clamp((state.zeit - state.gestellt[i]) / 0.17, 0, 1);
+      g.globalAlpha = da;
+      auflegen(schatten("scheibenschatten", 1.4, 1.4, 0.65, 0.67), px, py);
+      // Nur das gestellte Gleis, mit einem Pfeil am Ausgang. Das andere bleibt
+      // weg: Auch dunkel gezeichnet verwirrte es beim Spielen. Nach einem Tipp
+      // schwingt die Scheibe das letzte Stück in ihre neue Lage.
+      const ein = imBild(w.ein), aus = imBild(w.aus[S.w[i].lage]), vor = imBild(w.aus[1 - S.w[i].lage]);
+      const seite = (((aus - vor + 6) % 4) - 2) || 1;
+      auflegen(scheibenBild(ein, aus), px, py, faellt(da) * (1 - 0.05 * Math.sin(k * Math.PI)), k < 1 ? -seite * 0.6 * (1 - k) ** 2 : 0);
+      g.globalAlpha = 1;
+      if (da < 1) continue;
+      if (state.maus === i) kreis(px, py - 0.03 * s, 0.4 * s, "rgba(255,244,222,0.55)", 0.035 * s);
+      // Ein Ring zeigt, dass der Tipp angekommen ist – und wo etwas neu ist.
+      const ring = clamp((state.zeit - state.gestellt[i]) / 0.35, 0, 1);
+      if (ring < 1) kreis(px, py, (0.43 + 0.16 * ring) * s, `rgba(255,246,228,${0.75 * (1 - ring)})`, 0.045 * s);
+      const neu = (state.zeit - state.daSeit[i]) / 1.6;
+      if (neu < 1 && state.daSeit[i] > 0) kreis(px, py, (0.43 + 0.45 * ((neu * 2) % 1)) * s, `rgba(255,236,170,${0.9 * (1 - ((neu * 2) % 1))})`, 0.06 * s);
+    }
+  }
+
+  // --- Tunnel und Häuser -----------------------------------------------------------
+  // Beide sind hohl: zuerst der Schatten und das dunkle Tor, dann die Züge, dann
+  // Wände und Dach. So fährt ein Zug wirklich hinein – vorn durchs Tor, von der
+  // Seite unter das Dach, von hinten hinter das Haus.
+  function haeuser(vorn) {
+    const S = state.S;
+    const s = view.s;
+    for (let i = 0; i <= S.offen; i += 1) {
+      const b = S.F.netz.bahnhoefe[i];
+      const px = PX(b.x, b.y), py = PY(b.x, b.y);
+      // Ein neues Haus wird hingestellt, wenn sein Gleis liegt.
+      const seit = i === 0 || !(state.daSeit[i - 1] > 0) ? 9 : state.zeit - state.daSeit[i - 1] - ERSCHEINEN * 0.72;
+      if (seit <= 0) continue;
+      const auf = clamp(seit / 0.2, 0, 1);
+      if (!vorn) {
+        g.globalAlpha = auf * auf;
+        auflegen(schatten("hausschatten", 1.8, 1.6, 0.7, 0.68), px, py);
+        if (auf >= 1) tor(px, py + 0.35 * s, 0.18, 0.232);
+        g.globalAlpha = 1;
+        continue;
+      }
+      g.globalAlpha = Math.min(1, auf * 4);
+      // Kommt ein Zug an, wackelt das Haus ein wenig.
+      const an = clamp((state.zeit - state.ankunft[i]) / 0.42, 0, 1);
+      const wackelt = an < 1 && !ruhig() ? Math.sin(an * TAU * 1.5) * 0.045 * (1 - an) : 0;
+      auflegen(hausBild(S.F.farben[i]), px, py, faellt(auf) * (1 + 0.07 * Math.sin(an * Math.PI)), wackelt);
+      g.globalAlpha = 1;
+      if (i > 0 && state.daSeit[i - 1] > 0 && seit < 1.8) { const k = (seit / 0.6) % 1; kreis(px, py - 0.06 * s, (0.5 + 0.35 * k) * s, `rgba(255,236,170,${0.9 * (1 - k)})`, 0.06 * s); }
+      // Hierher hätte der falsche Zug gehört.
+      const g1 = state.zeit - state.gesucht[i];
+      if (g1 < 1.6) kreis(px, py - 0.06 * s, 0.57 * s, `rgba(226,52,34,${(0.65 + 0.35 * Math.sin(g1 * 14)) * Math.min(1, 1.6 - g1)})`, 0.075 * s);
+    }
+  }
+  // Das Dunkel hinter einem Tor: halb so breit wie b, h hoch, unten auf der Schwelle.
+  function tor(px, py, b, h) {
+    const s = view.s;
+    const v = g.createLinearGradient(0, py - h * s, 0, py);
+    v.addColorStop(0, DUNKEL);
+    v.addColorStop(0.55, "rgba(26,18,13,0.93)");
+    v.addColorStop(1, "rgba(26,18,13,0.5)");
+    g.fillStyle = v;
+    g.fillRect(px - b * s, py - h * s, 2 * b * s, h * s);
+  }
+  function tunnel(vorn) {
+    const S = state.S;
+    const s = view.s;
+    const t = S.F.netz.tunnel;
+    const px = PX(t.x, t.y), py = PY(t.x, t.y);
+    if (!vorn) {
+      auflegen(schatten("tunnelschatten", 1.8, 1.6, 0.7, 0.68), px, py);
+      tor(px, py + 0.335 * s, 0.19, 0.235);
+      return;
+    }
+    auflegen(tunnelBild(), px, py);
+    // Die Lampe auf dem Dach: grün, solange die Runde läuft, rot am Ende.
+    const rot = S.fehler >= LEBEN;
+    const ly = py - 0.26 * s;
+    auflegen(lampe(rot ? "lamperot" : "lampegruen"), px, ly);
+    g.globalCompositeOperation = "lighter";
+    g.globalAlpha = rot ? 0.8 + 0.2 * Math.sin(state.zeit * 9) : 0.75;
+    auflegen(schein(rot), px, ly);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = "source-over";
+    const aus = state.zeit - state.lampe[LEBEN - 1];
+    if (rot && aus < 1.2) kreis(px, ly, (0.1 + 0.5 * (aus / 1.2)) * s, `rgba(226,52,34,${1 - aus / 1.2})`, 0.06 * s);
+  }
+
+  // --- Die Züge ---------------------------------------------------------------------
   // Wo eine Stelle d eines Zuges ist (Felder ab dem Tunnel). Über sein
   // letztes Stück hinaus: dorthin, wohin die Weiche gerade zeigt.
   const O1 = { x: 0, y: 0, dx: 0, dy: 0 }, O2 = { x: 0, y: 0, dx: 0, dy: 0 };
@@ -936,134 +1185,76 @@
     const t = z.stuecke[i], f = felder[t.feld];
     return kern.ortIn(f.x, f.y, t.ein, t.aus, d - t.L + (i === 0 ? 0.5 : 0), raus);
   }
-
-  function zeichneWeichen() {
-    const S = state.S;
-    const s = view.s;
-    const { netz } = S.F;
-    for (let i = 0; i < S.offen; i += 1) {
-      const w = netz.weichen[i];
-      const px = PX(w.x, w.y), py = PY(w.x, w.y);
-      const da = clamp((state.zeit - state.daSeit[i]) / 0.35, 0, 1);
-      const k = clamp((state.zeit - state.gestellt[i]) / 0.16, 0, 1);
-      const r = 0.41 * s * (da < 1 ? 1.35 * Math.sin(da * 2.1) / Math.sin(2.1) * (1 - da * 0.26) : 1) * (1 + 0.1 * (1 - k));
-      g.fillStyle = state.maus === i ? "#587b91" : SCHEIBE;
-      g.beginPath();
-      g.arc(px, py, r, 0, TAU);
-      g.fill();
-      g.strokeStyle = SCHEIBE_RAND;
-      g.lineWidth = 0.05 * s;
-      g.stroke();
-      if (da < 1) continue;
-      g.lineCap = "round";
-      // Nur das gestellte Gleis, mit einem Pfeil am Ausgang. Das andere bleibt
-      // weg: Auch dunkel gezeichnet verwirrte es beim Spielen.
-      const aus = w.aus[S.w[i].lage];
-      const lang = aus === w.ein ? 1 : K.BOGEN;
-      const von = lang * 0.13, bis = lang * lerp(0.45, 0.8, k);
-      const punkte = [];
-      for (let n = 0; n <= 8; n += 1) { kern.ortIn(w.x, w.y, w.ein, aus, von + ((bis - von) * n) / 8, T1); punkte.push([T1.x, T1.y, T1.dx, T1.dy]); }
-      g.strokeStyle = WEG_HELL;
-      g.lineWidth = 0.17 * s;
-      linie(g, punkte);
-      const e = punkte[8];
-      const vx = view.quer ? e[3] : e[2], vy = view.quer ? e[2] : e[3];
-      const ex = PX(e[0], e[1]), ey = PY(e[0], e[1]);
-      g.fillStyle = WEG_HELL;
-      g.beginPath();
-      g.moveTo(ex + vx * 0.17 * s, ey + vy * 0.17 * s);
-      g.lineTo(ex - vy * 0.17 * s, ey + vx * 0.17 * s);
-      g.lineTo(ex + vy * 0.17 * s, ey - vx * 0.17 * s);
-      g.closePath();
-      g.fill();
-      // Ein Ring zeigt, dass der Tipp angekommen ist – und wo etwas neu ist.
-      const ring = clamp((state.zeit - state.gestellt[i]) / 0.35, 0, 1);
-      if (ring < 1) kreis(px, py, (0.42 + 0.2 * ring) * s, `rgba(217,242,255,${0.8 * (1 - ring)})`, 0.05 * s);
-      const neu = (state.zeit - state.daSeit[i]) / 1.6;
-      if (neu < 1 && state.daSeit[i] > 0) kreis(px, py, (0.42 + 0.5 * ((neu * 2) % 1)) * s, `rgba(255,225,120,${0.9 * (1 - ((neu * 2) % 1))})`, 0.06 * s);
+  // Wie weit Lok und Wagen in ein Haus hineinfahren, je nachdem, woher sie
+  // kommen (Richtung im Bild: hinauf, rechts, hinunter, links). Weiter innen
+  // sieht sie niemand; dort bleiben sie stehen, statt hinten herauszuschauen.
+  const HINEIN = [[0, 0], [0.13, 0.13], [0.1, 0], [0.13, 0.13]];
+  const wagenListe = [];
+  let wagenZahl = 0;
+  function einreihen(z, art, mitte, lang, weg) {
+    let zeigt = clamp((mitte + 0.07) / 0.12, 0, 1);      // aus dem Dunkel des Tunnels
+    if (zeigt <= 0) return;
+    const letztes = z.stuecke[z.stuecke.length - 1];
+    let d = mitte;
+    if (letztes.aus < 0) {
+      const r = imBild(letztes.ein), drin = mitte - z.bis;
+      const wagen = weg - z.weg0 - LOK - KUPPLUNG - WAGEN / 2 - z.bis;
+      // Vorn durchs Tor sieht man sie im Dunkel verschwinden, sonst sind sie verdeckt.
+      zeigt *= r === 0 ? clamp(-drin / 0.16, 0, 1) : clamp(1 - wagen / 0.2, 0, 1);
+      d = z.bis + Math.min(drin, HINEIN[r][art]);
+      if (zeigt <= 0) return;
     }
-  }
-
-  function kreis(px, py, r, farbe, dick) {
-    g.strokeStyle = farbe;
-    g.lineWidth = dick;
-    g.beginPath();
-    g.arc(px, py, r, 0, TAU);
-    g.stroke();
-  }
-
-  function zeichneBahnhoefe() {
+    const v = stelleAuf(z, d + lang * 0.36, O1), h = stelleAuf(z, d - lang * 0.36, O2);
+    const vx = PX(v.x, v.y), vy = PY(v.x, v.y), hx = PX(h.x, h.y), hy = PY(h.x, h.y);
+    let w = Math.atan2(vy - hy, vx - hx);
     const S = state.S;
-    const s = view.s;
-    for (let i = 0; i <= S.offen; i += 1) {
-      const b = S.F.netz.bahnhoefe[i];
-      const px = PX(b.x, b.y), py = PY(b.x, b.y);
-      // Ein neuer Bahnhof springt auf, wenn sein Gleis da ist.
-      const seit = i === 0 ? 9 : state.zeit - state.daSeit[i - 1] - (state.daSeit[i - 1] > 0 ? ERSCHEINEN * 0.75 : 0);
-      if (seit <= 0) continue;
-      const auf = clamp(seit / 0.4, 0, 1);
-      const an = clamp((state.zeit - state.ankunft[i]) / 0.35, 0, 1);
-      const gross = (auf < 1 ? 1 + 2.7 * (auf - 1) ** 3 + 1.7 * (auf - 1) ** 2 : 1) * (1 + 0.16 * Math.sin(an * Math.PI));
-      auflegen(hausBild(S.F.farben[i]), px, py, 0, Math.max(0.01, gross));
-      if (i > 0 && state.daSeit[i - 1] > 0 && seit < 1.8) { const k = (seit / 0.6) % 1; kreis(px, py, (0.5 + 0.4 * k) * s, `rgba(255,225,120,${0.9 * (1 - k)})`, 0.07 * s); }
-      // Hierher hätte der falsche Zug gehört.
-      const g1 = state.zeit - state.gesucht[i];
-      if (g1 < 1.2) kreis(px, py, 0.56 * s, `rgba(255,90,70,${(0.55 + 0.45 * Math.sin(g1 * 16)) * (1 - g1 / 1.2)})`, 0.08 * s);
-    }
+    // Der Zug, der die Runde beendet, rüttelt beim Anhalten.
+    if (S.aus && z.falsch && S.falsch.k === z.k && !ruhig()) { const t = state.zeit - state.endet; w += 0.2 * Math.sin(t * 34 + art * 2) * Math.exp(-t * 5); }
+    const e = wagenListe[wagenZahl] || (wagenListe[wagenZahl] = {});
+    wagenZahl += 1;
+    e.x = (vx + hx) / 2;
+    e.y = (vy + hy) / 2;
+    e.art = art;
+    e.f = S.F.farben[z.ziel];
+    e.nr = Math.round((w * RICHTUNGEN) / TAU);
+    e.rest = w - (e.nr * TAU) / RICHTUNGEN;
+    e.nr = ((e.nr % RICHTUNGEN) + RICHTUNGEN) % RICHTUNGEN;
+    e.a = zeigt;
   }
-
+  const nachY = (a, b) => a.y - b.y;
   function zeichneZuege(weg) {
     const S = state.S;
-    const { farben } = S.F;
-    for (const z of S.fahrt) {
-      const d = weg - z.weg0;
-      const f = farben[z.ziel];
-      // Der Zug, der die Runde beendet, bleibt voll sichtbar: Man soll sehen,
-      // welcher es war. Ein falscher davor (LEBEN über 1) blinkt und verblasst.
-      if (z.falsch && !(S.aus && S.falsch.k === z.k)) g.globalAlpha = clamp(1.1 - (S.tick - z.falsch) / HZ / K.VERBLASST, 0, 1) * (0.65 + 0.35 * Math.cos(state.zeit * 22));
-      for (const [bild, mitte, lang] of [[wagenBild(f), d - LOK - KUPPLUNG - WAGEN / 2, WAGEN], [lokBild(f), d - LOK / 2, LOK]]) {
-        if (mitte < -0.3) continue;
-        const v = stelleAuf(z, mitte + lang * 0.36, O1), h = stelleAuf(z, mitte - lang * 0.36, O2);
-        const vx = PX(v.x, v.y), vy = PY(v.x, v.y), hx = PX(h.x, h.y), hy = PY(h.x, h.y);
-        auflegen(bild, (vx + hx) / 2, (vy + hy) / 2, Math.atan2(vy - hy, vx - hx) || 1e-6);
-      }
-      g.globalAlpha = 1;
-    }
-  }
-
-  // Der Tunnel: ein Hügel über dem Feld, aus dem die Züge kommen, und darauf
-  // die Lampe: grün, solange die Runde läuft, rot am Ende.
-  function zeichneTunnel() {
-    const S = state.S;
     const s = view.s;
-    const t = S.F.netz.tunnel;
-    const px = PX(t.x, t.y), py = PY(t.x, t.y);
-    const dx = view.quer ? kern.DY[t.r] : kern.DX[t.r], dy = view.quer ? kern.DX[t.r] : kern.DY[t.r];
-    auflegen(stueck("tunnel", 1.1, 1.1, (q) => {
-      eckig(q, -0.5, -0.46, 0.66, 0.92, 0.2);
-      q.fillStyle = "#59707e";
-      q.fill();
-      q.lineWidth = 0.05;
-      q.strokeStyle = LINIE;
-      q.stroke();
-      eckig(q, 0.02, -0.27, 0.17, 0.54, 0.05);
-      q.fillStyle = "#0c1216";
-      q.fill();
-      q.fillStyle = "#16212a";
-      eckig(q, -0.41, -0.38, 0.3, 0.76, 0.15);
-      q.fill();
-    }), px, py, Math.atan2(dy, dx) || 1e-6);
-    for (let i = 0; i < LEBEN; i += 1) {
-      const an = i >= S.fehler;
-      const quer1 = (i - (LEBEN - 1) / 2) * 0.24;
-      const x = px - dx * 0.26 * s - dy * quer1 * s, y = py - dy * 0.26 * s + dx * quer1 * s;
-      const aus = state.zeit - state.lampe[i];
-      g.fillStyle = an ? "#7dff9a" : "#ff4a36";
-      g.beginPath();
-      g.arc(x, y, (LEBEN === 1 ? 0.12 : 0.085) * s, 0, TAU);
-      g.fill();
-      if (!an && aus < 1.2) kreis(x, y, (0.1 + 0.5 * (aus / 1.2)) * s, `rgba(255,80,60,${1 - aus / 1.2})`, 0.07 * s);
+    wagenZahl = 0;
+    // Wer angekommen ist, fährt im Bild noch ganz hinein (state.einfahrt),
+    // auch wenn ihn der Kern schon vergessen hat.
+    state.einfahrt = state.einfahrt.filter((z) => weg - z.weg0 - LOK - KUPPLUNG - WAGEN / 2 - z.bis < 0.2);
+    for (const liste of [S.fahrt, state.einfahrt]) {
+      for (const z of liste) {
+        if (z.angekommen && liste === S.fahrt) continue;
+        const d = weg - z.weg0;
+        einreihen(z, 1, d - LOK - KUPPLUNG - WAGEN / 2, WAGEN, weg);
+        einreihen(z, 0, d - LOK / 2, LOK, weg);
+      }
     }
+    const reihe = wagenListe.slice(0, wagenZahl).sort(nachY);
+    const sch = bilder.get("zugschatten");
+    if (sch) {
+      const kw = sch.naturalWidth / 16, kh = sch.naturalHeight / 8;
+      for (const e of reihe) {
+        g.globalAlpha = e.a;
+        g.drawImage(sch, (e.nr % 16) * kw, ((e.nr >> 4) + 4 * e.art) * kh, kw, kh, e.x - 0.35 * s, e.y - 0.41 * s, 0.84 * s, 0.84 * s);
+      }
+    }
+    for (const e of reihe) {
+      const { c, k } = zugBlatt(e.f);
+      const co = Math.cos(e.rest), si = Math.sin(e.rest), gross = (ZUG * s) / k;
+      g.globalAlpha = e.a;
+      g.setTransform(co * gross, si * gross, -si * gross, co * gross, e.x, e.y);
+      g.drawImage(c, (e.nr % 16) * k, ((e.nr >> 4) + 4 * e.art) * k, k, k, -0.5 * k, (-0.42 / ZUG) * k, k, k);
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
   }
 
   function zeichneRinge() {
@@ -1073,17 +1264,9 @@
       const w = S.F.netz.weichen[r.weiche];
       const t = state.zeit - r.seit;
       const bleibt = S.aus && r === state.fehlerRing[state.fehlerRing.length - 1];
-      const a = bleibt ? 0.7 + 0.3 * Math.sin(t * 12) : clamp(1 - t / 1.2, 0, 1);
-      kreis(PX(w.x, w.y), PY(w.x, w.y), (0.46 + 0.12 * clamp(t / 0.3, 0, 1)) * s, `rgba(255,80,60,${a})`, 0.09 * s);
+      const a = bleibt ? 0.75 + 0.25 * Math.sin(t * 12) : clamp(1 - t / 1.2, 0, 1);
+      kreis(PX(w.x, w.y), PY(w.x, w.y), (0.46 + 0.08 * clamp(t / 0.3, 0, 1)) * s, `rgba(226,52,34,${a})`, 0.08 * s);
     }
-    for (const f of state.funken) {
-      g.globalAlpha = clamp(f.leben / f.max, 0, 1);
-      g.fillStyle = f.farbe;
-      g.beginPath();
-      g.arc(PX(f.x, f.y), PY(f.x, f.y), 0.05 * s, 0, TAU);
-      g.fill();
-    }
-    g.globalAlpha = 1;
   }
 
   // Bis zum ersten Tipp – in den ersten Runden bis zum fünften Zug –: Steht
@@ -1099,39 +1282,43 @@
       const w = S.F.netz.weichen[i];
       const px = PX(w.x, w.y), py = PY(w.x, w.y);
       const k = (state.zeit * 1.4) % 1;
-      kreis(px, py, (0.45 + 0.45 * k) * s, `rgba(255,255,255,${0.95 * (1 - k)})`, 0.08 * s);
+      kreis(px, py, (0.45 + 0.4 * k) * s, `rgba(255,255,255,${0.95 * (1 - k)})`, 0.07 * s);
       g.font = `800 ${Math.round(0.27 * s)}px system-ui, sans-serif`;
       g.textAlign = "center";
       g.textBaseline = "middle";
-      g.lineWidth = 0.08 * s;
+      g.lineWidth = 0.09 * s;
       g.lineJoin = "round";
-      g.strokeStyle = BETT;
-      g.strokeText("Tippen", px, py - 0.62 * s);
+      g.strokeStyle = SCHRIFT;
+      g.strokeText("Tippen", px, py - 0.64 * s);
       g.fillStyle = "#ffffff";
-      g.fillText("Tippen", px, py - 0.62 * s);
+      g.fillText("Tippen", px, py - 0.64 * s);
     }
   }
 
   function zeichnen() {
     if (!g || !state.S || !view.pw) return;
     const S = state.S;
-    // Neue Gleise wachsen aus ihrer Weiche; fertige stehen im Grund.
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    // Solange die Bilder laden, liegt nur die Decke da – ausser jemand spielt schon.
+    if (!bilderDa && state.phase === "bereit" && state.zeit < 6) {
+      g.fillStyle = DECKE;
+      g.fillRect(0, 0, view.pw, view.ph);
+      return;
+    }
+    vorbereiten();
+    // Neue Gleise werden Stück um Stück hingelegt; fertige liegen im Grund.
     let fertig = S.offen;
     while (fertig > 0 && state.zeit - state.daSeit[fertig - 1] < ERSCHEINEN && state.daSeit[fertig - 1] > 0) fertig -= 1;
     grundMalen(fertig);
-    g.setTransform(1, 0, 0, 1, 0, 0);
-    g.globalAlpha = 1;
     g.drawImage(grund.bild, 0, 0);
-    for (let i = fertig; i < S.offen; i += 1) {
-      const teile = astTeile(S.F.netz, i + 1);
-      const lang = teile.reduce((l, t) => l + t.lang, 0);
-      const k = clamp((state.zeit - state.daSeit[i]) / ERSCHEINEN, 0, 1);
-      gleise(g, [wegPunkte(teile, Math.max(0.05, lang * (1 - (1 - k) * (1 - k))))]);
-    }
+    zeichneNeue(fertig);
+    haeuser(false);
+    tunnel(false);
     zeichneWeichen();
     zeichneZuege(bildWeg());
-    zeichneBahnhoefe();
-    zeichneTunnel();
+    tunnel(true);
+    haeuser(true);
     zeichneRinge();
     zeichneHinweis();
   }
@@ -1203,6 +1390,7 @@
     state.S = kern.neuerLauf(state.S.F);
     state.endet = 0;
     state.fehlerRing = [];
+    state.einfahrt = [];
     zugNaechster = 0;
     while (state.S.tick < bis && !state.S.aus) zuschauSchritt();
     state.stumm = false;
@@ -1304,7 +1492,7 @@
     state.gesucht = viele(WEICHEN + 1, -9);
     state.lampe = viele(LEBEN, -9);
     state.fehlerRing = [];
-    state.funken = [];
+    state.einfahrt = [];
     state.maus = -1;
     state.zugNr = 0;
     state.zugVerlauf = [];
@@ -1314,7 +1502,7 @@
     gegner?.runde();
 
     shell.clear();
-    const prompt = shell.el("p", "cm-prompt wk-prompt", "Tippen startet. Jeder Tipp stellt eine Weiche: jeden Zug in den Bahnhof seiner Farbe. Fährt einer falsch, ist Schluss.");
+    const prompt = shell.el("p", "cm-prompt wk-prompt", "Tippen startet. Jeder Tipp stellt eine Weiche: jeden Zug in das Haus seiner Farbe. Fährt einer falsch, ist Schluss.");
     shell.play.append(prompt, buildPlatz());
     view.cssW = 0;
     view.cssH = 0;
@@ -1370,10 +1558,10 @@
   // ---------------------------------------------------------------------------
   shell = shellApi.mount({
     host,
-    title: "Stellwerk",
+    title: "Brio-Bahn",
     area: "geschwindigkeit",
-    accent: "#F5A623",
-    accentDark: "#b9741a",
+    accent: "#E8A33D",
+    accentDark: "#8a5620",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
@@ -1430,8 +1618,8 @@
   }
 
   // Für die Prüfskripte und die Vorführung.
-  window.LernappStellwerk = {
-    K, kern, state, view, FARBE, FARB_GRUPPEN, takt, zeichnen, losGehts, kursText, pilot, stelle, tipp, weicheBei, netzBei,
+  window.LernappBrioBahn = {
+    K, kern, state, view, FARBE, FARB_GRUPPEN, bilder: () => bilderDa && bilder.size, takt, zeichnen, losGehts, kursText, pilot, stelle, tipp, weicheBei, netzBei,
     // Wo Weiche i im Fenster liegt (CSS-Pixel).
     weicheOrt(i) {
       const w = state.S.F.netz.weichen[i];

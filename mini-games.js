@@ -124,7 +124,7 @@
     { id: "snowBall", seite: "schneeball", page: "schneeball" },
     { id: "hedgeRun", seite: "heckenlaeufer", page: "heckenlaeufer" },
     { id: "flipperTower", seite: "flipperturm", page: "flipperturm" },
-    { id: "signalBox", seite: "stellwerk", page: "stellwerk" },
+    { id: "signalBox", seite: "brio-bahn", page: "brio-bahn" },
     { id: "spinWorld", seite: "drehwelt", page: "drehwelt" },
     { id: "ropeBridge", seite: "haengebruecke", page: "haengebruecke" },
     { id: "clockRewind", seite: "zeitdreher", page: "zeitdreher" },
@@ -347,7 +347,7 @@
     hedgeRun: 1,
     // Flipperturm: links und rechts die Flipper, Halten fängt – durch die Klappe in die nächste Etage, der Boden rückt nach.
     flipperTower: 1,
-    // Stellwerk: ein Tipp auf eine Weiche stellt sie um – jeder Zug in den Bahnhof seiner Farbe, und das Netz wächst.
+    // Brio-Bahn: ein Tipp auf eine Weiche stellt sie um – jeder Zug in den Bahnhof seiner Farbe, und das Netz wächst.
     signalBox: 1,
     // Drehwelt: links und rechts drehen die Kammer, die Murmel fällt immer nach unten – Stacheln, und der Zähler gibt bis zu 10 Punkte je Kammer, bevor der Sand sie füllt.
     spinWorld: 1,
@@ -907,7 +907,7 @@
     freeHand: { fassung: "z1" },
     mindsEye: { fassung: "z3" },
     iceStock: { fassung: "z3" },
-    // Die Züge sind die Tipps auf die Weichen, a der Schritt (120 je Sekunde) – stellwerk.js, meldeZug.
+    // Die Züge sind die Tipps auf die Weichen, a der Schritt (120 je Sekunde) – brio-bahn.js, meldeZug.
     signalBox: { fassung: "z5" },
     // Döner: Die Züge sind die Handgriffe, a der Schritt (60 je Sekunde), c Nummer und Handgriff –
     // doener.js, meldeZug. Aus Saat und Handgriffen entsteht derselbe Abend neu.

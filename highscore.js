@@ -119,7 +119,7 @@
     { id: "snowBall", titel: "Schneeball", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schneeball", einheit: "Punkte" },
     { id: "hedgeRun", titel: "Heckenläufer", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.heckenlaeufer", einheit: "Meter" },
     { id: "flipperTower", titel: "Flipperturm", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.flipperturm", einheit: "Etagen" },
-    { id: "signalBox", titel: "Stellwerk", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.stellwerk", einheit: "Züge" },
+    { id: "signalBox", titel: "Brio-Bahn", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.stellwerk", einheit: "Züge" },
     { id: "ropeBridge", titel: "Hängebrücke", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.haengebruecke", einheit: "Bretter" },
     { id: "clockRewind", titel: "Zeitdreher", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.zeitdreher", einheit: "Meter" },
     { id: "thinIce", titel: "Dünnes Eis", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.duenneseis", einheit: "Laternen" },
