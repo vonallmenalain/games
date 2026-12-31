@@ -14704,11 +14704,10 @@ ausweichen oder sie wegzaubern.
   der Hindernisse (`was`) und wie viele davon auf und ab schweben (`pendel`);
   nach 100 zieht das Tempo weiter an. Wer weiterfliegt, kommt über den Knopf
   unter den Punkten trotzdem jederzeit hinauf.
-* **Fair bleiben.** Ein Feuerstein fällt genau auf der Bahn, die vorher
-  aufleuchtet, immer einer nach dem anderen, und erst wenn vorbei ist, was
-  sonst im Weg lag (`AUFGABEN.meteor`, `feuerstein`). Ein Schild hält 5
-  Sekunden und lädt 18: Mit zwei Schilden im Wechsel gäbe es sonst nichts mehr
-  auszuweichen.
+* **Fair bleiben.** Alles kommt von vorn und ist rechtzeitig zu sehen. Von
+  oben fällt nichts mehr herunter: Feuersteine gab es einmal, das Kind wollte
+  sie nicht. Ein Schild hält 5 Sekunden und lädt 18: Mit zwei Schilden im
+  Wechsel gäbe es sonst nichts mehr auszuweichen.
 * **Der Stall.** Mähne, Schweif, Sattel, Zaumzeug je Tier. Reiterinnen, Ritter
   und die Ritterin kommen nach der ersten geschafften Stufe, der freie Himmel
   nach der dritten (`HIMMEL`, `himmelOffen`). Tier und Reiter bekommen einen

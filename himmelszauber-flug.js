@@ -12,8 +12,7 @@
  *   - Alles lässt sich umfliegen. Nur die Wolkenwand nicht – sie wird
  *     angekündigt, und vorher laden sich beide Magien auf.
  *   - Hinter jedem Hindernis bleibt eine Lücke, durch die das Tier passt.
- *   - Feuersteine fallen einzeln, genau auf ihrer Linie, und erst wenn der
- *     Himmel sonst frei ist (AUFGABEN.meteor).
+ *   - Von oben fällt nichts herunter: Alles kommt von vorn und ist zu sehen.
  *   - Solange die Zauberbilder offen sind, läuft die Zeit ganz langsam.
  */
 (() => {
@@ -38,11 +37,11 @@
    * pendel: welcher Teil der Wolken und Steine auf und ab schwebt.
    */
   const STUFEN = [
-    { v: [385, 500], luft: [400, 280], was: { sterne: 3, wolke: 5, stein: 5, tor: 1, fels: 3, gewitter: 0, meteor: 0 }, pendel: 0.2 },
-    { v: [415, 535], luft: [370, 260], was: { sterne: 3, wolke: 5, stein: 5, tor: 2, fels: 3, gewitter: 0, meteor: 0 }, pendel: 0.4 },
-    { v: [440, 570], luft: [340, 230], was: { sterne: 2, wolke: 4, stein: 4, tor: 3, fels: 3, gewitter: 5, meteor: 0 }, pendel: 0.5 },
-    { v: [462, 600], luft: [325, 215], was: { sterne: 2, wolke: 4, stein: 5, tor: 3, fels: 4, gewitter: 1, meteor: 2 }, pendel: 0.7 },
-    { v: [510, 670], luft: [290, 190], was: { sterne: 2, wolke: 3, stein: 4, tor: 4, fels: 4, gewitter: 3, meteor: 2 }, pendel: 0.8 },
+    { v: [385, 500], luft: [400, 280], was: { sterne: 3, wolke: 5, stein: 5, tor: 1, fels: 3, gewitter: 0 }, pendel: 0.2 },
+    { v: [415, 535], luft: [370, 260], was: { sterne: 3, wolke: 5, stein: 5, tor: 2, fels: 3, gewitter: 0 }, pendel: 0.4 },
+    { v: [440, 570], luft: [340, 230], was: { sterne: 2, wolke: 4, stein: 4, tor: 3, fels: 3, gewitter: 5 }, pendel: 0.5 },
+    { v: [462, 600], luft: [325, 215], was: { sterne: 2, wolke: 4, stein: 5, tor: 3, fels: 4, gewitter: 1 }, pendel: 0.7 },
+    { v: [510, 670], luft: [290, 190], was: { sterne: 2, wolke: 3, stein: 4, tor: 4, fels: 4, gewitter: 3 }, pendel: 0.8 },
   ];
   // Die Himmel. Jede Stufe hat ihren eigenen (1 … 5); wer Stufe 3 geschafft
   // hat, sucht sich im Stall einen aus. bank: Farbe der Wolken vorn.
@@ -62,7 +61,6 @@
   // sich nur versteckte, käme sonst mit zwei Magien ohne Lücke durch.
   const LADEN = [6, 6, 18];
   const SCHILD = 5;
-  const FALL = { vx: -260, vy: 560, oben: -170 }; // so fällt ein Feuerstein
   const BUNT = ["#ff5a6e", "#ff9f2e", "#ffe04a", "#4fd67c", "#43a9ff", "#a566f5"];
 
   const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -105,7 +103,7 @@
   const DING = {
     "wolke-1": { w: 330, rx: 0.36, ry: 0.36 }, "wolke-2": { w: 340, rx: 0.36, ry: 0.36 }, gewitter: { w: 330, rx: 0.36, ry: 0.3 },
     "stein-1": { w: 230, rx: 0.38, ry: 0.4 }, "stein-2": { w: 165, rx: 0.34, ry: 0.42 }, "stein-3": { w: 270, rx: 0.4, ry: 0.36 },
-    fels: { w: 170, rx: 0.42, ry: 0.42 }, meteor: { w: 190, rx: 0.24, ry: 0.24 },
+    fels: { w: 170, rx: 0.42, ry: 0.42 },
     stern: { w: 74 }, kristall: { w: 76 }, herz: { w: 118 },
   };
   const alleBilder = [...Object.keys(DING), "eis", "welle", "wolkenbank"];
@@ -123,7 +121,7 @@
       x: 330, y: 480, tx: 330, ty: 480, vy: 0, phase: 0, neig: 0,
       heil: 0, schutz: null, turbo: 0, bahn: null, zeit: 1, menue: false, lehre: 0,
       dinge: [], effekte: [], funken: [], texte: [], warnungen: [], laden: [0, 0], voll: [5, 5],
-      gefeiert: false, wand: 0, letztes: "", herzBei: 6000, kristallBei: 6000, meteorBei: 0, spur: [], finger: null, tasten: new Set(), beben: 0, blitz: 0, ende: false,
+      gefeiert: false, wand: 0, letztes: "", herzBei: 6000, kristallBei: 6000, spur: [], finger: null, tasten: new Set(), beben: 0, blitz: 0, ende: false,
     };
 
     // --- Grösse ------------------------------------------------------------------
@@ -263,19 +261,6 @@
         bei.lernen("gewitter");
         return 440;
       },
-      // Feuersteine: immer einer nach dem anderen. Der erste kommt erst, wenn
-      // am Tier vorbei ist, was vor ihm lag; das nächste Hindernis erst danach.
-      meteor() {
-        const n = stufe > 4 && Math.random() < 0.45 ? 2 : 1;
-        R.meteorBei = R.weg + 7000;
-        const warte = Math.min(6, Math.max(0,
-          ...R.dinge.filter(imWeg).map((o) => (o.x + o.rx - R.x + 200) / Math.max(1, R.v)),
-          ...R.warnungen.filter((w) => !w.schraeg).map((w) => w.dauer - w.t + (W + 340 - R.x) / (R.v + 0.75 * S.v[1]))));
-        const takt = 2.7;
-        for (let i = 0; i < n; i += 1) R.warnungen.push({ schraeg: true, t: -warte - i * takt, dauer: 1.5 });
-        const frei = warte + (n - 1) * takt + 2.1 + (H * 0.8) / FALL.vy;
-        return Math.max(300, frei * R.v - (W + 240 - R.x));
-      },
       // Die Wolkenwand: der einzige Ort, an dem es ohne Magie nicht ohne Kratzer geht.
       wand(x0) {
         R.wand += 1;
@@ -300,7 +285,7 @@
       else if (R.erste === undefined) { was = "erste"; R.erste = true; }
       else if (R.weg > R.wandBei) { was = "wand"; R.wandBei = R.weg + zwischen(11000, 8000, Math.min(1, f)); }
       else {
-        const g = Object.entries(S.was).filter(([n]) => n !== R.letztes && !(stufe === 1 && (n === "fels" || n === "tor") && R.punkte < 30) && !(n === "meteor" && R.weg < R.meteorBei));
+        const g = Object.entries(S.was).filter(([n]) => n !== R.letztes && !(stufe === 1 && (n === "fels" || n === "tor") && R.punkte < 30));
         let w = Math.random() * g.reduce((s, [, a]) => s + a, 0);
         was = g.find(([, a]) => { w -= a; return w < 0; })?.[0] || "sterne";
       }
@@ -314,7 +299,7 @@
 
     // --- Hindernisse lösen ------------------------------------------------------------
     const istWolke = (o) => o.art === "wolke" || o.art === "gewitter";
-    const istStein = (o) => o.art === "stein" || o.art === "fels" || o.art === "meteor";
+    const istStein = (o) => o.art === "stein" || o.art === "fels";
     const imWeg = (o) => (istWolke(o) || istStein(o)) && !o.geloest;
     function loesen(o, wie, n = 1) {
       if (o.geloest) return;
@@ -514,8 +499,7 @@
       if (!R.ende && R.weg > R.naechstes) setzen();
       for (const w of R.warnungen) {
         w.t += dt;
-        if (w.schraeg) feuerstein(w);
-        else if (w.t >= w.dauer) { w.aus = true; w.los(w); B.klang("tipp"); }
+        if (w.t >= w.dauer) { w.aus = true; w.los(w); B.klang("tipp"); }
       }
       R.warnungen = R.warnungen.filter((w) => !w.aus);
 
@@ -527,10 +511,8 @@
       const zieh = R.turbo > 0 ? 340 : 125;
       for (const o of R.dinge) {
         o.t += dt;
-        const mit = o.art === "meteor" && !o.geloest && !o.eis ? 0 : R.v;
-        o.x += (o.vx - mit) * dt; o.y += o.vy * dt; o.dreh += o.vd * dt;
+        o.x += (o.vx - R.v) * dt; o.y += o.vy * dt; o.dreh += o.vd * dt;
         if (o.welle && !o.geloest) o.y = o.y0 + Math.sin(o.t * 2.1) * o.welle;
-        if (o.art === "meteor" && !o.geloest && Math.random() < 0.5) funke(o.x + 30, o.y - 30, { farbe: eins(["#ff9a3c", "#ffd65a"]), vx: 120, vy: -200, gross: 40, dauer: 0.4 });
         if (o.geloest) { wegbringen(o, dt); continue; }
         const dx = o.x - R.x; const dy = o.y - R.y;
         if (o.art === "stern" || o.art === "kristall" || o.art === "herz") {
@@ -571,19 +553,6 @@
       bei.laden(R.laden.map((l, i) => 1 - l / R.voll[i]));
       if (R.ende && R.schluss > 1.5 && !R.fertig) { R.fertig = true; bei.ende(R.punkte); }
     }
-    // Ein Feuerstein: Erst leuchtet seine Bahn auf (dort, wo das Tier gerade
-    // fliegt), dann fällt er genau auf ihr herunter. Sie bleibt zu sehen, bis er
-    // durch ist. Wer ausweicht, bekommt zwei Punkte.
-    function feuerstein(w) {
-      if (w.t < 0 || w.aus) return;
-      if (w.x0 === undefined) { bei.lernen("meteor"); w.x0 = R.x + zufall(-60, 150) - ((R.y - FALL.oben) / FALL.vy) * FALL.vx; }
-      if (w.t >= w.dauer && !w.stein && !R.ende) { w.stein = ding("meteor", w.x0, FALL.oben, { art: "meteor", vx: FALL.vx, vy: FALL.vy }); B.klang("sturm"); }
-      const o = w.stein;
-      if (R.ende || (o && (o.geloest || o.eis))) { w.aus = true; return; }
-      if (o && !o.vorbei && o.y > R.y + 190) { o.vorbei = true; punkt(2, R.x + 40, R.y - 90); B.klang("gutgemacht"); }
-      if (o && o.y > H + 150) w.aus = true;
-    }
-    const bahnX = (w, y) => w.x0 + ((y - FALL.oben) / FALL.vy) * FALL.vx;
     function wegbringen(o, dt) {
       o.gt += dt;
       if (o.geloest === "weg") { o.vx += 2600 * dt; o.y += Math.sin(o.t * 7) * 60 * dt; }
@@ -682,7 +651,6 @@
       if (o.art === "gewitter" && !o.geloest) blitzMalen(o, yy, h);
       x.globalAlpha = a;
       if (o.dreh || g !== 1) { x.save(); x.translate(o.x, yy); if (o.dreh) x.rotate(o.dreh); x.scale(g, g); x.drawImage(img, -o.w / 2, -h / 2, o.w, h); x.restore(); }
-      else if (o.art === "meteor") x.drawImage(img, o.x - o.w * 0.36, yy - h * 0.66, o.w, h);
       else x.drawImage(img, o.x - o.w / 2, yy - h / 2, o.w, h);
       if (o.eis && !o.geloest) { const e = skaliert("eis", 260); const b = Math.max(o.w, h) * 1.22; if (e) { x.globalAlpha = 0.72; x.drawImage(e, o.x - b / 2, yy - b * 0.48, b, b * 0.95); } }
       x.globalAlpha = 1;
@@ -697,14 +665,6 @@
     function warnungMalen(w) {
       if (w.t < 0) return;
       const p = Math.abs(Math.sin(w.t * 8));
-      if (w.schraeg) {
-        if (w.x0 === undefined) return;
-        const strich = (breit, farbe, a) => { x.globalAlpha = a; x.strokeStyle = farbe; x.lineWidth = breit; x.beginPath(); x.moveTo(bahnX(w, -80), -80); x.lineTo(bahnX(w, H + 80), H + 80); x.stroke(); };
-        const auf = Math.min(1, w.t * 5);
-        x.lineCap = "butt"; strich(150 * auf, "#ff7a2b", w.stein ? 0.2 : 0.16 + 0.12 * p);
-        x.setLineDash([30, 26]); x.lineDashOffset = -w.t * 240; strich(9, "#fff0b8", w.stein ? 0.55 : 0.55 + 0.4 * p); x.setLineDash([]); x.lineDashOffset = 0; x.globalAlpha = 1;
-        return;
-      }
       const wx = W - 66; const g = 1 + p * 0.14;
       x.save(); x.translate(wx, w.y); x.scale(g, g); x.fillStyle = "#ff4f5e"; x.strokeStyle = "#fff"; x.lineWidth = 7; x.lineJoin = "round";
       x.beginPath(); x.moveTo(-52, 0); x.lineTo(24, -46); x.lineTo(24, 46); x.closePath(); x.fill(); x.stroke();
