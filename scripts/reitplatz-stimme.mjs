@@ -295,7 +295,7 @@ export const SAETZE = {
   // Bastelhaus
   "bastel-1": "Hier kannst du Masken basteln!",
   "bastel-2": "Such eine Maske aus und mal sie an. Mit dem Stern kommt Glitzer darauf.",
-  "bastel-3": "Juhui, deine Maske ist fertig! Du findest sie auch im Kasten.",
+  "bastel-4": "Juhui, deine Maske ist fertig! Zu Hause kannst du sie wieder abziehen.",
   // Bambushaus
   "koch-1": "Tu in den Topf, was du willst!",
   "koch-2": "Das reicht schon für eine Suppe. Tipp auf den Topf!",
@@ -345,6 +345,8 @@ export const SAETZE = {
   "will-duester": "Wir reiten durch den goldenen Ring.",
   // Stuben
   "zimmer-1": "Das ist dein Zimmer mit dem Einhorn-Himmelbett. Richte es ein, wie du willst!",
+  "maske-1": "Tipp auf dein Gesicht, dann ziehst du die Maske ab.",
+  "maske-2": "Deine Maske hängt jetzt am Kasten. Tipp darauf, wenn du sie wieder willst!",
   "kasten-1": "Hier gibt es Kleider, Frisuren und Haarfarben.",
   "stall-1": "Das ist der grosse Stall. Jedes Einhorn hat seine eigene Box!",
   "kamera-1": "Da sind Böse auf den Kameras! Tipp auf das Bild.",

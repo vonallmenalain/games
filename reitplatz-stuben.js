@@ -121,8 +121,22 @@
   RAUM.zimmer = {
     auf(opt) {
       this.m = { x: 900, y: 1040, zx: 900, zy: 1040, dir: 1, dirS: 1, gang: 0, tempo: 0 };
-      this.besuch = null; this.kasten = false; this.schlaeft = 0; this.zieht = null; this.fuehren = opt.schlafen; this.abend = opt.abend; this.warNacht = opt.ausNacht;
-      if (opt.ausNacht) { ST.nacht = ST.nachtZiel = 0.6; R.sprich("bett-3"); } else if (opt.abend) { ST.nacht = ST.nachtZiel = 0.4; spaeter(0.6, () => R.sprich("bett-2")); } else if (opt.schlafen) { ST.nacht = ST.nachtZiel = 0.55; R.sprich("schlaf-5"); } else { this.leiste(); if (!st().merk.zimmer) { st().merk.zimmer = 1; R.sprich("zimmer-1"); } }
+      this.besuch = null; this.kasten = false; this.schlaeft = 0; this.zieht = null; this.fuehren = opt.schlafen; this.abend = opt.abend; this.warNacht = opt.ausNacht; this.flug = null;
+      if (opt.ausNacht) { ST.nacht = ST.nachtZiel = 0.6; R.sprich("bett-3"); } else if (opt.abend) { ST.nacht = ST.nachtZiel = 0.4; spaeter(0.6, () => R.sprich("bett-2")); } else if (opt.schlafen) { ST.nacht = ST.nachtZiel = 0.55; R.sprich("schlaf-5"); } else { this.leiste(); if (!st().merk.zimmer) { st().merk.zimmer = 1; R.sprich("zimmer-1"); } if (!st().merk.maskeAb && this.alle().some((q) => look(q.i).m.maske)) R.sprich("maske-1"); }
+    },
+    // Wer im Zimmer steht: zu zweit beide, damit jedes Kind an seine Maske kommt
+    alle() { const a = { i: ST.wer, p: this.m }; return st().zwei ? [a, { i: 1 - ST.wer, p: this.zweite }] : [a]; },
+    zweite: { x: 1340, y: 1075, dirS: -1, gang: 0, tempo: 0 },
+    haken: (i) => [i === ST.wer ? 1168 : 1328, 600],
+    // Maske abziehen: Sie fliegt an die Kastentür. Von dort holt man sie wieder.
+    maskeUm(q) {
+      const m = st().look[q.i].maske, kopf = [q.p.x, q.p.y - 270], tuer = this.haken(q.i);
+      m.an = m.an ? 0 : 1;
+      this.flug = { i: q.i, m, t: 0, von: m.an ? tuer : kopf, nach: m.an ? kopf : tuer };
+      klang(m.an ? "kleid" : "ab"); stoss(...this.flug.von, GOLD, 16, 260);
+      if (!m.an && !st().merk.maskeAb) { st().merk.maskeAb = 1; R.sprich("maske-2"); }
+      R.sichern();
+      if (this.kasten) kastenLeiste(this, this.reiter);
     },
     leiste() {
       R.leiste(DINGE.map((d) => ({ id: d.id, bild: d.id, preis: hat(d.id) ? 0 : d.preis, an: st().zimmer.some((z) => z.id === d.id) })), (e) => {
@@ -146,6 +160,7 @@
       if (d > 6 && !this.schlaeft) { const v = min(d, 420 * dt); m.x += (dx / d) * v; m.y += (dy / d) * v; m.tempo = 0.8; m.gang += dt * 11; if (abs(dx) > 8) m.dir = dx > 0 ? 1 : -1; } else { m.tempo = 0; if (m.dann) { const t = m.dann; m.dann = null; t(); } }
       m.dirS = misch(m.dirS, m.dir, 0.2);
       if (this.schlaeft) this.schlaeft += dt;
+      if (this.flug && (this.flug.t += dt * 1.7) >= 1) { stoss(...this.flug.nach, GOLD, 14, 240); this.flug = null; }
     },
     malen(B) {
       const z = [...st().zimmer].sort((a, b) => (DING[a.id].boden ? 0 : DING[a.id].wand ? 1 : 2) - (DING[b.id].boden ? 0 : DING[b.id].wand ? 1 : 2) || a.y - b.y);
@@ -154,15 +169,20 @@
       s.forEach((r, i) => { const x = 662 + i * 57, y = 226 + (i % 2) * 14; const f = ["#ffcf3e", "#cfd6e6", "#e0935a", "#8fd0c0", "#c79bff"][min(4, r - 1)]; B.norm(); B.ton(R.mischeFarbe(f, "#000000", 0.12)); B.bild("~wimpel", x, y + 28, 42, 0.5, 0.5, 0.5); B.ton(f); B.bild("~bluete", x, y, 62, 0.5, 0.5, 1, i); R.zahl(B, r, x, y, 21, "#5a3b10"); });
       if (st().pokal) { B.norm(); B.bild("pokal", 1136, 436, 118, 0.5, 1); }
       B.norm(); B.bild("z-tablet", 1030, 505, 128, 0.5, 0.5, 1, sin(ST.zeit * 2) * 0.03);
+      const fl = this.flug;
+      for (const { i } of this.alle()) { const q = st().look[i].maske; if (!q || q.an || (fl && fl.i === i)) continue; const [x, y] = this.haken(i); B.norm(); B.ton("#5a2a2a", 0.28); B.bild("~scheibe", x + 7, y + 10, 108, 0.5, 0.5, 1, 0, 0.62); B.ton("#ffcf3e"); B.bild("~scheibe", x, y - 62, 18, 0.5, 0.5); B.norm(); R.maske(B, q, x, y, 116, sin(ST.zeit * 1.8 + i) * 0.05); }
       const figuren = z.map((q) => ({ y: DING[q.id].boden ? -2 : DING[q.id].wand ? -1 : q.y, m: () => { const d = DING[q.id]; const f = d.wand ? 1 : 0.84 + (q.y - 940) / 700; B.norm(); if (!d.wand && !d.boden) { B.ton("#3a2a50", 0.18); B.bild("~scheibe", q.x + 10, q.y, d.h * 0.95 * f, 0.5, 0.5, 1.1, 0, 0.28); B.norm(); } B.bild(q.id, q.x, q.y, d.h * f * (this.zieht && this.zieht.q === q ? 1.12 : 1), 0.5, d.boden || d.wand ? 0.5 : 0.95); if (q.id === "i-lichter") for (let i = 0; i < 5; i++) schein(B, q.x - 80 + i * 40, q.y + sin(i) * 14, 44, "#ffd98a", 0.35 + 0.3 * sin(ST.zeit * 3 + i * 1.7)); if (q.id.startsWith("i-kugel") && Math.random() < 0.08) P.wurf({ x: q.x + rnd(-40, 40), y: q.y - 90, vy: 40, form: "~scheibe", f: "#ffffff", s: 8, dauer: 1, licht: 0 }); } }));
       const m = this.m;
       const zeig = (k, p, extra) => { B.norm(); B.ton("#3a2a50", 0.2); B.bild("~scheibe", p.x + 14, p.y, 190, 0.5, 0.5, 1.2, 0, 0.28); B.norm(); R.maedchen(B, k, p.x, p.y, 0, 0.56, { dir: p.dirS, gang: p.gang, tempo: p.tempo, zeit: ST.zeit + (extra || 0) }); };
-      if (!this.schlaeft) figuren.push({ y: m.y, m: () => zeig(look(ST.wer).m, m) });
+      if (!this.schlaeft) for (const { i, p } of this.alle()) figuren.push({ y: p.y, m: () => zeig(fl && fl.i === i ? { ...look(i).m, maske: null } : look(i).m, p, i * 1.3) });
       if (this.besuch) figuren.push({ y: 1060, m: () => zeig(this.besuch, { x: 1190, y: 1060, dirS: -1, gang: 0, tempo: 0 }, 2) });
       figuren.sort((a, b) => a.y - b.y).forEach((f) => f.m());
       if (this.schlaeft) { B.norm(); R.kopfAllein(B, { ...look(ST.wer).m, krone: 0, schlaeft: 1, maske: null }, 356, 800, 0.27, -1.2); for (let i = 0; i < 3; i++) { const u = (ST.zeit * 0.4 + i / 3) % 1; R.zeichenZ(B, 330 + u * 90 + sin(u * 6) * 14, 650 - u * 160, 34 + u * 30, 1 - u); } }
+      if (fl) { const u = fl.t * fl.t * (3 - 2 * fl.t); B.norm(); R.maske(B, fl.m, misch(fl.von[0], fl.nach[0], u), misch(fl.von[1], fl.nach[1], u) - sin(u * PI) * 130, 122, sin(u * PI * 2) * 0.3); B.norm(); }
       if ((this.fuehren || this.abend) && !this.schlaeft) pfeil(B, 380, 740, 120);
-      if (!st().merk.kasten && !this.fuehren && !this.abend && !this.kasten) pfeil(B, 1248, 470, 90);
+      const ab = !st().merk.maskeAb && !this.schlaeft && !this.fuehren && !this.abend && !this.kasten && this.alle().find((q) => look(q.i).m.maske);
+      if (ab) pfeil(B, ab.p.x, ab.p.y - 385, 100);
+      if (!ab && !st().merk.kasten && !this.fuehren && !this.abend && !this.kasten) pfeil(B, 1248, 470, 90);
     },
     nacht(B) { schein(B, 802, 516, 300, "#7f8fff", 0.3); schein(B, 76, 500, 120, "#ffc877", 0.4); schein(B, 1500, 500, 120, "#ffc877", 0.4); },
     ab(x, y) {
@@ -173,7 +193,9 @@
     zieh(x, y) { if (this.zieht) { const { q, dx, dy } = this.zieht; const d = DING[q.id]; q.x = klemm(x + dx, 110, 1490); q.y = d.wand ? klemm(y + dy, 150, 800) : klemm(y + dy, 960, 1090); } },
     tipp(x, y) {
       const z = this.zieht; this.zieht = null;
-      if (this.kasten || this.schlaeft) return;
+      if (this.schlaeft) return;
+      if (!this.flug) for (const q of this.alle()) { const k = st().look[q.i].maske; if (!k) continue; const [hx, hy] = this.haken(q.i); if (k.an ? abs(x - q.p.x) < 100 && y > q.p.y - 390 && y < q.p.y + 20 : hypot(x - hx, y - hy) < 82) { this.maskeUm(q); return; } }
+      if (this.kasten) return;
       if (x > 110 && x < 640 && y > 330 && y < 985 && !z) { this.bett(); return; }
       if (this.fuehren) { klang("ab"); return; }
       if (hypot(x - 1030, y - 505) < 90) { klang("tipp"); R.stube("film", { zurueck: "zimmer" }); return; }
@@ -213,6 +235,7 @@
 
   /* Kasten: Reiter für Kleid, Frisur, Haarfarbe, Strähne – und die gebastelten Masken */
   function kastenLeiste(raum, art) {
+    raum.reiter = art;
     const i = ST.wer;
     const l = st().look[i];
     const k = W.helden[i].K;
@@ -221,7 +244,7 @@
     const reiter = [{ id: "kleid", bild: "z-kleid", an: art === "kleid" }, { id: "kopf", ...kopf({}), an: art === "kopf" }, { id: "haar", farben: [jetzt.haar], an: art === "haar" }, { id: "str", farben: [jetzt.haar, jetzt.str], an: art === "str" }];
     if (st().masken.length) reiter.push({ id: "maske", ...kopf({ maske: st().masken[st().masken.length - 1] }), an: art === "maske" });
     let e, tu;
-    if (art === "kleid") { e = KLEIDER.map(([n, p]) => ({ id: n, bild: `steh-${n}`, preis: hat(`kleid-${n}`) ? 0 : p, an: jetzt.kleid === n })); tu = (x) => { const p = KLEIDER.find((q) => q[0] === x.id)[1]; if (nimm(`kleid-${x.id}`, p)) l.kleid = x.id; }; } else if (art === "kopf") { e = [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, ...kopf({ kopf: n }), preis: n === k.kopf || hat(`kopf-${n}`) ? 0 : 6, an: jetzt.kopf === n })); tu = (x) => { if (nimm(`kopf-${x.id}`, x.id === k.kopf ? 0 : 6)) l.kopf = x.id; }; } else if (art === "maske") { e = [{ id: -1, ...kopf({ maske: null }), an: !jetzt.maske }, ...st().masken.map((q, n) => ({ id: n, ...kopf({ maske: q }), an: Boolean(l.maske && l.maske.an && l.maske.nr === q.nr && l.maske.f === q.f && Boolean(l.maske.stern) === Boolean(q.stern)) })).reverse()]; tu = (x) => { l.maske = x.id < 0 ? null : { ...st().masken[x.id], an: 1 }; }; } else {
+    if (art === "kleid") { e = KLEIDER.map(([n, p]) => ({ id: n, bild: `steh-${n}`, preis: hat(`kleid-${n}`) ? 0 : p, an: jetzt.kleid === n })); tu = (x) => { const p = KLEIDER.find((q) => q[0] === x.id)[1]; if (nimm(`kleid-${x.id}`, p)) l.kleid = x.id; }; } else if (art === "kopf") { e = [1, 2, 3, 4, 5, 6].map((n) => ({ id: n, ...kopf({ kopf: n }), preis: n === k.kopf || hat(`kopf-${n}`) ? 0 : 6, an: jetzt.kopf === n })); tu = (x) => { if (nimm(`kopf-${x.id}`, x.id === k.kopf ? 0 : 6)) l.kopf = x.id; }; } else if (art === "maske") { e = [{ id: -1, ...kopf({ maske: null }), an: !jetzt.maske }, ...st().masken.map((q, n) => ({ id: n, ...kopf({ maske: q }), an: Boolean(l.maske && l.maske.an && l.maske.nr === q.nr && l.maske.f === q.f && Boolean(l.maske.stern) === Boolean(q.stern)) })).reverse()]; tu = (x) => { l.maske = x.id < 0 ? l.maske && { ...l.maske, an: 0 } : { ...st().masken[x.id], an: 1 }; }; } else {
       const F = art === "haar" ? HAARE : STRAEHNEN;
       const eigen = art === "haar" ? k.haar : k.str;
       e = F.map((f, n) => ({ id: f, farben: [f], preis: f === eigen || hat(`${art}-${f}`) || n < 2 ? 0 : 3, an: jetzt[art] === f }));
