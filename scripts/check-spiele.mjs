@@ -36852,8 +36852,8 @@ try {
   // Der Kletterer steht vor dem ganzen Koloss, und erst auf Druck wirft er den
   // Haken. Ein Druck auf einen Griff zieht ihn dorthin, bis zum Auge. Brocken,
   // Geschosse und die Hände des Kolosses beenden den Lauf; bebt er, muss man
-  // sich festhalten. Punkte gibt es für Höhe, Kerne und das Auge, und je
-  // schneller er klettert, desto mehr zählen sie. Von unten kommt nichts nach.
+  // sich festhalten. Punkte bringt beides etwa gleich: schnell hinaufzuklettern
+  // oder langsam jeden Kern zu zerstören. Von unten kommt nichts nach.
   {
     const dateien = await import("node:fs"), goliathText = readFileSync(path.join(WURZEL, "goliath.js"), "utf8");
     // Bilder: alle da, zusammen nicht zu schwer
@@ -36868,7 +36868,7 @@ try {
 
     const eins = (art) => [{ art }];
     const { kern, rein } = await kernSpiel({
-      pfad: "goliath", name: "Goliath", id: "goliath", global: "LernappGoliath", vor: "gol", art: "z", fassung: "z5",
+      pfad: "goliath", name: "Goliath", id: "goliath", global: "LernappGoliath", vor: "gol", art: "z", fassung: "z6",
       kurve: { neu: [25, 65], geuebt: [36, 95], koenner: [70, 180], fehlerlos: [100, 260] }, steigt: 1.15, laeufe: 45, saat: 176,
       blind: {
         nurEinmal: () => { let n = 0; return () => (n++ ? [] : eins(2)); },
@@ -36876,7 +36876,7 @@ try {
         immerRechts: () => (S) => (S.tick % 60 ? [] : eins(2)),
         wechsel: () => (S) => (S.tick % 50 ? [] : eins(S.tick % 100 ? 1 : 2)),
         // immer zum höchsten Griff, ohne hinzuschauen
-        hinauf: (nr, k) => { let am = null, seit = 0; return (S) => { if (S.phase === "steht") return eins(2); if (S.zust !== "griff") return []; if (S.am !== am) { am = S.am; seit = S.tick; } if (S.beben) return S.druck ? [] : eins(k.TU.HALT); if (S.tick - seit !== 20) return []; const g = k.reichbar(S).sort((a, b) => a.y - b.y)[0]; return g ? eins(k.TU.GRIFF + S.griffe.indexOf(g)) : []; }; },
+        hinauf: (nr, k) => { let am = null, seit = 0; return (S) => { if (S.phase === "steht") return eins(2); if (S.phase !== "klettern" || S.zust !== "griff") return []; if (S.am !== am) { am = S.am; seit = S.tick; } if (S.beben) return S.druck ? [] : eins(k.TU.HALT); if (S.tick - seit !== 20) return []; const g = k.reichbar(S).sort((a, b) => a.y - b.y)[0]; return g ? eins(k.TU.GRIFF + S.griffe.indexOf(g)) : []; }; },
       }, blindAnteil: 0.4,
     });
     const { K, TU } = kern;
@@ -36917,6 +36917,7 @@ try {
           if (S.nr === 0 && S.weg < 850 && ["schlag", "wisch", "blitz", "laden", "zittern"].includes(n)) frueh.push([nr, n, Math.round(S.weg)]); if (n === "blitz" && S.koloss !== 1) frueh.push([nr, "Blitz ohne Gewitter", S.nr]);
           if (e.was === "holtaus") warn[n] = Math.min(warn[n] ?? 9, e.hieb.warn); if (e.was === "zittern") warn.beben = Math.min(warn.beben ?? 9, S.beben.warn);
           if (e.was === "auge") { const r = kern.runde(S); if (r === 2) runde2 += 1; if (e.punkte !== K.AUGE * r * kern.mal(S)) tempoFalsch += 1; }
+          if ((e.was === "kern" && e.punkte !== K.KERN * kern.runde(S)) || (e.was === "dran" && kern.mal(S) !== 1)) tempoFalsch += 1; // ein Kern zählt immer gleich, und jeder Koloss beginnt bei ×1
         }
         if (S.punkte < punkte) rechnung.push([nr, "sinkt"]); punkte = S.punkte; S.ereignis.length = 0;
       }
@@ -36925,9 +36926,14 @@ try {
     pruefe(["haken", "griff", "kern", "auge", "schlag", "wisch", "blitz", "schuss", "beben", "schwung"].every((n) => da[n] > 0) && frueh.length === 0, `Goliath: Etwas kommt nie, zu früh oder beim falschen Koloss: ${JSON.stringify([da, frueh.slice(0, 5)])}`);
     pruefe(Object.values(warn).every((t) => t >= 0.6), `Goliath: Eine Gefahr kündigt sich zu spät an (Sekunden): ${JSON.stringify(warn)}`);
     pruefe(rechnung.length === 0 && tempoFalsch === 0 && runde2 > 0, `Goliath: Höhe, Kerne, Auge und Tempo ergeben nicht die Punkte, oder in der zweiten Runde zählt nicht alles doppelt: ${JSON.stringify([rechnung.slice(0, 3), tempoFalsch, runde2])}`);
-    // Schneller ist mehr: Derselbe Koloss bringt im Speedrun ein Mehrfaches, und wer nur hängt, dem holt nichts von unten ein.
-    const aufstieg = (pause) => { const l = []; for (let nr = 1; nr <= 40; nr += 1) { const S = kern.neuerLauf(nr * 331), P = kern.pilotNeu({ guete: "fehlerlos", saat: nr, mut: pause ? 0 : 1 }); let am = null, seit = 0; while (!S.aus && S.nr === 0 && S.phase !== "fall" && S.tick < 120 * 90) { if (S.am !== am) { am = S.am; seit = S.tick; } S.steine = []; if (S.zust !== "griff" || S.tick - seit >= pause * 120) for (const e of kern.pilot(S, P)) kern.tu(S, e.art); kern.schritt(S); S.ereignis.length = 0; } if (S.phase === "fall") l.push(S.punkte); } l.sort((a, b) => a - b); return l.length > 12 ? l[l.length >> 1] : 0; };
-    const speed = [0, 0.4, 1.5].map(aufstieg); pruefe(speed[2] > 60 && speed[1] > speed[2] * 1.15 && speed[0] > speed[2] * 3, `Goliath: Schnell zu klettern bringt zu wenig mehr als langsam (Punkte für einen Koloss, schnell bis langsam): ${JSON.stringify(speed)}`);
+    // Zwei Wege, etwa gleich viel wert: am Titan hinaufrasen oder in aller Ruhe jeden Kern zerstören. Wer nur langsam
+    // klettert, bekommt deutlich weniger, und der beste Speedrun bleibt um 300. pause: so lange hängt er an jedem Griff.
+    const aufstieg = (plan, pause) => { const l = []; for (let nr = 1; nr <= 24; nr += 1) { const S = kern.neuerLauf(nr * 331), P = kern.pilotNeu({ guete: "fehlerlos", saat: nr, plan, mut: 1, kette: pause ? 0 : 0.6 }); let am = null, seit = 0; while (!S.aus && S.phase !== "fall" && S.tick < 120 * 90) { if (S.am !== am) { am = S.am; seit = S.tick; } S.steine = []; S.baelle = []; S.hieb = null; if (S.zust !== "griff" || S.beben || S.tick - seit >= pause * 120) for (const e of kern.pilot(S, P)) kern.tu(S, e.art); kern.schritt(S); S.ereignis.length = 0; } if (S.phase === "fall" && (plan !== "alles" || S.zahlKern === 4)) l.push(S.punkte); } l.sort((a, b) => a - b); return l.length > 12 ? l[l.length >> 1] : 0; };
+    const wege = { perfekt: aufstieg("tempo", 0), schnell: aufstieg("tempo", 0.3), langsam: aufstieg("tempo", 1.2), alles: aufstieg("alles", 0.6), allesLangsam: aufstieg("alles", 1.2) };
+    pruefe(wege.perfekt >= 260 && wege.perfekt <= 350 && wege.schnell >= 180 && wege.langsam > 60 && wege.langsam < wege.schnell * 0.6 && wege.allesLangsam >= 180 && wege.alles <= 250 && Math.abs(wege.alles / wege.schnell - 1) < 0.2, `Goliath: Hinaufrasen und alles zerstören bringen nicht etwa gleich viel (Punkte am Titan): ${JSON.stringify(wege)}`);
+    // Einen Kern zu zerstören ist nie ein Nachteil: Solange er sich schüttelt, bleibt das Tempo stehen.
+    const steht2 = (() => { const S = kern.neuerLauf(9); kern.tu(S, TU.LINKS); for (let i = 0; i < K.ANFLUG + 30; i += 1) kern.schritt(S); S.los = true; S.schwung = 3.5; S.druck = 1; S.beben = { t: 0, warn: 1, an: false }; let n = 0; while (S.beben && n < 600) { kern.schritt(S); n += 1; } return [n > 100, S.schwung > 3.4, S.zust].join(); })();
+    pruefe(steht2 === "true,true,griff", `Goliath: Beim Festhalten sinkt das Tempo: ${steht2}`);
     const wartet = (() => { const S = kern.neuerLauf(5); kern.tu(S, TU.LINKS); for (let i = 0; i < K.ANFLUG + 120 * 120; i += 1) kern.schritt(S); return [S.aus, kern.mal(S), S.zust].join(); })();
     pruefe(wartet === "false,1,griff", `Goliath: Wer hängen bleibt, den holt etwas ein: ${wartet}`);
     // Bebt er, bleibt nur dran, wer sich festhält.
@@ -36970,6 +36976,18 @@ try {
     const rat = await seite.evaluate(() => { const G = window.LernappGoliath, S = G.state.S, an = (k) => { const e = document.querySelector(k); return Boolean(e?.classList.contains("gol-an")) && (e.textContent || true); }; window.vor(1); const vorher = an(".gol-rat"); S.bebenIn = 0; let n = 0; while (S.zust !== "griff" && n++ < 200) G.takt(1 / 60); G.kern.tu(S, G.kern.TU.HALT); for (let i = 0; i < 200 && !S.beben?.an; i += 1) G.takt(1 / 60); G.takt(1 / 60); const beim = an(".gol-rat"); for (let i = 0; i < 200 && S.beben; i += 1) G.takt(1 / 60); window.vor(3); return { vorher, beim, nachher: an(".gol-rat"), tempo: /×\d/.test(String(an(".gol-tempo"))), weg: an(".gol-weg") }; });
     pruefe(!/halten/.test(rat.vorher) && /halten/.test(rat.beim) && !/halten/.test(rat.nachher) && rat.tempo && rat.weg, `Goliath: Beim Beben steht nicht da, was zu tun ist, oder Weg und Tempo fehlen: ${JSON.stringify(rat)}`);
 
+    // Sitzt neben dem Bild noch ein ganzer Kern, zeigt am Rand ein Pfeil mit den Punkten hin; ist er zerstört oder im Bild, nicht.
+    // Zerstört er ihn, steht gross da, was es bringt.
+    const rand = []; for (const [w, h] of [[390, 780], [1600, 700]]) {
+      await seite.setViewportSize({ width: w, height: h });
+      rand.push(await seite.evaluate(async () => {
+        await new Promise((r) => setTimeout(r, 320)); const G = window.LernappGoliath; G.halte(11); G.neu(); G.halt(); G.messen(); G.losGehts(); G.kern.tu(G.state.S, 1); window.vor(80); const S = G.state.S, y = G.kern.kernOrt(S, 0)[1], g = S.griffe.filter((q) => q.kern < 0 && Math.abs(q.x) < 200).sort((a, b) => Math.abs(a.y - y - 60) - Math.abs(b.y - y - 60))[0], q = (e) => e.getBoundingClientRect();
+        Object.assign(S, { am: g, ziel: null, zust: "griff", x: g.x, y: g.y + 38, vx: 0, vy: 0 }); const ruhig = (n) => { for (let i = 0; i < n; i += 1) { S.steine = []; S.baelle = []; S.hieb = null; S.beben = null; S.bebenIn = -1; G.takt(1 / 60); } }, an = () => [...document.querySelectorAll(".gol-dort")].map((e) => (e.classList.contains("gol-an") ? e.textContent : "")).join("|"); ruhig(90); const beide = an(), T = q(document.querySelector(".gol-tempo")), frei = [...document.querySelectorAll(".gol-dort.gol-an")].every((e) => { const b = q(e); return b.left >= 0 && b.right <= innerWidth && (b.top >= T.bottom || b.bottom <= T.top || b.right <= T.left); });
+        S.kerne[0] = false; ruhig(2); const eins = an(); const ziel = S.griffe.find((z) => z.kern === 1); Object.assign(S, { x: ziel.x, y: ziel.y + 30, zust: "seil", ziel, am: null, zugZeit: 20 }); ruhig(4); return [beide, frei, eins, document.querySelector(".gol-lohn")?.textContent, S.zahlKern].join(" ");
+      }));
+    }
+    pruefe(rand.join(" / ") === "+30|+30 true |+30 +30 1 / | true | +30 1", `Goliath: Die Pfeile zu den Kernen neben dem Bild stimmen nicht, oder die Punkte für einen Kern stehen nicht da: ${JSON.stringify(rand)}`);
+
     // Auf jeder Grösse: Am Anfang ist der ganze Koloss samt Held unter der Leiste zu sehen; beim Klettern bleibt über ihm
     // auf jedem Bildschirm genug Sicht; Tempo und Hinweis stossen nirgends an.
     const gross = [];
@@ -36987,7 +37005,7 @@ try {
     // Ein sehr langer Lauf passt ohne Verlust in die Datenbank.
     const lang = await seite.evaluate(() => {
       const G = window.LernappGoliath, kern = G.kern, echt = performance.now.bind(performance); let uhr = 1000; performance.now = () => uhr;
-      const a = window.LernappGeist.zuege({ fassung: "z5", zufall: { saat: () => 7 } }), l = []; a.los(); let ab = 0;
+      const a = window.LernappGeist.zuege({ fassung: "z6", zufall: { saat: () => 7 } }), l = []; a.los(); let ab = 0;
       for (let i = 1; l.length < 1400 && i < 200; i += 1) { const S = kern.neuerLauf(i * 104729), P = kern.pilotNeu({ guete: "fehlerlos", saat: i * 31 }); while (!S.aus && l.length < 1400) { for (const e of kern.pilot(S, P)) if (kern.tu(S, e.art)) { uhr = 1000 + (ab + S.tick) * 1000 / 120; const z = { a: ab + S.tick, b: e.art, c: Math.min(4095, l.length) }; l.push(z); a.zug(S.punkte, z); } kern.schritt(S); S.ereignis.length = 0; } ab += S.tick; }
       const g = a.ende(null), bahn = String(g?.bahn || g || ""), z = window.LernappGeist.entpackeZuege(bahn); performance.now = echt;
       return { zeichen: bahn.length, zuege: l.length, sek: Math.round(ab / 120), n: z?.proben.length || 0, gleich: Boolean(z) && z.proben.every((q, i) => q.a === l[i].a && q.b === l[i].b && q.c === l[i].c) };

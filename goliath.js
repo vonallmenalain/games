@@ -2,12 +2,12 @@
  * goliath.js – Goliath.
  *
  * Ein Koloss, höher als die Berge, und davor ein einzelner Kletterer mit einem
- * Enterhaken. Links oder rechts halten: Das Seil reisst ihn zum nächsten Griff
- * hinauf, und dort hält er sich fest. Loslassen im letzten Stück des Zugs
- * schleudert ihn weiter. Von oben fallen Brocken, der Koloss schiesst, schlägt
- * nach ihm und schüttelt sich; von unten steigen Feuer, Meer oder Kristalle.
- * Ein Treffer, und es ist aus. Ein Schlag ins Auge stürzt den Koloss, dann
- * steht der nächste auf. Nach dreien kommen sie wieder, wilder und bei Nacht.
+ * Enterhaken. Ein Druck auf einen Griff: Das Seil reisst ihn dorthin, und er
+ * hält sich fest. Unterwegs kann er umlenken oder schon den übernächsten Griff
+ * antippen. Von oben fallen Brocken, der Koloss schiesst, schlägt nach ihm und
+ * schüttelt sich. Ein Treffer, und es ist aus. Ein Schlag ins Auge stürzt den
+ * Koloss, dann steht der nächste auf. Nach dreien kommen sie wieder, wilder und
+ * bei Nacht. Punkte gibt es fürs schnelle Klettern und für jeden zerstörten Kern.
  *
  *   Kern      rechnet in festen Schritten (120 je Sekunde), kennt nur Saat und
  *             Eingaben; daraus entstehen Wiedergabe, Turnier und Prüfung.
@@ -47,9 +47,11 @@
       FALL: S_(3.5), AUF: S_(1.75), BEREIT: S_(1), // er bricht zusammen, der nächste steht auf; ab BEREIT geht es weiter
       OBEN: 900, UNTEN: 620,               // so weit über ihm kommen Brocken ins Spiel, so weit unter ihm verschwinden sie
       BEBEN: S_(1.15),
-      METER: 45, KERN: 5, AUGE: 10,        // Punkte: je 45 Höhe einer, ein Kern, das Auge
-      // Das Tempo: Jede neue Höhe treibt es an, jede Sekunde nimmt etwas weg. Alle Punkte zählen mal so viel, 1 bis 10.
-      ANTRIEB: 0.006, MATT: 1.3, NACH: 4.6, MAL: 10,
+      METER: 45, AUGE: 10, KERN: 30,       // Punkte: je 45 Höhe einer, das Auge, jeder zerstörte Kern
+      // Das Tempo: Jede neue Höhe treibt es an, jede Sekunde nimmt etwas weg. Höhe und Auge zählen mal so viel, 1 bis 5, an
+      // jedem Koloss von vorn. Ein Kern zählt immer gleich viel, und solange er sich danach schüttelt, bleibt das Tempo stehen: So
+      // bringt es etwa gleich viel, hinaufzurasen oder langsam alles zu zerstören.
+      ANTRIEB: 0.004, MATT: 0.75, NACH: 6, MAL: 5,
     };
     // Die Kolosse. Kerne in Bildpunkten der Vorlage (657 × 880, Mitte 328.5, oben = Scheitel);
     // mass: Weltpunkte je Bildpunkt. Der letzte Kern ist das Auge. von, bis: wo Griffe
@@ -100,7 +102,7 @@
     function kolossHin(S) {
       S.koloss = S.nr % 3; S.kerne = [true, true, true, true, true]; griffeLegen(S);
       const g = eines(S, S.griffe.filter((q) => q.reihe === 0));
-      Object.assign(S, { am: g, ziel: null, danach: null, zust: "griff", phi: 0, vphi: 0, lang: K.HANG, packt: 1, x: g.x, y: g.y + K.HANG, vx: 0, vy: 0, druck: 0, wunsch: false, los: false, zugZeit: 0, meter: 0, hoechst: g.y + K.HANG,
+      Object.assign(S, { am: g, ziel: null, danach: null, zust: "griff", phi: 0, vphi: 0, lang: K.HANG, packt: 1, x: g.x, y: g.y + K.HANG, vx: 0, vy: 0, druck: 0, wunsch: false, los: false, zugZeit: 0, meter: 0, schwung: 0, hoechst: g.y + K.HANG,
         steine: [], baelle: [], hieb: null, beben: null, bebenIn: -1, abgeschuettelt: 0, ruhe: 0, hiebIn: S.nr ? 1.7 : 2.4, steinIn: 0.9, ballIn: Math.min(S.ballIn, 2.2) });
     }
     const neueWelt = (zahl) => Math.floor(zahl() * 4294967296) >>> 0;
@@ -110,7 +112,7 @@
     }
     const melde = (S, was, o) => { S.ereignis.push({ was, ...o }); };
     const mal = (S) => 1 + Math.floor(S.schwung);
-    function gutschrift(S, wofuer, n) { const p = n * runde(S), m = mal(S); S.punkte += p * m; S.konto[wofuer] += p; S.konto.tempo += p * (m - 1); return p * m; }
+    function gutschrift(S, wofuer, n, m = mal(S)) { const p = n * runde(S); S.punkte += p * m; S.konto[wofuer] += p; S.konto.tempo += p * (m - 1); return p * m; }
 
     // -----------------------------------------------------------------------
     // Klettern
@@ -151,7 +153,7 @@
     function packen(S, g) {
       const ux = g.x - S.x, uy = g.y - S.y; S.lang = kl(laenge(ux, uy), 24, 52); S.phi = kl(winkelZu(S.x - g.x, S.y - g.y), -1.05, 1.05); S.vphi = kl((S.vx * co(S.phi) - S.vy * si(S.phi)) / S.lang, -5.5, 5.5); S.zust = "griff"; S.packt = 0.1; S.am = g; S.ziel = null; S.abgeschuettelt = 0; melde(S, "griff", { griff: g });
       if (g.kern < 0 || !S.kerne[g.kern]) { weiter(S); return; } S.kerne[g.kern] = false;
-      if (g.kern === 4) { sieg(S); return; } S.zahlKern += 1; melde(S, "kern", { kern: g.kern, punkte: gutschrift(S, "kern", K.KERN) }); if (S.weg > 900) S.bebenIn = 0.55; weiter(S);
+      if (g.kern === 4) { sieg(S); return; } S.zahlKern += 1; melde(S, "kern", { kern: g.kern, punkte: gutschrift(S, "kern", K.KERN, 1) }); if (S.weg > 900) S.bebenIn = 0.55; weiter(S);
     }
     // Hat er unterwegs schon den nächsten vorgemerkt, geht es mit vollem Schwung weiter.
     function weiter(S) { const g = S.danach; S.danach = null; if (!g || S.beben || !reichbar(S).includes(g)) return; melde(S, "schwung", { griff: S.am }); schiessen(S, g.x < S.x ? -1 : 1, g); }
@@ -289,8 +291,10 @@
       // Von allen, die er sich zutraut (mut: auch die weiten Züge, daneben und zurück), der sichere mit dem meisten Tempo;
       // ist keiner sicher, der, bei dem es am längsten gut geht.
       const l = P.z() < P.mut ? reichbar(S) : [griffFuer(S, -1), griffFuer(S, 1)].filter(Boolean); if (P.z() < P.falsch && l.length > 1) { P.warte = 0.2; zu(l[Math.floor(P.z() * l.length)]); return; }
+      const offen = P.plan === "alles" ? S.griffe.filter((g) => g.kern >= 0 && g.kern < 4 && S.kerne[g.kern]).sort((a, b) => b.y - a.y + (Math.abs(b.y - a.y) < 60 ? laenge(a.x - hx, a.y - hy) - laenge(b.x - hx, b.y - hy) : 0))[0] : null, nahe = (x, y) => laenge(offen.x - x, offen.y - y);
       let b = null, gut = -1e9, zeit = 0; for (const g of l) {
-        const t = P.z() < P.irrt ? weit + 0.05 : Math.min(bisher(g, 0), bisher(g, 0.13)), hoch = hy - g.y, flott = hoch / (0.16 + laenge(g.x - hx, hoch) / 560), wert = t > sicher ? (hoch > 20 || jetzt <= sicher ? 1000 + flott + (g.kern >= 0 && S.kerne[g.kern] ? 80 : 0) - Math.abs(g.x) / 9 + P.z() * 60 : -1) : t * 100; if (wert > gut) { gut = wert; b = g; zeit = t; }
+        if (P.plan === "tempo" && g.kern >= 0 && g.kern < 4 && S.kerne[g.kern]) continue; if (offen && g.kern === 4) continue;
+        const t = P.z() < P.irrt ? weit + 0.05 : Math.min(bisher(g, 0), bisher(g, 0.13)), hoch = hy - g.y, flott = hoch / (0.16 + laenge(g.x - hx, hoch) / 560), wert = t > sicher ? offen ? (nahe(hx, hy) - nahe(g.x, g.y) > 30 || jetzt <= sicher ? 1000 + (nahe(hx, hy) - nahe(g.x, g.y)) / (0.16 + laenge(g.x - hx, hoch) / 560) + (g === offen ? 400 : 0) + P.z() * 60 : -1) : (hoch > 20 || jetzt <= sicher ? 1000 + flott + (g.kern >= 0 && S.kerne[g.kern] ? 80 : 0) - Math.abs(g.x) / 9 + P.z() * 60 : -1) : t * 100; if (wert > gut) { gut = wert; b = g; zeit = t; }
       }
       if (!b || gut < 0) return; if (S.zust === "seil" ? zeit > jetzt + 0.15 : S.zust === "flug" || (jetzt > sicher ? zeit > sicher : zeit > jetzt + 0.05)) { P.warte = S.zust === "griff" ? 0.12 : P.wieder; P.kettet = P.z() < P.kette; zu(b); }
     }
@@ -718,8 +722,8 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   // --- Zahlen, Namen und Hinweise: Schrift aus der Seite, damit sie überall gleich scharf ist ---
   // Jede Zahl steigt beim Vergehen um gut eine Zeile. Ihr ganzer Weg muss frei sein, sonst rückt sie zur nächsten freien Stelle.
   const zahlen = [];
-  function zahl(text, x, y, gross, gold = false) {
-    if (state.stumm || state.demo || !feld) return; const e = shell.el("div", `gol-zahl${gross ? " gol-gross" : ""}${gold ? " gol-gold" : ""}`, text); feld.append(e);
+  function zahl(text, x, y, gross, gold = false, art = "") {
+    if (state.stumm || state.demo || !feld) return; const e = shell.el("div", `gol-zahl${gross ? " gol-gross" : ""}${gold ? " gol-gold" : ""}${art}`, text); feld.append(e);
     const b = e.offsetWidth * 0.56 + 6, h = e.offsetHeight, x0 = kl((x - view.x0) * view.p, Math.min(b, view.cssW / 2), Math.max(view.cssW / 2, view.cssW - b)), oben = view.frei + h * 1.6, unten = view.cssH - h, y0 = kl((y - view.y0) * view.p, oben, unten);
     for (let i = zahlen.length - 1; i >= 0; i -= 1) if (!zahlen[i].e.isConnected) zahlen.splice(i, 1);
     const frei = (Y) => Y >= oben && Y <= unten && !zahlen.some((z) => Math.abs(z.x - x0) < z.b + b && Y - h * 1.75 < z.y + z.h * 0.65 && Y + h * 0.65 > z.y - z.h * 1.75);
@@ -743,6 +747,16 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     const b = Math.round(kl(S.schwung / (K.MAL - 1)) * 100); if (b !== balken) { balken = b; tempoEl.style.setProperty("--t", String(b / 100)); }
   }
 
+  // Sitzt neben dem Bild noch ein ganzer Kern, zeigt am Rand ein Pfeil hin, mit den Punkten, die er bringt.
+  let dortEl = [];
+  function dortTakt(S) {
+    const da = state.phase === "spiel" && !state.endet && !state.demo && S.phase === "klettern";
+    dortEl.forEach((e, n) => {
+      const s = n ? 1 : -1; let y = 0, nah = 1e9; if (da) for (let i = 0; i < 4; i += 1) { if (!S.kerne[i]) continue; const [a, b] = kernSicht(S, i), weg = Math.abs(b - S.y); if ((s < 0 ? view.x0 - a : a - view.x0 - view.w) > 120 && b > view.y0 - 160 && b < view.y0 + view.h && weg < nah) { nah = weg; y = b; } }
+      const an = nah < 1e9; if (an) { const t = `+${K.KERN * kern.runde(S)}`; if (e.textContent !== t) e.textContent = t; e.style.transform = `translateY(${kl((y - view.y0) * view.p, Math.max(view.cssH * 0.3, view.frei + 84) + 14, view.cssH * 0.8).toFixed(1)}px)`; } if (e.classList.contains("gol-an") !== an) e.classList.toggle("gol-an", an);
+    });
+  }
+
   // --- Aus Ereignissen des Kerns werden Bilder und Töne ------------------------
   const bruch = [0, 0, 0, 0, 0], hitze = [0, 0, 0, 0, 0], glut = [1, 1, 1, 1, 1]; let schaden = 0, zielSchaden = 0, handAlt = null;
   const TREFFER = ["goliath.treffertitan", "goliath.trefferlevi", "goliath.trefferkristall"];
@@ -758,11 +772,11 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
       else if (e.was === "geschuettelt") { ton("goliath.stoss", { laut: 0.5, hoehe: 1.2 }); kids()?.vibrate?.(40); }
       else if (e.was === "kern") {
         const [x, y] = kernSicht(S, e.kern), s = e.kern === 0 ? -1 : e.kern === 1 ? 1 : wirr(0.5); ton(TREFFER[k], { laut: 0.85, hoehe: 1.06 - 0.03 * e.kern, wo: wo(x) }); ton("goliath.bruellen", { laut: 0.4, hoehe: [1.1, 0.95, 1.6][k] }, 900); kids()?.vibrate?.([18, 30, 40]); beben(16); welle(x, y, 1, 0.95); if (!ruhig()) { kamera.blitz = Math.max(kamera.blitz, 0.1); kamera.saum = 0.006; } kamera.zoom = 1.018;
-        kernBruch(S, e.kern, 0.7); knall(x, y, 34 * M, S, { n: 22 }); wegbrechen(x, y, k, 5, 0.8); hitze[e.kern] = 1; stoss("gier", -s * 1.5); stoss("roll", s * 0.5); stoss("nick", 0.8); stoss("knick", -1.6); if (e.kern === 0) stoss("armL", 4); if (e.kern === 1) stoss("armR", -4); zahl(`+${e.punkte}`, x, y - 60, true);
+        kernBruch(S, e.kern, 0.7); knall(x, y, 34 * M, S, { n: 22 }); wegbrechen(x, y, k, 5, 0.8); hitze[e.kern] = 1; stoss("gier", -s * 1.5); stoss("roll", s * 0.5); stoss("nick", 0.8); stoss("knick", -1.6); if (e.kern === 0) stoss("armL", 4); if (e.kern === 1) stoss("armR", -4); zahl(`+${e.punkte}`, S.x, S.y - 190, true, true, " gol-lohn");
       }
       else if (e.was === "auge") {
         const [x, y] = kernSicht(S, 4); fallNr = 0; ton("goliath.ausgebrannt", { laut: 1 }); ton(TREFFER[k], { laut: 0.9 }); kids()?.vibrate?.([30, 40, 90]); beben(30); welle(x, y, 1.7, 0.8); if (!ruhig()) { kamera.blitz = 0.28; kamera.saum = 0.015; } kamera.zoom = 1.03; kernBruch(S, 4, 1.3); knall(x, y, 66 * M, S, { n: 46 }); wegbrechen(x, y, k, 12, 1.1); hitze[4] = 1; stoss("nick", 1.6); stoss("knick", -3);
-        zahl(`+${e.punkte}`, x, y - 40, true);
+        zahl(`+${e.punkte}`, x, y - 40, true, true, " gol-lohn");
       }
       else if (e.was === "laden") ton("goliath.laden", { laut: 0.55, hoehe: 0.95 + 0.1 * e.kern, wo: wo(kern.kernOrt(S, e.kern)[0]) }, 60);
       else if (e.was === "schuss") { const [x, y] = kernSicht(S, e.kern), zart = [1, 0.25, 0.6][k]; ton("goliath.wurf", { laut: 0.7, hoehe: [1, 1.12, 1.3][k] * (0.95 + zufaellig() * 0.1), wo: wo(x) }); teil({ art: A.STERN, x, y, r: 190, r2: 60, d: 0.2, f: f.kern, l: "mitte", a: zart }); teil({ art: A.RING, x, y, r: 16, r2: 130, d: 0.35, f: f.kern, a: 0.7, l: "mitte" }); funken(x, y, 9, 300, f.glut, { l: "mitte" }); licht(x, y, 380, f.kern, 1.4 * zart, 0.35); beben(3); }
@@ -1231,7 +1245,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   function takt(dt) {
     state.zeit += dt; if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt); else if (state.phase === "spiel" && !state.endet) spielTakt(dt);
-    const S = lauf(); if (!S || !bereit) return; if (state.endet) dt *= misch(0.3, 1, sanft(0.05, 0.6, state.zeit - state.endet)); blickTakt(dt, S); ausschnittSetzen(S); poseTakt(dt, S); bilderTakt(dt, S); kulissenTakt(S); anzeigeTakt(S);
+    const S = lauf(); if (!S || !bereit) return; if (state.endet) dt *= misch(0.3, 1, sanft(0.05, 0.6, state.zeit - state.endet)); blickTakt(dt, S); ausschnittSetzen(S); poseTakt(dt, S); bilderTakt(dt, S); kulissenTakt(S); anzeigeTakt(S); dortTakt(S);
   }
   function loop(now) {
     frame = window.requestAnimationFrame(loop); const ms = now - last, dt = kl(ms / 1000, 0, 0.1); last = now; gueteMessen(ms); messen(); if (warteschlange.length) warteschlange.shift()(); takt(dt); zeichnen();
@@ -1282,7 +1296,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     clearStep(); stopLoop(); kulissenAus(); shell.closeOverlay(); zufall.neu(); shell.setPhase("intro"); state.saat = kern.neueWelt(() => zufall.zahl());
     Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, rest: 0, zugNr: 0, zugVor: [], stumm: false }); if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {});
     haelt = zeiger = null; fahne = null; bebenMal = zuege = 0; alleWeg(); Object.assign(kamera, { beben: 0, zoom: 1, saum: 0, blitz: 0, grau: 0, nebel: 0, tropfen: 0, wetter: 0, wellen: 0 });
-    shell.setCount(0); gegner?.runde(); shell.clear(); promptEl = shell.el("p", "cm-prompt gol-prompt", "Drück auf einen Griff, und das Seil zieht dich hin. Je schneller du zum Auge kletterst, desto mehr zählt alles."); shell.play.append(promptEl, buildPlatz()); view.cssW = 0;
+    shell.setCount(0); gegner?.runde(); shell.clear(); promptEl = shell.el("p", "cm-prompt gol-prompt", "Drück auf einen Griff, und das Seil zieht dich hin. Schnell klettern gibt Punkte, jeder zerstörte Kern auch."); shell.play.append(promptEl, buildPlatz()); view.cssW = 0;
     state.S = kern.neuerLauf(state.saat); messen(); ausschnittSetzen(state.S);
     if (!gl) { promptEl.hidden = true; feld.append(shell.el("p", "gol-fehler", grafikWeg ? "Die Grafik ist ausgestiegen – bitte die Seite neu öffnen." : "Dieses Gerät kann die Grafik nicht zeigen (WebGL 2 fehlt).")); return; }
     if (!demoDa) { ladeEl = shell.el("div", "gol-laden"); ladeEl.append(shell.el("div", "gol-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = !bereit; } else { welche(0); demoNeu(); }
@@ -1292,7 +1306,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   function buildPlatz() {
     const platz1 = shell.el("div", "gol-platz"); feld = shell.el("div", "gol-feld"); if (!canvas) { canvas = shell.el("canvas", "gol-bild"); canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", "Ein Kletterer hängt am Seil an einem riesigen Koloss"); grafikStarten(); }
     nameEl = shell.el("div", "gol-name"); ratEl = shell.el("div", "gol-rat"); ratText = ""; tempoEl = shell.el("div", "gol-tempo"); tempoEl.append(shell.el("b", "", ""), shell.el("i", ""), shell.el("span", "", "Tempo")); malStand = 0; balken = -1; wegEl = shell.el("div", "gol-weg"); wegStand = ""; for (let i = 0; i < 5; i += 1) wegEl.append(shell.el("i", i === 4 ? "gol-auge" : "")); wegEl.append(shell.el("b", ""));
-    feld.append(canvas, nameEl, wegEl, tempoEl, ratEl); platz1.append(feld); return platz1;
+    dortEl = ["gol-links", "gol-rechts"].map((q) => shell.el("div", `gol-dort ${q}`)); feld.append(canvas, nameEl, ...dortEl, wegEl, tempoEl, ratEl); platz1.append(feld); return platz1;
   }
   function grafikStarten() {
     try { gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "high-performance", preserveDrawingBuffer: false }); } catch { gl = null; } if (!gl) return;
@@ -1323,12 +1337,12 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   const GRUND = { stein: ["Ein Brocken hat dich getroffen"], ball: ["Ein Geschoss hat dich getroffen"], hand: ["Seine Hand hat dich erwischt", "Ein Tentakel hat dich erwischt", "Ihre Hand hat dich erwischt"], blitz: ["Der Blitz hat dich getroffen"], abgestuerzt: ["Abgestürzt", "Ins Meer gestürzt", "Abgestürzt"], abgeschuettelt: ["Abgeschüttelt. Halt gedrückt, wenn er bebt"] };
   function rechnung(S) {
     const Q = S.konto, zeile = (was, punkte) => (punkte ? { was, punkte } : null); if (!Q.kern && !Q.auge) return null;
-    return [zeile("Höhe", Q.hoehe), zeile(S.zahlKern === 1 ? "1 Kern" : `${S.zahlKern} Kerne`, Q.kern), zeile(S.gestuerzt === 1 ? "1 Goliath gestürzt" : `${S.gestuerzt} Goliaths gestürzt`, Q.auge), zeile("Tempo", Q.tempo)].filter(Boolean);
+    return [zeile("Höhe", Q.hoehe), zeile(S.zahlKern === 1 ? "1 Kern zerstört" : `${S.zahlKern} Kerne zerstört`, Q.kern), zeile(S.gestuerzt === 1 ? "1 Goliath gestürzt" : `${S.gestuerzt} Goliaths gestürzt`, Q.auge), zeile("Tempo", Q.tempo)].filter(Boolean);
   }
   function finish() {
     if (state.phase === "zuschauen") return; clearStep(); stopLoop(); kulissenAus(); if (state.phase === "ende") return;
     if (state.phase === "spiel" && !state.S.aus) { if (kern.tu(state.S, TU.SCHLUSS)) meldeZug(TU.SCHLUSS); state.grund = "zeit"; }
-    haelt = null; const S = state.S, punkte = S.punkte, worte = GRUND[state.grund] || []; state.phase = "ende"; state.punkte = punkte; state.dauer = S.tick / HZ; gegner?.takt(punkte); const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null; for (const e of [wegEl, tempoEl, ratEl]) e?.classList.remove("gol-an");
+    haelt = null; const S = state.S, punkte = S.punkte, worte = GRUND[state.grund] || []; state.phase = "ende"; state.punkte = punkte; state.dauer = S.tick / HZ; gegner?.takt(punkte); const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null; for (const e of [wegEl, tempoEl, ratEl, ...dortEl]) e?.classList.remove("gol-an");
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
     shell.showResult({ label: "Punkte", points: punkte, rechnung: rechnung(S), detail: [worte[S.koloss] || worte[0], `${Math.round(state.dauer)} s`].filter(Boolean).join(" · "),
       geist,
@@ -1342,8 +1356,8 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     host, title: "Goliath", area: "geschwindigkeit", accent: "#C8562B", accentDark: "#6d2a12", clock: false, onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "goliath", fassung: "z5", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "goliath", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z5", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "goliath", fassung: "z6", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "goliath", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z6", zufall }) || null; }
   startRun(); ersteBilder = laden(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); }); window.addEventListener("pageshow", (e) => { if (e.persisted && !frame && state.phase !== "ende" && gl) { last = performance.now(); frame = window.requestAnimationFrame(loop); } });
 

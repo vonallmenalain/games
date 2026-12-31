@@ -4438,6 +4438,13 @@ h2 {
 .gol-rat.gol-jetzt { transform: scale(1.14); }
 /* Auf niedrigen Schirmen rückt er unter die Leiste (--gol-frei: goliath.js). */
 .gol-stage { --gol-weg-oben: max(30%, calc(var(--gol-frei, 60px) + 84px)); }
+/* Am linken und rechten Rand: Dort draussen sitzt noch ein ganzer Kern, und so viel bringt er */
+.gol-dort { position: absolute; top: -0.5em; display: flex; align-items: center; gap: 7px; color: #ffd98a; pointer-events: none; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; font-weight: 700; font-size: clamp(17px, 3vmin, 28px); line-height: 1; font-variant-numeric: tabular-nums; -webkit-text-stroke: 0.2em rgba(24, 12, 8, 0.85); paint-order: stroke fill; opacity: 0; transition: opacity 0.25s; }
+.gol-dort.gol-an { opacity: 1; }
+.gol-links { left: max(14px, calc(var(--safe-left, 0px) + 10px)); }
+.gol-rechts { right: calc(max(16px, calc(var(--safe-right, 0px) + 12px)) + 20px); flex-direction: row-reverse; }
+.gol-dort::before { content: ""; width: 0.6em; height: 0.6em; border: solid currentColor; border-width: 0 0 3px 3px; transform: rotate(45deg); filter: drop-shadow(0 0 1px rgb(24, 12, 8)) drop-shadow(0 0 2px rgb(24, 12, 8)); }
+.gol-rechts::before { border-width: 3px 3px 0 0; }
 /* Rechts am Rand: der Weg bis zum Auge mit den Kernen, darüber, wie viel das Tempo gerade alles zählen lässt */
 .gol-weg { position: absolute; right: max(16px, calc(var(--safe-right, 0px) + 12px)); top: var(--gol-weg-oben); bottom: 24%; width: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.34); box-shadow: 0 0 6px rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
 .gol-weg.gol-an { opacity: 1; }
@@ -4455,6 +4462,8 @@ h2 {
 .gol-zahl { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-weight: 600; font-size: clamp(20px, 3.4vmin, 44px); line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.6); animation: gol-zahl 1.15s cubic-bezier(0.15, 0.8, 0.3, 1) both; }
 .gol-gross { font-size: clamp(30px, 6vmin, 78px); animation-duration: 1.7s; }
 .gol-gold { color: #ffd98a; }
+/* Was ein zerstörter Kern bringt, steht mitten im Feuer: gross, mit dunklem Rand, und es bleibt länger */
+.gol-lohn { font-size: clamp(46px, 11vmin, 104px); font-weight: 700; color: #ffe9b0; -webkit-text-stroke: 0.16em rgba(24, 12, 8, 0.92); paint-order: stroke fill; animation-duration: 2.3s; }
 @keyframes gol-zahl { 0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); } 14% { opacity: 1; transform: translate(-50%, -60%) scale(1.12); } 24% { transform: translate(-50%, -66%) scale(1); } 68% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .gol-name.gol-an, .gol-zahl { animation-timing-function: linear; } }
 /* === Goliath – Ende === */
