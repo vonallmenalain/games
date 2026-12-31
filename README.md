@@ -11631,7 +11631,45 @@ vier Bildschirmen Loch, Schalter und Wasser Platz haben.
 
 ### Planetensuppe (Dezember 2026)
 
-**Planetensuppe** (`planetensuppe.js`, `planetSoup`) PLATZHALTER
+**Planetensuppe** (`planetensuppe.js`, `planetSoup`) ist ein Teller voll
+Weltraum mit der Sonne in der Mitte. Auf der Umlaufbahn wartet immer ein
+Himmelskörper: Ziehen führt ihn rundherum (der Finger zeigt von der Sonne aus,
+wo er steht), loslassen lässt ihn zur Sonne fallen. Zwei gleiche verschmelzen
+zum nächstgrösseren: Asteroid, Mond, Mars, Venus, Erde, Neptun, Saturn,
+Jupiter. Zwei Jupiter geben eine Supernova, die ringsum alles wegräumt. Wer mit
+der Mitte gut zwei Sekunden über den Rand ragt, treibt davon, und die Runde ist
+aus. Am Computer führt die Maus, ein Klick wirft; Pfeile drehen, die Leertaste
+wirft.
+
+- **Punkte:** 1, 3, 6, 10 … nach der Stufe, die entsteht. Trifft der Wurf gleich
+  seinesgleichen, zählt es doppelt, und jede Verschmelzung, die daraus folgt,
+  einmal mehr. Eis gibt 5, das Miniloch je Nachbar Stufe + 1, die Supernova 150.
+- **Kurze Runden:** Am Anfang liegen schon sieben Körper um die Sonne. Wer
+  zögert, dem fällt der Wartende von selbst; die Frist (ein Bogen um ihn herum)
+  schrumpft von gut 4 auf gut 1 Sekunde. Ab der 45. Sekunde bläht sich die
+  Sonne zum Roten Riesen auf, und mit der Zeit kommen grössere Brocken.
+- **Abwechslung** alle 17 bis 10 Sekunden, angekündigt: Ein Löffel rührt um
+  (Pfeile zeigen seinen Weg), ein Strudel dreht alles, die Sonne kocht über, oder
+  es kommt ein Miniloch zum Werfen, das bis zu vier Nachbarn schluckt.
+  Eisbrocken verschmelzen nie, sie zerspringen, wenn nebenan etwas verschmilzt.
+  Solange gerührt wird, steht die Uhr für alle, die über den Rand ragen.
+- **Der Haufen** rechnet als Kreise, die sich auseinanderschieben: je Schritt
+  zweimal fallen, dann neunmal in fester Reihenfolge die Überlappungen lösen;
+  die Geschwindigkeit ist der Weg, der übrig bleibt. So schaukelt sich nichts auf.
+  Was eine Weile kaum vorankommt, liegt still, bis es jemand anstösst oder
+  darunter etwas verschwindet (`wecke`). Die Reibung ist wichtig für den Reiz:
+  Ohne sie fliesst alles gleichmässig auseinander, und es ist egal, wohin man
+  wirft.
+- **Aufzeichnung:** Züge WURF und FALL, p ist der Winkel (4096 Stufen). Auch der
+  Fall nach Ablauf der Frist ist eine Handlung, damit sein Winkel mitkommt; der
+  Kern lässt ihn nur dann selbst fallen, wenn niemand etwas meldet. Das Zielen
+  steht nicht in der Aufzeichnung: Beim Zuschauen gleitet der Wartende zum
+  nächsten bekannten Wurf.
+- **Lernkurve** (Median des Piloten): Neuling 79 s und 350 Punkte, geübt 89 s und
+  600, Könner 125 s und 1000. Blind werfen trägt höchstens 200 Punkte weit.
+- **Bild:** Jeder Himmelskörper ist eine einmal gemalte Kugel (`OBERFLAECHE`),
+  darüber liegt ein Schatten, der sich nach der Sonne dreht (`SCHATTEN`). Wer
+  gemalte Bilder einsetzen will, tauscht die Einträge in `KUGEL`.
 
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
