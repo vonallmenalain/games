@@ -18061,6 +18061,28 @@ try {
     pruefe(finger.every((f) => f.gut && f.gross >= 44) && !finger[0].quer && finger[1].quer,
       `Brio-Bahn: Ein Finger stellt nicht die Weiche, die er trifft, oder die Felder sind zu klein: ${JSON.stringify(finger)}`);
 
+    // «Tippen» steht in einer Runde genau einmal, an der ersten Weiche, die
+    // gestellt werden muss – auch in den allerersten Runden. Wer von selbst
+    // tippt, bekommt es nie.
+    const hinweis = await seite.evaluate(() => {
+      const W = window.LernappBrioBahn;
+      const runde = (saat, bis) => {
+        W.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); W.losGehts();
+        const S = W.state.S, orte = []; let vor = false, erste = -1;
+        for (let n = 0; n < 60 * 60 && !S.aus && S.naechster < 16; n += 1) {
+          W.takt(1 / 60); W.zeichnen();
+          const da = Boolean(W.state.hinweis?.da); if (da && !vor) orte.push(W.state.hinweis.i); vor = da;
+          for (let i = 0; i < S.offen; i += 1) { const q = W.kern.naechsterUeber(S, i); if (q && q.k < S.naechster && q.stellung !== S.w[i].lage && q.wann <= bis) { if (erste < 0) erste = i; W.stelle(i); } }
+        }
+        return { orte, erste, zuege: S.naechster, fehler: S.fehler };
+      };
+      return { wartet: [7919, 11, 23].map((saat) => runde(saat, 1.2)), vonSelbst: runde(7919, 4) };
+    });
+    pruefe(hinweis.wartet.every((r) => r.orte.length === 1 && r.orte[0] === r.erste && r.zuege >= 16 && !r.fehler) && hinweis.vonSelbst.orte.length === 0 && hinweis.vonSelbst.zuege >= 16,
+      `Brio-Bahn: «Tippen» steht nicht genau einmal je Runde an der ersten falschen Weiche: ${JSON.stringify(hinweis)}`);
+
+    // Die Runde mit den zwei Tipps von vorhin noch einmal, diesmal bis zum Ende.
+    await seite.evaluate(() => { const W = window.LernappBrioBahn; W.halte(7919); document.querySelector(".cm-bar-left .cm-icon-again").click(); W.losGehts(); W.stelle(0); W.stelle(1); });
     // Nun stellt niemand mehr: Der erste falsche Zug, und kurz darauf steht
     // die Tafel da.
     await seite.evaluate(() => { const W = window.LernappBrioBahn; for (let n = 0; n < 1e5 && !W.state.S.aus; n += 1) W.takt(1 / 60); });
