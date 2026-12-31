@@ -908,7 +908,7 @@
     mindsEye: { fassung: "z3" },
     iceStock: { fassung: "z3" },
     // Die Züge sind die Tipps auf die Weichen, a der Schritt (120 je Sekunde) – brio-bahn.js, meldeZug.
-    signalBox: { fassung: "z5" },
+    signalBox: { fassung: "z6" },
     // Döner: Die Züge sind die Handgriffe, a der Schritt (60 je Sekunde), c Nummer und Handgriff –
     // doener.js, meldeZug. Aus Saat und Handgriffen entsteht derselbe Abend neu.
     kebabStand: { fassung: "z1" },
