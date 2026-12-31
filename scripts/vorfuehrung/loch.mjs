@@ -1,17 +1,17 @@
 // Loch: Mitten in der Stadt sackt der erste Wolkenkratzer ins Loch.
 export default {
   bereit: () => Boolean(window.LernappLoch?.bereit),
-  stil: ".loc-breite, .loc-zahlen, .loc-pause { display: none !important; }",
+  stil: ".loc-uhr, .loc-breite, .loc-zahlen, .loc-pause { display: none !important; }",
   spiele: () => {
     const L = window.LernappLoch;
-    L.halte(2444);
+    L.halte(111427);
     document.querySelector(".cm-bar-left .cm-icon-again")?.click();
     L.scharf(2);
     L.autopilot(true);
     L.losGehts();
     // Zuerst ohne Bild, die letzten Sekunden mit allem, was dabei einstürzt
-    L.vor(44);
-    L.vorMitBild(4.15);
+    L.vor(34.5);
+    L.vorMitBild(4.2);
   },
   vorlauf: 300,
   dauer: 10000,
@@ -21,7 +21,7 @@ export default {
   // und ein Bild dauert ohne Grafikkarte mehrere Sekunden.
   bildWenn: () => {
     const L = window.LernappLoch;
-    if (L.ms < 48200) return false;
+    if (L.ms < 38750) return false;
     L.pause();
     return true;
   },

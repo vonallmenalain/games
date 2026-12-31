@@ -535,8 +535,8 @@
     lassoLoop: 9,
     // Planetensuppe: ein Teller, eine Sonne, zwei gleiche verschmelzen – seit 31.12.2026 dabei
     planetSoup: 9,
-    // Loch: Ein Loch im Boden, das mit jedem Bissen wächst, von der Milchkanne bis zum Wolkenkratzer; Betonmischer
-    // jagen es, bis es breiter ist als sie (three.js, eigene Bilder, Modelle und Klänge in loch/).
+    // Loch: Ein Loch im Boden, das mit jedem Bissen wächst, von der Milchkanne bis zum Wolkenkratzer, so
+    // lange die Erde bebt; jeder Bissen verlängert das Beben (three.js, eigene Bilder, Modelle und Klänge in loch/).
     sinkhole: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
@@ -931,7 +931,7 @@
     // Ohne Bremsen: o1 zählte zehnmal so viele Punkte, die Fahrt ist dieselbe.
     noBrakes: { fassung: "o2", auch: ["o1"], eingabe: "c" },
     // Loch: a und b der Ort (Dezimeter vom Start), c die Hand (0 bis 128: steht oder eine von 128 Richtungen),
-    // dazu 129 × zubetoniert und 258 × die Breite – loch.js, spurSetzen. Aus Saat und Hand entsteht der Lauf neu.
+    // dazu 129 × das Beben ist vorbei und 258 × die Breite – loch.js, spurSetzen. Aus Saat und Hand entsteht der Lauf neu.
     sinkhole: { fassung: "l1", eingabe: "c" },
     // Lavaflucht: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // lavaflucht.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.

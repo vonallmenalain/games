@@ -851,7 +851,7 @@ export const SPIELE = [
   {
     seite: "loch", spiel: "sinkhole", page: "loch", js: "loch.js",
     titel: "Loch", buehne: { id: "loc-stage", klasse: "cm-stage loc-stage" }, gross: "loch",
-    text: "Ein Loch im Boden, das alles verschluckt, was schmaler ist als es selbst – erst Milchkannen, Schafe und Autos, dann Ställe und Kirchen, zuletzt die Wolkenkratzer der Stadt. Zieh es unter alles, was hineinpasst: Mit jedem Bissen brechen die Ränder weiter ab, und je knapper etwas hineinpasst, desto mehr Punkte gibt es. Betonmischer wollen es auffüllen und jagen es, solange sie breiter sind. Wächst das Loch rechtzeitig, dreht sich die Jagd um.",
+    text: "Ein Loch im Boden, das alles verschluckt, was schmaler ist als es selbst – erst Milchkannen, Schafe und Autos, dann Ställe und Kirchen, zuletzt die Wolkenkratzer der Stadt. Zieh es unter alles, was hineinpasst: Mit jedem Bissen brechen die Ränder weiter ab, und je knapper etwas hineinpasst, desto mehr Punkte gibt es. Das geht nur so lange, wie die Erde bebt. Jeder Bissen verlängert das Beben, anfangs reichlich, später immer weniger: Am Schluss hält nur durch, wer sehr schnell wächst.",
     baut: "die Wiesen, Dörfer und Städte aus Zahlen, den Boden, der Scholle für Scholle abbricht, und alles, was hineinfällt; Bilder, Modelle, Klänge und three.js liegen in loch/",
   },
 ];

@@ -1574,7 +1574,6 @@ const GROSSE_DATEIEN = {
       "./loch/kanne.webp",
       "./loch/kirche.webp",
       "./loch/kuh.webp",
-      "./loch/mischer.webp",
       "./loch/modelle.bin",
       "./loch/panorama.webp",
       "./loch/postauto.webp",

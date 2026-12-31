@@ -5027,8 +5027,16 @@ h2 {
 .loc-feld { width: 100%; background: #17100a; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.66), 0 0 2px rgba(0, 0, 0, 0.66); }
 .loc-bild { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .loc-licht { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 70% at 88% 0, #ffd79a3d, #ffd79a00 62%), radial-gradient(115% 90% at 50% 52%, #0000 55%, #1408005c 100%); }
-.loc-breite { position: absolute; left: 0; right: 0; top: calc(var(--cm-oben) + 6px); text-align: center; font-size: 16px; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
-.loc-feld[data-zustand="spiel"] .loc-breite, .loc-feld[data-zustand="pause"] .loc-breite { opacity: 1; }
+/* Die Uhr: so viele Sekunden bebt es noch, daneben als Linie eines Seismografen */
+.loc-uhr { position: absolute; left: 50%; top: calc(var(--cm-oben) + 4px); display: flex; align-items: center; gap: 10px; transform: translateX(-50%); pointer-events: none; opacity: 0; transition: opacity 0.25s; }
+.loc-sek { min-width: 1.2em; font-size: 32px; line-height: 1; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
+.loc-welle { width: 128px; height: 30px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
+.loc-plus { position: absolute; left: calc(100% + 8px); font-size: 17px; font-weight: 700; white-space: nowrap; opacity: 0; animation: loc-dazu 0.9s ease-out; }
+@keyframes loc-dazu { 0% { opacity: 0; transform: translateX(-10px); } 15%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.loc-uhr.knapp .loc-sek { color: #ffb566; animation: loc-puls 0.5s ease-in-out infinite alternate; }
+@keyframes loc-puls { to { transform: scale(1.16); } }
+.loc-breite { position: absolute; left: 0; right: 0; top: calc(var(--cm-oben) + 40px); text-align: center; font-size: 15px; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
+.loc-feld:is([data-zustand="spiel"], [data-zustand="pause"]) :is(.loc-uhr, .loc-breite) { opacity: 1; }
 .loc-zahlen { position: absolute; inset: 0; pointer-events: none; }
 .loc-zahlen b { position: absolute; font-weight: 800; line-height: 1; white-space: nowrap; transform: translate(-50%, -50%); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 3px #000; animation: loc-hoch 1s ease-out both; }
 @keyframes loc-hoch { 0% { opacity: 0; transform: translate(-50%, -10%) scale(0.6); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 60% { opacity: 1; transform: translate(-50%, -90%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
@@ -5064,7 +5072,7 @@ h2 {
   .loc-start p { max-width: 24em; margin-top: 6px; font-size: 15px; }
   .loc-start .loc-prompt { margin-top: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .loc-zahlen b { animation-name: loc-da; } }
+@media (prefers-reduced-motion: reduce) { .loc-zahlen b, .loc-plus { animation-name: loc-da; } .loc-uhr.knapp .loc-sek { animation: none; } }
 @keyframes loc-da { 0%, 100% { opacity: 0; } 14%, 70% { opacity: 1; } }
 /* === Loch – Ende ================================================================ */
 

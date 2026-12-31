@@ -3,10 +3,11 @@
  * ---------------------------------------------------------------------------
  * Du bist ein Loch im Boden. Was darüber gerät und schmaler ist als du, fällt
  * hinein, und mit jedem Bissen wirst du breiter: erst Milchkannen und Schafe,
- * dann Autos, Ställe und Kirchen, zuletzt die Wolkenkratzer der Stadt. Dagegen
- * fahren Betonmischer an: Wer breiter ist als das Loch, füllt es auf, und die
- * Runde ist aus. Wer schmaler ist, flieht – und wer eben noch gejagt hat und
- * jetzt hineinpasst, bringt am meisten.
+ * dann Autos, Ställe und Kirchen, zuletzt die Wolkenkratzer der Stadt. Das geht
+ * so lange, wie die Erde bebt: Oben läuft eine Uhr, und jeder Bissen verlängert
+ * das Beben, je knapper er hineinpasst, desto mehr. In den ersten zwanzig Sekunden
+ * ist das reichlich, danach gibt derselbe Bissen immer weniger. Steht die Uhr
+ * auf null, hört das Beben auf und die Runde ist aus.
  *
  * Gezeichnet wird mit three.js (loch/three.js, r180, MIT): nur die Teile, die
  * das Spiel braucht, in einer Datei zusammengefasst. Neu gebaut wird sie mit
@@ -17,7 +18,7 @@
  * wobei ein.js eine Zeile ist: export { … } from "three" mit den Namen, die
  * hier als T.… vorkommen.
  *
- *   1  Die Regeln: Welt aus Zahlen, Wachsen, Mischer, Punkte
+ *   1  Die Regeln: Welt aus Zahlen, Wachsen, das Beben, Punkte
  *   2  Bausteine der Shader
  *   3  Der Boden aus Schollen, die an der Kante abbrechen
  *   4  Die Häuser der Stadt
@@ -72,12 +73,18 @@
       { id: "gipfel", n: "ein Berggipfel", b: 84, l: 95, raster: 2, p: .9, haus: 1 },
     ];
     const NR = Object.fromEntries(KLASSEN.map((c, k) => [c.id, k]));
-    const MISCHER_KLASSE = { id: "mischer", n: "ein Betonmischer", l: 1.12 };
 
     // Punkte: Je knapper etwas hineinpasst, desto mehr. Der Durchmesser wächst wie Zinseszins, die Punkte nicht.
     const bissen = (q) => Math.max(1, Math.round(10 * q * q));
-    const MISCHER = 25, JAEGER = 100, ETAPPE = 50, BLINKT = 5; // Mischer; einer, der eben noch gejagt hat; jede Verdopplung; so lange zählt er als Jäger (s)
-    const K = { ding: .28, mischer: .55, jaeger: 1.4, tempo: .37, dreh: 9, lahm: .3, wende: 1.7, erst: 9, ab: 60, bis: 130, mehr: 25, zaeh: .45 };
+    const ETAPPE = 50; // jede Verdopplung
+    const K = { ding: .28, tempo: .37, dreh: 9, zaeh: .45 };
+    // Das Beben, in Sekunden: Mit so vielen beginnt es, mehr passen nicht auf die Uhr. Ein Bissen
+    // verlängert es um gibt × das, was er das Loch verdoppeln hilft – bis ab, dann fällt es rasch
+    // gegen spaeter und immer weiter. Nachgerechnet mit Fahrern aus Zahlen: Wer planlos fährt,
+    // hat nach 50 s Schluss, Ungeübte nach gut 70, Gute nach gut 90.
+    const BEBEN = { anfang: 20, voll: 20, gibt: 80, spaeter: 38, ab: 18, rasch: 13, lang: 85 };
+    const gibt = (t) => (t < BEBEN.ab ? BEBEN.gibt : (BEBEN.spaeter + (BEBEN.gibt - BEBEN.spaeter) * Math.exp(-(t - BEBEN.ab) / BEBEN.rasch)) * Math.exp(-Math.max(0, t - 30) / BEBEN.lang));
+    const verlaengert = (t, q) => gibt(t) * .5 * Math.log2(1 + K.ding * q * q * q);
     const START = 8, NAH = .2, FERN = .37; // Durchmesser am Anfang, grosszügig wie aus einem Helikopter; Anteil des Lochs an der Bildbreite nach und vor dem Herauszoomen
 
     // --- Strassen: zwei Scharen von Kurven, im Boden-Shader gleich gerechnet
@@ -160,12 +167,12 @@
       return { ding, stadtDinge, putzen() { if (staedte.size > 90) staedte.clear(); if (roh.size > 60000) roh.clear(); if (gut.size > 60000) gut.clear(); } };
     }
 
-    // Ein Spiel. saat: Wo es beginnt und woher die Mischer kommen, hängt nur an ihr. halb: das halbe
-    // Bild in Lochsichten; es entscheidet nur, was gezeichnet wird, nie, was geschieht.
-    // demo: die Vorführung vor dem Start, bei der Stadt, ohne Wachsen und ohne Mischer.
+    // Ein Spiel. saat: Wo es beginnt, hängt nur an ihr. halb: das halbe Bild in Lochsichten; es
+    // entscheidet nur, was gezeichnet wird, nie, was geschieht.
+    // demo: die Vorführung vor dem Start, bei der Stadt, ohne Wachsen und ohne Uhr.
     function spielNeu({ demo = false, saat = 0, halb = .5, melde = () => {} } = {}) {
-      const welt = weltNeu(), weg = new Set(), wurf = demo ? Math.random : folge(saat | 0), wurfM = folge((saat ^ 0x5bd1e995) | 0), zwischen = (a, b, w = wurf) => a + w() * (b - a);
-      const s = { x: 0, z: 0, x0: 0, z0: 0, schau: false, d: demo ? 15 : START, vb: 0, vbZiel: 0, t: 0, r: [0, 0], v: [0, 0], punkte: 0, etappe: 1, D: new Map(), M: [], halb, aus: false, taeter: null, groesst: 0, groesster: "", demo };
+      const welt = weltNeu(), weg = new Set(), wurf = demo ? Math.random : folge(saat | 0), zwischen = (a, b) => a + wurf() * (b - a);
+      const s = { x: 0, z: 0, x0: 0, z0: 0, schau: false, d: demo ? 15 : START, vb: 0, vbZiel: 0, t: 0, r: [0, 0], v: [0, 0], punkte: 0, etappe: 1, zeit: BEBEN.anfang, D: new Map(), halb, aus: false, groesst: 0, groesster: "", demo };
       s.vb = s.vbZiel = s.d / (demo ? .3 : NAH);
       // Anfang: neben einer Strasse, nichts Grosses im Weg
       for (let v = 0; v < 400; v++) {
@@ -174,7 +181,7 @@
         for (let k = demo ? 7 : 5; k < KLASSEN.length && frei; k++) { if (KLASSEN[k].stadt) continue; const g = KLASSEN[k].b * KLASSEN[k].raster, ix = Math.floor(x / g), iz = Math.floor(z / g); for (let a = -1; a < 2; a++) for (let e = -1; e < 6; e++) { const o = welt.ding(k, ix + a, iz + e); if (o && (Math.hypot(o.x - x, o.z - z) < o.b * .6 + s.d * (demo ? .7 : 2.2) || (demo && o.b > 10 && o.z > z - 4 && o.z < z + 14 + o.b * 1.2 && Math.abs(o.x - x) < 8 + o.b * .75))) frei = false; } }
         if (frei) break;
       }
-      let zuletzt = null, naechst = K.erst;
+      let zuletzt = null;
       function saen() {
         if (zuletzt && Math.hypot(s.x - zuletzt[0], s.z - zuletzt[1]) < s.vb * .12 && Math.abs(s.vb / zuletzt[2] - 1) < .06 && s.t - zuletzt[3] < .5) return;
         zuletzt = [s.x, s.z, s.vb, s.t]; const da = new Set(), vb = Math.max(s.vb, s.vbZiel);
@@ -199,8 +206,7 @@
         if (s.d / s.vbZiel > FERN) { s.vbZiel = s.d / NAH; melde("zoom"); }
         while (s.d >= START * 2 ** s.etappe) { s.etappe++; s.punkte += ETAPPE; melde("doppelt", ETAPPE); }
       }
-      // Der Beton gewinnt: Der nächste Mischer (oder der, der getroffen hat) füllt das Loch auf.
-      s.beenden = (m = s.M.filter((n) => !n.flieht).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0]) => { if (s.aus) return; if (m) m.taeter = true; s.taeter = m || null; s.aus = true; melde("ende"); };
+      s.beenden = () => { if (s.aus) return; s.aus = true; s.v = [0, 0]; melde("ende"); };
       // Beim Zuschauen, wenn der Nachbau eine andere Breite hat als damals
       s.breite = (d) => { s.d = d; if (d / s.vbZiel > FERN) s.vbZiel = d / NAH; while (d >= START * 2 ** s.etappe) s.etappe++; };
       let reif = [];
@@ -209,29 +215,14 @@
         s.r = [mix(s.r[0], w[0], e), mix(s.r[1], w[1], e)]; s.v = [s.r[0] * v, s.r[1] * v]; s.x += s.v[0] * dt; s.z += s.v[1] * dt; const R = s.d / 2;
         for (const o of s.D.values()) if (o.b <= s.d) { const g = R - o.b * .16, dx = o.x - s.x, dz = o.z - s.z; if (g > 0 && dx * dx + dz * dz < g * g) reif.push(o); }
         if (reif.length) { // in fester Reihenfolge: Die von D hängt am Bildformat
-          reif.sort((a, b) => a.s - b.s); for (const o of reif) { const q = o.b / s.d, p = bissen(q); s.D.delete(o.s); weg.add(o.s); if (o.b > s.groesst) { s.groesst = o.b; s.groesster = KLASSEN[o.k].n; } s.punkte += p; wachse(o.b, K.ding); melde("friss", o, q, p); } reif = [];
+          reif.sort((a, b) => a.s - b.s); for (const o of reif) { const q = o.b / s.d, p = bissen(q); s.D.delete(o.s); weg.add(o.s); if (o.b > s.groesst) { s.groesst = o.b; s.groesster = KLASSEN[o.k].n; } s.punkte += p; const vorher = s.zeit; s.zeit = Math.min(BEBEN.voll, s.zeit + verlaengert(s.t, q)); wachse(o.b, K.ding); melde("friss", o, q, p, s.zeit - vorher); } reif = [];
         }
-        saen(); const k = klemm((s.t - K.ab) / (K.bis - K.ab), 0, 1); // die erste Minute gemütlich, dann immer schneller
-        if (!demo && (naechst -= dt) < 0 && s.M.length < 1 + s.t / K.mehr) {
-          naechst = mix(6.2, 2, k) * zwischen(.8, 1.2, wurfM); const a = zwischen(0, TAU, wurfM), vb = s.vbZiel, nord = -Math.sin(a), q = vb * mix(1.7, nord > 0 ? 3.4 : 1.35, Math.abs(nord) ** 2); // gleich weit weg, ob hoch oder quer gespielt wird
-          s.M.push({ x: s.x + Math.cos(a) * q, z: s.z + Math.sin(a) * q, b: Math.max(s.d, NAH * vb) * zwischen(1.16, mix(1.4, 1.85, k), wurfM), hx: -Math.cos(a), hz: -Math.sin(a), frisch: 0, jagt: false, neu: 0, nr: wurfM() }); melde("mischer");
-        }
-        for (const m of s.M) {
-          m.neu += dt; const dx = s.x - m.x, dz = s.z - m.z, a = Math.hypot(dx, dz) || 1, passt = m.b <= s.d;
-          // Wer nahe war und dich gejagt hat, gilt nach dem Umkippen der Lage noch eine Weile als Jäger: So lange gibt er die Bonusgrösse.
-          if (!passt) { if (a < s.vb * 1.1) m.jagt = true; m.frisch = 0; } else { if (m.jagt) { m.jagt = false; m.frisch = BLINKT; melde("gedreht", m); } m.frisch = Math.max(0, m.frisch - dt); }
-          m.flieht = passt;
-          const voll = K.tempo * s.vb, weit = klemm((a / s.vb - 1.05) * 1.6, 0, 1.4), sp = voll * (passt ? .6 : mix(K.lahm, 1, k) + Math.max(0, s.t - K.bis) * .012 + weit), g = passt ? -1 : 1, c = 1 - Math.exp(-(passt ? 5 : mix(K.wende, 4.2, k)) * dt);
-          m.hx = mix(m.hx, dx / a * g, c); m.hz = mix(m.hz, dz / a * g, c); const h = Math.hypot(m.hx, m.hz) || 1; m.hx /= h; m.hz /= h; m.v = sp; m.x += m.hx * sp * dt; m.z += m.hz * sp * dt;
-          for (const n of s.M) if (n !== m) { const ex = m.x - n.x, ez = m.z - n.z, l = Math.hypot(ex, ez) || 1, soll = (m.b + n.b) * .5; if (l < soll) { m.x += ex / l * (soll - l) * 4 * dt; m.z += ez / l * (soll - l) * 4 * dt; } }
-          if (passt) { if (a < R - m.b * .14) { const jaeger = m.frisch > 0, p = jaeger ? JAEGER : MISCHER; m.weg = true; s.punkte += p; if (m.b > s.groesst) { s.groesst = m.b; s.groesster = MISCHER_KLASSE.n; } const vorher = s.d; wachse(m.b, jaeger ? K.jaeger : K.mischer); melde("mischerWeg", m, jaeger, p, vorher); } }
-          else if (!s.schau && a < s.d * .36 + m.b * .2) { s.beenden(m); return; } // schau: Wann Schluss ist, sagt die Aufzeichnung
-        }
-        s.M = s.M.filter((m) => !m.weg && Math.hypot(m.x - s.x, m.z - s.z) < 5 * s.vb);
+        saen(); if (demo) return;
+        s.zeit = Math.max(0, s.zeit - dt); if (s.zeit === 0 && !s.schau) s.beenden(); // schau: Wann Schluss ist, sagt die Aufzeichnung
       };
       return s;
     }
-    return { TAU, klemm, mix, KLASSEN, MISCHER_KLASSE, bissen, MISCHER, JAEGER, ETAPPE, BLINKT, K, START, NAH, FERN, STRASSE, kurveNS, kurveOW, strasse, STADT, streu, stadtMitte, stadtBei, weltNeu, spielNeu };
+    return { TAU, klemm, mix, KLASSEN, bissen, verlaengert, ETAPPE, BEBEN, K, START, NAH, FERN, STRASSE, kurveNS, kurveOW, strasse, STADT, streu, stadtMitte, stadtBei, weltNeu, spielNeu };
   })();
 
   // ---------------------------------------------------------------------------
@@ -519,7 +510,7 @@
   // 5  Das Bild
   // ---------------------------------------------------------------------------
   const Bild = (() => {
-    const { KLASSEN, MISCHER_KLASSE, TAU, klemm, mix, strasse, stadtBei } = Regeln, { BAUTEN, ARTEN } = Stadt, { KOPF, BODEN, RELIEF, WAND_V, WAND_F, STAUB_V, STAUB_F } = Glsl, { feldNeu, ECKEN, VERT } = Schollen;
+    const { KLASSEN, TAU, klemm, mix, strasse, stadtBei } = Regeln, { BAUTEN, ARTEN } = Stadt, { KOPF, BODEN, RELIEF, WAND_V, WAND_F, STAUB_V, STAUB_F } = Glsl, { feldNeu, ECKEN, VERT } = Schollen;
     // three.js zeichnet die Welt rund um das Loch. Das Loch steht immer im Nullpunkt, die Welt zieht darunter durch.
     const strassAb = (x, z) => Math.abs(strasse(x, z).ab);
     const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
@@ -536,7 +527,7 @@
         const b = await (await hol("modelle.bin")).arrayBuffer(), n = new DataView(b).getUint32(0, true), k = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))), ab = 4 + n, teil = ([wo, wie], Typ) => new Typ(b, ab + wo, wie);
         for (const m of Object.values(k)) for (const a of ["nah", "fern"]) { const [p, u, i] = m[a]; m[a] = { p: teil(p, Int16Array), u: teil(u, Uint16Array), i: teil(i, Uint16Array) }; } return k;
       }
-      const alleK = [...KLASSEN, MISCHER_KLASSE], [modelle, tWiese, tAlm, tAsph, tErde, tWand, tFels, tStaub, tPano, tBusch, tBaum, ...tK] = await Promise.all([modelleHolen().then(fertig), textur("wiese"), textur("alm"), textur("asphalt"), textur("erde"), textur("wand", { kipp: true }), textur("fels"), textur("staub", { wdh: false, farbe: false, aniso: 1, kipp: true }), textur("panorama", { wdh: false, kipp: true }), textur("buesche", { wdh: false, kipp: true }), textur("baeume", { wdh: false, kipp: true }), ...alleK.map((k) => (BAUTEN[k.id] ? null : textur(k.id, { wdh: false, aniso: 4 })))]);
+      const alleK = KLASSEN, [modelle, tWiese, tAlm, tAsph, tErde, tWand, tFels, tStaub, tPano, tBusch, tBaum, ...tK] = await Promise.all([modelleHolen().then(fertig), textur("wiese"), textur("alm"), textur("asphalt"), textur("erde"), textur("wand", { kipp: true }), textur("fels"), textur("staub", { wdh: false, farbe: false, aniso: 1, kipp: true }), textur("panorama", { wdh: false, kipp: true }), textur("buesche", { wdh: false, kipp: true }), textur("baeume", { wdh: false, kipp: true }), ...alleK.map((k) => (BAUTEN[k.id] ? null : textur(k.id, { wdh: false, aniso: 4 })))]);
       const [tChalet2, tDach, ...tF] = await Promise.all([textur("chalet2", { wdh: false, aniso: 4 }), textur("dach"), ...["f-glas", "f-stein", "f-beton", "f-wohn", "stadion"].map((n) => textur(n, { kipp: true }))]), fassaden = { stadion: tF[4], "f-glas": tF[0], "f-stein": tF[1], "f-beton": tF[2], "f-wohn": tF[3] };
 
       const gl = new T.WebGLRenderer({ canvas: leinwand, context: gl2, antialias: true, powerPreference: "high-performance" }); gl.toneMapping = T.ACESFilmicToneMapping; gl.toneMappingExposure = 1.02; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap; gl.setClearColor("#0a0705");
@@ -662,11 +653,9 @@
       const MAXST = 230, stG = new T.InstancedBufferGeometry(), eb = new T.PlaneGeometry(1, 1); stG.index = eb.index; stG.setAttribute("position", eb.attributes.position); stG.setAttribute("uv", eb.attributes.uv); const stA = { aPos: 3, aArt: 4, aFarbe: 4 }; for (const n in stA) stG.setAttribute(n, stA[n] = new T.InstancedBufferAttribute(new Float32Array(MAXST * stA[n]), stA[n]).setUsage(T.DynamicDrawUsage));
       netz(stG, new T.ShaderMaterial({ uniforms: U, vertexShader: KOPF + STAUB_V, fragmentShader: KOPF + STAUB_F, transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor }), false, 20);
 
-      // --- Beton für das Ende
-      const beton = netz(new T.CircleGeometry(1, 48).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: "#8f8b84" }), true, 1); beton.visible = false; beton.material.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${KOPF}\nvarying vec3 vRel;`).replace("#include <project_vertex>", `#include <project_vertex>\n vRel = (modelMatrix * vec4(transformed, 1.)).xyz;`); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${KOPF}\n${RELIEF}\nvarying vec3 vRel;`).replace("#include <normal_fragment_maps>", `float r = length(vRel.xz) / uR, w = atan(vRel.z, vRel.x); float h = sin(r * 26. - uZeit * 7. + rausch2(vRel.xz / uR * 3.) * 5.) * .5 * (1. - r * .5) + rausch2(vRel.xz / uR * 9.); normal = relief(-vViewPosition, normal, h * uR, .02);`).replace("#include <fog_fragment>", `gl_FragColor.rgb *= .5 + .5 * exp(vRel.y / uR); gl_FragColor.rgb = dunst(gl_FragColor.rgb, vRel);`); };
 
       // ===== Zustand des Bildes
-      let koerper = [], steine = [], latten = [], staub = [], gesicht = new Map(), dekoWeg = new Set(), R = .5, zeit = 0, ruettel = 0, W = 1, H = 1, kine = 0, kineZiel = 0, film = false, blick = [0, 0], fuell = 0, frei = 0, letzterStaub = 0, sp = null, leistung = { dpr: 0 };
+      let koerper = [], steine = [], latten = [], staub = [], gesicht = new Map(), dekoWeg = new Set(), R = .5, zeit = 0, ruettel = 0, W = 1, H = 1, kine = 0, kineZiel = 0, film = false, blick = [0, 0], ruhe = 0, frei = 0, letzterStaub = 0, sp = null, leistung = { dpr: 0 };
       const M4 = new T.Matrix4(), Q = new T.Quaternion(), Q2 = new T.Quaternion(), V = new T.Vector3(), S = new T.Vector3(), OBEN = new T.Vector3(0, 1, 0), F = new T.Color(), hv = new T.Vector3();
       const hoehe = (x, z) => { const vb = sp.vb, r = Math.hypot(x, z) / vb; if (r <= 2.7) return 0; let a = klemm((r - 2.7) / 10.3, 0, 1); a = a * a * (3 - 2 * a); const wx = x + sp.x, wz = z + sp.z, lg = Math.log2(vb * 5); let n = 0, g = 0; for (let j = 0; j < 4; j++) { const l = Math.floor(lg) - 1 + j, k = Math.max(0, 1 - Math.abs(l - lg) * .62), u = 2 ** -l * TAU; n += k * (Math.sin(wx * u + l * 2.1) * Math.cos(wz * u * .83 + l) + .5 * Math.sin(wx * u * .47 - wz * u * .61 + l * 3)); g += k; } n /= g; let t = klemm((Math.abs(x) / (r * vb) - .04) / .56, 0, 1); t = mix(.04, 1, t * t * (3 - 2 * t)); return vb * a * (r * .1 + n * .85 + .35) * t; };
       function wolke(x, y, z, gr, { n = 1, vx = 0, vy = .4, vz = 0, streu = .3, a = .5, t = 1.1, f = [.74, .58, .4], fest = 0, wachs = 1.6 } = {}) { for (let i = 0; i < n && staub.length < MAXST; i++) staub.push({ x: x + rnd(-streu, streu) * gr, y: y + rnd(0, streu) * gr * .5, z: z + rnd(-streu, streu) * gr, vx: vx + rnd(-.4, .4) * gr, vy: vy * gr * rnd(.6, 1.3), vz: vz + rnd(-.4, .4) * gr, gr: gr * rnd(.7, 1.2), w: rnd(TAU), vw: rnd(-.5, .5), a: a * rnd(.7, 1.1), t: 0, l: t * rnd(.75, 1.25), f, k: Math.floor(rnd(4)), fest, wachs }); }
@@ -686,7 +675,7 @@
       const api = {
         bruch() { const n = gebrochen; gebrochen = 0; return n; }, // seit dem letzten Aufruf abgebrochene Schollen, für den Klang
         kamera: kam,
-        neu(spiel, filmisch) { sp = spiel; koerper = []; steine = []; latten = []; staub = []; gesicht = new Map(); dekoWeg = new Set(); R = sp.d / 2; feld.s = 0; feld.stuecke = []; feld.erde.fill(0); fuell = 0; film = filmisch; kineZiel = filmisch ? 1 : 0; if (filmisch) kine = 1; // zu Beginn der Runde steigt die Kamera aus der Vorführung auf. film: die Vorführung steht quer etwas weiter weg, damit keine Tanne die Sicht nimmt
+        neu(spiel, filmisch) { sp = spiel; koerper = []; steine = []; latten = []; staub = []; gesicht = new Map(); dekoWeg = new Set(); R = sp.d / 2; feld.s = 0; feld.stuecke = []; feld.erde.fill(0); ruhe = 0; film = filmisch; kineZiel = filmisch ? 1 : 0; if (filmisch) kine = 1; // zu Beginn der Runde steigt die Kamera aus der Vorführung auf. film: die Vorführung steht quer etwas weiter weg, damit keine Tanne die Sicht nimmt
           ruettel = 0; blick = [0, 0]; },
         ereignis(typ, o, a, b, c) {
           if (typ === "friss") {
@@ -697,9 +686,8 @@
               for (let i = 0; i < 5; i++) wolke(x + rnd(-.2, .2) * o.b, h * (.15 + .16 * i), z + rnd(-.2, .2) * o.b, o.b * .6, { vy: -.6, a: .42, t: 1.3, streu: .3, f: [.74, .67, .57] });
             } else if (art.bruch) { for (let i = 0; i < STUECKE; i++) if (!(g.weg & (1 << i))) fallen(o, art, i, rnd(0, .16), l, g); truemmer(x, z, o.b, 16, o.b * .6, art.bau ? ["beton", "glas", "beton"] : undefined); } else { fallen(o, art, -1, 0, l, g); if (art.id === "tanne") for (let i = 0; i < 3; i++) stein(x + rnd(-.2, .2) * o.b, .1, z + rnd(-.2, .2) * o.b, o.b * .05, "lehm", 0, o.b * .5, 0, 1); }
             if (a > .35) wolke(x, .1 * o.b, z, o.b * .7, { n: art.bruch ? 6 : 2, a: art.bruch ? .55 : .35, streu: .5, t: art.bruch ? 1.6 : .9 });
-          } else if (typ === "mischerWeg") { const art = arten[arten.length - 1], l = o.b * MISCHER_KLASSE.l, x = o.x - sp.x, z = o.z - sp.z; fallen({ x: o.x, z: o.z, dreh: Math.atan2(o.hx, o.hz), zufall: .3 }, art, -1, 0, l); wolke(x, 0, z, o.b, { n: a ? 10 : 5, a: .42, streu: .8, t: 1.2 }); for (let i = 0; i < (a ? 26 : 10); i++) { const w = rnd(TAU); stein(Math.cos(w) * R, .05 * R, Math.sin(w) * R, R * .07, "lehm", Math.cos(w) * R * rnd(.2, 1.4), R * rnd(1, a ? 4.5 : 2.5), Math.sin(w) * R * rnd(.2, 1.4)); } ruettel = Math.max(ruettel, a ? 1.6 : .8); }
-          else if (typ === "zoom" || typ === "doppelt") { if (typ === "zoom") for (let i = 0; i < 18; i++) { const w = i / 18 * TAU, c = Math.cos(w), s = Math.sin(w); wolke(c * R * 1.05, 0, s * R * 1.05, R * .8, { vx: c * R * 1.6, vz: s * R * 1.6, vy: .5, a: .5, t: 1.2 }); } ruettel = Math.max(ruettel, .5); }
-          else if (typ === "ende") { ruettel = 1.4; kineZiel = .55; }
+          } else if (typ === "zoom" || typ === "doppelt") { if (typ === "zoom") for (let i = 0; i < 18; i++) { const w = i / 18 * TAU, c = Math.cos(w), s = Math.sin(w); wolke(c * R * 1.05, 0, s * R * 1.05, R * .8, { vx: c * R * 1.6, vz: s * R * 1.6, vy: .5, a: .5, t: 1.2 }); } ruettel = Math.max(ruettel, .5); }
+          else if (typ === "ende") ruettel = .9; // ein letzter Stoss, dann ist es still
         },
         groesse, zeichne, setzDpr(d) { leistung.dpr = d; groesse(); },
       };
@@ -708,9 +696,10 @@
 
       // still: alles weiterrechnen, was bricht und fällt, aber kein Bild malen
       function zeichne(dt, laeuft = true, still = false) {
-        if (!sp) return; zeit += dt; const ddt = laeuft ? dt : 0, vb = sp.vb; R = mix(R, sp.d / 2, 1 - Math.exp(-9 * dt)); const vx = laeuft ? sp.v[0] : 0, vz = laeuft ? sp.v[1] : 0; ruettel *= Math.exp(-5.5 * dt);
+        if (!sp) return; zeit += dt; if (sp.aus) ruhe = Math.min(1, ruhe + dt / 1.9); const ddt = laeuft || sp.aus ? dt : 0, vb = sp.vb; // Das Beben ist vorbei: Das Loch steht, was schon fällt, fällt noch hinein, und der Blick geht auf
+        R = mix(R, sp.d / 2, 1 - Math.exp(-9 * dt)); const vx = laeuft ? sp.v[0] : 0, vz = laeuft ? sp.v[1] : 0; ruettel *= Math.exp(-5.5 * dt);
         // --- Kamera
-        kine = mix(kine, kineZiel, 1 - Math.exp(-1.7 * dt)); const hoch = W < H * .75, e = mix(hoch ? 44 : 43, hoch ? 22 : 18, kine) * Math.PI / 180, fov = hoch ? 66 : 58, unten = mix(hoch ? .3 : .34, hoch ? .12 : 0, kine), tf = Math.tan(fov * Math.PI / 360); kam.fov = fov; const breite = vb * Math.max(1, kam.aspect * 1.12) * mix(1, .82, kine) * (film && !hoch ? 1.28 : 1), ab = breite / (2 * tf * kam.aspect); blick = [mix(blick[0], sp.r[0] * vb * .1, 1 - Math.exp(-2.5 * dt)), mix(blick[1], sp.r[1] * vb * .1, 1 - Math.exp(-2.5 * dt))];
+        kine = mix(kine, kineZiel, 1 - Math.exp(-1.7 * dt)); const hoch = W < H * .75, e = mix(hoch ? 44 : 43, hoch ? 22 : 18, kine) * Math.PI / 180, fov = hoch ? 66 : 58, unten = mix(hoch ? .3 : .34, hoch ? .12 : 0, kine), tf = Math.tan(fov * Math.PI / 360); kam.fov = fov; const breite = vb * Math.max(1, kam.aspect * 1.12) * mix(1, .82, kine) * (film && !hoch ? 1.28 : 1) * (1 + .3 * ruhe * ruhe * (3 - 2 * ruhe)), ab = breite / (2 * tf * kam.aspect); blick = [mix(blick[0], sp.r[0] * vb * .1, 1 - Math.exp(-2.5 * dt)), mix(blick[1], sp.r[1] * vb * .1, 1 - Math.exp(-2.5 * dt))];
         const wack = ruhig ? 0 : ruettel * vb * .012, dx = Math.sin(zeit * 71) * wack, dy = Math.cos(zeit * 83) * wack, seit = kine * Math.sin(zeit * .12) * .22; kam.position.set(blick[0] + Math.sin(seit) * Math.cos(e) * ab + dx, Math.sin(e) * ab + dy, blick[1] + Math.cos(seit) * Math.cos(e) * ab); const n = e - Math.atan(unten * tf); kam.rotation.order = "YXZ"; kam.rotation.set(-n, seit, 0); kam.near = ab * .04; kam.far = vb * 80; kam.updateProjectionMatrix(); kam.updateMatrixWorld(); U.uKam.value.copy(kam.position);
         // --- Boden
         const neuRaster = feld.raster(sp, R); feld.schritt(sp, R, ddt || 1e-4, (typ, x, z, s) => {
@@ -745,12 +734,6 @@
         }
         if (zeit - frei > 2) { frei = zeit; for (const [s, g] of gesicht) if (zeit - g.zuletzt > 12) gesicht.delete(s); if (dekoWeg.size > 4000) dekoWeg.clear(); }
         zaunNetz.visible = zaunNetz.count > 0; zaunNetz.instanceMatrix.needsUpdate = true; if (zaunNetz.instanceColor) zaunNetz.instanceColor.needsUpdate = true;
-        // Mischer
-        const mi = arten[arten.length - 1]; for (const m of sp.M) {
-          const x = m.x - sp.x, z = m.z - sp.z, l = m.b * MISCHER_KLASSE.l * Math.min(1, m.neu * 3), y = hoehe(x, z), fahrt = laeuft ? 1 : 0, yy = y + Math.abs(Math.sin(zeit * 13 + m.nr * 9)) * .012 * l * fahrt; Q.setFromAxisAngle(OBEN, Math.atan2(m.hx, m.hz)); Q.multiply(Q2.setFromAxisAngle(V.set(0, 0, 1), Math.sin(zeit * 9 + m.nr * 7) * .018 * fahrt)); if (!m.flieht) Q.multiply(Q2.setFromAxisAngle(V.set(1, 0, 0), .015 + Math.sin(zeit * 11) * .01));
-          m.zeigt = sichtbar(x, .2 * l, z, l * .6); setz(l * px / cp.distanceTo(V.set(x, y, z)) > 55 ? mi.nah : mi.fern, x, yy, z, Q, l, -1, 1, .3, 1.2);
-          if (laeuft && Math.random() < dt * 22 && m.zeigt) wolke(x - m.hx * l * .5, y, z - m.hz * l * .5, m.b * .5, { a: .42, t: 1.5, vy: .35, wachs: 2.2 });
-        }
         for (const a of arten) for (const s of [a.nah, a.fern, a.bruch]) if (s) s.festN = s.n;
         // --- Fallende Körper: kippen über die Kante, stürzen, stossen an die Wand
         const gr = 8.5 * R; koerper = koerper.filter((k) => {
@@ -771,8 +754,6 @@
         // --- Staub
         if (laeuft && zeit - letzterStaub > .16) { letzterStaub = zeit; const w = rnd(TAU), r = rnd(.25, .7) * R; wolke(Math.cos(w) * r, -rnd(1.05, 1.7) * R, Math.sin(w) * r, R * .7, { vy: .3, a: .3, t: 2.1, f: [.42, .3, .2], fest: 1, wachs: 1 }); }
         let sn = 0; staub = staub.filter((p) => { p.t += ddt; const q = p.t / p.l; if (q >= 1) return false; const mit = p.fest ? (p.fest === 1 ? 0 : p.fest * Math.exp(-3 * p.t)) : 1, br = Math.exp(-1.8 * p.t); p.x += (p.vx * br - vx * mit) * ddt; p.z += (p.vz * br - vz * mit) * ddt; p.y += p.vy * br * ddt; p.w += p.vw * ddt; const g = p.gr * (1 + p.wachs * (1 - Math.exp(-2.2 * p.t))), a = p.a * Math.min(1, q * 9) * (1 - q) ** 1.3; stA.aPos.setXYZ(sn, p.x, p.y + g * .18, p.z); stA.aArt.setXYZW(sn, g, p.w, a, p.k + (p.y < -.02 * R || p.fest ? 4 : 0)); stA.aFarbe.setXYZW(sn++, p.f[0], p.f[1], p.f[2], 1); return true; }); stG.instanceCount = sn; for (const n in stA) { stA[n].clearUpdateRanges(); stA[n].addUpdateRange(0, sn * stA[n].itemSize); stA[n].needsUpdate = true; }
-        // --- Beton
-        if (sp.aus) { fuell = Math.min(1, fuell + dt * .75); beton.visible = true; beton.position.y = mix(-1.5, -.09, 1 - (1 - fuell) ** 2) * R; beton.scale.setScalar(R * 1.12); } else { beton.visible = false; fuell = 0; }
         if (!still) gl.render(szene, kam); return neuRaster;
       }
       // Ein Zaun läuft vor und neben dem Haus, die Felder fallen einzeln
@@ -842,16 +823,14 @@
         if (HOLZ.has(id)) schlag((haus = 1 - haus) ? "haus1" : "haus2", l * .95, klemm(1.32 - b * .022, .8, 1.3)); else if (STEIN.has(id)) { schlag("stein", l, klemm(1.12 - b * .005, .78, 1.1)); if (q > .4) k.donner(l * .6, .9); }
         else if (BLECH[id]) schlag("blech", l * .6, BLECH[id], { abstand: .16 }); else if (id === "tanne") schlag("haus2", l * .5, 1.55, { dauer: .55, nach: .15, abstand: .2 });
       };
-      k.mischerWeg = (jaeger) => { schlag("blech", 1, .82); regung = 1.2; if (jaeger) { k.bums(62, .65, .5, 150); k.donner(.85, .95, 0); } else k.bums(95, .35, .5, 36); };
       k.zoom = () => { k.donner(.8, .86); k.rausch(150, .8, .16, .6, 420); };
       k.doppelt = () => k.donner(.65, 1.02);
-      k.mischer = () => k.rausch(120, .7, .16, 2.2, 78);
-      k.ende = () => { k.bett(false); k.bums(82, .5, .6, 28); schlag("stein", .8, .8); k.rausch(240, .7, .3, .6, 70); };
+      k.ende = () => { k.bett(false, .7); k.bums(74, .9, .5, 26); k.donner(.55, .8, 0); };
 
       // --- Das Dauergrollen
-      k.bett = (an) => {
+      k.bett = (an, weich = .22) => { // weich: so träge verklingt es
         if (!ac) return; const t = k.uhr();
-        if (!an) { if (bett) { const b = bett; bett = null; for (const s of b.spuren) { s.g.gain.cancelScheduledValues(t); s.g.gain.setTargetAtTime(0, t, .22); s.q.stop(t + 1.6); } } return; }
+        if (!an) { if (bett) { const b = bett; bett = null; for (const s of b.spuren) { s.g.gain.cancelScheduledValues(t); s.g.gain.setTargetAtTime(0, t, weich); s.q.stop(t + weich * 7); } } return; }
         if (bett || !puffer.grollen || !puffer.geroell) return; regung = 0; naechsterDonner = t + rnd(5, 9);
         const spur = (n, frequenz) => { const q = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), d = AUFNAHMEN[n]; q.buffer = puffer[n]; q.loop = true; q.loopStart = d.von; q.loopEnd = d.von + d.lang; f.type = "lowpass"; f.frequency.value = frequenz; g.gain.value = 0; q.connect(f).connect(g).connect(ein); q.start(t, d.von + Math.random() * d.lang * .9); return { q, f, g }; };
         const a = spur("grollen", 900), b = spur("geroell", 1100); bett = { spuren: [a, b], grollen: a, geroell: b, welle: 0, ziel: 0, uhr: 0 };
@@ -877,12 +856,13 @@
   // ---------------------------------------------------------------------------
   // 7  Bedienung, Ablauf, Aufzeichnung, Zuschauen
   // ---------------------------------------------------------------------------
-  const { KLASSEN, TAU, START, klemm, spielNeu } = Regeln;
+  const { KLASSEN, TAU, START, BEBEN, klemm, verlaengert, spielNeu } = Regeln;
   const finger0 = Boolean(matchMedia?.("(pointer: coarse)")?.matches);
   const platz = document.createElement("div"); platz.className = "loc-platz";
   platz.innerHTML = `<div class="loc-feld" data-zustand="laden">
     <canvas class="loc-bild" aria-label="Ein Loch im Boden verschlingt Wiesen, Dörfer und Städte"></canvas>
     <div class="loc-licht" aria-hidden="true"></div>
+    <div class="loc-uhr" aria-hidden="true"><span class="loc-sek"></span><canvas class="loc-welle"></canvas><b class="loc-plus"></b></div>
     <div class="loc-breite" aria-hidden="true"></div>
     <div class="loc-zahlen" aria-hidden="true"></div>
     <div class="loc-blende" aria-hidden="true"></div>
@@ -890,7 +870,7 @@
       <div class="loc-titel" aria-hidden="true">Loch</div>
       <p class="loc-laden">Lädt …</p>
       <div class="loc-lade"><div class="loc-balken"></div></div>
-      <p class="loc-regel">Zieh das Loch unter alles, was hineinpasst. Mit jedem Bissen wird es grösser, bis selbst die Wolkenkratzer fallen. Vor Betonmischern musst du fliehen, bis du breiter bist als sie.</p>
+      <p class="loc-regel">Zieh das Loch unter alles, was hineinpasst. Jeder Bissen macht es breiter und verlängert das Beben, die grossen am meisten. Hört das Beben auf, ist die Runde vorbei.</p>
       <p class="cm-prompt loc-prompt">${finger0 ? "Mit dem Finger ziehen lenkt. Tippen, um zu beginnen." : "Die Maus oder die Pfeiltasten lenken. Klicken, um zu beginnen."}</p>
     </div>
     <div class="loc-pause"><div>${finger0 ? "Tippen" : "Klicken"} zum Weiterspielen</div></div>
@@ -901,7 +881,7 @@
   const meter = (m) => (m < 10 ? m.toFixed(1).replace(".", ",") : Math.round(m)) + " m";
 
   // phase: laden, bereit (die Vorführung läuft), wartet (Multiplayer, Bilder fehlen noch), spiel, ende, zuschauen
-  let shell = null, spiel = null, welt = null, bereit = false, phase = "laden", saat = 0, gegner = null, zuschauer = null, eilig = false, pausiert = false, halt = 0, schlussUhr = 0;
+  let shell = null, spiel = null, welt = null, bereit = false, phase = "laden", saat = 0, gegner = null, zuschauer = null, eilig = false, pausiert = false, schlussUhr = 0;
   const zufall = window.LernappZufall?.fuer?.("sinkhole") || { neu() {}, zahl: Math.random, halte() {} };
   const TOP_COUNT = 5, store = cloudApi ? cloudApi.register({ key: "lernapp.loch", empty: { runs: 0, scores: [] }, merge: cloudApi.mergeScores(TOP_COUNT) }) : { read: () => null, update() {} };
 
@@ -954,31 +934,39 @@
     return richtung;
   }
   // Fährt allein: in der Vorführung und für die Prüfskripte. Zum besten Bissen in der Nähe (so nah, dass
-  // ihn jedes Bildformat kennt), weg von Mischern.
+  // ihn jedes Bildformat kennt).
   const bot = { uhr: 0, ziel: null };
   function selbst(dt) {
     const s = spiel; let x = 0, z = -1;
     if ((bot.uhr -= dt) < 0) {
       bot.uhr = s.demo ? 1.2 : .15; let best = 0; bot.ziel = null;
       for (const o of s.D.values()) { if (o.b > s.d * .97) continue; const a = Math.hypot(o.x - s.x, o.z - s.z); if (a > s.vb * .85) continue; const w = (o.b / s.d) ** 2 / (a / s.d + .6); if (w > best || (w === best && o.s < bot.ziel.s)) { best = w; bot.ziel = o; } }
-      for (const m of s.M) if (m.flieht) { const a = Math.hypot(m.x - s.x, m.z - s.z), w = (m.frisch > 0 ? 4 : 1.3) / (a / s.d + .6); if (a < s.vb * .85 && w > best) { best = w; bot.ziel = m; } }
     }
     if (bot.ziel) { x = bot.ziel.x - s.x; z = bot.ziel.z - s.z; } const l = Math.hypot(x, z) || 1; x /= l; z /= l; if (bot.ziel && l < s.d * .05) { x = 0; z = -1; }
-    for (const m of s.M) if (!m.flieht) { const dx = s.x - m.x, dz = s.z - m.z, a = Math.hypot(dx, dz) - m.b * .4 - s.d * .5, nah = s.vb * .6; if (a < nah) { const w = 4.4 * (1 - a / nah) / (a + m.b); x += dx * w; z += dz * w; } }
     return [x, z];
   }
 
   // --- Anzeigen ----------------------------------------------------------------
-  let hPunkte = -1, hBreite = "", seite = 1;
+  let hPunkte = -1, hBreite = "", hSek = -1, seite = 1;
   function zahl(text, gross, dx = 0, dy = -.09) { const b = document.createElement("b"); b.textContent = text; b.style.cssText = `left:${50 + dx}%;top:${(ortLoch()[1] / (flaeche.clientHeight || 1) + dy) * 100}%;font-size:${gross}px`; $("zahlen").append(b); setTimeout(() => b.remove(), 1000); }
   function melde(typ, a, b, c, d) {
     if (eilig || !welt) return; welt.ereignis(typ, a, b, c, d); if (spiel.demo) return;
-    if (typ === "friss") { klang.friss(KLASSEN[a.k].id, b, a.b); if (c > 6) zahl("+" + c, 17 + c * 1.6, (seite = -seite) * (9 + Math.random() * 6)); }
-    else if (typ === "mischerWeg") { klang.mischerWeg(b); if (b && phase === "spiel") halt = .1; zahl("+" + c, b ? 60 : 36, 0, -.13); }
+    if (typ === "friss") { klang.friss(KLASSEN[a.k].id, b, a.b); if (c > 6) zahl("+" + c, 17 + c * 1.6, (seite = -seite) * (9 + Math.random() * 6)); if (d >= 1) dazu(d); }
     else if (typ === "zoom") klang.zoom();
     else if (typ === "doppelt") { klang.doppelt(); zahl("doppelt so gross +" + a, 24, 0, -.2); }
-    else if (typ === "mischer") klang.mischer();
     else if (typ === "ende") klang.ende();
+  }
+  // Ein Bissen, der das Beben um mindestens eine Sekunde verlängert, steht kurz neben der Uhr
+  function dazu(sekunden) { const e = $("plus"); e.textContent = `+${Math.round(sekunden)} s`; e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; }
+  // Die Uhr als Seismograf: So weit die Linie ausschlägt, so lange bebt es noch
+  const welle = $("welle").getContext("2d");
+  function uhrMalen() {
+    const e = $("welle"), f = Math.min(2, window.devicePixelRatio || 1), B = 128, H = 30, voll = spiel.zeit / BEBEN.voll * B, knapp = spiel.zeit < 5 && !spiel.aus;
+    if (e.width !== B * f) { e.width = B * f; e.height = H * f; } welle.setTransform(f, 0, 0, f, 0, 0); welle.clearRect(0, 0, B, H); welle.lineJoin = welle.lineCap = "round"; const t = spiel.t * 26;
+    welle.strokeStyle = "rgba(255,255,255,.42)"; welle.lineWidth = 2; welle.beginPath(); welle.moveTo(Math.max(1, voll), H / 2); welle.lineTo(B - 1, H / 2); welle.stroke();
+    welle.strokeStyle = knapp ? "#ffb566" : "#fff"; welle.lineWidth = 2.4; welle.beginPath(); welle.moveTo(1, H / 2);
+    for (let x = 1; x <= voll; x += 2) { const u = x - t, a = Math.min(1, x / 10, (voll - x) / 10); welle.lineTo(x, H / 2 + a * (H / 2 - 2) * Math.sin(u * .62) * (.55 + .45 * Math.sin(u * .17 + 1) * Math.sin(u * .071))); } welle.stroke();
+    const s = Math.ceil(spiel.zeit); if (s !== hSek) { hSek = s; $("sek").textContent = s; } $("uhr").classList.toggle("knapp", knapp);
   }
   function anzeige() {
     if (phase !== "spiel" && phase !== "zuschauen") return;
@@ -986,6 +974,7 @@
     const p = phase === "zuschauen" && zuschauer?.lauf ? Math.round(zuschauer.lauf.wert(Math.min(zuschauer.zeit(), zuschauer.lauf.dauer))) : spiel.punkte;
     if (p !== hPunkte) { hPunkte = p; shell.setCount(p); }
     const b = meter(spiel.d) + " breit"; if (b !== hBreite) { hBreite = b; $("breite").textContent = b; }
+    uhrMalen();
   }
   // Harter Schnitt ins Dunkle, dann hell werden: So liegt zwischen Vorführung und Runde eine Grenze.
   function aufblenden() { const e = $("blende"); e.classList.add("zu"); void e.offsetWidth; e.classList.remove("zu"); }
@@ -995,13 +984,13 @@
   // gilt je Probe (33 ms, geist.js) und kennt 128 Richtungen: Dieselbe Saat mit
   // derselben Hand gibt so überall denselben Lauf. Krümel, Staub und Kamera laufen im
   // Takt der Bilder.
-  const DT_MS = 8.25, DT = DT_MS / 1000, PROBE = 33, JE = PROBE / DT_MS, NACHHALL = 1.9; // NACHHALL: so lange füllt der Beton das Loch, bis die Tafel kommt
+  const DT_MS = 8.25, DT = DT_MS / 1000, PROBE = 33, JE = PROBE / DT_MS, NACHHALL = 1.9; // NACHHALL: so lange ist es still, bis die Tafel kommt
   const HAND = [[0, 0], ...Array.from({ length: 128 }, (_, i) => [Math.cos(i / 128 * TAU), Math.sin(i / 128 * TAU)])];
   const alsHand = (r) => (r && (r[0] || r[1]) ? 1 + ((Math.round(Math.atan2(r[1], r[0]) / TAU * 128) + 128) % 128) : 0);
   let takte = 0, ms0 = 0, rest = 0, hand = 0; // ms0: so spät ging es los (nur im Multiplayer, wenn die Bilder noch luden)
   const ms = () => ms0 + takte * DT_MS;
   // Eine Probe: a, b der Ort in Dezimetern vom Start aus, c die Hand (0 bis 128),
-  // dazu 129 × zubetoniert, dazu 258 × die Breite in 24 Stufen je Verdopplung.
+  // dazu 129 × das Beben ist vorbei, dazu 258 × die Breite in 24 Stufen je Verdopplung.
   const STUFE = 24, WARTET = 258 * 300, spur = { a: 0, b: 0, c: 0 };
   const stufe = (d) => klemm(Math.round(Math.log2(d / START) * STUFE), 0, 299);
   function spurSetzen() { spur.a = Math.round((spiel.x - spiel.x0) * 10); spur.b = Math.round((spiel.z - spiel.z0) * 10); spur.c = hand + (spiel.aus ? 129 : 0) + 258 * stufe(spiel.d); }
@@ -1016,14 +1005,14 @@
   // nie der Anfang einer Runde, und jede Minute an einem anderen Ort.
   let vorUhr = 0;
   function vorfuehren() { neu(true); vorUhr = 0; zeigen("titel"); aufblenden(); }
-  function beginnen() { takte = 0; ms0 = 0; hand = 0; halt = 0; schlussUhr = 0; hPunkte = -1; hBreite = ""; Object.assign(damals, { weg: 0, fehlt: 0, holt: false, geholt: 0 }); neu(false); zeigen("spiel"); aufblenden(); klang.wecken(); klang.leise(false); }
+  function beginnen() { takte = 0; ms0 = 0; hand = 0; schlussUhr = 0; hPunkte = hSek = -1; hBreite = ""; $("plus").textContent = ""; Object.assign(damals, { weg: 0, fehlt: 0, holt: false, geholt: 0 }); neu(false); zeigen("spiel"); aufblenden(); klang.wecken(); klang.leise(false); }
 
   // Ein Bild liegt meist zwischen zwei Takten: Gezeichnet wird, wo alles in diesem
   // Augenblick ist. Danach steht es wieder genau, wo es war.
   function malen(dt, laeuft) {
-    const r = laeuft ? rest : 0, x = spiel.x, z = spiel.z, wo = spiel.M.map((m) => [m, m.x, m.z]);
-    spiel.x += spiel.v[0] * r; spiel.z += spiel.v[1] * r; for (const m of spiel.M) { m.x += m.hx * (m.v || 0) * r; m.z += m.hz * (m.v || 0) * r; }
-    welt.zeichne(dt, laeuft); spiel.x = x; spiel.z = z; for (const [m, mx, mz] of wo) { m.x = mx; m.z = mz; }
+    const r = laeuft ? rest : 0, x = spiel.x, z = spiel.z;
+    spiel.x += spiel.v[0] * r; spiel.z += spiel.v[1] * r;
+    welt.zeichne(dt, laeuft); spiel.x = x; spiel.z = z;
     klang.takt(dt, welt.bruch(), spiel.d, Math.min(1, Math.hypot(...spiel.r)), (phase === "spiel" || phase === "zuschauen") && !spiel.aus && !pausiert); anzeige();
   }
 
@@ -1071,11 +1060,10 @@
     const dt = klemm(roh, 0, .05);
     if (phase === "zuschauen") { zuschauenTakt(dt); return; }
     if (phase === "bereit" || phase === "laden") { vorUhr += dt; if (vorUhr > 60) { vorfuehren(); } rest += dt; const r = selbst(dt), l = Math.hypot(...r) || 1; while (rest >= DT) { rest -= DT; spiel.takt(DT, [r[0] / l, r[1] / l]); } malen(dt, true); return; }
-    if (halt > 0) { halt -= dt; malen(0, false); return; } // ein Jäger ist gefressen: das Bild steht einen Augenblick
     if (phase === "spiel") { rest += dt; while (rest >= DT && phase === "spiel") { rest -= DT; eigenerTakt(); } }
     malen(dt, phase === "spiel" && !spiel.aus); if (phase === "ende" && jetzt > nachBis) stopLoop();
   }
-  // Wer die App verlässt, soll danach nicht zubetoniert sein: Die Runde hält an und geht mit
+  // Wer die App verlässt, dem soll das Beben nicht davonlaufen: Die Runde hält an und geht mit
   // einem Tippen weiter. Im Multiplayer läuft die Zeit für alle, dort nicht.
   function pause() { if (phase !== "spiel" || shell.live || pausiert) return; pausiert = true; loslassen(); zeigen("pause"); klang.leise(true); }
   function weiter() { if (!pausiert) return; pausiert = false; letzte = 0; zeigen("spiel"); klang.wecken(); klang.leise(false); }
@@ -1090,7 +1078,7 @@
   function warten() { if (phase !== "wartet") return; if (bereit) { losGehts(); return; } spur.a = spur.b = 0; spur.c = WARTET; gegner?.takt(0, spur); setTimeout(warten, 30); }
   function startRun(ohneVorfuehrung = false) {
     stopLoop(); shell.closeOverlay(); if (grafikWeg) { location.reload(); return; }
-    zufall.neu(); saat = Math.floor(zufall.zahl() * 4294967296); phase = bereit ? "bereit" : "laden"; shell.setPhase("intro"); loslassen(); eilig = pausiert = false; halt = 0; klang.leise(false);
+    zufall.neu(); saat = Math.floor(zufall.zahl() * 4294967296); phase = bereit ? "bereit" : "laden"; shell.setPhase("intro"); loslassen(); eilig = pausiert = false; klang.leise(false);
     shell.setCount(0); gegner?.runde(); shell.clear(); shell.play.append(platz); $("zahlen").replaceChildren();
     if (!bereit || ohneVorfuehrung) return; welt.groesse(); vorfuehren(); frame = requestAnimationFrame(bildlauf);
   }
@@ -1102,7 +1090,7 @@
     if (phase !== "spiel" && phase !== "wartet") return; const gespielt = phase === "spiel", punkte = gespielt ? spiel.punkte : 0; phase = "ende"; loslassen(); pausiert = false; zeigen("ende"); nachBis = performance.now() + 20000;
     const geist = gegner?.ende(punkte) || null;
     store.update((alt) => ({ runs: (Number(alt.runs) || 0) + 1, scores: [...(alt.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
-    shell.showResult({ label: "Deine Punkte", points: punkte, detail: gespielt ? [spiel.aus ? "Zubetoniert" : "", `Loch ${meter(spiel.d)} breit`, spiel.groesster ? `grösster Bissen: ${spiel.groesster}` : ""].filter(Boolean).join("\u00a0· ") : "", geist }); zaehleHoch(punkte);
+    shell.showResult({ label: "Deine Punkte", points: punkte, detail: gespielt ? [spiel.aus ? `Beben vorbei nach ${Math.round(spiel.t)} s` : "", `Loch ${meter(spiel.d)} breit`, spiel.groesster ? `grösster Bissen: ${spiel.groesster}` : ""].filter(Boolean).join("\u00a0· ") : "", geist }); zaehleHoch(punkte);
   }
 
   shell = shellApi.mount({
@@ -1133,14 +1121,14 @@
     if (warteAuf) { warteAuf = false; phase = "bereit"; zuschauenStarten(); } else if (phase === "laden") { phase = "bereit"; vorfuehren(); frame = requestAnimationFrame(bildlauf); }
   })().catch((e) => { console.error(e); buehne.dataset.fehler = ""; $("laden").textContent = "Das Laden hat nicht geklappt – bitte die Seite neu öffnen."; });
 
-  // Der Anfang und die ersten Mischer als Text: für die Prüfung «dieselbe Welt»
+  // Der Anfang und was dort steht als Text: für die Prüfung «dieselbe Welt»
   function kursText() {
-    const aus = [], s = spielNeu({ saat, halb: 1, melde: (typ) => { if (typ === "mischer") { const m = s.M[s.M.length - 1]; aus.push(`${Math.round(m.x - s.x0)}/${Math.round(m.z - s.z0)}/${m.b.toFixed(1)}`); } } }); s.schau = true;
-    for (let i = 0; i < 40 / DT; i++) s.takt(DT, HAND[0]); return [`${Math.round(s.x0)}/${Math.round(s.z0)}`, ...aus].join(" ");
+    const s = spielNeu({ saat, halb: 1 }), nah = [...s.D.values()].map((o) => [Math.hypot(o.x - s.x0, o.z - s.z0), o]).sort((a, b) => a[0] - b[0] || a[1].s - b[1].s).slice(0, 14);
+    return [`${Math.round(s.x0)}/${Math.round(s.z0)}`, ...nah.map(([, o]) => `${KLASSEN[o.k].id}:${Math.round(o.x - s.x0)}/${Math.round(o.z - s.z0)}`)].join(" ");
   }
   // Für die Prüfskripte und die Vorführung
   window.LernappLoch = {
-    damals, klang, losGehts, kursText, pause, weiter,
+    damals, klang, losGehts, kursText, pause, weiter, verlaengert,
     get spiel() { return spiel; }, get welt() { return welt; }, get phase() { return phase; }, get bereit() { return bereit; }, get punkte() { return spiel?.punkte || 0; }, get ms() { return ms(); }, get saat() { return saat; }, get laeuft() { return Boolean(frame); }, get pausiert() { return pausiert; },
     halte: (s) => zufall.halte?.(s), autopilot(an = true, fahrer = selbst) { auto = an ? fahrer : null; },
     // Scharf bleiben, auch wenn der Rechner langsam zeichnet (Bilder für die Startseite)

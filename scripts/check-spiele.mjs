@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun|ohb|dnr|gol|ris|swl|dtr|slw|bxs|tf2|rks|lvf|liw|nbl|rku|kge|las|pls)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun|ohb|dnr|gol|ris|swl|dtr|slw|bxs|tf2|rks|lvf|liw|nbl|rku|kge|las|pls|loc)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -873,7 +873,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers", "noBrakes", "kebabStand", "goliath", "worldRift", "blackHole", "revolvingDoor", "sleepWalker", "pitStop", "rocketFlight", "recoil", "lavaEscape", "wallPose", "dontBlink", "cowFight", "cantonClaim", "lassoLoop", "planetSoup"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers", "noBrakes", "kebabStand", "goliath", "worldRift", "blackHole", "revolvingDoor", "sleepWalker", "pitStop", "rocketFlight", "recoil", "lavaEscape", "wallPose", "dontBlink", "cowFight", "cantonClaim", "lassoLoop", "planetSoup", "sinkhole"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4935,6 +4935,7 @@ try {
     ["/kantoenligeist", "Kantönligeist", () => window.LernappKantoenligeist.kursText(40)],
     ["/lasso", "Lasso", () => window.LernappLasso.kursText(40)],
     ["/planetensuppe", "Planetensuppe", () => window.LernappPlanetensuppe.kursText(40)],
+    ["/loch", "Loch", () => window.LernappLoch.kursText()],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -39701,6 +39702,139 @@ try {
     }
   }
   // Vorführung vor dem Start: Ende.
+
+  // --- 4g132. Loch: Es frisst sich gross, solange die Erde bebt ----
+  // Was schmaler ist als das Loch, fällt hinein; jeder Bissen macht es breiter
+  // und verlängert das Beben, die knappsten am meisten. Mit der Zeit gibt
+  // derselbe Bissen weniger, darum endet jede Runde. Gerechnet wird in festen
+  // Schritten: Dieselbe Saat mit derselben Hand gibt denselben Lauf, hoch wie
+  // quer, und beim Zuschauen noch einmal.
+  // Spielen ohne Bild. irr: so weit fährt die Hand daneben; null: niemand lenkt.
+  const LOCH_LAUF = `window.__lauf = (saat, irr, sekunden = 300) => { const L = window.LernappLoch; L.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); const vorher = L.spiel.demo;
+    let a = saat % 2147483646 + 1, uhr = 0, r = [0, -1]; const w = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, uhren = [];
+    L.autopilot(true, (dt, selbst) => { const g = L.spiel; if (g.t >= uhren.length * 10) uhren.push(Math.round(g.zeit)); if (irr === null) return [0, 0]; const s = selbst(dt); if ((uhr -= dt) < 0) { uhr = 0.1 + 0.5 * irr * w(); const k = Math.atan2(s[1], s[0]) + (w() - 0.5) * irr * 1.6; r = [Math.cos(k), Math.sin(k)]; } return r; });
+    L.losGehts(); const anfang = { demo: L.spiel.demo, ms: L.ms, d: L.spiel.d }; L.vor(sekunden); L.autopilot(false); const g = L.spiel;
+    return { phase: L.phase, punkte: L.punkte, s: Math.round(g.t * 1000) / 1000, breit: g.d, x: g.x, z: g.z, groesster: g.groesster, aus: g.aus, uhren, vorher, anfang }; };`;
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 }, { handy: true });
+    await seite.goto(`${BASIS}/loch`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLoch?.bereit, null, { timeout: 60000 });
+    const start = await seite.evaluate(() => {
+      const f = document.querySelector(".loc-feld").getBoundingClientRect(), p = document.querySelector(".loc-prompt"), e = p.getBoundingClientRect(), L = window.LernappLoch;
+      return { phase: L.phase, demo: L.spiel.demo, uhr: getComputedStyle(document.querySelector(".loc-uhr")).opacity, feld: [Math.round(f.top), Math.round(f.width), Math.round(f.height)], satz: p.textContent, sichtbar: e.height > 10 && e.bottom <= innerHeight && getComputedStyle(p).display !== "none", regel: document.querySelector(".loc-regel").textContent };
+    });
+    pruefe(start.phase === "bereit" && start.feld.join() === "0,420,760" && start.sichtbar && /Finger ziehen lenkt/.test(start.satz) && /verlängert das Beben/.test(start.regel), `Loch: Das Startbild füllt den Bildschirm nicht oder sagt nicht, wie es geht: ${JSON.stringify(start)}`);
+    pruefe(start.demo && start.uhr === "0", `Loch: Vor dem Start ist nicht die Vorführung zu sehen: ${JSON.stringify(start)}`);
+    await seite.evaluate(LOCH_LAUF);
+    const befund = await seite.evaluate(() => {
+      const f = window.__lauf, L = window.LernappLoch, laeufe = [1, 2, 3, 4, 5].map((n) => f(n * 7919, 0.6)), nochmal = f(7919, 0.6), steht = [1, 2, 3].map((n) => f(n * 104729, null));
+      const kurse = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => { L.halte(n * 611); document.querySelector(".cm-bar-left .cm-icon-again").click(); return L.kursText(); });
+      return { laeufe, nochmal, steht, kurse: new Set(kurse).size, gibt: [5, 15, 30, 50, 70, 90].map((t) => L.verlaengert(t, 0.8)), knapp: [0.2, 0.4, 0.6, 0.8, 1].map((q) => L.verlaengert(40, q)) };
+    });
+    pruefe(befund.laeufe.every((q) => q.phase === "ende" && q.aus && q.s > 45 && q.s < 150 && q.breit > 40), `Loch: Eine gewöhnliche Runde dauert nicht zwischen 45 und 150 Sekunden, oder das Loch bleibt klein: ${JSON.stringify(befund.laeufe)}`);
+    pruefe(befund.laeufe.every((q) => q.punkte > 150 && q.punkte < 1500), `Loch: Eine gewöhnliche Runde liegt nicht zwischen 150 und 1500 Punkten: ${befund.laeufe.map((q) => q.punkte).join(", ")}`);
+    pruefe(befund.laeufe.every((q) => q.uhren[1] >= 10 && q.uhren[2] >= 10), `Loch: In den ersten zwanzig Sekunden wird die Zeit schon knapp: ${JSON.stringify(befund.laeufe.map((q) => q.uhren))}`);
+    pruefe(befund.steht.every((q) => q.phase === "ende" && q.s >= 19.9 && q.s < 24 && q.punkte < 20), `Loch: Wer stehen bleibt, hat nicht nach zwanzig Sekunden Schluss: ${JSON.stringify(befund.steht)}`);
+    pruefe(befund.gibt.every((v, i) => !i || (i === 1 ? v === befund.gibt[0] : v < befund.gibt[i - 1])) && befund.gibt[5] < befund.gibt[0] / 3 && befund.knapp.every((v, i) => !i || v > befund.knapp[i - 1] * 1.4), `Loch: Derselbe Bissen gibt später nicht weniger Zeit, oder ein knapper nicht mehr: ${JSON.stringify([befund.gibt, befund.knapp])}`);
+    pruefe(JSON.stringify(befund.nochmal) === JSON.stringify(befund.laeufe[0]), `Loch: Dieselbe Saat mit derselben Hand gibt einen anderen Lauf: ${JSON.stringify([befund.nochmal, befund.laeufe[0]])}`);
+    pruefe(befund.laeufe.every((q) => q.vorher && !q.anfang.demo && q.anfang.ms === 0 && q.anfang.d === 8), `Loch: Nach «Neu» ist nicht die Vorführung zu sehen, oder die Runde beginnt nicht ganz am Anfang: ${JSON.stringify(befund.laeufe.map((q) => [q.vorher, q.anfang]))}`);
+    pruefe(befund.kurse === 8, `Loch: Acht Saaten beginnen an nur ${befund.kurse} verschiedenen Orten`);
+
+    // Quer derselbe Lauf.
+    await seite.setViewportSize({ width: 844, height: 390 });
+    await seite.waitForTimeout(150);
+    const quer = await seite.evaluate(() => window.__lauf(7919, 0.6));
+    pruefe(JSON.stringify(quer) === JSON.stringify(befund.laeufe[0]), `Loch: Quer entsteht ein anderer Lauf als hoch: ${JSON.stringify([quer, befund.laeufe[0]])}`);
+    await seite.setViewportSize({ width: 420, height: 760 });
+    await seite.waitForTimeout(150);
+
+    // Finger, Maus und Tasten lenken; Losgehen beim Loslassen; Pause, wenn die Seite verdeckt ist.
+    const eingaben = await seite.evaluate(() => {
+      const L = window.LernappLoch, feld = document.querySelector(".loc-feld"), aus = {};
+      const zeige = (art, typ, x, y = 420) => (typ === "pointerdown" ? feld : window).dispatchEvent(new PointerEvent(typ, { pointerId: 5, pointerType: art, button: 0, clientX: x, clientY: y, bubbles: true }));
+      const taste = (key, typ) => document.dispatchEvent(new KeyboardEvent(typ, { key, bubbles: true, cancelable: true }));
+      const neu = () => { L.halte(77); document.querySelector(".cm-bar-left .cm-icon-again").click(); document.activeElement?.blur?.(); };
+      for (const art of ["touch", "mouse"]) {
+        neu(); zeige(art, "pointerdown", 210); const liegt = L.phase; zeige(art, "pointerup", 210); const x0 = L.spiel.x; zeige(art, "pointerdown", 210); zeige(art, "pointermove", 390); L.vor(0.7); const x1 = L.spiel.x; zeige(art, "pointermove", 20); L.vor(1.2); const x2 = L.spiel.x; zeige(art, "pointerup", 20);
+        aus[art] = [liegt, L.phase, x1 > x0 + 3, x2 < x1 - 3];
+      }
+      neu(); taste(" ", "keydown"); taste(" ", "keyup"); const x0 = L.spiel.x; taste("ArrowRight", "keydown"); L.vor(0.7); const x1 = L.spiel.x; taste("ArrowRight", "keyup"); taste("a", "keydown"); L.vor(1.2); aus.tasten = [L.phase, x1 > x0 + 3, L.spiel.x < x1 - 3]; taste("a", "keyup");
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); const t0 = L.spiel.t; L.vor(1); aus.pause = [L.pausiert, L.spiel.t === t0, getComputedStyle(document.querySelector(".loc-pause")).display];
+      delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); zeige("touch", "pointerdown", 200); zeige("touch", "pointerup", 200); aus.weiter = L.pausiert;
+      return aus;
+    });
+    pruefe(["touch", "mouse"].every((a) => JSON.stringify(eingaben[a]) === '["bereit","spiel",true,true]') && JSON.stringify(eingaben.tasten) === '["spiel",true,true]', `Loch: Finger, Maus oder Tasten lenken nicht: ${JSON.stringify(eingaben)}`);
+    pruefe(eingaben.pause[0] && eingaben.pause[1] && eingaben.pause[2] === "grid" && eingaben.weiter === false, `Loch: Verdeckt hält die Runde nicht an, oder ein Tipp macht nicht weiter: ${JSON.stringify(eingaben)}`);
+
+    // Die Uhr steht im Spiel da und wird am Schluss auffällig; danach die Tafel.
+    const uhr = await seite.evaluate(async () => {
+      const L = window.LernappLoch, e = document.querySelector(".loc-uhr"), lies = () => [document.querySelector(".loc-sek").textContent, Math.ceil(L.spiel.zeit), e.classList.contains("knapp")]; await new Promise((r) => setTimeout(r, 400));
+      window.__lauf(7919, null, 5); const frueh = lies(); L.autopilot(true, () => [0, 0]); while (L.spiel.zeit > 3.2) L.vor(0.2); const spaet = lies(), da = getComputedStyle(e).display; L.vor(300); L.autopilot(false); return { frueh, spaet, da };
+    });
+    pruefe(uhr.frueh[0] === String(uhr.frueh[1]) && !uhr.frueh[2] && uhr.spaet[0] === String(uhr.spaet[1]) && uhr.spaet[2] && uhr.da !== "none", `Loch: Die Uhr zeigt nicht, wie lange es noch bebt: ${JSON.stringify(uhr)}`);
+    const letzte = await seite.evaluate(() => window.__lauf(7919, 0.6));
+    await seite.waitForFunction((n) => document.querySelector(".cm-result-score")?.textContent === String(n), letzte.punkte, { timeout: 8000 }).catch(() => {});
+    const tafel = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: (document.querySelector(".cm-result-detail")?.textContent || "").replace(/\u00a0/g, " ") }));
+    pruefe(tafel.zahl === String(letzte.punkte) && /Punkte/.test(tafel.label) && /^Beben vorbei nach \d+ s · Loch \d+ m breit · grösster Bissen: eine? \S+$/.test(tafel.text), `Loch: Die Tafel zeigt nicht Punkte, Dauer, Breite und grössten Bissen: ${JSON.stringify([tafel, letzte])}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Loch: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+  {
+    // Ein eigener Lauf, angeschaut: Aus Saat und Hand entsteht er Schritt für
+    // Schritt neu – auch gespult –, ohne dass etwas zurechtgerückt werden muss.
+    const schau = await neueSeite({ width: 420, height: 760 });
+    await schau.seite.addInitScript(() => { if (sessionStorage.getItem("__loc")) return; sessionStorage.setItem("__loc", "1"); localStorage.setItem("mini.name", "Senn"); });
+    await schau.seite.goto(`${BASIS}/loch`, { waitUntil: "load" });
+    await schau.seite.waitForFunction(() => window.LernappLoch?.bereit, null, { timeout: 60000 });
+    await schau.seite.evaluate(LOCH_LAUF);
+    const gespielt = await schau.seite.evaluate(async () => {
+      const lauf = window.__lauf(4711, 0.6), L = window.LernappLoch, kennung = localStorage.getItem("mini.id"); for (let i = 0; i < 40 && !window.__miniGeister?.get(`sinkhole_${kennung}`); i += 1) await new Promise((r) => setTimeout(r, 100));
+      const geist = window.__miniGeister?.get(`sinkhole_${kennung}`) || null, e = window.LernappGeist.entpacke(geist?.bahn);
+      return { kennung, level: geist?.level || "", lang: geist?.bahn?.length || 0, mitEingabe: Boolean(e?.a && e?.b && e?.c), saat: e?.s ?? null, punkte: lauf.punkte, breit: lauf.breit, x: lauf.x, z: lauf.z, groesster: lauf.groesster, ms: L.ms };
+    });
+    pruefe(gespielt.kennung && gespielt.level === "l1" && gespielt.mitEingabe && Number.isInteger(gespielt.saat) && gespielt.lang <= 12000 && gespielt.punkte > 100, `Loch: Der Lauf wird nicht mit Saat und Hand hinterlegt: ${JSON.stringify(gespielt)}`);
+    await schau.seite.goto(`${BASIS}/loch?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await schau.seite.waitForFunction(() => window.LernappLoch?.phase === "zuschauen", null, { timeout: 60000 }).catch(() => {});
+    const ansehen = async () => {
+      await schau.seite.evaluate((ms) => { const e = document.querySelector(".gz-balken"); e.value = String(ms); e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }, Math.max(0, gespielt.ms - 5000));
+      await schau.seite.waitForFunction(() => window.LernappLoch.spiel.aus && document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal"), null, { timeout: 60000 }).catch(() => {});
+      return schau.seite.evaluate(() => { const L = window.LernappLoch, g = L.spiel; return { phase: L.phase, punkte: L.punkte, breit: g.d, x: g.x, z: g.z, groesster: g.groesster, zeigt: document.querySelector(".cm-count")?.textContent.replace(/\D/g, "") || "", geholt: L.damals.geholt, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")) }; });
+    };
+    const erstes = await ansehen();
+    await schau.seite.click(".gz-nochmal").catch(() => {});
+    await schau.seite.waitForFunction(() => window.LernappLoch.ms < 5000 && !window.LernappLoch.spiel.aus, null, { timeout: 8000 }).catch(() => {});
+    const zweites = await ansehen();
+    [["ersten", erstes], ["zweiten", zweites]].forEach(([wie, a]) => pruefe(a.phase === "zuschauen" && a.tafel && a.geholt === 0 && a.zeigt === String(gespielt.punkte) && ["punkte", "breit", "x", "z", "groesster"].every((k) => a[k] === gespielt[k]), `Loch: Beim ${wie} Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify([gespielt, a])}`));
+    await schau.kontext.close();
+  }
+  {
+    // Im Turnier: Zwei Spieler mit je zwei Versuchen. Versuch für Versuch beginnt es
+    // am selben Ort, von Versuch zu Versuch an einem anderen, und jeder zählt.
+    const cup = [];
+    for (const [name, saatHand] of [["Anna", 5], ["Ben", 9]]) {
+      const t = await mitTurnieren(`/loch?turnier=${GESCHICK}`);
+      await turnierLos(t.seite, name);
+      await t.seite.waitForFunction(() => window.LernappLoch?.bereit, null, { timeout: 60000 });
+      const runden = [];
+      for (let versuch = 1; versuch <= 2; versuch += 1) {
+        await t.seite.waitForFunction(() => window.LernappLoch.phase === "bereit", null, { timeout: 20000 }).catch(() => {});
+        const r = await t.seite.evaluate(([n]) => {
+          const L = window.LernappLoch; let a = n, uhr = 0, r = [0, -1]; const w = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, kurs = L.kursText();
+          L.autopilot(true, (dt, selbst) => { const s = selbst(dt); if ((uhr -= dt) < 0) { uhr = 0.1 + 0.4 * w(); const k = Math.atan2(s[1], s[0]) + (w() - 0.5) * 1.4; r = [Math.cos(k), Math.sin(k)]; } return r; }); L.losGehts(); L.vor(300); L.autopilot(false);
+          return { kurs, phase: L.phase, punkte: L.punkte };
+        }, [saatHand * 1000 + versuch]);
+        const eintrag = await t.seite.waitForFunction(([id, v, soll]) => [...window.__miniTurnierEintraege].filter(([k, e]) => k.startsWith(`${id}/sinkhole_`) && e.versuche === v && e.punkte >= soll).map(([, e]) => ({ versuche: e.versuche, punkte: e.punkte }))[0] || null, [GESCHICK, versuch, Math.max(r.punkte, runden[0]?.punkte || 0)], { timeout: 12000 }).then((h) => h.jsonValue()).catch(() => null);
+        runden.push({ ...r, eintrag });
+        if (versuch === 1) { await t.seite.waitForSelector(".cm-overlay .cm-icon-again", { timeout: 20000 }).catch(() => {}); await t.seite.evaluate(() => document.querySelector(".cm-overlay .cm-icon-again")?.click()); }
+      }
+      cup.push(runden);
+      await t.kontext.close();
+    }
+    const [anna, ben] = cup;
+    pruefe(cup.flat().every((r) => r.phase === "ende" && r.punkte > 0) && cup.every(([r1, r2]) => r1.eintrag?.punkte === r1.punkte && r2.eintrag?.punkte === Math.max(r1.punkte, r2.punkte)), `Loch: Im Turnier zählt nicht jeder Versuch mit seinen Punkten: ${JSON.stringify(cup.map((x) => x.map((r) => ({ ...r, kurs: "" }))))}`);
+    pruefe([0, 1].every((v) => anna[v].kurs === ben[v].kurs) && anna[0].kurs !== anna[1].kurs, "Loch: Im Turnier beginnen zwei Spieler im selben Versuch an verschiedenen Orten, oder zwei Versuche sind gleich.");
+  }
 
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
