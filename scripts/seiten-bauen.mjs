@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-11";
+export const FASSUNG = "2026-12-31-12";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -1310,7 +1310,7 @@ export const EIGENE = [
   {
     seite: "himmelszauber", titel: "Himmelmagie (Lielle)", gross: "bilder/himmelszauber",
     js: ["himmelszauber-bild.js", "himmelszauber-flug.js", "himmelszauber.js"],
-    text: "Himmelmagie: Flieg als Pegasus, Alihorn oder Einhorn durch den Himmel, sammle Sterne und zaubere mit zwei Magien Wolken und Steine aus dem Weg. Bei 100 Punkten geht es in die nächste Stufe, und im Stall machst du dein Tier schön und gibst ihm einen Namen.",
+    text: "Himmelmagie: Flieg allein oder zu zweit als Pegasus, Alihorn oder Einhorn durch den Himmel, sammle Sterne und zaubere mit zwei Magien Wolken und Steine aus dem Weg. Bei 100 Punkten geht es in die nächste Stufe, und im Stall machst du dein Tier schön und gibst ihm einen Namen.",
     kurz: "Fliegen, zaubern, Sterne sammeln.",
   },
   {

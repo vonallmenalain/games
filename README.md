@@ -14755,8 +14755,9 @@ Ein neues eigenes Spiel braucht: eine Zeile in `EIGENE` und in
 `EIGENE` und `EIGENE_SPIELE` (`titel`); die Kennung, die Adresse und die Dateien
 heissen weiter `himmelszauber`, damit Turniere und Rekorde bleiben. Pegasus
 (Flügel), Alihorn (Flügel und Horn) oder Einhorn (nur Horn, fliegt mit seinem
-Zauberband), zwei von fünf Magien, dann ein Flug von der Seite: Sterne sammeln, Wolken und Felsen
-ausweichen oder sie wegzaubern.
+Zauberband), zwei von fünf Magien, dann ein Flug von der Seite: Sterne sammeln,
+Wolken und Felsen ausweichen oder sie wegzaubern. Das Startbild fragt mit
+einem oder zwei Einhörnern, ob man allein oder zu zweit fliegt.
 
 * **Steuern.** Das Tier folgt der Bewegung des Fingers, nicht dem Finger
   selbst; so verdeckt ihn nichts. Die Magieknöpfe hören auf `pointerdown`,
@@ -14770,6 +14771,19 @@ ausweichen oder sie wegzaubern.
   der Hindernisse (`was`) und wie viele davon auf und ab schweben (`pendel`);
   nach 100 zieht das Tempo weiter an. Wer weiterfliegt, kommt über den Knopf
   unter den Punkten trotzdem jederzeit hinauf.
+* **Zu zweit** fliegen zwei Tiere miteinander, am selben Gerät. `starten`
+  bekommt eine Liste `spieler`; was einem Tier gehört, steht in `R.P[nr]`, was
+  beiden gehört, in `R`. Die linke Bildschirmhälfte steuert das eine, die
+  rechte das andere (Tasten: WASD und Pfeile), jede Seite hat ihre Herzen und
+  Magieknöpfe. Dazu haben beide immer die **Schutz-Magie** (`schuetzen`): Sie
+  geht jederzeit auf und lädt nie; dafür prallen auch Sterne an ihr ab. Wer
+  kein Herz mehr hat, schwebt in einer Blase, bis das andere Tier ihn berührt;
+  vorbei ist es erst, wenn beide in der Blase sind. Weil zwei sammeln und
+  einander helfen, liegt das Ziel bei 200 Punkten, und es ist mehr los
+  (`PAAR`). Die Rekorde sind eigene (`rekorde2`), die offenen Stufen dieselben.
+* **Knallwolken** (`KNALL`) glühen und zischen, wenn man in die Nähe kommt; der
+  Kreis zeigt, wie weit der Knall reicht. Wegfliegen, wegzaubern oder ein
+  Schild hilft; aus dem Knall fliegen Sterne.
 * **Fair bleiben.** Alles kommt von vorn und ist rechtzeitig zu sehen. Von
   oben fällt nichts mehr herunter: Feuersteine gab es einmal, das Kind wollte
   sie nicht. Ein Schild hält 5 Sekunden und lädt 18: Mit zwei Schilden im
