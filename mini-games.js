@@ -518,7 +518,8 @@
     wallPose: 9,
     // Nicht blinzeln: PLATZHALTER dontBlink
     dontBlink: 9,
-    // Ringkuh: PLATZHALTER cowFight
+    // Ringkuh: Kuhkampf von schräg oben – ein Wisch ist ein Stoss, wer über die Kante gerät, ist draussen; wer einer
+    // Angreiferin entgegenstösst, kontert. Jeder fünfte Kampf gehört der Königin (alles gezeichnet, keine Bilder).
     cowFight: 9,
     // Kantönligeist: PLATZHALTER cantonClaim
     cantonClaim: 9,

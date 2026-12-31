@@ -1358,7 +1358,29 @@
     "nichtblinzeln.ende": { s: "nbl-ende" },
     // === Nicht blinzeln: Klangplätze – Ende ===
     // === Ringkuh: Klangplätze – Anfang ===
+    // Kuhkampf: dumpfe Stösse, Hufe, tiefes Muhen, Glocken je Kuh; ringsum das Publikum.
+    "ringkuh.los": { s: "rku-los" },
+    "ringkuh.stoss": { s: "rku-stoss" },
+    "ringkuh.konter": { s: "rku-konter" },
+    "ringkuh.scharr": { s: "rku-scharr" },
+    "ringkuh.sturm": { s: "rku-sturm" },
+    "ringkuh.muh": { s: "rku-muh" },
+    "ringkuh.plumps": { s: "rku-plumps" },
+    "ringkuh.platsch": { s: "rku-platsch" },
+    "ringkuh.glocke": { s: "rku-glocke" },
+    "ringkuh.treichel": { s: "rku-treichel" },
+    "ringkuh.riss": { s: "rku-riss" },
+    "ringkuh.bruch": { s: "rku-bruch" },
+    "ringkuh.pfahl": { s: "rku-pfahl" },
+    "ringkuh.schnauf": { s: "rku-schnauf" },
+    "ringkuh.hopp": { s: "rku-hopp" },
     "ringkuh.ende": { s: "rku-ende" },
+    "ringkuh.oh": { d: "schlafwandler-staunen" },
+    "ringkuh.jubel": { d: "turmspringen-publikum" },
+    "ringkuh.volk": { d: "publikum", schleife: true },
+    "ringkuh.regen": { s: "a-regen", schleife: true },
+    "ringkuh.wind": { s: "a-wind", schleife: true },
+    "ringkuh.grillen": { s: "a-grillen", schleife: true },
     // === Ringkuh: Klangplätze – Ende ===
     // === Kantönligeist: Klangplätze – Anfang ===
     "kantoenligeist.ende": { s: "kge-ende" },
@@ -3060,7 +3082,54 @@
     "nbl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
     // === Nicht blinzeln: erzeugte Klänge – Ende ===
     // === Ringkuh: erzeugte Klänge – Anfang ===
-    "rku-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Ringkuh: Sie stürmt los – zwei schwere Hufe und Erde, die wegfliegt.
+    "rku-los": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.075].forEach((d, i) => ton((104 - i * 14) * h, t + d, { f2: 46, gleit: 0.06, a: 0.002, r: 0.1, laut: 0.55 - i * 0.12 })); rausch(t, { dauer: 0.19, typ: "lowpass", f: 760 * h, f2: 240, a: 0.004, r: 0.15, laut: 0.42 }); },
+    // Ringkuh: Körper gegen Körper, dumpf, und die Hörner klacken aneinander.
+    "rku-stoss": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      ton(126 * h, t, { f2: 40, gleit: 0.1, a: 0.001, r: 0.22, laut: 0.9 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 820 * h, f2: 180, a: 0.001, r: 0.13, laut: 0.6 });
+      ton(540 * h, t, { typ: "triangle", f2: 430 * h, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.24 }); rausch(t + 0.004, { dauer: 0.014, f: 1250 * h, q: 2.2, a: 0.001, r: 0.02, laut: 0.4 });
+    },
+    // Ringkuh: Der Konter – Horn auf Horn im vollen Lauf, der Boden bebt nach.
+    "rku-konter": (t) => {
+      const e = echo(0.13, 0.22);
+      ton(150, t, { f2: 32, gleit: 0.17, a: 0.001, r: 0.42, laut: 1 }); ton(66, t + 0.03, { f2: 34, gleit: 0.3, a: 0.01, r: 0.5, laut: 0.55 }); rausch(t, { dauer: 0.34, typ: "lowpass", f: 1500, f2: 140, a: 0.001, r: 0.3, laut: 0.75 });
+      [0, 0.035].forEach((d, i) => { ton((470 - i * 90), t + d, { typ: "triangle", f2: 330 - i * 60, gleit: 0.03, a: 0.001, r: 0.07, laut: 0.4 - i * 0.12, ziel: e }); rausch(t + d, { dauer: 0.016, f: 980 - i * 200, q: 1.8, a: 0.001, r: 0.03, laut: 0.6 - i * 0.2, ziel: e }); });
+    },
+    // Ringkuh: Ein Huf scharrt, dreimal, immer entschlossener.
+    "rku-scharr": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.2, 0.38].forEach((d, i) => { rausch(t + d, { dauer: 0.14, f: (430 + i * 60) * h, f2: (820 + i * 90) * h, q: 0.9, a: 0.03, r: 0.09, laut: 0.4 + i * 0.12 }); ton(74 * h, t + d, { f2: 52, gleit: 0.05, a: 0.004, r: 0.07, laut: 0.3 }); }); },
+    // Ringkuh: Sie schnaubt und stürmt – Luft durch die Nüstern, dann Hufe.
+    "rku-sturm": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.17, f: 620 * h, f2: 330 * h, q: 1.1, a: 0.012, r: 0.13, laut: 0.7 }); [0.05, 0.12, 0.18, 0.235].forEach((d, i) => { ton((92 + i * 6) * h, t + d, { f2: 44, gleit: 0.05, a: 0.002, r: 0.075, laut: 0.4 + i * 0.05 }); rausch(t + d, { dauer: 0.05, typ: "lowpass", f: 520, r: 0.04, laut: 0.22 }); }); },
+    // Ringkuh: ein empörtes Muhen; hoehe: je Kuh eine andere Stimme.
+    "rku-muh": (t, o) => {
+      const h = (Number(o?.hoehe) || 1) * (0.96 + Math.random() * 0.08), a = ctx.createGain(), f1 = filter("bandpass", 260, 2.6), f2 = filter("bandpass", 640, 3.4); a.connect(f1).connect(bus); a.connect(f2).connect(bus);
+      f1.frequency.setValueAtTime(230, t); f1.frequency.linearRampToValueAtTime(480, t + 0.2); f1.frequency.linearRampToValueAtTime(270, t + 0.6); f2.frequency.setValueAtTime(560, t); f2.frequency.linearRampToValueAtTime(930, t + 0.2); f2.frequency.linearRampToValueAtTime(600, t + 0.6);
+      ton(98 * h, t, { typ: "sawtooth", f2: 142 * h, gleit: 0.18, a: 0.05, h: 0.1, r: 0.12, laut: 0.8, ziel: a }); ton(142 * h, t + 0.17, { typ: "sawtooth", f2: 84 * h, gleit: 0.42, a: 0.05, h: 0.2, r: 0.24, laut: 0.8, vib: 6, ziel: a });
+    },
+    // Ringkuh: in den Heuhaufen – ein weicher Plumps, das Stroh raschelt.
+    "rku-plumps": (t, o) => { const h = Number(o?.hoehe) || 1; ton(96 * h, t, { f2: 38, gleit: 0.12, a: 0.003, r: 0.24, laut: 0.8 }); rausch(t, { dauer: 0.24, typ: "lowpass", f: 620, f2: 170, a: 0.003, r: 0.2, laut: 0.45 }); for (let i = 0; i < 6; i += 1) rausch(t + 0.02 + i * 0.045 + Math.random() * 0.03, { dauer: 0.05, f: 1700 + Math.random() * 900, q: 0.8, a: 0.01, r: 0.035, laut: 0.13 }); },
+    // Ringkuh: in den Matsch oder in den Brunnen.
+    "rku-platsch": (t, o) => { const h = Number(o?.hoehe) || 1; ton(130 * h, t, { f2: 46, gleit: 0.12, a: 0.002, r: 0.2, laut: 0.7 }); rausch(t, { dauer: 0.36, f: 1150 * h, f2: 330, q: 0.6, a: 0.004, r: 0.3, laut: 0.8 }); [0.14, 0.21, 0.31].forEach((d, i) => ton((300 + i * 70) * h, t + d, { f2: (430 + i * 90) * h, gleit: 0.05, a: 0.004, r: 0.05, laut: 0.12 })); },
+    // Ringkuh: eine Kuhglocke, geschmiedet, zweimal angeschlagen; hoehe: wie gross sie ist.
+    "rku-glocke": (t, o) => { const h = Number(o?.hoehe) || 1; [[0, 1], [0.19, 0.55]].forEach(([d, l]) => { rausch(t + d, { dauer: 0.012, f: 1300 * h, q: 0.9, a: 0.0005, r: 0.014, laut: 0.25 * l }); [[262, 0.26, 0.42], [391, 0.22, 0.34], [548, 0.16, 0.26], [811, 0.08, 0.16]].forEach(([f, v, r]) => { ton(f * h, t + d, { a: 0.001, r, laut: v * l }); ton(f * h * 1.013, t + d, { a: 0.001, r: r * 0.7, laut: v * l * 0.45 }); }); }); },
+    // Ringkuh: die Treichel der Königin, gross und langsam.
+    "rku-treichel": (t) => { [[0, 1], [0.42, 0.8], [0.84, 0.5]].forEach(([d, l]) => { rausch(t + d, { dauer: 0.02, f: 760, q: 0.8, a: 0.0005, r: 0.02, laut: 0.4 * l }); ton(74, t + d, { f2: 52, gleit: 0.1, a: 0.002, r: 0.2, laut: 0.35 * l }); [[139, 0.34, 0.9], [207, 0.24, 0.7], [309, 0.2, 0.5], [447, 0.12, 0.34], [662, 0.06, 0.2]].forEach(([f, v, r]) => { ton(f, t + d, { a: 0.001, r, laut: v * l }); ton(f * 1.011, t + d, { a: 0.001, r: r * 0.7, laut: v * l * 0.5 }); }); }); },
+    // Ringkuh: Der Boden reisst – Knacken in der Erde, darunter ein Grollen.
+    "rku-riss": (t) => { ton(62, t, { typ: "triangle", f2: 44, gleit: 0.4, a: 0.05, h: 0.12, r: 0.3, laut: 0.4 }); for (let i = 0; i < 8; i += 1) rausch(t + i * 0.055 + Math.random() * 0.03, { dauer: 0.016, f: 520 + Math.random() * 800, q: 2.4, a: 0.001, r: 0.022, laut: 0.5 * (0.6 + Math.random() * 0.5) }); },
+    // Ringkuh: Ein Stück Kante rutscht ab und klatscht unten auf.
+    "rku-bruch": (t) => { rausch(t, { dauer: 0.62, typ: "lowpass", f: 900, f2: 160, a: 0.03, r: 0.45, laut: 0.75 }); ton(84, t, { f2: 34, gleit: 0.3, a: 0.004, r: 0.45, laut: 0.7 }); [0.2, 0.31, 0.45].forEach((d, i) => ton(110 - i * 16, t + d, { f2: 48, gleit: 0.06, a: 0.002, r: 0.1, laut: 0.4 - i * 0.08 })); },
+    // Ringkuh: Kopf gegen Laternenpfahl – hohles Holz, die Laterne scheppert.
+    "rku-pfahl": (t) => { ton(196, t, { typ: "triangle", f2: 138, gleit: 0.05, a: 0.001, r: 0.16, laut: 0.7 }); ton(92, t, { f2: 52, gleit: 0.08, a: 0.002, r: 0.16, laut: 0.55 }); rausch(t, { dauer: 0.03, f: 760, q: 1.4, a: 0.001, r: 0.04, laut: 0.5 }); [0.05, 0.11, 0.18].forEach((d, i) => { ton(690 - i * 40, t + d, { a: 0.001, r: 0.06, laut: 0.07 }); rausch(t + d, { dauer: 0.012, f: 1500, q: 3, r: 0.015, laut: 0.13 }); }); },
+    // Ringkuh: Die Königin ist ausser Atem.
+    "rku-schnauf": (t) => { [0, 0.42, 0.84].forEach((d, i) => { rausch(t + d, { dauer: 0.24, f: 480, f2: 300, q: 0.9, a: 0.06, r: 0.15, laut: 0.55 - i * 0.1 }); rausch(t + d + 0.22, { dauer: 0.16, f: 330, f2: 560, q: 1.2, a: 0.06, r: 0.08, laut: 0.26 - i * 0.05 }); }); },
+    // Ringkuh: ein Satz zur Seite.
+    "rku-hopp": (t) => { rausch(t, { dauer: 0.13, f: 420, f2: 860, q: 0.8, a: 0.02, r: 0.09, laut: 0.36 }); [0.24, 0.29].forEach((d) => ton(98, t + d, { f2: 48, gleit: 0.05, a: 0.002, r: 0.08, laut: 0.42 })); },
+    // Ringkuh: Meine Kuh ist draussen – ein langes, gekränktes Muhen, das absinkt.
+    "rku-ende": (t) => {
+      const a = ctx.createGain(), f1 = filter("bandpass", 240, 2.4), f2 = filter("bandpass", 600, 3); a.connect(f1).connect(bus); a.connect(f2).connect(bus);
+      f1.frequency.setValueAtTime(420, t); f1.frequency.linearRampToValueAtTime(210, t + 1.1); f2.frequency.setValueAtTime(820, t); f2.frequency.linearRampToValueAtTime(470, t + 1.1);
+      ton(132, t, { typ: "sawtooth", f2: 92, gleit: 0.5, a: 0.06, h: 0.34, r: 0.2, laut: 0.8, vib: 5, ziel: a }); ton(94, t + 0.42, { typ: "sawtooth", f2: 58, gleit: 0.7, a: 0.08, h: 0.3, r: 0.42, laut: 0.8, vib: 4, ziel: a });
+    },
     // === Ringkuh: erzeugte Klänge – Ende ===
     // === Kantönligeist: erzeugte Klänge – Anfang ===
     "kge-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
@@ -3216,7 +3285,7 @@
     "nbl-ende": 3,
     // Nicht blinzeln: Pegel – Ende
     // Ringkuh: Pegel – Anfang
-    "rku-ende": 3,
+    "rku-los": -5, "rku-stoss": -4, "rku-konter": -3, "rku-scharr": 3, "rku-sturm": 0.5, "rku-muh": -3, "rku-plumps": -4, "rku-platsch": -3.5, "rku-glocke": -5, "rku-treichel": -4.5, "rku-riss": -5, "rku-bruch": -4, "rku-pfahl": -1.5, "rku-schnauf": 8, "rku-hopp": 0, "rku-ende": -2,
     // Ringkuh: Pegel – Ende
     // Kantönligeist: Pegel – Anfang
     "kge-ende": 3,

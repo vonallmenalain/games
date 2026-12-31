@@ -827,7 +827,7 @@ export const SPIELE = [
   {
     seite: "ringkuh", spiel: "cowFight", page: "ringkuh", js: "ringkuh.js",
     titel: "Ringkuh", buehne: { id: "rku-stage", klasse: "cm-stage rku-stage" },
-    text: "Ringkuh: Kuhkampf im Wallis, und du bist die Kuh – ein Wisch, und du rammst mit gesenkten Hörnern los. Stoss die anderen aus dem Ring, bevor sie dich hinausstossen. Wer scharrt, greift gleich an. Am Ende wartet die Königin.",
+    text: "Ringkuh: Kuhkampf im Wallis, und du bist die Kuh – ein Wisch, und du rammst mit gesenkten Hörnern los. Stoss die anderen aus dem Ring, bevor sie dich hinausstossen. Wer scharrt, greift gleich an. Alle fünf Kämpfe kommt die Königin.",
     baut: "die Arena in den Walliser Alpen, die Eringerkühe mit ihren Glocken und das Publikum rundherum",
   },
   {
