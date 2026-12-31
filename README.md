@@ -4559,16 +4559,34 @@ nur das Spielprinzip; einen Tag später, als es stimmte, kam das Bild. Der Kern
 (`kernBauen`) kennt kein Bild, das Gezeichnete steht in einem Teil («Das
 Bild»): An den Regeln hat sich dabei nichts geändert.
 
-**Die Holzbahn** (`bilder/brio-bahn/`, 16 WebP mit fester `?v=`-Nummer im
-Code). Ausgesucht aus sechs Entwürfen. Alle Teile sind aus einer Szene in
-Blender gerechnet – Buchenschienen mit zwei Rillen und Zapfen, Drehscheiben
-aus Nussbaum mit Pfeilen aus Ahorn, Klötzchenhäuser, Loks und Wagen mit
-Magneten –, damit Licht, Schatten und Blickwinkel überall gleich sind. Die
-Wolldecke ist mit Higgsfield gemacht. Der Blick geht 30° schräg von oben,
-gestreckt, bis der Boden unverzerrt ist: Ein Feld bleibt ein Quadrat, und was
-`h` hoch ist, ragt um 0,58 × `h` nach oben. Das Licht kommt von links oben,
-auch im Querformat; darum werden Teile nie einfach gedreht, jede Richtung hat
-ihr eigenes Bild (Lok und Wagen je 64).
+**Die Holzbahn** (`bilder/brio-bahn/`, 15 WebP mit fester `?v=`-Nummer im
+Code). Ausgesucht aus sechs Entwürfen; gewünscht war, dass das Spiel dem
+Entwurfsbild so ähnlich wird wie nur möglich. Darum sind Schienen,
+Drehscheiben, Tunnel, Häuser und Decke **aus dem Entwurf selbst geschnitten**
+(mit Higgsfield gemacht, ebenso je eine aufgeräumte Fassung ohne Züge, ein
+grosses Haus und die leere Decke). Der Entwurf liegt auf demselben Raster wie
+das Spiel, ein Feld ist dort 250 Punkte breit. Nur Loks und Wagen sind aus
+einer Szene in Blender gerechnet, weil es sie in 64 Richtungen braucht. Bis
+dahin war alles aus dieser Szene; das Holz sah glatter aus und die Schatten
+waren blasser.
+
+Der Blick geht schräg von oben, gestreckt, bis der Boden unverzerrt ist: Ein
+Feld bleibt ein Quadrat, was hoch ist, ragt nach oben. Das Licht kommt von
+links oben, auch im Querformat; darum werden Teile nie einfach gedreht, jede
+Richtung hat ihr eigenes Bild.
+
+* **Geraden** sind vier Felder am Stück und schliessen am Ende wieder an den
+  Anfang an. So läuft die Maserung über lange Strecken durch, und benachbarte
+  Bretter sind ungleich hell. **Kurven** gibt es je Richtung drei.
+* **Fugen** – der Zapfen in der Nut – sitzen nur dort, wo etwas zusammenstösst:
+  an den Enden der Kurven und rund um die Drehscheiben (`fugenVon`).
+* **Drehscheiben** haben drei Maserungen, der Pfeil liegt als helles Holz
+  darauf.
+* **Schatten.** Im Entwurf gemessen: am Holz fast schwarz, nach einem Fünftel
+  Feld verlaufen (`VERLAUF`). `gleisSchatten` baut das aus vielen Strichen auf,
+  jeder etwas weiter nach rechts unten. Haus, Tunnel und Scheibe haben ihren
+  Schatten als Bild; auf den eigenen Schienen liegt er schwächer (`schatten`),
+  weil sie höher sind als der Boden.
 
 **Die Wolldecke** besteht aus zwei Bildern, die `deckeMalen` übereinanderlegt:
 `falten` (Farbe und Falten, weich und klein) füllt das ganze Bild, `wolle` ist
@@ -4576,8 +4594,11 @@ das Gewebe als nahtlose Kachel auf Mittelgrau. So hat das Gewebe immer
 denselben Massstab zur Bahn (`WOLLE`, 250 Bildpunkte je Feld, wie im Entwurf)
 und ist überall gleich scharf. Vorher war es ein einziges Bild: oben und unten
 unscharf wie ein Foto, auf dem Handy zu nah und auf dem Tablet hochgezogen.
+Das Korn ist auf den Entwurf abgestimmt, vom feinsten Haar bis zur Flocke.
 
-**Zehn Farben aus einem Bild.** Haus und Zug gibt es zweimal: mit schwarzem
+**Zehn Farben.** Die Häuser stehen fertig lackiert in einem Blatt (`haeuser`),
+umgefärbt aus einem einzigen roten: Lack und Glanz sind getrennt, damit das
+Licht auf jeder Farbe gleich liegt. Die Züge gibt es zweimal: mit schwarzem
 Lack und als Unterschied zu weissem. `gefaerbt()` rechnet daraus jede Farbe
 (weisser Anteil × Farbe + schwarzes Bild, im Umriss `-form`); Räder, Magnete
 und Glanz bleiben, wie sie sind. Die Blätter der Züge entstehen einzeln, eines
@@ -4586,7 +4607,8 @@ je Bild, bevor die Farbe zum ersten Mal kommt (`vorbereiten`).
 **Hineinfahren.** Haus und Tunnel sind hohl. Gemalt wird in Schichten: Schatten
 und das Dunkel hinter dem Tor, dann die Züge, dann Wände und Dach. So
 verschwindet ein Zug von selbst durchs Tor, unter das Dach oder hinter das
-Haus. Der Kern vergisst ihn, sobald der Wagen im Feld ist; das Bild lässt ihn
+Haus. Im Tor wird er nach hinten dunkler (`tor`), und innen schimmert es in
+der Farbe des Hauses. Der Kern vergisst ihn, sobald der Wagen im Feld ist; das Bild lässt ihn
 in `state.einfahrt` noch ganz hineinfahren und hält ihn dort an, wo ihn
 niemand mehr sieht (`HINEIN`, je nach Richtung).
 
@@ -4636,8 +4658,10 @@ und Gelb, dann Grün, Schwarz und Orange, dann Violett, Rosa und Türkis;
 innerhalb einer Gruppe mischt der Fahrplan (`FARB_GRUPPEN`). Weiss kommt so
 gewünscht immer ganz am Schluss, mit der neunten Weiche.
 Mehr als zehn sind es bewusst nicht. Der Lack (`ton`) ist so gewählt, dass
-fertig beleuchtete Häuser und Züge aller Paare mindestens 25 auseinander liegen
-(CIEDE2000); eine elfte Farbe käme einer anderen deutlich näher.
+fertig beleuchtete Züge aller Paare mindestens 24 auseinander liegen
+(CIEDE2000) und jeder Zug aussieht wie sein Haus; eine elfte Farbe käme einer
+anderen deutlich näher. Die Töne stehen zweimal: in `FARBE` und fest in
+`haeuser`.
 
 **Die Netze** (`NETZE`) liegen auf 6 × 9 Feldern, im Querformat auf der Seite
 (Spalten und Zeilen vertauscht). Zwölf sind fest eingetragen, jede Runde
