@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun|ohb|dnr|gol|ris|swl|dtr|slw|bxs|tf2)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun|ohb|dnr|gol|ris|swl|dtr|slw|bxs|tf2|rks|lvf|liw|nbl|rku|kge|las|pls)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -869,7 +869,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers", "noBrakes", "kebabStand", "goliath", "worldRift", "blackHole", "revolvingDoor", "sleepWalker", "pitStop", "rocketFlight"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers", "noBrakes", "kebabStand", "goliath", "worldRift", "blackHole", "revolvingDoor", "sleepWalker", "pitStop", "rocketFlight", "recoil", "lavaEscape", "wallPose", "dontBlink", "cowFight", "cantonClaim", "lassoLoop", "planetSoup"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -931,6 +931,155 @@ async function bereichAuf(seite, id) {
   const schalter = seite.locator(`#adm-${id} > .adm-block-kopf .adm-klapp-knopf`);
   await schalter.waitFor({ timeout: 8000 });
   if (await schalter.getAttribute("aria-expanded") !== "true") await schalter.click();
+}
+
+// ---------------------------------------------------------------------------
+// Spiele mit einem Kern (KERN-ANFANG bis KERN-ENDE im Skript)
+// ---------------------------------------------------------------------------
+/*
+ * Was für alle Spiele aus demselben Gerüst gilt (seit 31.12.2026): Der Kern
+ * rechnet ohne Bild, Uhr und fremden Zufall; dieselbe Saat gibt überall
+ * dieselbe Welt und denselben Lauf, hier wie im Browser und auf jedem
+ * Bildschirm; die Lernkurve steigt, und blindes Tun trägt nicht; am Ende steht
+ * die Welt still, die Tafel sagt, woran es lag; und der aufgezeichnete Lauf
+ * ist beim Zuschauen Schritt für Schritt derselbe.
+ *
+ *   art        "z": Züge ({ art, p }) · "h": Hand ({ a, b, c }, je zwei Schritte)
+ *   kurve      { neuling: [von, bis], … } Sekunden im Median; die Punkte müssen
+ *              von einer Güte zur nächsten um steigt (Vorgabe 1,25) wachsen
+ *   blind      { name: (nr, kern) => (S) => Handlungen oder Hand }
+ *   blindAnteil  höchstens dieser Teil der Punkte des Neulings (Median)
+ *   laeufe     wie viele Runden je Güte
+ * Zurück kommt { kern, rein, tabelle } für die eigenen Prüfungen des Spiels.
+ */
+async function kernSpiel({ pfad, name, id, global, vor, art, fassung, kurve, steigt = 1.25, blind = {}, blindAnteil = 0.6, laeufe = 15, saat = 4, grenze = 400 }) {
+  const quelle = readFileSync(path.join(WURZEL, `${pfad}.js`), "utf8"), teil = quelle.slice(quelle.indexOf("// KERN-ANFANG"), quelle.indexOf("// KERN-ENDE")), kernText = teil.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/.*$/gm, "");
+  pruefe(kernText.length > 1000 && !/Math\.(random|sin|cos|exp|pow|hypot|atan2|atan|tan|log|log2|cbrt)\b|\*\*|performance|\bDate\b|\bwindow\b|\bdocument\b|innerWidth/.test(kernText), `${name}: Der Kern würfelt selbst, schaut auf die Uhr oder den Bildschirm, oder er rechnet mit Funktionen, die nicht jedes Gerät gleich rechnet.`);
+  // sort mit einem Würfel vergleicht je Browser verschieden oft: eine andere Welt.
+  pruefe(!/sort\(\(\) *=>/.test(kernText), `${name}: Der Kern mischt mit sort und einem Würfel – das gibt je Browser eine andere Welt.`);
+  pruefe(!/PLATZHALTER/.test(quelle), `${name}: Im Skript steht noch ein PLATZHALTER.`);
+  const kern = new Function(`${teil}; return kern;`)(), mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1];
+  // Ein Lauf ohne Bild. steuer(S) gibt, was die Hand tut.
+  const rein = (nr, steuer) => {
+    const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 7919 + 13))), hand = { a: 0, b: 0, c: 0 }, ende = grenze * 1000 / kern.K.TAKT_MS;
+    while (!S.aus && S.tick < ende) {
+      if (art === "h") { if (S.tick % 2 === 0) Object.assign(hand, steuer(S) || {}); kern.schritt(S, hand); } else { for (const e of steuer(S) || []) kern.tu(S, e.art, e.p); if (!S.aus) kern.schritt(S); }
+      S.ereignis.length = 0;
+    }
+    return S;
+  };
+  const mit = (guete) => (nr) => { const P = kern.pilotNeu({ guete, saat: nr + 1 }); return rein(nr, (S) => kern.pilot(S, P)); };
+  const zeile = (l) => ({ sek: Math.round(mitte(l.map((S) => S.tick * kern.K.TAKT_MS / 1000))), punkte: mitte(l.map((S) => S.punkte)), hoechstens: Math.max(...l.map((S) => S.punkte)) });
+  const nrn = Array.from({ length: laeufe }, (_, i) => i + 1), tabelle = {};
+  for (const guete of Object.keys(kurve)) tabelle[guete] = zeile(nrn.map(mit(guete)));
+  const gueten = Object.keys(kurve);
+  pruefe(gueten.every((x) => tabelle[x].sek >= kurve[x][0] && tabelle[x].sek <= kurve[x][1]) && gueten.every((x, i) => !i || tabelle[x].punkte >= tabelle[gueten[i - 1]].punkte * steigt),
+    `${name}: Die Lernkurve stimmt nicht (Sekunden, Punkte, meiste): ${JSON.stringify(tabelle)}`);
+  const ohne = {}; for (const [wie, f] of Object.entries(blind)) ohne[wie] = zeile(nrn.map((nr) => rein(nr, f(nr, kern))));
+  pruefe(Object.values(ohne).every((z) => z.punkte <= tabelle[gueten[0]].punkte * blindAnteil), `${name}: Nichts tun oder ein blindes Muster trägt zu weit: ${JSON.stringify({ ...ohne, neuling: tabelle[gueten[0]] })}`);
+
+  // Im Browser: derselbe Lauf wie hier, auf jedem Bildschirm; danach das Ende.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    // Gerechnet und gezeichnet wird hier nur, wenn es die Prüfung sagt.
+    await seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (!window.__still) f(t); }); });
+    await seite.goto(`${BASIS}/${pfad}`, { waitUntil: "load" });
+    await seite.waitForFunction((wo) => window[wo]?.bereit?.(), global, { timeout: 30000 });
+    const satz = await seite.evaluate((v) => { window.__still = true; return document.querySelector(`.${v}-prompt`)?.textContent || ""; }, vor);
+    pruefe(satz.length > 20 && satz.length <= 170 && !/ß/.test(satz), `${name}: Der Satz vor dem Start fehlt oder ist zu lang (${satz.length}): «${satz}»`);
+    const spiele = () => seite.evaluate(([wo, nr]) => {
+      const G = window[wo], st = G.state; G.halte(nr); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "koenner", saat: nr }); G.losGehts();
+      for (let n = 0; n < 5e4 && !st.endet; n += 1) { G.takt(1 / 60); if (n % 240 === 0) G.zeichnen(); }
+      G.autopilot(false); return { lauf: [...G.kern.abdruck(st.S), st.S.grund], punkte: st.punkte, gezeigt: document.querySelector(".cm-count-value")?.textContent };
+    }, [global, saat]);
+    const laeufeHier = []; for (const [width, height] of [[420, 760], [320, 568], [844, 390], [1440, 900]]) { await seite.setViewportSize({ width, height }); await seite.waitForTimeout(80); laeufeHier.push(await spiele()); }
+    // Dieselbe Welt ohne Bild, hier in Node
+    const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat))), P = kern.pilotNeu({ guete: "koenner", saat }), hand = { a: 0, b: 0, c: 0 };
+    while (!S.aus && S.tick < 1e5) { if (art === "h") { if (S.tick % 2 === 0) Object.assign(hand, kern.pilot(S, P)); kern.schritt(S, hand); } else { for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); if (!S.aus) kern.schritt(S); } S.ereignis.length = 0; }
+    const hier = JSON.stringify([...kern.abdruck(S), S.grund]);
+    pruefe(S.punkte > 0 && laeufeHier.every((l) => JSON.stringify(l.lauf) === hier && l.punkte === S.punkte && l.gezeigt === String(S.punkte)), `${name}: Dieselbe Saat gibt nicht überall denselben Lauf (hier ${hier}): ${JSON.stringify(laeufeHier)}`);
+    // Nach dem Ende steht die Welt still, nur das Unglück läuft noch.
+    const still = await seite.evaluate((wo) => { const G = window[wo], a = JSON.stringify(G.kern.abdruck(G.state.S)); for (let i = 0; i < 60; i += 1) { G.takt(1 / 60); if (i % 10 === 0) G.zeichnen(); } return a === JSON.stringify(G.kern.abdruck(G.state.S)); }, global);
+    await seite.evaluate(() => { window.__still = false; });
+    await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {});
+    await seite.waitForFunction((wo) => document.querySelector(".cm-result-score")?.textContent === String(window[wo].state.punkte), global, { timeout: 4000 }).catch(() => {});
+    const tafel = await seite.evaluate((wo) => ({ phase: window[wo].state.phase, zahl: document.querySelector(".cm-result-score")?.textContent, text: document.querySelector(".cm-panel")?.innerText || "" }), global);
+    pruefe(still && tafel.phase === "ende" && tafel.zahl === String(S.punkte) && /\S{3,} · \d+ s/.test(tafel.text), `${name}: Nach dem Ende bewegt sich die Welt noch, oder auf der Tafel fehlt die Zahl, der Grund oder die Zeit: ${JSON.stringify({ still, ...tafel })}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `${name}: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    await kontext.close();
+  }
+
+  // Aufgezeichnet und angeschaut: Schritt für Schritt derselbe Lauf.
+  {
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      const echt = performance.now.bind(performance), t0 = echt(); window.__uhr = null; window.__mal = 1; performance.now = () => window.__uhr ?? t0 + (echt() - t0) * window.__mal;
+      if (sessionStorage.getItem("__kern")) { window.__mal = 8; return; } sessionStorage.setItem("__kern", "1"); localStorage.setItem("mini.name", "Kernprobe");
+    });
+    await seite.goto(`${BASIS}/${pfad}`, { waitUntil: "load" });
+    await seite.waitForFunction((wo) => window[wo]?.bereit?.(), global, { timeout: 30000 });
+    const spur = await seite.evaluate(([wo, nr]) => {
+      const G = window[wo], st = G.state, l = []; window.__uhr = performance.now(); G.halte(nr); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.autopilot({ guete: "koenner", saat: nr }); G.losGehts();
+      for (let n = 0; n < 5e4 && !st.endet; n += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); l.push(G.kern.abdruck(st.S)); }
+      for (let n = 0; n < 60; n += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); }
+      G.autopilot(false); return l;
+    }, [global, saat + 1]);
+    await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {});
+    await seite.waitForFunction((x) => [...(window.__miniGeister?.keys?.() || [])].some((k) => k.startsWith(`${x}_`)), id, { timeout: 5000 }).catch(() => {});
+    const gespielt = await seite.evaluate(([wo, x, a]) => {
+      const st = window[wo].state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`${x}_${kennung}`) || null, z = a === "z" ? window.LernappGeist.entpackeZuege(geist?.bahn) : window.LernappGeist.entpacke(geist?.bahn);
+      return { kennung, saat: z?.s ?? null, level: geist?.level || "", zeichen: String(geist?.bahn || "").length, lauf: [...window[wo].kern.abdruck(st.S), st.S.grund] };
+    }, [global, id, art]);
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === fassung && gespielt.zeichen > 100, `${name}: Der Lauf wird nicht mit Saat und Eingaben hinterlegt: ${JSON.stringify(gespielt)}`);
+    await seite.goto(`${BASIS}/${pfad}?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
+    await seite.waitForFunction((wo) => window[wo]?.state?.phase === "zuschauen", global, { timeout: 20000 }).catch(() => {});
+    const damals = new Map(spur.map((p) => [p[0], JSON.stringify(p)]));
+    for (const wie of ["erste", "zweite"]) {
+      if (wie === "zweite") { await seite.click(".gz-nochmal").catch(() => {}); await seite.waitForFunction((wo) => window[wo].state.phase === "zuschauen" && !window[wo].state.endet, global, { timeout: 6000 }).catch(() => {}); }
+      await seite.evaluate((wo) => {
+        window.__schau = { weg: [], aus: false }; const G = window[wo], st = G.state;
+        const f = () => { if (st.phase === "zuschauen" && !st.endet && st.S.tick > 3) window.__schau.weg.push(G.kern.abdruck(st.S)); if (!window.__schau.aus) requestAnimationFrame(f); }; requestAnimationFrame(f);
+      }, global);
+      // Beim Zuschauen führen weder Finger noch Tasten.
+      await seite.mouse.move(160, 400); await seite.mouse.down(); await seite.mouse.move(260, 300); await seite.mouse.up(); await seite.keyboard.press("Space");
+      await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
+      const a = await seite.evaluate((wo) => { window.__schau.aus = true; const st = window[wo].state; return { phase: st.phase, lauf: [...window[wo].kern.abdruck(st.S), st.S.grund], tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), weg: window.__schau.weg }; }, global);
+      const beide = a.weg.filter((q) => damals.has(q[0])), anders = beide.filter((q) => JSON.stringify(q) !== damals.get(q[0])).length;
+      pruefe(a.phase === "zuschauen" && a.tafel && JSON.stringify(a.lauf) === JSON.stringify(gespielt.lauf) && beide.length > 5 && anders === 0,
+        `${name}: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: gespielt.lauf, angeschaut: a.lauf, tafel: a.tafel, verglichen: beide.length, anders })}`);
+    }
+    await kontext.close();
+  }
+  if (art === "z") {
+    // Mehrspieler, nachgestellt: Die Züge kommen verspätet an, und mancher geht
+    // verloren, weil gleich der nächste folgt. Der trägt den davor mit.
+    const { kontext, seite } = await neueSeite({ width: 420, height: 760 });
+    await seite.addInitScript(() => {
+      const echt = performance.now.bind(performance); window.__uhr = null; window.__zuege = []; performance.now = () => window.__uhr ?? echt();
+      const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (window.__uhr === null) f(t); });
+      const live = { aktiv: () => true, gestartet: () => true, buehne: (o) => { window.__buehne = o; }, zug: (p, ort) => { window.__zuege.push({ t: Math.round(performance.now() - window.__t0), p, ...ort }); } };
+      Object.defineProperty(window, "LernappLiveSpiel", { configurable: true, set() {}, get: () => new Proxy(live, { get: (o, k) => (k in o ? o[k] : () => null) }) });
+    });
+    await seite.goto(`${BASIS}/${pfad}`, { waitUntil: "load" });
+    await seite.waitForFunction((wo) => window[wo]?.bereit?.() && window.__buehne, global, { timeout: 20000 });
+    const mehr = await seite.evaluate(([wo, nr]) => {
+      const G = window[wo], st = G.state, takte = (n) => { for (let i = 0; i < n && !st.endet; i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); } }, ende = () => [...G.kern.abdruck(st.S), st.S.grund].join("/");
+      window.__uhr = performance.now(); window.__t0 = window.__uhr;
+      // Der zweite von zwei Zügen in derselben Millisekunde geht 3 ms später hinaus.
+      const spaeter = window.setTimeout; window.setTimeout = (f, ms, ...rest) => { if (ms !== 3) return spaeter(f, ms, ...rest); const u = window.__uhr; window.__uhr += 3; f(); window.__uhr = u; return 0; };
+      G.autopilot({ guete: "koenner", saat: nr }); window.__buehne.los(); takte(5e4); G.autopilot(false); window.setTimeout = spaeter;
+      const gespielt = ende(), W = st.S.W, zuege = window.__zuege; let x = 12345, an = 0, eben = false; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
+      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(i && n && n.t - z.t < 900 && !eben && zz() < 0.4); eben = weg; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
+      for (let i = 0; i < 400; i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); }
+      G.kern.neueWelt = () => W; const t1 = window.__uhr;
+      window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
+      const los = st.phase; takte(5e4); return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length };
+    }, [global, saat + 2]);
+    pruefe(mehr.los === "zuschauen" && mehr.zuege > 5 && mehr.gespielt === mehr.gesehen, `${name}: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf: ${JSON.stringify(mehr)}`);
+    await kontext.close();
+  }
+  return { kern, rein, tabelle };
 }
 
 // Klassen, die auf der Seite stehen und im Stylesheet keine Regel haben.
@@ -4774,6 +4923,14 @@ try {
     ["/schlafwandler", "Schlafwandler", () => window.LernappSchlafwandler.kursText(40)],
     ["/boxenstopp", "Boxenstopp", () => window.LernappBoxenstopp.kursText(20)],
     ["/tunnelflug-2", "Tunnelflug 2", () => window.LernappTunnelflug2.kursText(40)],
+    ["/rueckstoss", "Rückstoss", () => window.LernappRueckstoss.kursText(40)],
+    ["/lavaflucht", "Lavaflucht", () => window.LernappLavaflucht.kursText(40)],
+    ["/loch-in-der-wand", "Loch in der Wand", () => window.LernappLochWand.kursText(40)],
+    ["/nicht-blinzeln", "Nicht blinzeln", () => window.LernappNichtBlinzeln.kursText(40)],
+    ["/ringkuh", "Ringkuh", () => window.LernappRingkuh.kursText(40)],
+    ["/kantoenligeist", "Kantönligeist", () => window.LernappKantoenligeist.kursText(40)],
+    ["/lasso", "Lasso", () => window.LernappLasso.kursText(40)],
+    ["/planetensuppe", "Planetensuppe", () => window.LernappPlanetensuppe.kursText(40)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -38412,6 +38569,110 @@ try {
   }
   // Tunnelflug 2: Ende.
 
+  // --- 4g123. Rückstoss ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "rueckstoss", name: "Rückstoss", id: "recoil", global: "LernappRueckstoss", vor: "rks", art: "z", fassung: "z1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => [] }, blindAnteil: 1,
+    });
+  }
+  // Rückstoss: Ende.
+
+  // --- 4g124. Lavaflucht ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "lavaflucht", name: "Lavaflucht", id: "lavaEscape", global: "LernappLavaflucht", vor: "lvf", art: "h", fassung: "h1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+    });
+  }
+  // Lavaflucht: Ende.
+
+  // --- 4g125. Loch in der Wand ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "loch-in-der-wand", name: "Loch in der Wand", id: "wallPose", global: "LernappLochWand", vor: "liw", art: "z", fassung: "z1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => [] }, blindAnteil: 1,
+    });
+  }
+  // Loch in der Wand: Ende.
+
+  // --- 4g126. Nicht blinzeln ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "nicht-blinzeln", name: "Nicht blinzeln", id: "dontBlink", global: "LernappNichtBlinzeln", vor: "nbl", art: "h", fassung: "h1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+    });
+  }
+  // Nicht blinzeln: Ende.
+
+  // --- 4g127. Ringkuh ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "ringkuh", name: "Ringkuh", id: "cowFight", global: "LernappRingkuh", vor: "rku", art: "z", fassung: "z1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => [] }, blindAnteil: 1,
+    });
+  }
+  // Ringkuh: Ende.
+
+  // --- 4g128. Kantönligeist ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "kantoenligeist", name: "Kantönligeist", id: "cantonClaim", global: "LernappKantoenligeist", vor: "kge", art: "h", fassung: "h1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+    });
+  }
+  // Kantönligeist: Ende.
+
+  // --- 4g129. Lasso ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "lasso", name: "Lasso", id: "lassoLoop", global: "LernappLasso", vor: "las", art: "h", fassung: "h1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+    });
+  }
+  // Lasso: Ende.
+
+  // --- 4g130. Planetensuppe ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "planetensuppe", name: "Planetensuppe", id: "planetSoup", global: "LernappPlanetensuppe", vor: "pls", art: "z", fassung: "z1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => [] }, blindAnteil: 1,
+    });
+  }
+  // Planetensuppe: Ende.
+
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
   // steht. Und kein Weg nebenan ins Spiel ohne Turnier.
@@ -38804,7 +39065,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 32 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 40 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 6
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "TFertig", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -38837,7 +39098,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*32 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*40 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier Neu Fertig", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 3, 9, 8])
@@ -38861,7 +39122,7 @@ try {
         drin: [...(kopf?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*33 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 33 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
+    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*41 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 41 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
       `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("10");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 10, null, { timeout: 4000 }).catch(() => {});
@@ -38873,7 +39134,7 @@ try {
         drin: [...(koepfe[1]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*32 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
+    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*40 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
       && JSON.stringify(imFertig.drin) === JSON.stringify(["Tier von Turmbau"]),
       `Tier Neu Fertig nimmt kein Spiel auf, oder steht nicht zwischen Tier Neu und Tier 1: ${JSON.stringify(imFertig)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");

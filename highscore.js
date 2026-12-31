@@ -176,6 +176,14 @@
     { id: "revolvingDoor", titel: "Drehtür", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.drehtuer", einheit: "Gäste" },
     { id: "sleepWalker", titel: "Schlafwandler", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schlafwandler", einheit: "Meter" },
     { id: "pitStop", titel: "Boxenstopp", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.boxenstopp", einheit: "Punkte" },
+    { id: "recoil", titel: "Rückstoss", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.rueckstoss", einheit: "Punkte" },
+    { id: "lavaEscape", titel: "Lavaflucht", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.lavaflucht", einheit: "Punkte" },
+    { id: "wallPose", titel: "Loch in der Wand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.lochInDerWand", einheit: "Punkte" },
+    { id: "dontBlink", titel: "Nicht blinzeln", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.nichtBlinzeln", einheit: "Punkte" },
+    { id: "cowFight", titel: "Ringkuh", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.ringkuh", einheit: "Punkte" },
+    { id: "cantonClaim", titel: "Kantönligeist", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kantoenligeist", einheit: "Punkte" },
+    { id: "lassoLoop", titel: "Lasso", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.lasso", einheit: "Punkte" },
+    { id: "planetSoup", titel: "Planetensuppe", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.planetensuppe", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

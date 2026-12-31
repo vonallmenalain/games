@@ -1345,6 +1345,30 @@
     "rakete.welt": { d: "rakete-welt" },
     "rakete.crash": { d: "rakete-crash" },
     // === Boxenstopp: Klangplätze – Ende ===
+    // === Rückstoss: Klangplätze – Anfang ===
+    "rueckstoss.ende": { s: "rks-ende" },
+    // === Rückstoss: Klangplätze – Ende ===
+    // === Lavaflucht: Klangplätze – Anfang ===
+    "lavaflucht.ende": { s: "lvf-ende" },
+    // === Lavaflucht: Klangplätze – Ende ===
+    // === Loch in der Wand: Klangplätze – Anfang ===
+    "lochwand.ende": { s: "liw-ende" },
+    // === Loch in der Wand: Klangplätze – Ende ===
+    // === Nicht blinzeln: Klangplätze – Anfang ===
+    "nichtblinzeln.ende": { s: "nbl-ende" },
+    // === Nicht blinzeln: Klangplätze – Ende ===
+    // === Ringkuh: Klangplätze – Anfang ===
+    "ringkuh.ende": { s: "rku-ende" },
+    // === Ringkuh: Klangplätze – Ende ===
+    // === Kantönligeist: Klangplätze – Anfang ===
+    "kantoenligeist.ende": { s: "kge-ende" },
+    // === Kantönligeist: Klangplätze – Ende ===
+    // === Lasso: Klangplätze – Anfang ===
+    "lasso.ende": { s: "las-ende" },
+    // === Lasso: Klangplätze – Ende ===
+    // === Planetensuppe: Klangplätze – Anfang ===
+    "planetensuppe.ende": { s: "pls-ende" },
+    // === Planetensuppe: Klangplätze – Ende ===
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1419,6 +1443,14 @@
     sleepWalker: "schlafwandler",
     pitStop: "boxenstopp",
     rocketFlight: "rakete",
+    recoil: "rueckstoss",
+    lavaEscape: "lavaflucht",
+    wallPose: "lochwand",
+    dontBlink: "nichtblinzeln",
+    cowFight: "ringkuh",
+    cantonClaim: "kantoenligeist",
+    lassoLoop: "lasso",
+    planetSoup: "planetensuppe",
   };
 
   // ---------------------------------------------------------------------------
@@ -3015,6 +3047,30 @@
       rausch(t + 0.05, { dauer: 0.7, f: 3800 * h, f2: 900, q: 1.6, a: 0.02, r: 0.5, laut: 0.24 });
     },
     // === Boxenstopp: erzeugte Klänge – Ende ===
+    // === Rückstoss: erzeugte Klänge – Anfang ===
+    "rks-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Rückstoss: erzeugte Klänge – Ende ===
+    // === Lavaflucht: erzeugte Klänge – Anfang ===
+    "lvf-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Lavaflucht: erzeugte Klänge – Ende ===
+    // === Loch in der Wand: erzeugte Klänge – Anfang ===
+    "liw-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Loch in der Wand: erzeugte Klänge – Ende ===
+    // === Nicht blinzeln: erzeugte Klänge – Anfang ===
+    "nbl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Nicht blinzeln: erzeugte Klänge – Ende ===
+    // === Ringkuh: erzeugte Klänge – Anfang ===
+    "rku-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Ringkuh: erzeugte Klänge – Ende ===
+    // === Kantönligeist: erzeugte Klänge – Anfang ===
+    "kge-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Kantönligeist: erzeugte Klänge – Ende ===
+    // === Lasso: erzeugte Klänge – Anfang ===
+    "las-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Lasso: erzeugte Klänge – Ende ===
+    // === Planetensuppe: erzeugte Klänge – Anfang ===
+    "pls-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Planetensuppe: erzeugte Klänge – Ende ===
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -3147,6 +3203,30 @@
     // Boxenstopp: Pegel – Anfang
     "bxs-gummi": 5, "bxs-wisch": 5.8, "bxs-platzt": 6.5,
     // Boxenstopp: Pegel – Ende
+    // Rückstoss: Pegel – Anfang
+    "rks-ende": 3,
+    // Rückstoss: Pegel – Ende
+    // Lavaflucht: Pegel – Anfang
+    "lvf-ende": 3,
+    // Lavaflucht: Pegel – Ende
+    // Loch in der Wand: Pegel – Anfang
+    "liw-ende": 3,
+    // Loch in der Wand: Pegel – Ende
+    // Nicht blinzeln: Pegel – Anfang
+    "nbl-ende": 3,
+    // Nicht blinzeln: Pegel – Ende
+    // Ringkuh: Pegel – Anfang
+    "rku-ende": 3,
+    // Ringkuh: Pegel – Ende
+    // Kantönligeist: Pegel – Anfang
+    "kge-ende": 3,
+    // Kantönligeist: Pegel – Ende
+    // Lasso: Pegel – Anfang
+    "las-ende": 3,
+    // Lasso: Pegel – Ende
+    // Planetensuppe: Pegel – Anfang
+    "pls-ende": 3,
+    // Planetensuppe: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {

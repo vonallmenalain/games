@@ -11532,6 +11532,38 @@ gemalt und die Grafikkarte einmal weg, alle Klänge, der Stillstand nach dem End
 und die Tafel, ohne WebGL 2, zweimal Zuschauen, ein sehr langer Flug in der
 Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 
+### Rückstoss (Dezember 2026)
+
+**Rückstoss** (`rueckstoss.js`, `recoil`) PLATZHALTER
+
+### Lavaflucht (Dezember 2026)
+
+**Lavaflucht** (`lavaflucht.js`, `lavaEscape`) PLATZHALTER
+
+### Loch in der Wand (Dezember 2026)
+
+**Loch in der Wand** (`loch-in-der-wand.js`, `wallPose`) PLATZHALTER
+
+### Nicht blinzeln (Dezember 2026)
+
+**Nicht blinzeln** (`nicht-blinzeln.js`, `dontBlink`) PLATZHALTER
+
+### Ringkuh (Dezember 2026)
+
+**Ringkuh** (`ringkuh.js`, `cowFight`) PLATZHALTER
+
+### Kantönligeist (Dezember 2026)
+
+**Kantönligeist** (`kantoenligeist.js`, `cantonClaim`) PLATZHALTER
+
+### Lasso (Dezember 2026)
+
+**Lasso** (`lasso.js`, `lassoLoop`) PLATZHALTER
+
+### Planetensuppe (Dezember 2026)
+
+**Planetensuppe** (`planetensuppe.js`, `planetSoup`) PLATZHALTER
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

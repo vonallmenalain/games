@@ -185,6 +185,14 @@
     { id: "sleepWalker", seite: "schlafwandler", page: "schlafwandler" },
     { id: "pitStop", seite: "boxenstopp", page: "boxenstopp" },
     { id: "rocketFlight", seite: "tunnelflug-2", page: "tunnelflug-2" },
+    { id: "recoil", seite: "rueckstoss", page: "rueckstoss" },
+    { id: "lavaEscape", seite: "lavaflucht", page: "lavaflucht" },
+    { id: "wallPose", seite: "loch-in-der-wand", page: "loch-in-der-wand" },
+    { id: "dontBlink", seite: "nicht-blinzeln", page: "nicht-blinzeln" },
+    { id: "cowFight", seite: "ringkuh", page: "ringkuh" },
+    { id: "cantonClaim", seite: "kantoenligeist", page: "kantoenligeist" },
+    { id: "lassoLoop", seite: "lasso", page: "lasso" },
+    { id: "planetSoup", seite: "planetensuppe", page: "planetensuppe" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -264,6 +272,14 @@
     sleepWalker: "2026-12-30",
     pitStop: "2026-12-30",
     rocketFlight: "2026-12-30",
+    recoil: "2026-12-31",
+    lavaEscape: "2026-12-31",
+    wallPose: "2026-12-31",
+    dontBlink: "2026-12-31",
+    cowFight: "2026-12-31",
+    cantonClaim: "2026-12-31",
+    lassoLoop: "2026-12-31",
+    planetSoup: "2026-12-31",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -494,6 +510,22 @@
     // Tunnelflug 2: Der Tunnelflug in 3D, von hinten gesehen – halten steigt, loslassen sinkt; sechs Welten,
     // dazwischen Röhren, die immer enger werden (WebGL, Bilder in bilder/tunnelflug-2/).
     rocketFlight: 9,
+    // Rückstoss: PLATZHALTER recoil
+    recoil: 9,
+    // Lavaflucht: PLATZHALTER lavaEscape
+    lavaEscape: 9,
+    // Loch in der Wand: PLATZHALTER wallPose
+    wallPose: 9,
+    // Nicht blinzeln: PLATZHALTER dontBlink
+    dontBlink: 9,
+    // Ringkuh: PLATZHALTER cowFight
+    cowFight: 9,
+    // Kantönligeist: PLATZHALTER cantonClaim
+    cantonClaim: 9,
+    // Lasso: PLATZHALTER lassoLoop
+    lassoLoop: 9,
+    // Planetensuppe: PLATZHALTER planetSoup
+    planetSoup: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -874,6 +906,18 @@
     // den beiden Schritten gelenkt wurde (0 bis 8), dazu 9 × wie die Fahrt endete und 36 × die Laibe
     // Ohne Bremsen: o1 zählte zehnmal so viele Punkte, die Fahrt ist dieselbe.
     noBrakes: { fassung: "o2", auch: ["o1"], eingabe: "c" },
+    // Lavaflucht: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
+    // lavaflucht.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
+    lavaEscape: { fassung: "h1", eingabe: "abc" },
+    // Nicht blinzeln: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
+    // nicht-blinzeln.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
+    dontBlink: { fassung: "h1", eingabe: "abc" },
+    // Kantönligeist: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
+    // kantoenligeist.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
+    cantonClaim: { fassung: "h1", eingabe: "abc" },
+    // Lasso: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
+    // lasso.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
+    lassoLoop: { fassung: "h1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
@@ -933,6 +977,18 @@
     // tunnelflug-2.js, meldeZug. Aus Saat und Griffen entsteht derselbe Flug neu. Bei z1 standen fast nur
     // Säulen im Weg; seit z2 liegen Balken quer, und die Strecke ist eine andere.
     rocketFlight: { fassung: "z2" },
+    // Rückstoss: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // rueckstoss.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    recoil: { fassung: "z1" },
+    // Loch in der Wand: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // loch-in-der-wand.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    wallPose: { fassung: "z1" },
+    // Ringkuh: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // ringkuh.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    cowFight: { fassung: "z1" },
+    // Planetensuppe: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // planetensuppe.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    planetSoup: { fassung: "z1" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -992,6 +1048,10 @@
     sleepWalker: { zug: true },
     pitStop: { zug: true },
     rocketFlight: { zug: true },
+    recoil: { zug: true },
+    wallPose: { zug: true },
+    cowFight: { zug: true },
+    planetSoup: { zug: true },
   };
 
   // Die Farbe des Bereichs, dieselbe wie in der App: Gedächtnis violett,

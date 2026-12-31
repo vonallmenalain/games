@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-2";
+export const FASSUNG = "2026-12-31-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -799,6 +799,54 @@ export const SPIELE = [
     titel: "Tunnelflug 2", buehne: { id: "tf2-stage", klasse: "cm-stage tf2-stage" }, gross: "bilder/tunnelflug-2",
     text: "Tunnelflug 2: Du fliegst hinter deiner Rakete her, mitten hinein – halten, und sie steigt, loslassen, und sie sinkt. Durch Tempeltore über einem Dschungelfluss, zwischen Kristallen, Eis und Neonlicht, über Lava und durch eine Werft im All. Balken liegen quer, Kolben schliessen sich, und am Ende jeder Welt wartet eine Röhre, die kaum breiter ist als du.",
     baut: "die sechs Welten, die Rakete mit ihrem Feuerstrahl und die Strecke dazwischen, alles räumlich",
+  },
+  {
+    seite: "rueckstoss", spiel: "recoil", page: "rueckstoss", js: "rueckstoss.js",
+    titel: "Rückstoss", buehne: { id: "rks-stage", klasse: "cm-stage rks-stage" },
+    text: "Rückstoss: Jeder Schuss wirft dich in die Gegenrichtung – mehr Antrieb hast du nicht. Tipp auf die Ballone, sie laden dein Rohr nach, und mehrere auf einer Linie zählen viel mehr. Vom Dorffest hinauf durch Wolken und Gewitter bis dorthin, wo der Himmel schwarz wird.",
+    baut: "den Himmel über dem Dorffest, die Ballone, die Raben und die Kanonierin mit ihrem Rohr",
+  },
+  {
+    seite: "lavaflucht", spiel: "lavaEscape", page: "lavaflucht", js: "lavaflucht.js",
+    titel: "Lavaflucht", buehne: { id: "lvf-stage", klasse: "cm-stage lvf-stage" },
+    text: "Lavaflucht: Du bist ein Maulwurf, und über dir ist der Vulkan ausgebrochen – die Lava fliesst durch genau die Gänge, die du gräbst. Grab nach unten, bieg um die Ecken, lösch sie mit Wasser, und lass dich vom Gold nicht zu weit verlocken.",
+    baut: "das Erdreich mit seinen Schichten, den Maulwurf und die Lava, die durch seine Gänge fliesst",
+  },
+  {
+    seite: "loch-in-der-wand", spiel: "wallPose", page: "loch-in-der-wand", js: "loch-in-der-wand.js",
+    titel: "Loch in der Wand", buehne: { id: "liw-stage", klasse: "cm-stage liw-stage" },
+    text: "Loch in der Wand: Eine Wand fliegt auf dich zu, und durch das Loch passt nur eine Haltung – stell Arme und Beine richtig, bevor sie da ist. Wer früh fertig ist, bekommt mehr Punkte. Wer nicht passt, landet im Wasser.",
+    baut: "das Fernsehstudio, die Wände mit ihren Löchern und den Kandidaten vor dem Wasserbecken",
+  },
+  {
+    seite: "nicht-blinzeln", spiel: "dontBlink", page: "nicht-blinzeln", js: "nicht-blinzeln.js",
+    titel: "Nicht blinzeln", buehne: { id: "nbl-stage", klasse: "cm-stage nbl-stage" },
+    text: "Nicht blinzeln: Nachts im Museum bewegen sich die Statuen, aber nur, wo du nicht hinschaust. Im Licht deiner Lampe erstarren sie und zerbröckeln, im Dunkeln kommen sie näher, und zwar von allen Seiten.",
+    baut: "das nächtliche Museum, den Lichtkegel der Lampe und die Statuen, die sich im Dunkeln bewegen",
+  },
+  {
+    seite: "ringkuh", spiel: "cowFight", page: "ringkuh", js: "ringkuh.js",
+    titel: "Ringkuh", buehne: { id: "rku-stage", klasse: "cm-stage rku-stage" },
+    text: "Ringkuh: Kuhkampf im Wallis, und du bist die Kuh – ein Wisch, und du rammst mit gesenkten Hörnern los. Stoss die anderen aus dem Ring, bevor sie dich hinausstossen. Wer scharrt, greift gleich an. Am Ende wartet die Königin.",
+    baut: "die Arena in den Walliser Alpen, die Eringerkühe mit ihren Glocken und das Publikum rundherum",
+  },
+  {
+    seite: "kantoenligeist", spiel: "cantonClaim", page: "kantoenligeist", js: "kantoenligeist.js",
+    titel: "Kantönligeist", buehne: { id: "kge-stage", klasse: "cm-stage kge-stage" },
+    text: "Kantönligeist: Du startest im Kanton Bern und willst die ganze Schweiz – zieh eine Schlaufe hinaus und zurück, und alles darin gehört dir. Solange du draussen bist, bist du verletzlich: Wer deine Linie kreuzt, wirft dich aus dem Rennen. Umgekehrt gilt das auch.",
+    baut: "die Karte der Schweiz mit ihren Kantonen, die Grenzen, die sich verschieben, und die anderen Kantone auf Raubzug",
+  },
+  {
+    seite: "lasso", spiel: "lassoLoop", page: "lasso", js: "lasso.js",
+    titel: "Lasso", buehne: { id: "las-stage", klasse: "cm-stage las-stage" },
+    text: "Lasso: Zieh mit dem Finger eine Schlinge um die Herde – je mehr Tiere auf einmal drin sind, desto mehr zählt jedes. Aber nie um den Stier: Wer den einfängt, fliegt aus dem Sattel. Und die Herde bleibt nicht stehen.",
+    baut: "die Prärie im Abendlicht, die Herde, den Stier und die Schlinge aus Seil",
+  },
+  {
+    seite: "planetensuppe", spiel: "planetSoup", page: "planetensuppe", js: "planetensuppe.js",
+    titel: "Planetensuppe", buehne: { id: "pls-stage", klasse: "cm-stage pls-stage" },
+    text: "Planetensuppe: Alles fällt zur Sonne hin – wirf Monde und Planeten hinein, und zwei gleiche verschmelzen zum nächstgrösseren. Vom Kieselstein bis zum Ringplaneten, bis es eng wird. Was zu lange über den Rand ragt, beendet die Runde.",
+    baut: "den Weltraum, die Sonne in der Mitte und die Planeten, die sich um sie drängen",
   },
 ];
 
