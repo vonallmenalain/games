@@ -17839,7 +17839,9 @@ try {
         for (const e of S.ereignis) if (e.art === "falsch") folge.push(S.aus);
       }
       const toene = W.FARBE.map((f) => f.ton);
-      const farben = { zahl: toene.length, eigen: new Set(toene).size, einzeln: W.FARBE.every((f) => /^#[0-9a-f]{6}$/.test(f.ton) && Object.keys(f).join() === "name,ton"), bahnhoefe: K.WEICHEN + 1 };
+      const farben = { zahl: toene.length, eigen: new Set(toene).size, einzeln: W.FARBE.every((f) => /^#[0-9a-f]{6}$/.test(f.ton) && Object.keys(f).join() === "name,ton"), bahnhoefe: K.WEICHEN + 1,
+        // Weiss kommt immer als Letztes, und jede Farbe genau einmal.
+        schluss: [...Array(60).keys()].every((i) => { let n = i; const F = kern.neuerFahrplan(() => { n = (n * 16807 + 11) % 2147483647; return n / 2147483647; }, W.FARB_GRUPPEN); return new Set(F.farben).size === toene.length && W.FARBE[F.farben[F.farben.length - 1]].name === "weiss"; }) };
       W.halte(null);
       return { farben, netze, jedes, genau, nochmal, nichts, plaene, ruhe, kurve, weiche, folge, min: K.MIN_FELDER };
     });
@@ -17857,7 +17859,7 @@ try {
     pruefe(Object.values(befund.weiche).every(Boolean) && befund.folge.join() === "true",
       `Brio-Bahn: Ein Tipp legt die Weiche nicht sofort um, lenkt den Zug darauf ab, oder nicht gleich der erste falsche Zug beendet die Runde: ${JSON.stringify({ weiche: befund.weiche, folge: befund.folge })}`);
 
-    pruefe(befund.farben.einzeln && befund.farben.eigen === befund.farben.zahl && befund.farben.zahl === befund.farben.bahnhoefe,
+    pruefe(befund.farben.einzeln && befund.farben.schluss && befund.farben.eigen === befund.farben.zahl && befund.farben.zahl === befund.farben.bahnhoefe,
       `Brio-Bahn: Nicht jeder Zug hat genau eine eigene Farbe: ${JSON.stringify(befund.farben)}`);
 
     // Mit dem Finger: Der erste Tipp startet nur; danach stellt jeder die

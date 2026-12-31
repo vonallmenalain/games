@@ -4559,7 +4559,7 @@ nur das Spielprinzip; einen Tag später, als es stimmte, kam das Bild. Der Kern
 (`kernBauen`) kennt kein Bild, das Gezeichnete steht in einem Teil («Das
 Bild»): An den Regeln hat sich dabei nichts geändert.
 
-**Die Holzbahn** (`bilder/brio-bahn/`, 15 WebP mit fester `?v=`-Nummer im
+**Die Holzbahn** (`bilder/brio-bahn/`, 16 WebP mit fester `?v=`-Nummer im
 Code). Ausgesucht aus sechs Entwürfen. Alle Teile sind aus einer Szene in
 Blender gerechnet – Buchenschienen mit zwei Rillen und Zapfen, Drehscheiben
 aus Nussbaum mit Pfeilen aus Ahorn, Klötzchenhäuser, Loks und Wagen mit
@@ -4569,6 +4569,13 @@ gestreckt, bis der Boden unverzerrt ist: Ein Feld bleibt ein Quadrat, und was
 `h` hoch ist, ragt um 0,58 × `h` nach oben. Das Licht kommt von links oben,
 auch im Querformat; darum werden Teile nie einfach gedreht, jede Richtung hat
 ihr eigenes Bild (Lok und Wagen je 64).
+
+**Die Wolldecke** besteht aus zwei Bildern, die `deckeMalen` übereinanderlegt:
+`falten` (Farbe und Falten, weich und klein) füllt das ganze Bild, `wolle` ist
+das Gewebe als nahtlose Kachel auf Mittelgrau. So hat das Gewebe immer
+denselben Massstab zur Bahn (`WOLLE`, 250 Bildpunkte je Feld, wie im Entwurf)
+und ist überall gleich scharf. Vorher war es ein einziges Bild: oben und unten
+unscharf wie ein Foto, auf dem Handy zu nah und auf dem Tablet hochgezogen.
 
 **Zehn Farben aus einem Bild.** Haus und Zug gibt es zweimal: mit schwarzem
 Lack und als Unterschied zu weissem. `gefaerbt()` rechnet daraus jede Farbe
@@ -4625,8 +4632,9 @@ verwirrte; wohin es ginge, zeigt die Schiene, die neben der Scheibe weiterläuft
 
 **Jeder Zug hat genau eine Farbe**, ohne Zeichen. Zeichen auf Lok und Haus
 gab es kurz, zweifarbige Züge auch; beides verwirrte. Zuerst kommen Rot, Blau
-und Gelb, dann Grün, Weiss und Schwarz, dann Violett und Orange und zuletzt
-Rosa und Türkis; innerhalb einer Gruppe mischt der Fahrplan (`FARB_GRUPPEN`).
+und Gelb, dann Grün, Schwarz und Orange, dann Violett, Rosa und Türkis;
+innerhalb einer Gruppe mischt der Fahrplan (`FARB_GRUPPEN`). Weiss kommt so
+gewünscht immer ganz am Schluss, mit der neunten Weiche.
 Mehr als zehn sind es bewusst nicht. Der Lack (`ton`) ist so gewählt, dass
 fertig beleuchtete Häuser und Züge aller Paare mindestens 25 auseinander liegen
 (CIEDE2000); eine elfte Farbe käme einer anderen deutlich näher.

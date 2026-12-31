@@ -406,8 +406,9 @@
     { name: "rosa", ton: "#fe8fbe" },
     { name: "türkis", ton: "#18c7bd" },
   ];
-  // Die geläufigsten zuerst; innerhalb einer Gruppe mischt der Fahrplan.
-  const FARB_GRUPPEN = [[0, 1, 2], [3, 4, 5], [6, 7], [8, 9]];
+  // Die geläufigsten zuerst, Weiss immer ganz am Schluss; innerhalb einer
+  // Gruppe mischt der Fahrplan.
+  const FARB_GRUPPEN = [[0, 1, 2], [3, 5, 7], [6, 8, 9], [4]];
 
   // ---------------------------------------------------------------------------
   // Zustand
@@ -749,8 +750,8 @@
    * Fehlen die Bilder (schlechtes Netz), malt das Spiel einfache Formen.
    */
   const ORT = "bilder/brio-bahn/", STAND = "?v=1";
-  const TEILE = ["decke", "gleise", "zapfen", "scheiben", "scheibenschatten", "haus", "haus-form", "hausschatten", "tunnel", "tunnelschatten", "lampegruen", "lamperot", "zug", "zug-form", "zugschatten"];
-  const DECKE = "#8e9994", BUCHE = "#e6c6a3", NUSS = "#6b4332", AHORN = "#f8e6c6", DUNKEL = "#1a120d", SCHRIFT = "#2b211a";
+  const TEILE = ["falten", "wolle", "gleise", "zapfen", "scheiben", "scheibenschatten", "haus", "haus-form", "hausschatten", "tunnel", "tunnelschatten", "lampegruen", "lamperot", "zug", "zug-form", "zugschatten"];
+  const DECKE = "#89918e", BUCHE = "#e6c6a3", NUSS = "#6b4332", AHORN = "#f8e6c6", DUNKEL = "#1a120d", SCHRIFT = "#2b211a";
   const ERSCHEINEN = 0.8;         // so lange dauert es, ein neues Gleis hinzulegen (Sekunden)
   const RICHTUNGEN = 64;
   const bilder = new Map();
@@ -1013,6 +1014,34 @@
     for (const t of teile) legeZapfen(q, t);
   }
 
+  // Die Wolldecke: zuerst Farbe und Falten über das ganze Bild, darauf das
+  // Gewebe. Es hat immer denselben Massstab zur Bahn (WOLLE Bildpunkte je Feld)
+  // und ist überall gleich scharf, auf dem Handy wie auf dem grossen Schirm.
+  const WOLLE = 250;
+  function deckeMalen(q) {
+    q.fillStyle = DECKE;
+    q.fillRect(0, 0, view.pw, view.ph);
+    const f = bilder.get("falten"), t = bilder.get("wolle");
+    if (f) {
+      // Im Querformat liegt die Decke auf der Seite; das Licht kommt so weiter von links oben.
+      const w = view.quer ? view.ph : view.pw, h = view.quer ? view.pw : view.ph;
+      const k = Math.max(w / f.naturalWidth, h / f.naturalHeight);
+      if (view.quer) q.setTransform(0, 1, 1, 0, 0, 0);
+      q.drawImage(f, (w - f.naturalWidth * k) / 2, (h - f.naturalHeight * k) / 2, f.naturalWidth * k, f.naturalHeight * k);
+      q.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    if (t) {
+      // Mittelgrau lässt die Falten, wie sie sind, heller und dunkler zeichnet die Fasern.
+      const seite = Math.max(8, Math.round((t.naturalWidth * view.s) / WOLLE));
+      const c = leinwand(seite, seite), p = c.getContext("2d");
+      p.imageSmoothingQuality = "high";
+      p.drawImage(t, 0, 0, seite, seite);
+      q.globalCompositeOperation = "hard-light";
+      for (let y = 0; y < view.ph; y += seite) for (let x = 0; x < view.pw; x += seite) q.drawImage(c, x, y);
+      q.globalCompositeOperation = "source-over";
+    }
+  }
+
   // Der Grund: die Decke mit den fertigen Gleisen. Kommt ein Ast dazu, legt er
   // sich darüber; neu gemalt wird nur, wenn sich die Grösse oder das Netz ändert.
   const grund = { bild: null, stand: -1, netz: null };
@@ -1026,18 +1055,7 @@
     const q = c.getContext("2d");
     q.imageSmoothingQuality = "high";
     if (!weiter) {
-      const b = bilder.get("decke");
-      if (b) {
-        // Im Querformat liegt auch die Decke auf der Seite; das Licht kommt so weiter von links oben.
-        const w = view.quer ? view.ph : view.pw, h = view.quer ? view.pw : view.ph;
-        const k = Math.max(w / b.naturalWidth, h / b.naturalHeight);
-        if (view.quer) q.setTransform(0, 1, 1, 0, 0, 0);
-        q.drawImage(b, (w - b.naturalWidth * k) / 2, (h - b.naturalHeight * k) / 2, b.naturalWidth * k, b.naturalHeight * k);
-        q.setTransform(1, 0, 0, 1, 0, 0);
-      } else {
-        q.fillStyle = DECKE;
-        q.fillRect(0, 0, view.pw, view.ph);
-      }
+      deckeMalen(q);
     }
     for (let i = weiter ? grund.stand + 1 : 0; i <= fertig; i += 1) astLegen(q, i);
     grund.stand = fertig;
