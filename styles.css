@@ -1130,7 +1130,7 @@ h2 {
    kleiner, und unter der Welt bliebe ein Streifen frei. */
 .tb-platz, .br-platz, .dr-platz, .li-platz, .tf-platz, .dt-platz, .ph-platz, .ml-platz, .sl-platz, .hf-platz,
 .bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz, .ssf-platz, .flz-platz, .tfl-platz, .lht-platz, .dpg-platz, .spk-platz, .pkl-platz, .glw-platz, .trs-platz, .flg-platz, .ebo-platz, .eip-platz, .zds-platz, .sth-platz, .lta-platz, .klz-platz, .tyl-platz, .aps-platz, .mus-platz, .mot-platz, .kal-platz, .zap-platz, .rsp-platz, .jhz-platz, .fux-platz, .dra-platz, .toe-platz, .box-platz, .cha-platz, .abb-platz, .fah-platz, .hos-platz, .pri-platz, .gei-platz, .bur-platz, .kgl-platz, .wfk-platz, .wun-platz, .ohb-platz, .dnr-platz, .gol-platz, .ris-platz, .swl-platz, .dtr-platz, .slw-platz, .bxs-platz, .tf2-platz,
-.rks-platz, .lvf-platz, .liw-platz, .nbl-platz, .rku-platz, .kge-platz, .las-platz, .pls-platz {
+.rks-platz, .lvf-platz, .liw-platz, .nbl-platz, .rku-platz, .kge-platz, .las-platz, .pls-platz, .loc-platz {
   position: absolute;
   inset: 0;
 }
@@ -1151,7 +1151,7 @@ h2 {
 .hd-feld, .zs-feld, .bh-feld,
 .jg-feld, .ts-feld, .fs-feld, .hl-feld, .fm-feld, .nj-feld, .fd-feld, .sw-feld, .wl-feld, .kw-feld, .sh-feld, .ek-feld, .ff-feld,
 .gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld, .ssf-feld, .flz-feld, .tfl-feld, .lht-feld, .dpg-feld, .spk-feld, .pkl-feld, .glw-feld, .trs-feld, .flg-feld, .ebo-feld, .eip-feld, .zds-feld, .sth-feld, .lta-feld, .klz-feld, .tyl-feld, .aps-feld, .mus-feld, .mot-feld, .kal-feld, .zap-feld, .rsp-feld, .jhz-feld, .fux-feld, .dra-feld, .toe-feld, .box-feld, .cha-feld, .abb-feld, .fah-feld, .hos-feld, .pri-feld, .gei-feld, .bur-feld, .kgl-feld, .wfk-feld, .wun-feld, .ohb-feld, .dnr-feld, .gol-feld, .ris-feld, .swl-feld, .dtr-feld, .slw-feld, .bxs-feld, .tf2-feld,
-.rks-feld, .lvf-feld, .liw-feld, .nbl-feld, .rku-feld, .kge-feld, .las-feld, .pls-feld {
+.rks-feld, .lvf-feld, .liw-feld, .nbl-feld, .rku-feld, .kge-feld, .las-feld, .pls-feld, .loc-feld {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -1167,7 +1167,7 @@ h2 {
 .hd-prompt, .zs-prompt, .bh-prompt,
 .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
 .hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt, .dtr-prompt, .slw-prompt, .bxs-prompt, .tf2-prompt,
-.rks-prompt, .lvf-prompt, .liw-prompt, .nbl-prompt, .rku-prompt, .kge-prompt, .las-prompt, .pls-prompt {
+.rks-prompt, .lvf-prompt, .liw-prompt, .nbl-prompt, .rku-prompt, .kge-prompt, .las-prompt, .pls-prompt, .loc-prompt {
   position: absolute;
   top: 12px;
   left: 50%;
@@ -4991,6 +4991,75 @@ h2 {
 .pls-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 /* === Planetensuppe – Ende === */
 
+/* === Loch (loch.js) – Anfang ================================================== */
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt über dem
+   Abendhimmel. Die Sonne und der dunkle Rand liegen als Verlauf über dem Bild: Das
+   kostet die Grafikkarte nichts. */
+.loc-stage {
+  --cm-accent: #B5642A;
+  --cm-accent-dark: #6E3813;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+.loc-stage .cm-play { top: 0; padding: 0; }
+.loc-stage[data-phase="intro"] .cm-title { opacity: 0; }
+.loc-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
+.loc-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.loc-feld { width: 100%; background: #17100a; color: #fff; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.66), 0 0 2px rgba(0, 0, 0, 0.66); }
+.loc-bild { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.loc-licht { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 70% at 88% 0, #ffd79a3d, #ffd79a00 62%), radial-gradient(115% 90% at 50% 52%, #0000 55%, #1408005c 100%); }
+.loc-breite { position: absolute; left: 0; right: 0; top: calc(var(--cm-oben) + 6px); text-align: center; font-size: 16px; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
+.loc-feld[data-zustand="spiel"] .loc-breite, .loc-feld[data-zustand="pause"] .loc-breite { opacity: 1; }
+.loc-zahlen { position: absolute; inset: 0; pointer-events: none; }
+.loc-zahlen b { position: absolute; font-weight: 800; line-height: 1; white-space: nowrap; transform: translate(-50%, -50%); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8), 0 0 3px #000; animation: loc-hoch 1s ease-out both; }
+@keyframes loc-hoch { 0% { opacity: 0; transform: translate(-50%, -10%) scale(0.6); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); } 60% { opacity: 1; transform: translate(-50%, -90%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
+.loc-blende { position: absolute; inset: 0; pointer-events: none; background: #17100a; opacity: 0; transition: opacity 0.55s ease-in; }
+.loc-blende.zu { opacity: 1; transition: none; }
+.loc-start, .loc-pause {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--cm-oben) + 8px) calc(var(--safe-right) + 24px) calc(var(--safe-bottom) + 26px) calc(var(--safe-left) + 24px);
+  pointer-events: none;
+}
+.loc-start { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; opacity: 0; background: linear-gradient(to top, rgba(23, 16, 10, 0.88) 12%, rgba(23, 16, 10, 0) 62%); }
+.loc-feld:is([data-zustand="laden"], [data-zustand="titel"]) .loc-start { opacity: 1; }
+.loc-feld[data-zustand="laden"] .loc-start { background: #17100a; }
+.loc-titel { font-size: clamp(64px, 19vw, 104px); line-height: 0.95; font-weight: 800; letter-spacing: -0.03em; }
+.loc-start p { max-width: 25em; margin: 10px 0 0; text-wrap: balance; font-size: 17px; font-weight: 500; line-height: 1.4; }
+.loc-start .loc-prompt { position: static; transform: none; width: auto; margin-top: 18px; }
+.loc-lade { width: min(320px, 60vw); height: 5px; margin: 16px 0 30vh; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.18); }
+.loc-balken { height: 100%; background: #ffb566; transform-origin: left; transform: scaleX(0); transition: transform 0.2s; }
+.loc-feld:not([data-zustand="laden"]) :is(.loc-laden, .loc-lade), .loc-feld[data-zustand="laden"] :is(.loc-prompt, .loc-regel), .loc-feld[data-fehler] .loc-lade { display: none; }
+.loc-pause { display: none; place-items: center; background: rgba(23, 16, 10, 0.62); font-size: clamp(28px, 8vw, 52px); font-weight: 800; line-height: 1.1; text-align: center; }
+.loc-feld[data-zustand="pause"] .loc-pause { display: grid; }
+/* Quer steht der Text links, damit das Loch in der Mitte zu sehen bleibt */
+@media (min-aspect-ratio: 5/4) {
+  .loc-start { align-items: flex-start; text-align: left; padding-left: calc(var(--safe-left) + clamp(24px, 5vw, 90px)); background: linear-gradient(75deg, rgba(23, 16, 10, 0.86) 8%, rgba(23, 16, 10, 0) 52%); }
+  .loc-start p { max-width: 21em; }
+  .loc-start .loc-prompt { text-align: left; }
+  .loc-lade { margin-bottom: 6px; }
+}
+@media (max-height: 520px) {
+  .loc-titel { font-size: 52px; }
+  .loc-start { padding-bottom: calc(var(--safe-bottom) + 14px); }
+  .loc-start p { max-width: 24em; margin-top: 6px; font-size: 15px; }
+  .loc-start .loc-prompt { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .loc-zahlen b { animation-name: loc-da; } }
+@keyframes loc-da { 0%, 100% { opacity: 0; } 14%, 70% { opacity: 1; } }
+/* === Loch – Ende ================================================================ */
+
 
 
 /* === Fallschirm (fallschirm.js) – Anfang ======================================== */
@@ -7722,7 +7791,7 @@ h2 {
   .hd-prompt, .zs-prompt, .bh-prompt,
   .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
 .hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt, .dtr-prompt, .slw-prompt, .bxs-prompt, .tf2-prompt,
-.rks-prompt, .lvf-prompt, .liw-prompt, .nbl-prompt, .rku-prompt, .kge-prompt, .las-prompt, .pls-prompt {
+.rks-prompt, .lvf-prompt, .liw-prompt, .nbl-prompt, .rku-prompt, .kge-prompt, .las-prompt, .pls-prompt, .loc-prompt {
     top: calc(var(--cm-oben) + 8px);
   }
   .tb-combo, .br-combo { top: calc(var(--cm-oben) + 10px); }

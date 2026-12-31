@@ -91,7 +91,7 @@ service cloud.firestore {
         + ",kaleidoscope,channelZap,knightRun,seasonRun,foxHunt,kiteFight,potteryWheel,boxingBooth,champagneTray,wreckingBall"
         + ",flagThrow,swissWrestling,primaDonna,whipCrack,castleSiege,marbleMaze,falconDive,sparklers,noBrakes,kebabStand"
         + ",goliath,worldRift,blackHole,revolvingDoor,sleepWalker,pitStop,rocketFlight,recoil,lavaEscape,wallPose,dontBlink"
-        + ",cowFight,cantonClaim,lassoLoop,planetSoup";
+        + ",cowFight,cantonClaim,lassoLoop,planetSoup,sinkhole";
       return namen.split(",");
     }
 

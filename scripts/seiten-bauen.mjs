@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-20";
+export const FASSUNG = "2026-12-31-21";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -848,6 +848,12 @@ export const SPIELE = [
     text: "Planetensuppe: Alles fällt zur Sonne hin – wirf Monde und Planeten hinein, und zwei gleiche verschmelzen zum nächstgrösseren. Vom Asteroiden bis zum Jupiter, und ab und zu rührt ein grosser Löffel um. Treibt einer über den Rand davon, ist die Runde aus.",
     baut: "den Weltraum, den Teller mit der Sonne darin und die Planeten, die sich um sie drängen",
   },
+  {
+    seite: "loch", spiel: "sinkhole", page: "loch", js: "loch.js",
+    titel: "Loch", buehne: { id: "loc-stage", klasse: "cm-stage loc-stage" }, gross: "loch",
+    text: "Ein Loch im Boden, das alles verschluckt, was schmaler ist als es selbst – erst Milchkannen, Schafe und Autos, dann Ställe und Kirchen, zuletzt die Wolkenkratzer der Stadt. Zieh es unter alles, was hineinpasst: Mit jedem Bissen brechen die Ränder weiter ab, und je knapper etwas hineinpasst, desto mehr Punkte gibt es. Betonmischer wollen es auffüllen und jagen es, solange sie breiter sind. Wächst das Loch rechtzeitig, dreht sich die Jagd um.",
+    baut: "die Wiesen, Dörfer und Städte aus Zahlen, den Boden, der Scholle für Scholle abbricht, und alles, was hineinfällt; Bilder, Modelle, Klänge und three.js liegen in loch/",
+  },
 ];
 
 // Das Firebase-SDK. Kein firebase-auth auf den Spielseiten: Dort meldet sich
@@ -1532,7 +1538,7 @@ export function grosseDateien() {
   for (const { seite, js, gross } of [...SPIELE, ...ZWEI, ...EIGENE, gemeinsam].filter((s) => s.gross)) {
     const stand = [js].flat().map((datei) => /STAND = "(\?v=\d+)"/.exec(readFileSync(path.join(WURZEL, datei), "utf8"))?.[1]).find(Boolean);
     if (!stand) throw new Error(`${js}: STAND = "?v=…" fehlt`);
-    const dateien = readdirSync(path.join(WURZEL, gross)).filter((d) => /\.(webp|mp3|bin)$/.test(d) && !/-g\.webp$/.test(d)).sort();
+    const dateien = readdirSync(path.join(WURZEL, gross)).filter((d) => /\.(webp|mp3|bin|js)$/.test(d) && !/-g\.webp$/.test(d)).sort();
     raus[seite] = { ordner: `/${gross}/`, stand, dateien: dateien.map((d) => `./${gross}/${d}`) };
   }
   return raus;

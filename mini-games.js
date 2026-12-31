@@ -193,6 +193,7 @@
     { id: "cantonClaim", seite: "kantoenligeist", page: "kantoenligeist" },
     { id: "lassoLoop", seite: "lasso", page: "lasso" },
     { id: "planetSoup", seite: "planetensuppe", page: "planetensuppe" },
+    { id: "sinkhole", seite: "loch", page: "loch" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -280,6 +281,7 @@
     cantonClaim: "2026-12-31",
     lassoLoop: "2026-12-31",
     planetSoup: "2026-12-31",
+    sinkhole: "2026-12-31",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -533,6 +535,9 @@
     lassoLoop: 9,
     // Planetensuppe: ein Teller, eine Sonne, zwei gleiche verschmelzen – seit 31.12.2026 dabei
     planetSoup: 9,
+    // Loch: Ein Loch im Boden, das mit jedem Bissen wächst, von der Milchkanne bis zum Wolkenkratzer; Betonmischer
+    // jagen es, bis es breiter ist als sie (three.js, eigene Bilder, Modelle und Klänge in loch/).
+    sinkhole: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -925,6 +930,9 @@
     // den beiden Schritten gelenkt wurde (0 bis 8), dazu 9 × wie die Fahrt endete und 36 × die Laibe
     // Ohne Bremsen: o1 zählte zehnmal so viele Punkte, die Fahrt ist dieselbe.
     noBrakes: { fassung: "o2", auch: ["o1"], eingabe: "c" },
+    // Loch: a und b der Ort (Dezimeter vom Start), c die Hand (0 bis 128: steht oder eine von 128 Richtungen),
+    // dazu 129 × zubetoniert und 258 × die Breite – loch.js, spurSetzen. Aus Saat und Hand entsteht der Lauf neu.
+    sinkhole: { fassung: "l1", eingabe: "c" },
     // Lavaflucht: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // lavaflucht.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     lavaEscape: { fassung: "h2", eingabe: "abc" },
