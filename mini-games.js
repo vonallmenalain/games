@@ -1128,17 +1128,21 @@
     { id: "schwungtuch", seite: "schwungtuch", titel: "Schwungtuch", zusammen: true, vier: true },
     { id: "doppelschloss", seite: "doppelschloss", titel: "Schloss mit zwei Stockwerken", zusammen: true, vier: true },
   ];
-  const ZWEI_NACH_ID = new Map(ZWEI_SPIELER.map((s) => [s.id, s]));
   // Die eigenen Spiele (EIGENE in scripts/seiten-bauen.mjs): allein gespielt,
   // auch ohne Bestenliste. Für den Admin ein eigener Bereich unter den Tiers;
   // gespeichert sind sie im selben Feld wie die Spiele zu zweit (zweiSpieler).
+  // zwei: die Seite, auf der man dasselbe Spiel zu zweit spielt, an zwei
+  // Tablets (EIGENE_ZWEI). Es steht dann auch bei den Spielen zu zweit.
   const EIGENE_SPIELE = [
-    { id: "himmelszauber", seite: "himmelszauber", titel: "Himmelmagie (Lielle)" },
+    { id: "himmelszauber", seite: "himmelszauber", titel: "Himmelmagie (Lielle)", zwei: "himmelzweit" },
     { id: "reitplatzferien", seite: "reitplatzferien", titel: "Reitplatzferien (Elin)" },
   ];
   // Alles ohne Bestenliste: was in zweiSpieler stehen darf.
   const OHNE_LISTE = new Map([...ZWEI_SPIELER, ...EIGENE_SPIELE].map((s) => [s.id, s]));
   const istEigen = (id) => EIGENE_SPIELE.some((s) => s.id === id);
+  // Alles, was man zu zweit spielen kann – mit der Seite dafür.
+  const ZWEI_NACH_ID = new Map([...ZWEI_SPIELER, ...EIGENE_SPIELE.filter((s) => s.zwei).map((s) => ({ ...s, seite: s.zwei, zusammen: true }))].map((s) => [s.id, s]));
+  const zweiSpiel = (id) => ZWEI_NACH_ID.get(id) || null;
 
   const NAME_KEY = "mini.name";
   const ID_KEY = "mini.id";
@@ -5963,22 +5967,24 @@
     },
   };
 
-  function zweiKachel(id, turnierId = "", { gross = false } = {}) {
-    const spiel = OHNE_LISTE.get(id);
+  // zuZweit: bei einem eigenen Spiel die Kachel für zwei Tablets.
+  // daneben: Die steht gleich daneben – dann heisst diese hier «allein».
+  function zweiKachel(id, turnierId = "", { gross = false, zuZweit = false, daneben = false } = {}) {
+    const spiel = zuZweit ? zweiSpiel(id) : OHNE_LISTE.get(id);
     if (!spiel) return null;
-    const eigen = istEigen(id);
+    const eigen = istEigen(id) && !zuZweit;
     // Eine eigene Klasse, keine ar-kachel: Die Zeile zählt ihre Spiele an
     // ar-kachel (und scripts/check-spiele.mjs auch).
     const k = el("a", `ar-vr-kachel zw-kachel-${id}${gross ? " ist-gross" : ""}`);
     k.dataset.zwei = id;
     k.href = turnierId ? `/${spiel.seite}?turnier=${encodeURIComponent(turnierId)}` : `/${spiel.seite}`;
-    k.title = `${spiel.titel} – ${eigen ? "ein selbst erfundenes Spiel" : spiel.vier ? "zu viert an zwei Tablets" : spiel.zusammen ? "ein Abenteuer zu zweit" : spiel.stufen === false ? "zu zweit" : "gegen den Computer oder live zu zweit"}`;
+    k.title = `${spiel.titel} – ${eigen ? "ein selbst erfundenes Spiel" : spiel.vier ? "zu viert an zwei Tablets" : spiel.zwei ? "zu zweit an zwei Tablets" : spiel.zusammen ? "ein Abenteuer zu zweit" : spiel.stufen === false ? "zu zweit" : "gegen den Computer oder live zu zweit"}`;
     k.setAttribute("aria-label", k.title);
     const bild = el("span", "ar-vr-bild");
     bild.setAttribute("aria-hidden", "true");
     ZWEI_KUNST[id]?.(bild);
     const zuWieviert = spiel.vier ? "zu viert" : "zu zweit";
-    const marke = el("span", "ar-vr-neu", eigen ? "selbst erfunden" : zuWieviert);
+    const marke = el("span", "ar-vr-neu", eigen ? (daneben ? "allein" : "selbst erfunden") : zuWieviert);
     k.append(bild, el("span", "ar-vr-titel", spiel.titel), marke);
     if (gross) k.append(el("span", "mini-knopf mini-knopf-voll ar-vr-los", "Spielen"));
     k.wartende = (namen = []) => {
@@ -6136,6 +6142,7 @@
     SEIT,
     ZWEI_SPIELER,
     EIGENE_SPIELE,
+    zweiSpiel,
     FARBEN,
     NAME_MAX,
     spielId,

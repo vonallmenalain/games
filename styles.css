@@ -19122,26 +19122,6 @@ body[data-page="himmelszauber"] { padding: 0; overflow: hidden; background: #a9c
 .hmz-tier.ist-zweit .hmz-tier-bild { aspect-ratio: 1.4; }
 .hmz .hmz-startwahl .hmz-tier-name { background: linear-gradient(#ffe37a, #ffc42e); color: #5a3200; box-shadow: 0 5px 0 #d98b0d, 0 10px 22px rgba(120, 70, 0, 0.35); }
 
-/* Zu zweit wählen: jede Hälfte gehört einem Kind, in seiner Farbe */
-.hmz[data-ansicht="paar"] { gap: 1.6vmin; }
-.hmz-haelften { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(8px, 1.8vmin, 20px); }
-.hmz-haelfte { min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4vmin; padding: clamp(6px, 1.6vmin, 18px); border-radius: 36px; border: 6px solid var(--seite); background: rgba(255, 255, 255, 0.5); }
-.hmz-tiere2 { width: 100%; height: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 1vmin; }
-.hmz .hmz-tier2 { grid-column: span 2; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 26px; transition: transform 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.3), opacity 0.2s; }
-.hmz .hmz-tier2:last-child { grid-column: 2 / span 2; }
-.hmz .hmz-tier2 .hmz-tier-bild { flex: 0 1 auto; width: auto; max-width: 100%; height: min(100%, 31vh); min-height: 0; }
-.hmz .hmz-tier2 .hmz-tier-name { flex: none; max-width: 100%; font-size: clamp(0.85rem, 3vmin, 1.5rem); }
-.hmz .hmz-tier2.ist-gewaehlt { transform: scale(1.04); background: #fff; box-shadow: 0 0 0 5px var(--seite), 0 10px 24px rgba(40, 24, 84, 0.25); }
-.hmz .hmz-tier2.ist-blass { opacity: 0.5; transform: scale(0.94); }
-.hmz-paar-kopf { flex: 0 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 0.5em; font-size: clamp(1.1rem, 4vmin, 2.1rem); font-weight: 900; }
-.hmz-paar-kopf b { padding: 0.15em 0.8em; border-radius: 999px; background: var(--seite); color: #fff; }
-.hmz-paar-tier { width: clamp(60px, 19vmin, 180px); aspect-ratio: 1.15; }
-.hmz-kugeln2 { flex: none; width: min(100%, 62vh); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4vmin clamp(6px, 2.4vmin, 28px); }
-.hmz-kugeln2 .hmz-kugel-bild { width: min(100%, 17vh); }
-.hmz .hmz-kugeln2 .hmz-kugel.ist-an { transform: scale(1.03); }
-.hmz .hmz-kugel.ist-immer .hmz-kugel-name { background: #fff; color: var(--tinte); }
-.hmz .hmz-start-breit { flex: none; flex-direction: row; flex-wrap: wrap; gap: clamp(8px, 3vw, 40px); }
-
 /* Zwei Magien */
 .hmz[data-ansicht="magie"] { justify-content: space-between; gap: 2vmin; }
 .hmz-kugeln { flex: 0 1 auto; display: flex; justify-content: center; gap: clamp(6px, 2.4vw, 34px); }
@@ -19199,6 +19179,8 @@ body[data-page="himmelszauber"] { padding: 0; overflow: hidden; background: #a9c
 .hmz .hmz-hinauf[hidden] { display: none; }
 .hmz-hinweis { position: absolute; z-index: 2; top: 25%; left: 50%; width: max-content; max-width: 84vw; padding: 0.4em 1.1em; border-radius: 999px; background: rgba(255, 255, 255, 0.93); font-size: clamp(1.1rem, 4.4vmin, 2.1rem); font-weight: 900; text-align: center; opacity: 0; pointer-events: none; transform: translate(-50%, -10px) scale(0.94); transition: opacity 0.2s, transform 0.25s ease-out; }
 .hmz-hinweis.ist-da { opacity: 1; transform: translate(-50%, 0); }
+/* Steht eine Tafel da, schweigt der Hinweis dahinter. */
+.hmz:has(.hmz-tafel) .hmz-hinweis { opacity: 0; }
 .hmz-magieplatz { position: absolute; z-index: 4; left: calc(var(--safe-left) + var(--rand)); bottom: calc(var(--safe-bottom) + var(--rand)); pointer-events: none; }
 .hmz-magieknoepfe { display: flex; gap: clamp(10px, 2vmin, 20px); }
 .hmz .hmz-magieknopf { position: relative; width: clamp(76px, 15vmin, 128px); aspect-ratio: 1; border-radius: 50%; pointer-events: auto; background: rgba(255, 255, 255, 0.85); box-shadow: 0 0 0 4px #fff, 0 0 18px 4px var(--farbe), 0 8px 18px rgba(40, 24, 84, 0.35); transition: transform 0.15s ease-out; }
@@ -19221,32 +19203,53 @@ body[data-page="himmelszauber"] { padding: 0; overflow: hidden; background: #a9c
 @keyframes hmz-ziehen { 0%, 100% { transform: none; } 25% { transform: translate(0, -16vh); } 50% { transform: translate(9vw, 0); } 75% { transform: translate(0, 16vh); } }
 .hmz-hand.ist-tipp { left: calc(var(--safe-left) + var(--rand) + clamp(42px, 9vmin, 78px)); bottom: calc(var(--safe-bottom) + var(--rand) - 22px); animation: hmz-tippen 0.8s ease-in-out infinite; }
 @keyframes hmz-tippen { 50% { transform: translate(-10px, -14px) scale(0.88); } }
-/* Zu zweit: links das eine Kind, rechts das andere. Aussen in der Ecke sitzt die
-   Schutz-Magie – sie bleibt auch frei, wenn die Zauberbilder offen sind. */
-.hmz-herzen.ist-zwei { align-self: flex-start; padding: 5px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.8); box-shadow: 0 0 0 4px var(--seite), 0 6px 14px rgba(40, 24, 84, 0.25); }
-.hmz-herzen.ist-zwei img { width: clamp(24px, 5.8vmin, 50px); }
-.hmz-herzen.ist-rechts { margin-left: auto; }
-.hmz-herzen.ist-rechts + .hmz-vollbild { margin-left: 0; }
-.hmz-magieplatz.ist-zwei { --knopf: clamp(52px, 13vmin, 116px); }
-.hmz-magieplatz.ist-rechts { left: auto; right: calc(var(--safe-right) + var(--rand)); }
-.hmz-magieplatz.ist-zwei .hmz-magieknoepfe { align-items: flex-end; gap: clamp(8px, 1.8vmin, 18px); }
-.hmz-magieplatz.ist-rechts .hmz-magieknoepfe { flex-direction: row-reverse; }
-.hmz .hmz-magieplatz.ist-zwei .hmz-magieknopf { width: var(--knopf); }
-.hmz .hmz-magieplatz.ist-zwei .hmz-magieknopf.ist-schutz { width: calc(var(--knopf) * 1.22); box-shadow: 0 0 0 5px var(--seite), 0 0 22px 7px #ffd75e, 0 8px 18px rgba(40, 24, 84, 0.35); }
-.hmz-magieplatz.ist-zwei .hmz-magieknoepfe, .hmz-magieplatz.ist-zwei .hmz-magieknopf { transition: opacity 0.2s, transform 0.15s ease-out; }
+/* Zu zweit, an zwei Tablets: Aussen in der Ecke sitzt die Schutz-Magie – sie
+   bleibt auch frei, wenn die Zauberbilder offen sind. Rechts oben stehen die
+   Herzen des anderen Tiers, mit dem Namen und in seiner Farbe. */
+.hmz-herzen.ist-zwei { align-items: center; align-self: flex-start; padding: 5px 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.82); box-shadow: 0 0 0 4px var(--seite), 0 6px 14px rgba(40, 24, 84, 0.25); }
+.hmz-herzen.ist-zwei img { width: clamp(26px, 6.2vmin, 54px); }
+.hmz-herzen.ist-dort { margin-left: auto; }
+.hmz-herzen.ist-dort img { width: clamp(20px, 4.4vmin, 38px); }
+.hmz-herzen.ist-dort b { max-width: 6.5em; padding-right: 0.35em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(0.85rem, 2.8vmin, 1.3rem); font-weight: 900; }
+.hmz-magieplatz.mit-schutz .hmz-magieknoepfe { align-items: flex-end; }
+.hmz-magieplatz .hmz-magieknoepfe, .hmz-magieplatz .hmz-magieknopf { transition: opacity 0.2s, transform 0.15s ease-out; }
+.hmz .hmz-magieplatz.mit-schutz .hmz-magieknopf { width: clamp(66px, 14vmin, 122px); }
+.hmz .hmz-magieplatz.mit-schutz .hmz-magieknopf.ist-schutz { width: clamp(82px, 17.5vmin, 150px); box-shadow: 0 0 0 5px #fff, 0 0 22px 7px #ffd75e, 0 8px 18px rgba(40, 24, 84, 0.35); }
 .hmz-magieplatz.ist-blase .hmz-magieknoepfe { opacity: 0.4; }
-.hmz-magieplatz.ist-zwei .hmz-zaubertafel { z-index: 2; --bild: min(calc((50vw - var(--knopf) * 1.22 - var(--rand) - 76px) / 3), 19vmin); left: calc(var(--knopf) * 1.22 + 12px); bottom: 0; gap: 10px; padding: 9px; border-radius: 26px; box-shadow: 0 0 0 5px var(--seite), 0 14px 34px rgba(40, 24, 84, 0.35); background: rgba(255, 255, 255, 0.93); transform-origin: 0 90%; }
-.hmz-magieplatz.ist-rechts .hmz-zaubertafel { left: auto; right: calc(var(--knopf) * 1.22 + 12px); transform-origin: 100% 90%; }
-.hmz .hmz-magieplatz.ist-zwei .hmz-zauberbild { width: var(--bild); }
-.hmz-himmel.ist-zwei ~ .hmz-hinweis { top: 43%; }
-.hmz-hand.ist-zwei.ist-zieh { left: 27%; }
-.hmz-hand.ist-zwei.ist-rechts.ist-zieh { left: 72%; }
-.hmz-hand.ist-zwei.ist-tipp { left: calc(var(--safe-left) + var(--rand) + clamp(52px, 13vmin, 116px) * 1.8); }
-.hmz-hand.ist-zwei.ist-rechts.ist-tipp { left: auto; right: calc(var(--safe-right) + var(--rand) + clamp(52px, 13vmin, 116px) * 1.3); }
+.hmz-hand.mit-schutz.ist-tipp { left: calc(var(--safe-left) + var(--rand) + clamp(82px, 17.5vmin, 150px) + clamp(44px, 9vmin, 80px)); }
+.hmz-kopf-platz { flex: none; width: 52px; height: 52px; }
+/* Rechts oben schweben Vollbild und Lautsprecher (zwei.js, vorlesen.js). */
+.hmz-zu-zweit .hmz-kopf { padding-right: 122px; }
+.hmz-zu-zweit .hmz-oben { right: calc(var(--safe-right) + var(--rand) + 118px); }
+.hmz-zu-zweit .hmz-punkte { left: calc(50% + 59px); }
+.hmz-partner { flex: none; max-width: 44vw; padding: 0.35em 0.95em; border-radius: 999px; background: rgba(255, 255, 255, 0.92); font-size: clamp(0.95rem, 2.9vmin, 1.4rem); font-weight: 900; box-shadow: 0 4px 0 rgba(59, 42, 107, 0.22); }
+.hmz-partner.ist-bereit { background: #2fbf62; color: #fff; animation: hmz-puls 0.5s ease-in-out 2; }
+.hmz-partner.ist-weg { opacity: 0.75; }
+.hmz-kugeln.sind-sechs { gap: clamp(4px, 1.6vw, 24px); }
+.hmz .hmz-kugeln.sind-sechs .hmz-kugel { flex-basis: min(14.6vw, 25vh, 175px); }
+.hmz .hmz-kugel.ist-immer .hmz-kugel-name { background: #fff; color: var(--tinte); }
+.hmz-warteplatz { gap: clamp(12px, 6vw, 90px); }
+.hmz .hmz-warteplatz .hmz-tier { flex-basis: min(34vw, 50vh); }
+.hmz-wartet { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: min(38vw, 420px); padding: clamp(16px, 4vmin, 38px); border-radius: 36px; border: 5px dashed #fff; background: rgba(255, 255, 255, 0.42); font-size: clamp(1.05rem, 3.6vmin, 1.8rem); text-align: center; line-height: 1.2; }
+.hmz-punkte3 { display: flex; gap: 0.5em; }
+.hmz-punkte3 i, .hmz-moment i { width: 0.75em; height: 0.75em; border-radius: 50%; background: #8a5cd6; animation: hmz-warten 1s ease-in-out infinite; }
+.hmz-punkte3 i:nth-child(2) { animation-delay: 0.15s; }
+.hmz-punkte3 i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes hmz-warten { 50% { transform: translateY(-60%); opacity: 0.5; } }
+.hmz-warte-knoepfe { flex: none; display: flex; justify-content: center; flex-wrap: wrap; gap: 14px; }
+.hmz-warte-knoepfe [hidden] { display: none; }
+.hmz-moment { position: absolute; z-index: 7; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 0.6em; width: max-content; max-width: 86vw; padding: 0.6em 1.3em; border-radius: 999px; background: rgba(255, 255, 255, 0.94); font-size: clamp(1.1rem, 4vmin, 1.9rem); font-weight: 900; box-shadow: 0 10px 26px rgba(40, 24, 84, 0.3); pointer-events: none; }
+.hmz-moment[hidden] { display: none; }
+.hmz-fehlt { z-index: 9; text-align: center; }
 @media (orientation: portrait) {
-  .hmz-magieplatz.ist-zwei .hmz-zaubertafel { --bild: clamp(72px, calc((50vw - var(--rand) - 60px) / 3), 19vmin); left: 0; bottom: calc(100% + 14px); transform-origin: 15% 100%; }
-  .hmz-magieplatz.ist-rechts .hmz-zaubertafel { left: auto; right: 0; transform-origin: 85% 100%; }
+  .hmz-zu-zweit .hmz-kopf { flex-wrap: wrap; }
+  .hmz-zu-zweit .hmz-warteplatz { flex-direction: column; }
+  .hmz-zu-zweit .hmz-warteplatz .hmz-tier { flex: 0 1 auto; width: min(66vw, 42vh); }
+  .hmz-wartet { max-width: 86vw; }
 }
+/* Das Titelbild im Menü */
+.hmz-held { aspect-ratio: 3 / 2; width: min(100%, 460px); margin: 0 auto; border-radius: 26px; background: #8fc3f7 center / cover; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 4px rgba(255, 255, 255, 0.14); }
+.hmz-held canvas { display: block; width: 100%; height: 100%; }
 .hmz-laedt { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #fff; font-size: 1.4rem; text-shadow: 0 2px 8px rgba(40, 24, 84, 0.9); }
 .hmz-laedt img { width: 90px; animation: hmz-puls 0.9s ease-in-out infinite; }
 .hmz-tafel { position: absolute; z-index: 8; top: 50%; left: 50%; width: min(92vw, 470px); max-height: 94%; overflow: auto; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: clamp(7px, 1.9vmin, 14px); padding: clamp(14px, 3.4vmin, 30px); border-radius: 36px; background: #fff; border: 6px solid #ffd75e; box-shadow: 0 24px 60px rgba(40, 24, 84, 0.5); text-align: center; animation: hmz-tafel 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
@@ -19356,15 +19359,11 @@ body[data-page="himmelszauber"] { padding: 0; overflow: hidden; background: #a9c
   .hmz .hmz-startwahl .hmz-tier, .hmz .hmz-startwahl .hmz-tier.ist-zweit { flex-basis: auto; width: min(78vw, 36vh); }
   .hmz-startwahl { gap: 3vh; }
   .hmz-startwahl .hmz-tier-bild { aspect-ratio: 1.25; }
-  .hmz-tiere2 { display: flex; flex-direction: column; }
-  .hmz .hmz-tier2 { flex: 1 1 0; }
-  .hmz .hmz-tier2 .hmz-tier-bild { height: min(100%, 21vh); }
-  .hmz-kugeln2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2vh 3vw; }
-  .hmz-kugeln2 .hmz-kugel-bild { width: min(100%, 13vh); }
-  .hmz-paar-kopf { flex-direction: column; gap: 0; }
-  .hmz .hmz-start-breit { flex-direction: column; }
   .hmz-kugeln { flex-wrap: wrap; gap: 14px clamp(12px, 5vw, 40px); }
   .hmz .hmz-kugel { flex: 0 0 min(26vw, 14vh); }
+  /* Mit der Schutz-Magie sind es sechs: zweimal drei */
+  .hmz-kugeln.sind-sechs { --kugel: min(25vw, 13.5vh); --luecke: clamp(12px, 5vw, 40px); gap: 10px var(--luecke); width: calc(3 * var(--kugel) + 2 * var(--luecke) + 2px); max-width: 100%; margin-inline: auto; }
+  .hmz .hmz-kugeln.sind-sechs .hmz-kugel { flex-basis: var(--kugel); }
   .hmz .hmz-magie-unten { gap: 8px; }
   .hmz-magie-unten { flex-direction: column; }
   .hmz-vorschau, .hmz-start { flex: none; }
@@ -19381,6 +19380,9 @@ body[data-page="himmelszauber"] { padding: 0; overflow: hidden; background: #a9c
 @media (orientation: portrait) and (max-width: 520px) {
   .hmz-kopf { min-height: 60px; }
   .hmz-kugeln { gap: 6px 14px; }
+  .hmz-kugeln.sind-sechs { --kugel: min(24vw, 12vh); --luecke: 14px; gap: 5px var(--luecke); }
+  /* Oben ist kein Platz für beide: Die Herzen des anderen Tiers stehen darunter. */
+  .hmz-herzen.ist-dort { position: absolute; top: 60px; right: -108px; }
   .hmz .hmz-kugel { flex-basis: min(24vw, 12.5vh); gap: 2px; }
   .hmz .hmz-vorschau, .hmz .hmz-start { padding: 8px; gap: 7px; }
   .hmz .hmz-vorschau .hmz-zauberbild { flex-basis: min(24vw, 12vh); }
@@ -19390,19 +19392,8 @@ body[data-page="himmelszauber"] { padding: 0; overflow: hidden; background: #a9c
   .hmz-reiterinnen { gap: 5px; }
   .hmz .hmz-knopf { min-height: 52px; }
   .hmz .hmz-tier { width: min(76vw, 25vh); }
-  .hmz-haelfte { padding: 5px; border-width: 4px; border-radius: 24px; }
-  .hmz-haelften { gap: 6px; }
-  /* Zu zweit auf einem schmalen Handy: kleiner, und die Bilder übereinander */
-  .hmz-magieplatz.ist-zwei { --knopf: 44px; }
-  .hmz-magieplatz.ist-zwei .hmz-magieknoepfe { gap: 7px; }
-  .hmz-magieplatz.ist-rechts .hmz-zaubertafel { bottom: calc(100% + 148px); }
-  .hmz-herzen.ist-rechts + .hmz-vollbild { display: none; }
-  @media (max-width: 370px) {
-    .hmz-magieplatz.ist-zwei { --knopf: 40px; }
-    .hmz-magieplatz.ist-zwei .hmz-magieknoepfe { gap: 4px; }
-    .hmz-herzen.ist-zwei { padding: 4px 6px; gap: 0; }
-    .hmz-herzen.ist-zwei img { width: 20px; }
-  }
+  .hmz-herzen.ist-dort { padding: 4px 8px; gap: 0; }
+  .hmz-herzen.ist-dort b { max-width: 3.6em; }
   .hmz-stall-platz { bottom: 55%; }
   .hmz-schrank { top: 46%; gap: 6px; }
   .hmz .hmz-schild { font-size: 1rem; padding: 0.2em 1em 0.28em; }
@@ -19429,15 +19420,6 @@ body[data-page="himmelszauber"] { padding: 0; overflow: hidden; background: #a9c
   .hmz .hmz-tier { flex-basis: 74vh; }
   .hmz .hmz-startwahl .hmz-tier { flex-basis: 64vh; padding: 4px 8px 10px; }
   .hmz .hmz-startwahl .hmz-tier.ist-zweit { flex-basis: 80vh; }
-  .hmz-haelfte { flex-direction: row; padding: 5px 8px; border-width: 4px; border-radius: 24px; }
-  .hmz-tiere2 { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
-  .hmz .hmz-tier2, .hmz .hmz-tier2:last-child { grid-column: auto; }
-  .hmz-paar-kopf { flex: 0 0 22%; flex-direction: column; gap: 2px; font-size: 0.86rem; }
-  .hmz-paar-kopf b { padding: 0.1em 0.6em; }
-  .hmz-paar-tier { width: 100%; }
-  .hmz-kugeln2 { flex: 1 1 0; width: auto; gap: 3px 8px; }
-  .hmz-kugeln2 .hmz-kugel-bild { width: 20vh; }
-  .hmz .hmz-start-breit { padding: 4px 14px; }
   .hmz-schalter i { transform: scale(0.85); }
 }
 @media (max-width: 360px) { .hmz .hmz-vollbild { display: none; } }

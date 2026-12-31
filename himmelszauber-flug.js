@@ -1,10 +1,10 @@
 /*
  * himmelszauber-flug.js – Der Flug von «Himmelmagie».
  * ---------------------------------------------------------------------------
- * HimmelFlug.starten(leinwand, { spieler, stufe, himmel, bei }) fliegt eine Runde.
- * spieler: ein oder zwei { tier, look, magien }. Gezeichnet wird auf eine Leinwand;
- * Punkte, Herzen und Knöpfe gehören der Seite (himmelszauber.js) und kommen über
- * «bei» zurück – was nur ein Tier betrifft, mit seiner Nummer (0 links, 1 rechts).
+ * HimmelFlug.starten(leinwand, { spieler, ich, stufe, himmel, bei }) fliegt eine
+ * Runde. spieler: ein oder zwei { tier, look, magien, name }. Gezeichnet wird auf
+ * eine Leinwand; Punkte, Herzen und Knöpfe gehören der Seite (himmelszauber.js) und
+ * kommen über «bei» zurück – was nur ein Tier betrifft, mit seiner Nummer.
  *
  * Gerechnet wird in Welt-Einheiten: Die kürzere Kante des Bildschirms ist
  * 1000 lang. So fliegt es sich auf dem Tablet wie auf dem Handy.
@@ -21,6 +21,21 @@
  *     Herzen mehr hat, schwebt in einer Blase, bis das andere Tier sie berührt.
  *     Vorbei ist es erst, wenn beide darin sitzen. Die Schutz-Magie haben zu
  *     zweit beide immer: Sie lädt nie. Dafür prallen auch die Sterne an ihr ab.
+ *
+ * Zu zweit heisst: an zwei Tablets (himmelzweit.js). Beide rechnen denselben
+ * Himmel, und jedes entscheidet über sein eigenes Tier sofort – was es trifft,
+ * sammelt, zaubert. Über die Leitung geht nur, was geschieht (nachricht,
+ * hoeren): wo das Tier fliegt, wie viele Punkte es geholt hat, und Ereignisse
+ * mit einer Nummer, die so lange mitgehen, bis das andere sie bestätigt. Ein
+ * langsames Netz ruckelt darum nie am eigenen Finger.
+ *   - Neue Dinge setzt nur, wer eröffnet hat (LEITER); er gibt auch das Tempo
+ *     des Himmels vor, das andere Tablet gleitet sanft auf seinen Weg.
+ *   - Orte reisen in der Welt (x + weg), nicht am Bildschirm. So liegt ein
+ *     Stein auf beiden Tablets am selben Ort, auch wenn das eine hinterherhinkt.
+ *   - Beide sehen einen gleich hohen Himmel. Auf dem breiteren Bildschirm reicht
+ *     er weiter nach rechts, auf dem hochkant gehaltenen kommt oben und unten
+ *     noch Himmel dazu. Fliegen kann man nur, wo beide es sehen.
+ *   - Wer neu lädt, bekommt vom anderen alles noch einmal.
  */
 (() => {
   const B = window.HimmelBild;
@@ -68,7 +83,7 @@
   const LADEN = [6, 6, 18];
   const SCHILD = 5;
   const IMMER = 3; // so lange steht die Schutz-Magie – danach geht sie gleich wieder auf
-  const FARBEN = ["#ff5fa8", "#12b8a4"]; // Kind links, Kind rechts
+  const FARBEN = ["#ff5fa8", "#12b8a4"]; // wer eröffnet hat, wer dazukam
   // Zu zweit sammeln zwei und helfen einander. Darum gibt es die nächste Stufe
   // erst bei 200 Punkten (hundert für jedes Kind), und es ist mehr los: etwas schneller, etwas
   // dichter, mehr Felsen. Aus der Blase kommt man mit herzen zurück.
@@ -122,32 +137,56 @@
     stern: { w: 74 }, kristall: { w: 76 }, herz: { w: 118 },
   };
   const alleBilder = [...Object.keys(DING), "eis", "welle", "wolkenbank"];
+  // Was über die Leitung geht, geht als Zahl: die Stelle in diesen Listen. Beide
+  // Tablets haben dieselbe Fassung – neue Einträge trotzdem nur hinten anhängen.
+  const BILDER = ["wolke-1", "wolke-2", "gewitter", "knallwolke", "stein-1", "stein-2", "stein-3", "fels", "stern", "kristall", "herz"];
+  const ARTEN = ["stern", "kristall", "herz", "wolke", "stein", "fels", "gewitter", "knall", "watte"];
+  const WIE = ["weg", "spuelt", "platzt", "schmilzt", "schnee", "klirrt", "glitzer", "wirbelt", "prallt", "faellt"];
+  const SCHILDE = ["", "magie", "blase", "feuer", "eis", "bogen"];
+  const EREIGNIS = { ding: 1, geloest: 2, watte: 3, eis: 4, weg: 5, knall: 6, warnung: 7, zauber: 8, bahn: 9, kristall: 10, herz: 11, wand: 12 };
+  // Diese Zauber spielt das andere Tablet als Bild nach. Ein Schild sieht es am Tier.
+  const NACHSPIELEN = ["wasser-1", "wasser-2", "sturm-1", "sturm-2", "sturm-3", "feuer-1", "feuer-2", "eis-1", "eis-2", "regenbogen-1"];
 
-  function starten(leinwand, { spieler, stufe, himmel: himmelNr = stufe, bei }) {
+  function starten(leinwand, { spieler, ich = 0, stufe, himmel: himmelNr = stufe, gefeiert = false, bei }) {
     const ZWEI = spieler.length > 1;
+    const ICH = ZWEI ? ich : 0;
+    const LEITER = ICH === 0;
     const BREIT = ZWEI ? 305 : 345; // so breit ist das Bild eines Tiers in der Welt
     const KLEIN = BREIT / 345;
     const ziel = ZWEI ? PAAR.ziel : ZIEL;
     const S = STUFEN[stufe - 1]; const LUFT = HIMMEL[himmelNr - 1];
     const x = leinwand.getContext("2d", { alpha: false });
-    let W = 1400; let H = 1000; let px = 1; let guete = 1;
+    // W: so weit rechts kommt alles herein. V: so viel sieht dieses Tablet, K: so viel das
+    // schmalere der beiden. O: Himmel über und unter der Welt. Allein ist W = V = K, O = 0.
+    let W = 1400; let H = 1000; let V = 1400; let K = 1400; let O = 0; let breiteDort = 0; let px = 1; let guete = 1;
     let himmel = null; let bankFern = null; let bankNah = null;
     const vorrat = new Map();
     let lebt = true; let pause = false; let anim = 0;
 
     // Was zu einem Tier gehört, steht in P; was für den ganzen Himmel gilt, in R.
     const P = spieler.map((wer, nr) => ({
-      nr, ...wer, farbe: FARBEN[nr], x: 330, y: 480, tx: 330, ty: 480, vy: 0, phase: nr * 2, neig: 0, frames: null, feuerFrames: null,
+      nr, ...wer, fern: ZWEI && nr !== ICH, farbe: FARBEN[nr], x: 330, y: 480, tx: 330, ty: 480, vy: 0, phase: nr * 2, neig: 0, frames: null, feuerFrames: null,
       herzen: 3, heil: 0, schutz: null, blase: null, laden: [0, 0], voll: [5, 5], menue: false, spur: [], finger: null, gezogen: 0,
     }));
+    const MEIN = P[ICH]; const DORT = P[1 - ICH]; // das eigene Tier, das vom anderen Tablet
     const R = {
-      P, t: 0, weg: 0, punkte: 0, v: S.v[0], naechstes: 620, wandBei: 9500,
+      P, t: 0, weg: 0, wegZiel: null, punkte: 0, meine: 0, deine: 0, wunsch: 1, dort: 1, beide: 0, v: S.v[0], naechstes: 620, wandBei: 9500,
       turbo: 0, bahn: null, zeit: 1, menue: false, lehre: 0,
       dinge: [], effekte: [], funken: [], texte: [], warnungen: [],
-      gefeiert: false, wand: 0, letztes: "", herzBei: 6000, kristallBei: 6000, tasten: new Set(), beben: 0, blitz: 0, ende: false,
+      gefeiert, wand: 0, letztes: "", herzBei: 6000, kristallBei: 6000, tasten: new Set(), beben: 0, blitz: 0, ende: false,
     };
     const frei = () => P.filter((p) => !p.blase);
     const eines = () => eins(frei()) || P[0]; // irgendein Tier, das noch fliegt
+
+    // --- Die Leitung zum anderen Tablet --------------------------------------------
+    // spiegel: Gerade spielt ein Zauber des anderen Tablets nach. Er ist nur Bild –
+    // was er wirklich trifft, sagt das andere Tablet selbst.
+    let spiegel = false;
+    const N = { lauf: 1 + ((Math.random() * 89999) | 0), dort: 0, kontakt: false, nr: 0, gehoert: 0, offen: [], ding: ((Math.random() * 9000) | 0) * 1000 + ICH };
+    function melde(art, o = null, ...zahlen) {
+      if (!ZWEI || spiegel) return;
+      N.nr += 1; N.offen.push({ nr: N.nr, art, o, zahlen });
+    }
 
     // --- Grösse ------------------------------------------------------------------
     function skaliert(name, breite, quelle) {
@@ -162,18 +201,20 @@
       vorrat.set(schluessel, c);
       return c;
     }
+    function breiten() { W = Math.max(V, breiteDort); K = breiteDort ? Math.min(V, breiteDort) : V; }
     function masse() {
       const r = leinwand.getBoundingClientRect();
       const b = Math.max(1, r.width); const h = Math.max(1, r.height);
-      const s = Math.min(b, h) / 1000;
+      const s = ZWEI ? Math.min(h / 1000, b / 1300) : Math.min(b, h) / 1000;
       const altH = H; const altW = W;
-      W = b / s; H = h / s;
+      V = ZWEI ? Math.round(b / s) : b / s; H = ZWEI ? 1000 : h / s; O = ZWEI ? (h / s - 1000) / 2 : 0;
+      breiten();
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
       dpr = Math.min(dpr, Math.sqrt(2600000 / (b * h))) * guete;
       leinwand.width = Math.round(b * dpr); leinwand.height = Math.round(h * dpr);
-      px = leinwand.width / W;
+      px = leinwand.width / V;
       x.imageSmoothingQuality = "medium";
-      P.forEach((p) => { p.x = klemm(p.x * (W / altW), 170, W * 0.72); p.y *= H / altH; p.tx = p.x; p.ty = p.y; });
+      P.forEach((p) => { p.x = klemm(ZWEI ? p.x : p.x * (W / altW), 170, K * 0.72); p.y *= H / altH; p.tx = p.x; p.ty = p.y; });
       R.dinge.forEach((o) => { o.y *= H / altH; });
       vorrat.clear();
       const img = B.bild(`himmel-${himmelNr}`);
@@ -205,10 +246,16 @@
     // Der Text steigt noch 130 hoch; oben stehen Herzen und Punkte im Weg.
     const text = (tx, ty, wort, farbe = "#fff") => R.texte.push({ x: tx, y: Math.max(ty, 330), wort, farbe, t: 0 });
     function punkt(n, fx, fy) {
-      if (R.ende) return;
-      const vorher = R.punkte;
-      R.punkte += n;
+      if (R.ende || spiegel) return;
+      R.meine += n;
       if (fx) text(fx, fy, `+${n}`, "#fff6c2");
+      zaehlen();
+    }
+    // Jedes Tablet zählt, was sein Tier geholt hat; der Stand ist beides zusammen.
+    function zaehlen() {
+      const vorher = R.punkte;
+      R.punkte = R.meine + R.deine;
+      if (R.punkte === vorher) return;
       bei.punkte(R.punkte);
       if (vorher < ziel && R.punkte >= ziel && !R.gefeiert) { R.gefeiert = true; bei.hundert(); }
     }
@@ -219,6 +266,8 @@
       const w = (mehr.w || m.w); const h = img ? (w * img.naturalHeight) / img.naturalWidth : w;
       const o = { bild: bildName, x: dx, y: dy, w, h, rx: w * (m.rx || 0.4), ry: h * (m.ry || 0.4), vx: 0, vy: 0, dreh: 0, vd: 0, t: Math.random() * 6, ...mehr };
       o.w = w;
+      if (spiegel) return o;
+      if (ZWEI && !o.nr) { o.nr = N.ding; N.ding += 2; melde("ding", o); }
       R.dinge.push(o);
       return o;
     }
@@ -278,7 +327,8 @@
         const n = 1 + (Math.random() < klemm(0.15 * stufe + R.punkte / (3 * ziel), 0, 0.8) ? 1 : 0) + (ZWEI ? PAAR.fels : 0);
         for (let i = 0; i < n; i += 1) {
           const y = klemm(eines().y + (i ? eins([-1, 1]) * zufall(260, 380) : zufall(-90, 90)), oben(), unten());
-          R.warnungen.push({ y, t: -i * 0.55, dauer: 1.25, los: () => ding("fels", W + 140, y, { art: "fels", vx: -zufall(0.75, 1.05) * S.v[1], vd: -zufall(2, 4), welle: stufe > 1 ? zufall(0, 90) : 0, y0: y }) });
+          const w = { y, t: -i * 0.55, dauer: 1.25, los: () => ding("fels", W + 140, y, { art: "fels", vx: -zufall(0.75, 1.05) * S.v[1], vd: -zufall(2, 4), welle: stufe > 1 ? zufall(0, 90) : 0, y0: y }) };
+          R.warnungen.push(w); melde("warnung", w);
         }
         bei.lernen("fels");
         return 520 + n * 120;
@@ -307,12 +357,11 @@
         for (let y = -20, i = 0; y < H * 1.02; y += 128, i += 1) ding(i % 2 ? "wolke-1" : "wolke-2", x0 + (i % 2) * 70, y, { art: "wolke", wand: g, w: 370, schwebt: 8 });
         const y = zufall(oben() + 100, unten() - 100);
         for (let i = 0; i < 5; i += 1) stern(x0 + 330 + i * 95, y + Math.sin(i * 0.9) * 70);
-        P.forEach((p) => { p.laden = [0, 0]; });
-        bei.wand();
-        B.klang("warnung");
+        melde("wand"); wandKommt();
         return 950;
       },
     };
+    function wandKommt() { P.forEach((p) => { p.laden = [0, 0]; }); bei.wand(); B.klang("warnung"); }
     function setzen() {
       const x0 = W + 240;
       if (R.weg < 300) { R.naechstes = R.weg + 400; return; }
@@ -341,12 +390,17 @@
     const istWolke = (o) => o.art === "wolke" || o.art === "gewitter" || o.art === "knall";
     const istStein = (o) => o.art === "stein" || o.art === "fels";
     const imWeg = (o) => (istWolke(o) || istStein(o)) && !o.geloest;
-    function loesen(o, wie, n = 1, p = P[0]) {
-      if (o.geloest) return;
-      o.vonY = p.y;
+    function loesen(o, wie, n = 1, p = MEIN) {
+      if (o.geloest || spiegel) return false;
+      melde("geloest", o, WIE.indexOf(wie));
+      if (n) punkt(o.wand ? 5 : n, o.x, o.wand ? p.y - 60 : o.y);
+      aufloesen(o, wie, p.y);
+      return true;
+    }
+    function aufloesen(o, wie, vonY) {
+      o.vonY = vonY;
       const gruppe = o.wand ? R.dinge.filter((q) => q.wand === o.wand && !q.geloest) : [o];
       gruppe.forEach((q) => { q.geloest = wie; q.gt = 0; });
-      if (n) punkt(o.wand ? 5 : n, o.x, o.wand ? p.y - 60 : o.y);
       gruppe.forEach((q) => {
         if (wie === "platzt") { spritz(q.x, q.y, istStein(q) ? 11 : 6, istStein(q) ? { art: "brocken", farbe: ["#8d8f99", "#74757f", "#a6a8b2"], g: 900, kraft: 420, gross: 34, dauer: 0.9 } : { farbe: "#dfe6f5", kraft: 260, gross: 70, dauer: 0.6 }); }
         if (wie === "schmilzt") spritz(q.x, q.y, 9, { art: "tropfen", farbe: "#8fd2ff", g: 1100, kraft: 200, gross: 16, dauer: 0.9 });
@@ -356,22 +410,25 @@
       });
     }
     function autsch(p, o) {
-      if (p.heil > 0 || p.blase || R.ende) return;
+      if (p.fern || p.heil > 0 || p.blase || R.ende) return;
       p.herzen -= 1; p.heil = 2; R.beben = 0.35;
       B.klang("autsch");
       window.LernappKids?.vibrate?.(60);
       spritz(p.x + 60, p.y, 8, { farbe: "#ffd7e6", kraft: 320, gross: 34 });
-      if (o) { if (o.wand) loesen(o, "weg", 0); else { o.geloest = "faellt"; o.gt = 0; } }
+      if (o) loesen(o, o.wand ? "weg" : "faellt", 0);
       bei.herzen(p.herzen, p.nr);
       if (p.herzen > 0) return;
-      if (ZWEI) { p.blase = { t: 0 }; p.schutz = null; }
-      if (frei().length && ZWEI) { B.klang("blase"); bei.blase(p.nr); return; }
-      R.ende = true; R.schluss = 0; bei.vorbei();
+      if (ZWEI) { p.blase = { t: 0 }; p.schutz = null; B.klang("blase"); bei.blase(p.nr); return; }
+      beenden();
     }
+    function beenden() { if (R.ende) return; R.ende = true; R.schluss = 0; bei.vorbei(); }
     // Das andere Tier hat die Blase berührt: Es geht zusammen weiter.
     function befreien(p) {
-      p.blase = null; p.herzen = PAAR.herzen; p.heil = 2.6; p.tx = p.x; p.ty = p.y;
-      bei.herzen(p.herzen, p.nr); bei.befreit(p.nr); B.klang("herz");
+      p.herzen = PAAR.herzen; p.heil = 2.6; p.tx = p.x; p.ty = p.y;
+      bei.herzen(p.herzen, p.nr); befreit(p);
+    }
+    function befreit(p) {
+      p.blase = null; bei.befreit(p.nr); B.klang("herz");
       spritz(p.x, p.y, 16, { farbe: ["#ffffff", "#bfeaff", p.farbe], kraft: 460, gross: 40, rand: 110 });
       text(p.x, p.y - 120, "Befreit!", "#c8efff");
     }
@@ -393,6 +450,7 @@
     }
     function explodieren(o) {
       if (o.geloest) return;
+      melde("knall", o);
       o.geloest = "platzt"; o.gt = 0;
       B.klang("knall"); R.beben = Math.max(R.beben, 0.4);
       const { x: ex, y: ey } = o;
@@ -405,8 +463,9 @@
       spritz(ex, ey, 14, { farbe: ["#ff9fd2", "#ffc27a", "#ffffff", "#d99bff"], kraft: 760, gross: 88, dauer: 0.8, rand: 50 });
       spritz(ex, ey, 10, { farbe: BUNT, kraft: 900, gross: 24, dauer: 1 });
       // Aus dem Knall fliegen Sterne – sie warten auf die, die gut aufgepasst haben.
-      for (let i = 0; i < 4; i += 1) { const w = -1 + i * 0.66 + zufall(-0.12, 0.12); const q = stern(ex, ey); q.vx = Math.cos(w) * 1150; q.vy = Math.sin(w) * 900; q.flug = true; }
+      if (LEITER) for (let i = 0; i < 4; i += 1) { const w = -1 + i * 0.66 + zufall(-0.12, 0.12); const q = stern(ex, ey); q.vx = Math.cos(w) * 1150; q.vy = Math.sin(w) * 900; q.flug = true; }
       for (const p of frei()) {
+        if (p.fern) continue;
         if (Math.hypot(p.x - ex, p.y - ey) > KNALL.trifft) continue;
         if (p.schutz) { p.schutz.stoss = 0.5; punkt(2); text(p.x, p.y - 130, "Geschützt!", "#c8ffdf"); B.klang("gutgemacht"); } else if (!(R.turbo > 0) && !R.bahn) autsch(p, null);
       }
@@ -415,11 +474,11 @@
     // --- Zauber ---------------------------------------------------------------------
     const maul = (p) => [p.x + BREIT * 0.3, p.y - BREIT * 0.12];
     const vorne = (p, o) => o.x > p.x - 60 && o.x < W + 200;
-    const effekt = (e) => { e.t = 0; R.effekte.push(e); return e; };
+    const effekt = (e) => { e.t = 0; e.spiegel = spiegel; R.effekte.push(e); return e; };
     const ZAUBER = {
       "wasser-1": (p) => effekt({ dauer: 1.7, upd(dt) {
         const [mx, my] = maul(p); this.lang = Math.min(W + 200, (this.lang || 0) + 2600 * dt);
-        R.dinge.forEach((o) => { if (istWolke(o) && !o.geloest && o.x > mx - 60 && o.x - o.rx < mx + this.lang && Math.abs(o.y - my) < o.ry + 105) { loesen(o, "weg", 1, p); spritz(o.x, o.y, 7, { art: "tropfen", farbe: "#7cc8ff", g: 900, kraft: 380, gross: 20 }); } });
+        R.dinge.forEach((o) => { if (istWolke(o) && !o.geloest && o.x > mx - 60 && o.x - o.rx < mx + this.lang && Math.abs(o.y - my) < o.ry + 105) { if (loesen(o, "weg", 1, p)) spritz(o.x, o.y, 7, { art: "tropfen", farbe: "#7cc8ff", g: 900, kraft: 380, gross: 20 }); } });
         if (Math.random() < 0.8) funke(mx + Math.random() * this.lang, my + zufall(-40, 40), { art: "tropfen", farbe: "#a5dcff", vx: 500, vy: zufall(-160, 160), g: 700, gross: 15, dauer: 0.5 });
       }, mal() {
         const [mx, my] = maul(p); const l = this.lang || 0; const a = Math.min(1, (this.dauer - this.t) * 4);
@@ -432,13 +491,13 @@
       } }),
       "wasser-2": (p) => effekt({ dauer: 2.4, wx: p.x - 60, upd(dt) {
         this.wx += 1050 * dt;
-        R.dinge.forEach((o) => { if (istStein(o) && !o.geloest && Math.abs(o.x - this.wx) < 210) { loesen(o, "spuelt", 1, p); spritz(o.x, o.y, 6, { art: "tropfen", farbe: "#7ee0e0", g: 900, kraft: 420, gross: 22 }); } });
+        R.dinge.forEach((o) => { if (istStein(o) && !o.geloest && Math.abs(o.x - this.wx) < 210) { if (loesen(o, "spuelt", 1, p)) spritz(o.x, o.y, 6, { art: "tropfen", farbe: "#7ee0e0", g: 900, kraft: 420, gross: 22 }); } });
         funke(this.wx + zufall(-160, 180), H * zufall(0.25, 0.8), { art: "tropfen", farbe: "#d2fbff", vx: 300, vy: -260, g: 900, gross: 20, dauer: 0.7 });
       }, mal() {
         const b = Math.max(900, H * 0.92); const img = skaliert("welle", Math.round(b)); if (!img) return;
         const h = (b * img.height) / img.width; const auf = Math.min(1, this.t * 3.4);
         x.globalAlpha = 0.93 * Math.min(1, (this.dauer - this.t) * 3);
-        x.drawImage(img, this.wx - b * 0.62, H * 0.97 - h * auf + Math.sin(this.t * 6) * 10, b, h * 1.05); x.globalAlpha = 1;
+        x.drawImage(img, this.wx - b * 0.62, H * 0.97 - h * auf + Math.sin(this.t * 6) * 10, b, h * 1.05 + O); x.globalAlpha = 1;
       } }),
       "wasser-3": (p) => { p.schutz = { art: "blase", t: 0, dauer: SCHILD }; },
       "sturm-1": (p) => effekt({ dauer: 1.3, fx: p.x, upd(dt) {
@@ -455,12 +514,12 @@
         }
         x.globalAlpha = 1;
       } }),
-      "sturm-2": (p) => effekt({ dauer: 2.6, wx: p.x + 160, wy: p.y, upd(dt) {
+      "sturm-2": (p) => effekt({ wirbel: true, dauer: 2.6, wx: p.x + 160, wy: p.y, upd(dt) {
         this.wx += 520 * dt; this.wy += (p.y - this.wy) * Math.min(1, dt * 2.5);
         R.dinge.forEach((o) => {
           if (!istStein(o) || o.geloest) return;
           const dx = this.wx - o.x; const dy = this.wy - o.y; const d = Math.hypot(dx, dy);
-          if (d < 200) { loesen(o, "wirbelt", 1, p); o.um = this; o.uw = Math.atan2(-dy, -dx); o.ur = d; }
+          if (d < 200) { if (loesen(o, "wirbelt", 1, p)) einwirbeln(o, this); }
           else if (d < 520) { o.x += (dx / d) * 420 * dt; o.y += (dy / d) * 420 * dt; o.y0 = o.y; }
         });
         funke(this.wx + zufall(-120, 120), this.wy + zufall(-200, 220), { farbe: "#efeaff", vy: -260, vx: zufall(-200, 200), gross: 24, dauer: 0.5 });
@@ -481,7 +540,7 @@
         const [sx, sy] = [p.x + BREIT * 0.42, p.y - BREIT * 0.3]; const a = Math.sin(Math.min(1, this.t / this.dauer) * 3.1416);
         x.save(); x.globalCompositeOperation = "lighter"; x.globalAlpha = a * 0.75;
         const g = x.createRadialGradient(sx, sy, 0, sx, sy, W * 0.75); g.addColorStop(0, "#fff2b0"); g.addColorStop(0.12, "#ffb53c"); g.addColorStop(0.5, "rgba(255,110,30,0.28)"); g.addColorStop(1, "rgba(255,90,30,0)");
-        x.fillStyle = g; x.fillRect(0, 0, W, H);
+        x.fillStyle = g; x.fillRect(0, -O, V, H + 2 * O);
         x.translate(sx, sy); x.rotate(this.t * 0.8); x.fillStyle = "rgba(255,220,130,0.5)";
         for (let i = 0; i < 12; i += 1) { x.rotate(0.5236); x.beginPath(); x.moveTo(60, -13); x.lineTo(60, 13); x.lineTo(230 + (i % 2) * 90, 0); x.fill(); }
         x.restore();
@@ -500,9 +559,9 @@
       }, mal() { if (this.x === undefined) return; x.drawImage(punktBild("#ffb52e"), this.x - 62, this.y - 62, 124, 124); } }); },
       "feuer-3": (p) => { p.schutz = { art: "feuer", t: 0, dauer: SCHILD }; },
       "eis-1": (p) => effekt({ dauer: 1.6, upd() {
-        R.dinge.forEach((o) => { if (istWolke(o) && !o.geloest && o.x > p.x - 60 && o.x < W + 40 && (this.t > 0.7 || Math.random() < 0.06)) { const { x: sx, y: sy, wand } = o; loesen(o, "schnee", 1, p); if (!wand) { stern(sx - 46, sy); stern(sx + 46, sy); } } });
+        R.dinge.forEach((o) => { if (istWolke(o) && !o.geloest && o.x > p.x - 60 && o.x < W + 40 && (this.t > 0.7 || Math.random() < 0.06)) { const { x: sx, y: sy, wand } = o; if (loesen(o, "schnee", 1, p) && !wand) { stern(sx - 46, sy); stern(sx + 46, sy); } } });
         for (let i = 0; i < 2; i += 1) funke(zufall(0, W * 1.1), -20, { art: "flocke", farbe: "#ffffff", vx: -160, vy: zufall(420, 700), gross: zufall(20, 44), dauer: 1.5, dreh: zufall(-2, 2) });
-      }, mal() { x.globalAlpha = 0.2 * Math.sin((this.t / this.dauer) * 3.1416); x.fillStyle = "#e8f8ff"; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } }),
+      }, mal() { x.globalAlpha = 0.2 * Math.sin((this.t / this.dauer) * 3.1416); x.fillStyle = "#e8f8ff"; x.fillRect(0, -O, V, H + 2 * O); x.globalAlpha = 1; } }),
       "eis-2": (p) => effekt({ dauer: 0.95, r: 40, sx: p.x + 60, sy: p.y, upd(dt) {
         this.r += 1750 * dt;
         R.dinge.forEach((o) => { if (istStein(o) && !o.geloest && !o.eis && Math.hypot(o.x - this.sx, o.y - this.sy) < this.r && o.x < W + 80) einfrieren(o); });
@@ -513,7 +572,7 @@
       "eis-3": (p) => { p.schutz = { art: "eis", t: 0, dauer: SCHILD }; },
       "regenbogen-1": (p) => effekt({ dauer: 0.9, upd() {
         if (!this.ziele) this.ziele = R.dinge.filter((o) => istWolke(o) && !o.geloest && vorne(p, o));
-        if (this.t > 0.4 && !this.los) { this.los = true; const w = new Set(); this.ziele.forEach((o) => { if (o.wand) { if (!w.has(o.wand)) { w.add(o.wand); punkt(5, o.x, p.y - 60); } } o.art = "watte"; o.wand = 0; o.t = 0; spritz(o.x, o.y, 5, { farbe: ["#ff9fd2", "#ffd1ea", "#ffffff"], kraft: 260, gross: 40 }); }); }
+        if (this.t > 0.4 && !this.los) { this.los = true; const w = new Set(); this.ziele.forEach((o) => { if (o.geloest) return; if (o.wand && !w.has(o.wand)) { w.add(o.wand); punkt(5, o.x, p.y - 60); } verwatten(o); }); }
       }, mal() {
         const [mx, my] = maul(p); const a = Math.min(1, (this.dauer - this.t) * 3); x.lineCap = "round";
         const ziele = this.ziele?.length ? this.ziele : [{ x: W + 100, y: my }]; const u = Math.min(1, this.t / 0.35);
@@ -523,33 +582,52 @@
       "regenbogen-2": (p) => { p.schutz = { art: "bogen", t: 0, dauer: SCHILD }; },
       "regenbogen-3": (p) => {
         R.dinge.forEach((o) => { if (imWeg(o)) loesen(o, "glitzer", 0); });
-        R.warnungen = [];
         const m = klemm(p.y, oben() + 170, unten() - 170); const hub = Math.min(180, H * 0.17);
-        R.bahn = { t: 0, dauer: 4.8, x0: p.x + 200, weg0: R.weg, m, hub, lang: R.v * 4.8 };
+        bahnAuf(p.x + 200, m, hub, R.v * 4.8);
+        melde("bahn", null, Math.round(p.x + 200 + R.weg), Math.round(m), Math.round(hub), Math.round(R.bahn.lang));
         for (let d = 260; d < R.bahn.lang - 120; d += 210) stern(p.x + 200 + d, bahnY(d));
       },
     };
+    function einwirbeln(o, e) { o.um = e; o.uw = Math.atan2(o.y - e.wy, o.x - e.wx); o.ur = Math.hypot(o.x - e.wx, o.y - e.wy); }
+    function bahnAuf(x0, m, hub, lang) { R.warnungen = []; R.bahn = { t: 0, dauer: 4.8, x0, weg0: R.weg, m, hub, lang }; }
     const bahnY = (d) => R.bahn.m + Math.sin(d / 330) * R.bahn.hub * sanft(d / 700);
+    // Eine Wolke wird zu Zuckerwatte: Jetzt darf man sie essen.
+    function verwatten(o) {
+      if (spiegel) return;
+      melde("watte", o); watte(o);
+    }
+    function watte(o) {
+      o.art = "watte"; o.wand = 0; o.t = 0; spritz(o.x, o.y, 5, { farbe: ["#ff9fd2", "#ffd1ea", "#ffffff"], kraft: 260, gross: 40 });
+    }
     function einfrieren(o) {
-      o.eis = true; o.vx = 0; o.vy = 0; o.vd = 0; o.welle = 0;
+      if (spiegel) return;
+      melde("eis", o);
       punkt(1, o.x, o.y);
+      vereisen(o);
+    }
+    function vereisen(o) {
+      o.eis = true; o.vx = 0; o.vy = 0; o.vd = 0; o.welle = 0;
       spritz(o.x, o.y, 7, { art: "flocke", farbe: "#ffffff", kraft: 230, gross: 30, dauer: 0.9 });
     }
-    function zaubern(slot, nummer, nr = 0) {
-      const p = P[nr];
+    function zaubern(slot, nummer) {
+      const p = MEIN;
       if (R.ende || p.blase || p.laden[slot] > 0) return false;
       const m = p.magien[slot];
       p.voll[slot] = LADEN[nummer - 1] + (m === "regenbogen" && nummer === 3 ? 3 : 0);
       p.laden[slot] = p.voll[slot];
-      ZAUBER[`${m}-${nummer}`](p);
-      if (!(m === "feuer" && nummer === 2)) B.klang(m);
+      wirken(p, m, nummer);
+      melde("zauber", null, MAGIEN.findIndex((q) => q.id === m), nummer);
       R.lehre = 0;
-      spritz(...maul(p), 9, { farbe: m === "regenbogen" ? BUNT : MAGIEN.find((q) => q.id === m).farbe, kraft: 300, gross: 38 });
       return true;
     }
+    function wirken(p, m, nummer) {
+      if (!spiegel || NACHSPIELEN.includes(`${m}-${nummer}`)) ZAUBER[`${m}-${nummer}`](p);
+      if (!(m === "feuer" && nummer === 2)) B.klang(m);
+      spritz(...maul(p), 9, { farbe: m === "regenbogen" ? BUNT : MAGIEN.find((q) => q.id === m).farbe, kraft: 300, gross: 38 });
+    }
     // Die Schutz-Magie: jederzeit, ohne zu laden. Noch ein Tipp hält sie offen.
-    function schuetzen(nr = 0) {
-      const p = P[nr];
+    function schuetzen() {
+      const p = MEIN;
       if (R.ende || p.blase) return false;
       if (p.schutz && p.schutz.art !== "magie") return true;
       if (!p.schutz) spritz(p.x, p.y, 12, { farbe: ["#ffe27a", "#ffb3d9", "#ffffff"], kraft: 330, gross: 36, rand: 120 });
@@ -558,30 +636,36 @@
       return true;
     }
     // Was gerade hilft: Danach leuchten die passenden Zauberbilder.
-    function hilft(nr = 0) {
-      const o = R.dinge.filter((q) => imWeg(q) && !q.eis && q.x > P[nr].x - 40 && q.x < W + 420).sort((a, b) => a.x - b.x)[0];
+    function hilft() {
+      const o = R.dinge.filter((q) => imWeg(q) && !q.eis && q.x > MEIN.x - 40 && q.x < W + 420).sort((a, b) => a.x - b.x)[0];
       if (!o) return null;
       return istWolke(o) ? "wolke" : "stein";
     }
 
     // --- Ein Schritt -----------------------------------------------------------------
     function schritt(dtEcht) {
-      const wunsch = R.menue ? (ZWEI ? 0.25 : 0.1) : R.lehre > 0 ? 0.22 : 1;
+      // Zu zweit gilt die langsamere Zeit für beide: Sucht das andere Kind ein
+      // Zauberbild aus, steht auch hier der Himmel fast still.
+      R.wunsch = R.menue ? (ZWEI ? 0.25 : 0.1) : R.lehre > 0 ? 0.22 : 1;
+      const wunsch = Math.min(R.wunsch, R.dort);
       R.zeit += (wunsch - R.zeit) * Math.min(1, dtEcht * 12);
       if (R.lehre > 0) R.lehre -= dtEcht;
       const dt = dtEcht * R.zeit;
       R.t += dt;
       const f = klemm(R.punkte / ziel, 0, 3);
-      const breite = klemm(W / 1400, 0.74, 1.08);
+      const breite = klemm(K / 1400, 0.74, 1.08);
       let v = zwischen(S.v[0], S.v[1], f) * breite * (ZWEI ? PAAR.v : 1);
       if (R.turbo > 0) { R.turbo -= dt; v *= R.turbo > 0.5 ? 2.2 : 1.6; P.forEach((p) => { if (Math.random() < 0.7) funke(p.x - 120, p.y + zufall(-70, 70), { farbe: "#ffffff", vx: -900, gross: 26, dauer: 0.4 }); }); }
       R.v += (v - R.v) * Math.min(1, dt * 4);
       if (R.ende) { R.schluss += dtEcht; R.v *= 1 - Math.min(1, dtEcht * 0.8); }
-      R.weg += R.v * dt;
+      // Das zweite Tablet gleitet sanft auf den Weg des ersten.
+      let rutsch = 0;
+      if (R.wegZiel !== null) { R.wegZiel += R.v * dt; rutsch = (R.wegZiel - R.weg) * Math.min(1, dt * 2.5); }
+      R.weg += R.v * dt + rutsch;
       R.beben = Math.max(0, R.beben - dtEcht); R.blitz = Math.max(0, R.blitz - dtEcht);
       P.forEach((p) => bewegen(p, dt, dtEcht));
 
-      if (!R.ende && R.weg > R.naechstes) setzen();
+      if (LEITER && !R.ende && R.weg > R.naechstes) setzen();
       for (const w of R.warnungen) {
         w.t += dt;
         if (w.t >= w.dauer) { w.aus = true; w.los(w); B.klang("tipp"); }
@@ -591,47 +675,57 @@
       if (R.bahn) { R.bahn.t += dt; if (R.bahn.t > R.bahn.dauer) { R.bahn = null; P.forEach((p) => { p.heil = Math.max(p.heil, 0.8); }); } }
 
       // Die Dinge
-      const fliegt = R.ende ? [] : frei(); const sammelt = fliegt.filter((p) => p.schutz?.art !== "magie");
+      const fliegt = R.ende || MEIN.blase ? [] : [MEIN]; const sammelt = fliegt.filter((p) => p.schutz?.art !== "magie");
       for (const o of R.dinge) {
         o.t += dt;
-        o.x += (o.vx - R.v) * dt; o.y += o.vy * dt; o.dreh += o.vd * dt;
+        o.x += (o.vx - R.v) * dt - rutsch; o.y += o.vy * dt; o.dreh += o.vd * dt;
         if (o.welle && !o.geloest) o.y = o.y0 + Math.sin(o.t * 2.1) * o.welle;
         if (o.flug) { const b = Math.max(0, 1 - dt * 3); o.vx *= b; o.vy *= b; o.y = klemm(o.y, H * 0.08, H * 0.86); }
         if (o.geloest) { wegbringen(o, dt); continue; }
         if (o.art === "stern" || o.art === "kristall" || o.art === "herz") { sammeln(o, dt, o.art === "herz" ? fliegt : sammelt); continue; }
         if (o.art === "watte") {
           const p = fliegt.find((q) => Math.abs(o.x - q.x) < o.rx + 95 * KLEIN && Math.abs(o.y - q.y) < o.ry + 55 * KLEIN);
-          if (p) { o.x = -999; punkt(1, p.x + 60, p.y - 90); B.klang("gutgemacht"); spritz(p.x + 60, p.y, 8, { farbe: ["#ff9fd2", "#ffd1ea"], kraft: 280, gross: 44 }); }
+          if (p) { melde("weg", o); o.x = -999; punkt(1, p.x + 60, p.y - 90); B.klang("gutgemacht"); spritz(p.x + 60, p.y, 8, { farbe: ["#ff9fd2", "#ffd1ea"], kraft: 280, gross: 44 }); }
           continue;
         }
         if (o.art === "gewitter") gewittern(o, dt);
         if (o.art === "knall") knistern(o, dt);
-        if (o.lehrt && o.x < W * 0.66 && !o.gesagt) { o.gesagt = true; if (bei.lernen("zauber")) R.lehre = 7; }
+        if (o.lehrt && o.x < K * 0.66 && !o.gesagt) { o.gesagt = true; if (bei.lernen("zauber")) R.lehre = 7; }
         for (const p of fliegt) { if (o.geloest) break; stossen(o, p); }
       }
       R.dinge = R.dinge.filter((o) => o.x > -420 && o.x < W + 2600 && o.y < H + 500 && o.y > -900 && !(o.geloest && o.gt > 1.6));
 
-      R.effekte.forEach((e) => { e.t += dt; e.upd(dt); });
+      R.effekte.forEach((e) => { e.t += dt; spiegel = Boolean(e.spiegel); e.upd(dt); }); spiegel = false;
       R.effekte = R.effekte.filter((e) => e.t < e.dauer);
       for (const p of R.funken) { p.t += dt; p.x += (p.vx - R.v * 0.3) * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= 1 - Math.min(1, dt * 1.4); }
       R.funken = R.funken.filter((p) => p.t < p.dauer);
       R.texte.forEach((q) => { q.t += dtEcht; }); R.texte = R.texte.filter((q) => q.t < 1);
       P.forEach((p) => { if (p.schutz?.art === "feuer" && Math.random() < 0.8) funke(p.x + zufall(-130, 20), p.y + zufall(-130, 40), { farbe: eins(["#ff8a2b", "#ffcf4a", "#ff5a2b"]), vx: -260, vy: zufall(-160, 60), gross: 60, dauer: 0.45 }); });
       if (Math.random() < 0.12) funke(W + 20, zufall(0, H), { farbe: LUFT.funke, vx: -R.v * 0.5, vy: zufall(-20, 20), gross: zufall(8, 18), dauer: 4 });
-      P.forEach((p) => bei.laden(p.laden.map((l, i) => 1 - l / p.voll[i]), p.nr));
-      if (R.ende && R.schluss > 1.5 && !R.fertig) { R.fertig = true; bei.ende(R.punkte); }
+      bei.laden(MEIN.laden.map((l, i) => 1 - l / MEIN.voll[i]), ICH);
+      if (ZWEI && !R.ende) beideInBlasen(dtEcht);
+      if (R.ende && R.schluss > 1.5 && !R.fertig) { R.fertig = true; bei.ende(R.endstand ?? R.punkte); }
+    }
+    // Sitzen beide einen Augenblick lang in der Blase, ist der Flug vorbei. Das
+    // sagt nur ein Tablet – und sagt es wieder, falls es nicht ankam.
+    function beideInBlasen(dt) {
+      R.beide = P.every((p) => p.blase) ? R.beide + dt : 0;
+      if (!LEITER || R.beide < 0.7) return;
+      R.beide = -2; bei.beide(R.punkte);
     }
     // Ein Tier folgt seinem Finger. In der Blase schwebt es ihm nur langsam nach.
-    const TASTEN = ZWEI ? [["w", "s", "a", "d"], ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]] : [["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]];
+    const TASTEN = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
     function bewegen(p, dt, dtEcht) {
       p.heil = Math.max(0, p.heil - dt);
       p.laden = p.laden.map((l) => Math.max(0, l - dt));
       if (p.schutz) { p.schutz.t += dt; if (p.schutz.t > p.schutz.dauer) p.schutz = null; }
-      const kraft = 720 * dtEcht; const [auf, ab, links, rechts] = TASTEN[p.nr].map((t) => R.tasten.has(t));
-      if (auf) p.ty -= kraft; if (ab) p.ty += kraft;
-      if (links) p.tx -= kraft; if (rechts) p.tx += kraft;
-      p.tx = klemm(p.tx, 150, W * 0.74); p.ty = klemm(p.ty, H * 0.1, H * 0.87);
-      const altY = p.y; const zug = 1 - Math.exp(-dtEcht * (p.blase ? 1.5 : 11) * Math.max(0.35, R.zeit));
+      if (!p.fern) {
+        const kraft = 720 * dtEcht; const [auf, ab, links, rechts] = TASTEN.map((t) => R.tasten.has(t));
+        if (auf) p.ty -= kraft; if (ab) p.ty += kraft;
+        if (links) p.tx -= kraft; if (rechts) p.tx += kraft;
+      }
+      p.tx = klemm(p.tx, 150, K * 0.74); p.ty = klemm(p.ty, H * 0.1, H * 0.87);
+      const altY = p.y; const zug = 1 - Math.exp(-dtEcht * (p.fern ? 12 : (p.blase ? 1.5 : 11) * Math.max(0.35, R.zeit)));
       if (!R.ende) { p.x += (p.tx - p.x) * zug; p.y += (p.ty - p.y) * zug; }
       else { p.y += (H * (ZWEI ? 0.34 + p.nr * 0.26 : 0.45) - p.y) * dtEcht * 0.6; p.x += dtEcht * 40; }
       p.vy = zwischen(p.vy, (p.y - altY) / Math.max(0.001, dtEcht), Math.min(1, dtEcht * 9));
@@ -640,7 +734,7 @@
       p.phase += dt * (p.blase ? 3 : R.turbo > 0 ? 17 : klemm(7.6 - p.vy / 130, 4.6, 14));
       if (p.blase) {
         p.blase.t += dt;
-        if (!R.ende && p.blase.t > PAAR.warten && frei().some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 235)) befreien(p);
+        if (!p.fern && !R.ende && p.blase.t > PAAR.warten && frei().some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 235)) befreien(p);
       }
     }
     // Sterne, Kristalle und Herzen gehen zum nächsten Tier. An der Schutz-Magie
@@ -651,21 +745,31 @@
         for (const p of P) {
           if (p.schutz?.art !== "magie") continue;
           const dx = o.x - p.x; const dy = o.y - (p.y - 34); const d = Math.hypot(dx, dy) || 1; const r = 232 * KLEIN;
-          if (d < r) { o.x = p.x + (dx / d) * r; o.y = p.y - 34 + (dy / d) * r; if (!o.ab) { o.ab = true; funke(o.x, o.y, { farbe: "#ffffff", gross: 60, dauer: 0.3 }); bei.lernen("abgeprallt"); } }
+          if (d < r) { o.x = p.x + (dx / d) * r; o.y = p.y - 34 + (dy / d) * r; if (!o.ab) { o.ab = true; funke(o.x, o.y, { farbe: "#ffffff", gross: 60, dauer: 0.3 }); if (!p.fern) bei.lernen("abgeprallt"); } }
         }
       }
-      let p = null; let nah = 1e9;
-      for (const q of wer) { const d = Math.hypot((o.x - q.x) * 0.8, o.y - q.y); if (d < nah) { nah = d; p = q; } }
-      if (!p) return;
+      const weit = (q) => Math.hypot((o.x - q.x) * 0.8, o.y - q.y);
+      const p = wer[0];
+      const ziehen = (q) => { const z = Math.min(1, dt * 11); o.x -= (o.x - q.x) * z; o.y -= (o.y - q.y) * z; };
+      // Jeder Stern gehört nur einem: dem Tier, das näher ist, bei fast gleich weit
+      // abwechselnd – sonst nähmen ihn beide Tablets. Zum anderen Tier fliegt er hier
+      // nur: Dass er ankam, sagt das andere Tablet. Sagt es nichts, lässt er los.
+      const meins = p ? weit(p) : 1e9;
+      const dort = ZWEI && !DORT.blase && (DORT.schutz?.art !== "magie" || o.art === "herz") && (o.haengt || 0) < 1.2 ? weit(DORT) : 1e9;
+      if (dort < zieh && dort + ((o.nr >> 1) % 2 === ICH ? 60 : -60) < meins) { o.haengt = (o.haengt || 0) + dt; ziehen(DORT); return; }
+      if (meins >= zieh) return;
       const dx = o.x - p.x; const dy = o.y - p.y;
-      if (nah < zieh) { const z = Math.min(1, dt * 11); o.x -= dx * z; o.y -= dy * z; }
+      ziehen(p);
       if (Math.abs(dx) >= 105 || Math.abs(dy) >= 78) return;
-      o.x = -999; spritz(p.x + dx, p.y + dy, 5, { farbe: o.art === "herz" ? "#ff8fbd" : o.art === "kristall" ? "#7fd0ff" : "#ffe27a", kraft: 230, gross: 26, dauer: 0.5 });
+      melde("weg", o); gesammelt(o, p.x + dx, p.y + dy);
       if (o.art === "stern") { punkt(1, 0, 0); B.klang("stern"); }
-      if (o.art === "kristall") { P.forEach((q) => { q.laden = [0, 0]; }); B.klang("kristall"); text(p.x, p.y - 120, "Magie voll!", "#c8efff"); }
+      if (o.art === "kristall") { melde("kristall"); kristall(p); }
       // Wer schon drei Herzen hat, schenkt seines dem anderen.
-      if (o.art === "herz") { const q = p.herzen < 3 ? p : fliegtMit(p) || p; q.herzen = Math.min(3, q.herzen + 1); bei.herzen(q.herzen, q.nr); B.klang("herz"); }
+      if (o.art === "herz") { const q = p.herzen < 3 ? p : fliegtMit(p) || p; if (q.fern) melde("herz"); else herz(q); B.klang("herz"); }
     }
+    function gesammelt(o, sx, sy) { o.x = -999; spritz(sx, sy, 5, { farbe: o.art === "herz" ? "#ff8fbd" : o.art === "kristall" ? "#7fd0ff" : "#ffe27a", kraft: 230, gross: 26, dauer: 0.5 }); }
+    function kristall(p) { P.forEach((q) => { q.laden = [0, 0]; }); B.klang("kristall"); text(p.x, p.y - 120, "Magie voll!", "#c8efff"); }
+    function herz(p) { p.herzen = Math.min(3, p.herzen + 1); bei.herzen(p.herzen, p.nr); }
     const fliegtMit = (p) => P.find((q) => q !== p && !q.blase);
     function stossen(o, p) {
       const dx = o.x - p.x; const dy = o.y - p.y;
@@ -695,7 +799,7 @@
       if (an && !o.an) { R.blitz = 0.16; if (o.x < W + 100) B.klang("donner"); o.zacken = Array.from({ length: 8 }, () => zufall(-46, 46)); }
       o.an = an;
       if (!an || R.turbo > 0 || R.bahn) return;
-      for (const p of frei()) if (!p.schutz && Math.abs(o.x - p.x) < 105 * KLEIN && p.y > o.y && p.y < o.y + o.h * 0.4 + o.strahl) autsch(p, null);
+      for (const p of frei()) if (!p.fern && !p.schutz && Math.abs(o.x - p.x) < 105 * KLEIN && p.y > o.y && p.y < o.y + o.h * 0.4 + o.strahl) autsch(p, null);
     }
 
     // --- Zeichnen ---------------------------------------------------------------------
@@ -705,18 +809,18 @@
       if (!img) return;
       const glatt = (v) => Math.round(v * px) / px;
       const b = (img.width / img.height) * hoehe; let k = Math.floor(versatz / b); let xx = -(versatz - k * b);
-      while (xx < W) { const l = glatt(xx); const r = glatt(xx + b); if (k % 2) { x.save(); x.translate(r, 0); x.scale(-1, 1); x.drawImage(img, 0, yUnten - hoehe, r - l, hoehe); x.restore(); } else x.drawImage(img, l, yUnten - hoehe, r - l, hoehe); xx += b; k += 1; }
+      while (xx < V) { const l = glatt(xx); const r = glatt(xx + b); if (k % 2) { x.save(); x.translate(r, 0); x.scale(-1, 1); x.drawImage(img, 0, yUnten - hoehe, r - l, hoehe); x.restore(); } else x.drawImage(img, l, yUnten - hoehe, r - l, hoehe); xx += b; k += 1; }
     }
     const bewegt = () => (B.ruhig() ? 0.3 : 1);
     function mal() {
-      x.setTransform(px, 0, 0, px, 0, 0);
+      x.setTransform(px, 0, 0, px, 0, O * px);
       if (R.beben > 0 && !B.ruhig()) x.translate(Math.sin(R.beben * 80) * 14 * R.beben, Math.cos(R.beben * 66) * 12 * R.beben);
-      kachel(himmel, R.weg * 0.1 * bewegt(), H, H);
-      x.globalAlpha = 0.6; kachel(bankFern, R.weg * 0.34 * bewegt(), H + 20, 270); x.globalAlpha = 1;
+      kachel(himmel, R.weg * 0.1 * bewegt(), H + O, H + 2 * O);
+      x.globalAlpha = 0.6; kachel(bankFern, R.weg * 0.34 * bewegt(), H + O + 20, 270); x.globalAlpha = 1;
       if (R.bahn) bahnMalen();
       for (const w of R.warnungen) warnungMalen(w);
       for (const o of R.dinge) if (o.art === "knall") kreisMalen(o);
-      for (const o of R.dinge) if (o.x > -400 && o.x < W + 400) dingMalen(o);
+      for (const o of R.dinge) if (o.x > -400 && o.x < V + 400) dingMalen(o);
       if (R.turbo > 0) tempoLinien();
       P.forEach(allesVon);
       R.effekte.forEach((e) => e.mal());
@@ -724,8 +828,8 @@
         const u = p.t / p.dauer; const g = p.gross * (1 - u * 0.45); x.globalAlpha = Math.min(1, (1 - u) * 1.6);
         if (p.dreh) { x.save(); x.translate(p.x, p.y); x.rotate(p.w + p.dreh * p.t); x.drawImage(p.bild, -g / 2, -g / 2, g, g); x.restore(); } else x.drawImage(p.bild, p.x - g / 2, p.y - g / 2, g, g);
       }
-      x.globalAlpha = 0.95; kachel(bankNah, R.weg * 1.15 * bewegt(), H + 320, 430); x.globalAlpha = 1;
-      if (R.blitz > 0 && !B.ruhig()) { x.globalAlpha = R.blitz * 2.2; x.fillStyle = "#f3ecff"; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
+      x.globalAlpha = 0.95; kachel(bankNah, R.weg * 1.15 * bewegt(), H + O + 320, 430); x.globalAlpha = 1;
+      if (R.blitz > 0 && !B.ruhig()) { x.globalAlpha = R.blitz * 2.2; x.fillStyle = "#f3ecff"; x.fillRect(0, -O, V, H + 2 * O); x.globalAlpha = 1; }
       x.textAlign = "center"; x.font = "900 54px Inter, system-ui, sans-serif"; x.lineJoin = "round";
       for (const q of R.texte) { x.globalAlpha = Math.min(1, (1 - q.t) * 2.5); x.lineWidth = 11; x.strokeStyle = "rgba(40,24,84,0.75)"; const yy = q.y - 40 - q.t * 90; x.strokeText(q.wort, q.x, yy); x.fillStyle = q.farbe; x.fillText(q.wort, q.x, yy); }
       x.globalAlpha = 1;
@@ -736,16 +840,22 @@
       if (p.tier === "einhorn" && !p.blase) spurMalen(p);
       if (ZWEI) scheinMalen(p);
       if (schild && s.art === "feuer") { const q = (1 + Math.sin(R.t * 12) * 0.05) * KLEIN; x.globalAlpha = 0.65; x.drawImage(punktBild("#ff7a2b"), p.x - 250 * q, p.y - 240 * q, 470 * q, 430 * q); x.globalAlpha = 1; }
-      if (!(p.heil > 0 && !R.ende && Math.floor(p.heil * 9) % 2)) tierHin(p);
+      // Nach einem Treffer blinkt es – aber ganz weg ist das eigene Tier nie.
+      x.globalAlpha = p.heil > 0 && !R.ende && Math.floor(p.heil * 9) % 2 ? 0.4 : 1;
+      tierHin(p); x.globalAlpha = 1;
       if (schild) schildMalen(p);
       if (p.blase) blaseMalen(p);
     }
     // Zu zweit hat jedes Kind seine Farbe: ein Schein hinter dem Tier und ein
-    // Pfeil darüber, in der Farbe seiner Herzen und Knöpfe.
+    // Pfeil darüber, in der Farbe seiner Herzen.
     function scheinMalen(p) {
       const g = 430 * KLEIN; x.globalAlpha = p.blase ? 0.25 : 0.5; x.drawImage(punktBild(p.farbe), p.x - g / 2, p.y - g * 0.44, g, g * 0.8);
       const py = p.y - (p.schutz ? 262 : 184) * KLEIN - Math.abs(Math.sin(R.t * 3)) * 10;
       x.globalAlpha = 1; x.fillStyle = p.farbe; x.strokeStyle = "#ffffff"; x.lineWidth = 6; x.lineJoin = "round"; x.beginPath(); x.moveTo(p.x - 24, py - 30); x.lineTo(p.x + 24, py - 30); x.lineTo(p.x, py); x.closePath(); x.stroke(); x.fill();
+      if (!p.fern || !p.name) return;
+      // Über dem Tier des anderen steht, wer da fliegt – und warum die Zeit gerade steht.
+      const wort = p.menue ? `${p.name} zaubert …` : p.name;
+      x.textAlign = "center"; x.font = "900 34px Inter, system-ui, sans-serif"; x.lineWidth = 10; x.strokeStyle = p.farbe; x.strokeText(wort, p.x, py - 46); x.fillStyle = "#ffffff"; x.fillText(wort, p.x, py - 46);
     }
     function blaseMalen(p) {
       const r = 196 * KLEIN * Math.min(1, 0.4 + p.blase.t * 3) * (1 + Math.sin(R.t * 3) * 0.02); const cy = p.y - 14 + Math.sin(R.t * 1.8) * 12;
@@ -827,19 +937,19 @@
     function warnungMalen(w) {
       if (w.t < 0) return;
       const p = Math.abs(Math.sin(w.t * 8));
-      const wx = W - 66; const g = 1 + p * 0.14;
+      const wx = V - 66; const g = 1 + p * 0.14;
       x.save(); x.translate(wx, w.y); x.scale(g, g); x.fillStyle = "#ff4f5e"; x.strokeStyle = "#fff"; x.lineWidth = 7; x.lineJoin = "round";
       x.beginPath(); x.moveTo(-52, 0); x.lineTo(24, -46); x.lineTo(24, 46); x.closePath(); x.fill(); x.stroke();
       x.fillStyle = "#fff"; x.fillRect(-4, -20, 11, 24); x.beginPath(); x.arc(1.5, 17, 6.5, 0, 7); x.fill(); x.restore();
     }
     function tempoLinien() {
       x.strokeStyle = "#ffffff"; x.lineCap = "round";
-      for (let i = 0; i < 16; i += 1) { const yy = ((i * 0.618) % 1) * H; const l = 180 + (i % 4) * 110; const xx = W + 200 - ((R.t * 2300 + i * 377) % (W + 700)); x.globalAlpha = 0.4; x.lineWidth = 5 + (i % 3) * 3; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx + l, yy); x.stroke(); }
+      for (let i = 0; i < 16; i += 1) { const yy = ((i * 0.618) % 1) * H; const l = 180 + (i % 4) * 110; const xx = V + 200 - ((R.t * 2300 + i * 377) % (V + 700)); x.globalAlpha = 0.4; x.lineWidth = 5 + (i % 3) * 3; x.beginPath(); x.moveTo(xx, yy); x.lineTo(xx + l, yy); x.stroke(); }
       x.globalAlpha = 1;
     }
     function bahnMalen() {
       const b = R.bahn; const hin = R.weg - b.weg0; const a = Math.min(1, b.t * 3, (b.dauer - b.t) * 2); x.lineCap = "round"; x.lineJoin = "round";
-      BUNT.forEach((f, i) => { x.strokeStyle = f; x.globalAlpha = 0.8 * a; x.lineWidth = 19; x.beginPath(); let los = false; for (let d = 0; d <= Math.min(b.lang, b.t * 2600); d += 40) { const xx = b.x0 + d - hin; if (xx < -80 || xx > W + 80) continue; const yy = bahnY(d) + 62 + i * 17; if (los) x.lineTo(xx, yy); else { x.moveTo(xx, yy); los = true; } } x.stroke(); });
+      BUNT.forEach((f, i) => { x.strokeStyle = f; x.globalAlpha = 0.8 * a; x.lineWidth = 19; x.beginPath(); let los = false; for (let d = 0; d <= Math.min(b.lang, b.t * 2600); d += 40) { const xx = b.x0 + d - hin; if (xx < -80 || xx > V + 80) continue; const yy = bahnY(d) + 62 + i * 17; if (los) x.lineTo(xx, yy); else { x.moveTo(xx, yy); los = true; } } x.stroke(); });
       x.globalAlpha = 1;
     }
     function schildMalen(p) {
@@ -874,30 +984,108 @@
       }
     }
 
+    // --- Was über die Leitung geht --------------------------------------------------
+    // Eine Nachricht sind Reihen aus ganzen Zahlen: zuerst der Himmel, dann das
+    // Tier, dann jedes Ereignis, das noch nicht bestätigt ist. Die Dinge darin
+    // stehen immer so da, wie sie beim Abschicken sind.
+    const gz = Math.round;
+    function zahlen({ art, o, zahlen: z }) {
+      if (art === "ding") return [o.nr, ARTEN.indexOf(o.art), BILDER.indexOf(o.bild), gz(o.x + R.weg), gz(o.y), gz(o.vx), gz(o.vy), gz(o.vd * 100), gz(o.dreh * 100), gz(o.t * 100), gz(o.w), gz(o.y0 || 0), gz(o.welle || 0), o.wand || 0, gz(o.schwebt || 0), (o.lehrt ? 1 : 0) + (o.flug ? 2 : 0) + (o.eis ? 4 : 0), gz((o.takt || 0) * 100), gz(o.strahl || 0), o.lunte === undefined ? 0 : gz(Math.max(0.01, o.lunte) * 100), gz((o.ganz || 0) * 100)];
+      if (art === "warnung") return [gz(o.y), gz(o.t * 100), gz(o.dauer * 100)];
+      return o ? [o.nr, ...z] : z;
+    }
+    function nachricht() {
+      const p = MEIN; const s = p.schutz;
+      return [
+        [N.lauf, N.dort, N.gehoert, gz(R.weg), gz(V), pause ? 0 : gz(R.wunsch * 100), R.meine, R.deine],
+        [gz(p.x), gz(p.y), p.herzen, p.blase ? 1 : 0, s ? SCHILDE.indexOf(s.art) : 0, s ? gz(Math.max(0, s.dauer - s.t) * 100) : 0, gz(p.heil * 100), p.menue ? 1 : 0],
+        ...N.offen.map((e) => [e.nr, EREIGNIS[e.art], ...zahlen(e)]),
+      ];
+    }
+    // Der Himmel springt: beim ersten Hören nach dem Neuladen.
+    function springen(weg) {
+      const d = weg - R.weg; R.weg = weg; R.dinge.forEach((o) => { o.x -= d; });
+      if (!LEITER) return;
+      R.naechstes = weg + 500; R.wandBei = weg + 5000; R.herzBei = weg + 3000; R.kristallBei = weg + 4000; R.letztes = "sterne"; R.erste = true; R.knallDa = true;
+    }
+    function hoeren([kopf, tier, ...ereignisse]) {
+      const [lauf, dort, gehoert, weg, breite, wunsch, meine, deine] = kopf;
+      if (lauf !== N.dort) {
+        // Zum ersten Mal – oder drüben wurde neu geladen: Es bekommt alles, was hier fliegt.
+        N.dort = lauf; N.gehoert = 0; N.offen = [];
+        R.dinge.forEach((o) => { if (!o.geloest) melde("ding", o); });
+        if (LEITER) R.warnungen.forEach((w) => melde("warnung", w));
+        if (deine > R.meine) R.meine = deine;
+        if (LEITER && weg > R.weg + 800) springen(weg);
+      }
+      N.kontakt = dort === N.lauf;
+      if (breite !== breiteDort) { breiteDort = breite; breiten(); }
+      R.dort = wunsch / 100;
+      if (meine > R.deine) R.deine = meine;
+      zaehlen();
+      tierHoeren(DORT, tier);
+      if (!N.kontakt) return;
+      N.offen = N.offen.filter((e) => e.nr > gehoert);
+      if (!LEITER) { if (Math.abs(weg - R.weg) > 800) springen(weg); R.wegZiel = weg; }
+      for (const [nr, art, ...z] of ereignisse) if (nr > N.gehoert) { N.gehoert = nr; geschehen(art, z); }
+    }
+    function tierHoeren(p, [tx, ty, herzen, blase, schild, rest, heil, menue]) {
+      p.tx = tx; p.ty = ty; p.heil = heil / 100; p.menue = Boolean(menue);
+      if (herzen !== p.herzen) { p.herzen = herzen; bei.herzen(herzen, p.nr); }
+      if (blase && !p.blase) { p.blase = { t: 0 }; B.klang("blase"); if (!R.ende) bei.blase(p.nr); } else if (!blase && p.blase) befreit(p);
+      const art = SCHILDE[schild];
+      if (!art) p.schutz = null;
+      else if (p.schutz?.art === art) p.schutz.dauer = p.schutz.t + rest / 100;
+      else { p.schutz = { art, t: 0, dauer: rest / 100 }; if (art === "magie") B.klang("schutz"); }
+    }
+    function geschehen(art, z) {
+      const E = EREIGNIS; const p = DORT;
+      if (art === E.ding) { dingHoeren(z); return; }
+      if (art === E.warnung) { R.warnungen.push({ y: z[0], t: z[1] / 100, dauer: z[2] / 100, los() {} }); bei.lernen("fels"); return; }
+      if (art === E.bahn) { bahnAuf(z[0] - R.weg, z[1], z[2], z[3]); return; }
+      if (art === E.kristall) { kristall(p); return; }
+      if (art === E.herz) { if (!MEIN.blase) herz(MEIN); B.klang("herz"); return; }
+      if (art === E.wand) { wandKommt(); return; }
+      if (art === E.zauber) { spiegel = true; wirken(p, MAGIEN[z[0]].id, z[1]); spiegel = false; return; }
+      const o = R.dinge.find((q) => q.nr === z[0]);
+      if (!o || o.geloest) return;
+      spiegel = true; // Was drüben geschah, geht nicht wieder zurück.
+      if (art === E.geloest) { aufloesen(o, WIE[z[1]], p.y); if (WIE[z[1]] === "wirbelt") { const e = R.effekte.find((q) => q.wirbel); if (e) einwirbeln(o, e); } }
+      if (art === E.weg) gesammelt(o, o.x, o.y);
+      if (art === E.eis) vereisen(o);
+      if (art === E.watte) watte(o);
+      spiegel = false;
+      if (art === E.knall) explodieren(o);
+    }
+    function dingHoeren([nr, art, bild, xw, y, vx, vy, vd, dreh, t, w, y0, welle, wand, schwebt, was, takt, strahl, lunte, ganz]) {
+      if (R.dinge.some((o) => o.nr === nr)) return;
+      const o = ding(BILDER[bild], xw - R.weg, y, { nr, w, art: ARTEN[art], vx, vy, vd: vd / 100, dreh: dreh / 100, t: t / 100, wand, schwebt, takt: takt / 100, strahl });
+      if (welle) { o.y0 = y0; o.welle = welle; }
+      if (lunte) { o.lunte = lunte / 100; o.ganz = ganz / 100; }
+      o.lehrt = Boolean(was & 1); o.flug = Boolean(was & 2); o.eis = Boolean(was & 4);
+      if (o.art === "gewitter") bei.lernen("gewitter");
+    }
+
     // --- Finger und Tasten ----------------------------------------------------------
     // Der Finger darf überall liegen: Es zählt, wohin er zieht.
-    // Zu zweit gehört die linke Hälfte dem einen Kind, die rechte dem anderen –
-    // wo der Finger aufsetzt, zählt; ziehen darf er überallhin.
-    const wessen = (e) => { if (!ZWEI) return P[0]; const r = leinwand.getBoundingClientRect(); return P[e.clientX - r.left < r.width / 2 ? 0 : 1]; };
-    const mitFinger = (e) => P.find((p) => p.finger?.id === e.pointerId);
     const runter = (e) => {
-      const p = mitFinger(e) || wessen(e);
-      if (p.finger && p.finger.id !== e.pointerId) { if (ZWEI) bei.beruehrt(p.nr); return; }
+      const p = MEIN;
+      if (p.finger && p.finger.id !== e.pointerId) return;
       e.preventDefault();
       try { leinwand.setPointerCapture(e.pointerId); } catch { /* egal */ }
       p.finger = { id: e.pointerId, x: e.clientX, y: e.clientY }; p.tx = p.x; p.ty = p.y;
-      bei.beruehrt(p.nr);
+      bei.beruehrt(ICH);
     };
     const zug = (e) => {
-      const p = mitFinger(e); if (!p) return;
-      const s = (W / leinwand.clientWidth) * (ZWEI ? 1.4 : 1.25);
-      p.tx = klemm(p.tx + (e.clientX - p.finger.x) * s, 150, W * 0.74); p.ty = klemm(p.ty + (e.clientY - p.finger.y) * s, H * 0.1, H * 0.87);
+      const p = MEIN; if (p.finger?.id !== e.pointerId) return;
+      const s = (V / leinwand.clientWidth) * 1.25;
+      p.tx = klemm(p.tx + (e.clientX - p.finger.x) * s, 150, K * 0.74); p.ty = klemm(p.ty + (e.clientY - p.finger.y) * s, H * 0.1, H * 0.87);
       p.finger.x = e.clientX; p.finger.y = e.clientY;
-      p.gezogen += 1; if (p.gezogen === 6) bei.gezogen(p.nr);
+      p.gezogen += 1; if (p.gezogen === 6) bei.gezogen(ICH);
     };
-    const hoch = (e) => { const p = mitFinger(e); if (p) p.finger = null; };
-    const taste = (e) => { const k = e.key.length === 1 ? e.key.toLowerCase() : e.key; const nr = TASTEN.findIndex((t) => t.includes(k)); if (nr < 0) return; e.preventDefault(); R.tasten.add(k); bei.gezogen(nr); };
-    const tasteAuf = (e) => R.tasten.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    const hoch = (e) => { if (MEIN.finger?.id === e.pointerId) MEIN.finger = null; };
+    const taste = (e) => { if (!TASTEN.includes(e.key)) return; e.preventDefault(); R.tasten.add(e.key); bei.gezogen(ICH); };
+    const tasteAuf = (e) => R.tasten.delete(e.key);
     leinwand.addEventListener("pointerdown", runter); leinwand.addEventListener("pointermove", zug);
     leinwand.addEventListener("pointerup", hoch); leinwand.addEventListener("pointercancel", hoch); leinwand.addEventListener("lostpointercapture", hoch);
     window.addEventListener("keydown", taste); window.addEventListener("keyup", tasteAuf);
@@ -916,17 +1104,20 @@
     }
     const neu = () => { window.clearTimeout(neuMass); neuMass = window.setTimeout(() => { if (lebt) { masse(); if (pause) mal(); } }, 120); };
     window.addEventListener("resize", neu);
-    masse(); P.forEach((p) => { p.y = H * (ZWEI ? 0.3 + p.nr * 0.32 : 0.46); p.ty = p.y; p.x = Math.min(330, W * 0.3); p.tx = p.x; });
+    masse(); P.forEach((p) => { p.y = H * (ZWEI ? 0.3 + p.nr * 0.32 : 0.46); p.ty = p.y; p.x = Math.min(330, K * 0.3); p.tx = p.x; });
     mal();
     anim = window.requestAnimationFrame(bildLauf);
 
     return {
-      R, zaubern, schuetzen, hilft,
-      groesse: () => ({ W, H, px, guete }),
+      R, zaubern, schuetzen, hilft, nachricht, hoeren,
+      kontakt: () => N.kontakt,
+      beenden: (punkte) => { R.endstand = punkte; beenden(); },
+      groesse: () => ({ W, H, V, K, O, px, guete }),
       schritt: (dt) => schritt(dt), malen: mal, // für die Prüfung
-      menue: (an, nr = 0) => { P[nr].menue = an; R.menue = P.some((p) => p.menue); if (an) R.lehre = 0; },
+      menue: (an) => { MEIN.menue = an; R.menue = an; if (an) R.lehre = 0; },
       halt: () => { pause = true; }, weiter: () => { pause = false; zuletzt = 0; },
-      heilen: () => P.forEach((p) => { p.blase = null; p.herzen = 3; p.heil = 2; bei.herzen(3, p.nr); }),
+      schonen: () => { MEIN.heil = Math.max(MEIN.heil, 1.5); }, // nach einer Pause
+      heilen: () => { MEIN.blase = null; MEIN.herzen = 3; MEIN.heil = 2; bei.herzen(3, ICH); },
       stop: () => {
         lebt = false; window.cancelAnimationFrame(anim); window.clearTimeout(neuMass);
         window.removeEventListener("resize", neu); window.removeEventListener("keydown", taste); window.removeEventListener("keyup", tasteAuf);

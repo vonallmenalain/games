@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-15";
+export const FASSUNG = "2026-12-31-16";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -1280,16 +1280,16 @@ export function zweiSeite(spiel) {
 <!--
   Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
 
-  ${spiel.titel}: /${spiel.seite} (das Menü), /${spiel.seite}?gegen=mittel (gegen den
-  Computer), /${spiel.seite}?raum=K7QMX2PA9Z (ein Duell zu zweit). Den Rahmen baut
+  ${spiel.titel}: /${spiel.seite} (das Menü), ${spiel.eigen ? "" : `/${spiel.seite}?gegen=mittel (gegen den
+  Computer), `}/${spiel.seite}?raum=K7QMX2PA9Z (${spiel.eigen ? "zu zweit,\n  an zwei Tablets" : "ein Duell zu zweit"}). Den Rahmen baut
   zwei.js, das Spiel ${spiel.js.join(", ")}.
 -->
 <html lang="de">
   <head>
-${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT })}${zweiStile(spiel).map((d) => `\n    <link rel="stylesheet" href="${v(d)}" />`).join("")}
+${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT })}${spiel.eigen ? '\n    <meta name="robots" content="noindex, nofollow" />' : ""}${zweiStile(spiel).map((d) => `\n    <link rel="stylesheet" href="${v(d)}" />`).join("")}
   </head>
   <body data-page="${spiel.seite}">
-    <main class="vr-seite" data-zwei>
+    <main class="vr-seite" data-zwei${spiel.eigen ? ` data-titel="${spiel.titel}"` : ""}>
       <p class="mini-hinweis">${spiel.titel} wird geladen...</p>
     </main>
 
@@ -1310,6 +1310,13 @@ export const EIGENE = [
   {
     seite: "himmelszauber", titel: "Himmelmagie (Lielle)", gross: "bilder/himmelszauber",
     js: ["himmelszauber-bild.js", "himmelszauber-flug.js", "himmelszauber.js"],
+    // Zu zweit fliegt man an zwei Tablets: eine eigene Seite im Rahmen der
+    // Spiele zu zweit (zwei.js). Sie braucht dieselben Dateien – und das Netz.
+    zwei: {
+      seite: "himmelzweit", js: ["himmelszauber-bild.js", "himmelszauber-flug.js", "himmelszauber.js", "himmelzweit.js"],
+      text: "Himmelmagie zu zweit: Jedes Kind fliegt an seinem eigenen Tablet, und beide sind im selben Himmel. Sammelt zusammen Sterne, zaubert Wolken und Steine aus dem Weg und befreit einander aus der Blase.",
+      kurz: "Zu zweit fliegen, an zwei Tablets.",
+    },
     text: "Himmelmagie: Flieg allein oder zu zweit als Pegasus, Alihorn oder Einhorn durch den Himmel, sammle Sterne und zaubere mit zwei Magien Wolken und Steine aus dem Weg. Bei 100 Punkten geht es in die nächste Stufe, und im Stall machst du dein Tier schön und gibst ihm einen Namen.",
     kurz: "Fliegen, zaubern, Sterne sammeln.",
   },
@@ -1320,6 +1327,10 @@ export const EIGENE = [
     kurz: "Reiten, zaubern, Glitzer sammeln.",
   },
 ];
+
+// Die Seiten zu zweit der eigenen Spiele: Titel und Bilder hat das Spiel, zu
+// dem sie gehören; seine Kennung bleibt dieselbe (mini-games.js, EIGENE_SPIELE).
+export const EIGENE_ZWEI = EIGENE.filter((e) => e.zwei).map((e) => ({ ...e.zwei, titel: e.titel, eigen: true }));
 
 export function eigeneSeite(spiel) {
   return `<!doctype html>
@@ -1394,7 +1405,7 @@ ${skripte(adminSkripte())}
  * Turniers – geteilt wird diese Seite fast nur als eigener Link.
  */
 export function weiterSeite() {
-  const seiten = ["turnier", "live", "admin", ...ZWEI.map((z) => z.seite), ...EIGENE.map((e) => e.seite), ...SPIELE.map((s) => s.seite)];
+  const seiten = ["turnier", "live", "admin", ...ZWEI.map((z) => z.seite), ...[...EIGENE, ...EIGENE_ZWEI].map((e) => e.seite), ...SPIELE.map((s) => s.seite)];
   return `<!doctype html>
 <!--
   Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
@@ -1486,8 +1497,8 @@ export function manifest() {
 // Alles, was eine Seite lädt – jede Datei einmal, in der Reihenfolge, in der
 // sie zum ersten Mal vorkommt.
 export function dateien() {
-  const alle = ["./", "./index.html", ...SPIELE.map((s) => `./${s.seite}.html`), "./turnier.html", "./live.html", ...ZWEI.map((z) => `./${z.seite}.html`), ...EIGENE.map((e) => `./${e.seite}.html`)];
-  const skripteAlle = [...hubSkripte(), ...turnierSkripte(), ...liveSkripte(), ...ZWEI.flatMap(zweiSkripte), ...EIGENE.flatMap(eigeneSkripte)];
+  const alle = ["./", "./index.html", ...SPIELE.map((s) => `./${s.seite}.html`), "./turnier.html", "./live.html", ...ZWEI.map((z) => `./${z.seite}.html`), ...[...EIGENE, ...EIGENE_ZWEI].map((e) => `./${e.seite}.html`)];
+  const skripteAlle = [...hubSkripte(), ...turnierSkripte(), ...liveSkripte(), ...ZWEI.flatMap(zweiSkripte), ...EIGENE.flatMap(eigeneSkripte), ...EIGENE_ZWEI.flatMap(zweiSkripte)];
   for (const s of SPIELE) for (const datei of seitenSkripte(s)) skripteAlle.push(datei);
   for (const datei of skripteAlle) {
     if (datei.startsWith("http")) continue;
@@ -1571,6 +1582,7 @@ export function alleDateien() {
   raus.set("live.html", liveSeite());
   for (const z of ZWEI) raus.set(`${z.seite}.html`, zweiSeite(z));
   for (const e of EIGENE) raus.set(`${e.seite}.html`, eigeneSeite(e));
+  for (const e of EIGENE_ZWEI) raus.set(`${e.seite}.html`, zweiSeite(e));
   raus.set("admin.html", adminSeite());
   raus.set("404.html", weiterSeite());
   raus.set("app.webmanifest", manifest());

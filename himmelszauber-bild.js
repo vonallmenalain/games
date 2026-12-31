@@ -17,7 +17,7 @@
  * Alle Masse eines Tiers sind Anteile seines Bildes (0 … 1, quadratisch).
  */
 (() => {
-  const STAND = "?v=3";
+  const STAND = "?v=4";
   const ORDNER = "bilder/himmelszauber/";
   const url = (name) => `${ORDNER}${name}.webp${STAND}`;
   const kids = () => window.LernappKids;
