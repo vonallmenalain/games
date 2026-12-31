@@ -489,8 +489,8 @@
     // Döner: Imbiss unter Zeitdruck – Fleisch schneiden, Gemüse rüsten, Brote rösten und genau nach Bon
     // einpacken, für bis zu vier Leute zugleich. Fertig ist, wer jemanden hungrig gehen lässt.
     kebabStand: 9,
-    // Goliath: Mit dem Enterhaken an einem Koloss hinauf bis zum Auge; links und rechts halten zieht, Brocken,
-    // Geschosse und seine Hände kommen dazwischen, und wer schnell oben ist, bekommt mehr (Bilder in bilder/goliath/).
+    // Goliath: Mit dem Enterhaken an einem Koloss hinauf bis zum Auge; ein Druck auf einen Griff zieht hin, Brocken,
+    // Geschosse und seine Hände kommen dazwischen, und je schneller man klettert, desto mehr zählt alles (Bilder in bilder/goliath/).
     goliath: 9,
     // Riss: Drücken reisst vor der Kurierin die Welt auf, kurz ein kleines Loch, gehalten ein grosses; durch die
     // andere Welt dahinter fährt sie an der Wand vorbei (WebGL, Bilder in bilder/riss/).
@@ -975,9 +975,10 @@
     // Döner: Die Züge sind die Handgriffe, a der Schritt (60 je Sekunde), c Nummer und Handgriff –
     // doener.js, meldeZug. Aus Saat und Handgriffen entsteht derselbe Abend neu.
     kebabStand: { fassung: "z1" },
-    // Goliath: Die Züge sind links, rechts und Loslassen, a der Schritt (120 je Sekunde), b was, c die Nummer –
-    // goliath.js, meldeZug. Bis z3 stiess man Kugeln zurück, seit z4 klettert man.
-    goliath: { fassung: "z4" },
+    // Goliath: Die Züge sind Drücken und Loslassen, a der Schritt (120 je Sekunde), b was, c die Nummer –
+    // goliath.js, meldeZug. Bis z3 stiess man Kugeln zurück, seit z4 klettert man,
+    // seit z5 sagt jeder Zug, an welchen Griff es geht.
+    goliath: { fassung: "z5" },
     // Riss: Die Züge sind Drücken und Loslassen, a der Schritt (120 je Sekunde), b was, c die Nummer –
     // riss.js, meldeZug. z2 waren Striche mit dem Finger.
     worldRift: { fassung: "z3" },
