@@ -66,6 +66,17 @@
   to = "/abseilen"
   status = 301
 
+# Brio-Bahn hiess bis zum 30. Dezember 2026 «Stellwerk».
+[[redirects]]
+  from = "/stellwerk"
+  to = "/brio-bahn"
+  status = 301
+
+[[redirects]]
+  from = "/stellwerk.html"
+  to = "/brio-bahn"
+  status = 301
+
 # Abbruch hiess bis zum 25. Dezember 2026 «Abbruchbirne».
 [[redirects]]
   from = "/abbruchbirne"

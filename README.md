@@ -4538,21 +4538,55 @@ und kommt wieder hinauf; blindes Tippen bringt sie nie durch eine Wand;
 genaue Spieler kommen klar höher als ungenaue; Finger und Tasten tun, was sie
 sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 
-### Stellwerk (Dezember 2026, neu gebaut am 30.12.)
+### Brio-Bahn (Dezember 2026, bis zum 30.12. «Stellwerk»)
 
-**Stellwerk** (`stellwerk.js`, `signalBox`, Fassung `z5`) – ein Gleisnetz von
-oben (2D-Canvas). Eine Regel: **Jeder Zug muss in den Bahnhof seiner Farbe.**
+**Brio-Bahn** (`brio-bahn.js`, `signalBox`, Fassung `z5`) – eine Holzbahn auf
+einer Wolldecke, von oben (2D-Canvas). Eine Regel: **Jeder Zug muss in das
+Haus seiner Farbe** (im Code: Bahnhof).
 Ein Tipp auf eine Weiche stellt sie um, sofort und immer; es zählt die
 nächste, bis ein Feld weit daneben (`GRIFF`). Jeder Zug, der richtig ankommt,
 ist ein Punkt. Biegt einer falsch ab, ist die Runde vorbei: Die Lampe am
-Tunnel wird rot, ein Ring zeigt die Weiche, ein zweiter den Bahnhof, in den er
+Tunnel wird rot, ein Ring zeigt die Weiche, ein zweiter das Haus, in das er
 gehört hätte. Der erste Tipp startet nur.
 
-**Zuerst das Spiel, dann das Bild.** Der Neubau vom 30.12.2026 ist bewusst
-nur das Spielprinzip; die Grafik kommt in einem zweiten Schritt. Der Kern
-(`kernBauen`) kennt kein Bild. Das Gezeichnete steht in einem Teil («Das
-Bild») und besteht aus wenigen Stücken – `hausBild`, `lokBild`, `wagenBild`,
-der Tunnel, die Weiche, `gleise` –, an deren Stelle später Bilder treten.
+**Der Name.** Seit dem 31.12.2026 heisst das Spiel Brio-Bahn und liegt unter
+`/brio-bahn`; `netlify.toml` leitet `/stellwerk` dorthin. Gleich geblieben
+sind die Kennung `signalBox` und der Speicherplatz `lernapp.stellwerk`: An
+ihnen hängen Bestenliste, Aufzeichnungen und die eigenen Bestwerte.
+
+**Zuerst das Spiel, dann das Bild.** Der Neubau vom 30.12.2026 war bewusst
+nur das Spielprinzip; einen Tag später, als es stimmte, kam das Bild. Der Kern
+(`kernBauen`) kennt kein Bild, das Gezeichnete steht in einem Teil («Das
+Bild»): An den Regeln hat sich dabei nichts geändert.
+
+**Die Holzbahn** (`bilder/brio-bahn/`, 15 WebP mit fester `?v=`-Nummer im
+Code). Ausgesucht aus sechs Entwürfen. Alle Teile sind aus einer Szene in
+Blender gerechnet – Buchenschienen mit zwei Rillen und Zapfen, Drehscheiben
+aus Nussbaum mit Pfeilen aus Ahorn, Klötzchenhäuser, Loks und Wagen mit
+Magneten –, damit Licht, Schatten und Blickwinkel überall gleich sind. Die
+Wolldecke ist mit Higgsfield gemacht. Der Blick geht 30° schräg von oben,
+gestreckt, bis der Boden unverzerrt ist: Ein Feld bleibt ein Quadrat, und was
+`h` hoch ist, ragt um 0,58 × `h` nach oben. Das Licht kommt von links oben,
+auch im Querformat; darum werden Teile nie einfach gedreht, jede Richtung hat
+ihr eigenes Bild (Lok und Wagen je 64).
+
+**Zehn Farben aus einem Bild.** Haus und Zug gibt es zweimal: mit schwarzem
+Lack und als Unterschied zu weissem. `gefaerbt()` rechnet daraus jede Farbe
+(weisser Anteil × Farbe + schwarzes Bild, im Umriss `-form`); Räder, Magnete
+und Glanz bleiben, wie sie sind. Die Blätter der Züge entstehen einzeln, eines
+je Bild, bevor die Farbe zum ersten Mal kommt (`vorbereiten`).
+
+**Hineinfahren.** Haus und Tunnel sind hohl. Gemalt wird in Schichten: Schatten
+und das Dunkel hinter dem Tor, dann die Züge, dann Wände und Dach. So
+verschwindet ein Zug von selbst durchs Tor, unter das Dach oder hinter das
+Haus. Der Kern vergisst ihn, sobald der Wagen im Feld ist; das Bild lässt ihn
+in `state.einfahrt` noch ganz hineinfahren und hält ihn dort an, wo ihn
+niemand mehr sieht (`HINEIN`, je nach Richtung).
+
+**Was sich bewegt**, bleibt bei der Sache: Die Scheibe schwingt nach einem
+Tipp in ihre neue Lage, neue Schienen werden Stück um Stück hingelegt und das
+Haus daneben gestellt, bei einer Ankunft wackelt das Haus kurz. Fehlen die
+Bilder, malt das Spiel einfache Formen und bleibt spielbar.
 
 **Warum neu.** Bis Fassung `z2` gab es drei Weichen und vier Bahnhöfe, dazu
 Stellscheiben, vorgemerkte Tipps, einen zweiten Tunnel und Schnellzüge. Fast
@@ -4587,14 +4621,15 @@ beendet nun schon der erste falsche Zug die Runde (`LEBEN`).
 
 **Eine Weiche zeigt nur in eine Richtung.** Gezeichnet wird allein das
 gestellte Gleis mit seinem Pfeil. Das andere lag anfangs dunkel darunter und
-verwirrte; wohin es ginge, zeigt das Gleis, das neben der Scheibe weiterläuft.
+verwirrte; wohin es ginge, zeigt die Schiene, die neben der Scheibe weiterläuft.
 
 **Jeder Zug hat genau eine Farbe**, ohne Zeichen. Zeichen auf Lok und Haus
 gab es kurz, zweifarbige Züge auch; beides verwirrte. Zuerst kommen Rot, Blau
 und Gelb, dann Grün, Weiss und Schwarz, dann Violett und Orange und zuletzt
 Rosa und Türkis; innerhalb einer Gruppe mischt der Fahrplan (`FARB_GRUPPEN`).
-Mehr als zehn sind es bewusst nicht: Ausgemessen (CIEDE2000) liegen alle Paare
-mindestens 27 auseinander, eine zwölfte Farbe käme einer anderen auf 20 nahe.
+Mehr als zehn sind es bewusst nicht. Der Lack (`ton`) ist so gewählt, dass
+fertig beleuchtete Häuser und Züge aller Paare mindestens 25 auseinander liegen
+(CIEDE2000); eine elfte Farbe käme einer anderen deutlich näher.
 
 **Die Netze** (`NETZE`) liegen auf 6 × 9 Feldern, im Querformat auf der Seite
 (Spalten und Zeilen vertauscht). Zwölf sind fest eingetragen, jede Runde
@@ -4632,14 +4667,14 @@ früherer Fassungen werden nicht mehr abgespielt, und ihre Punkte stehen noch
 in der Bestenliste – der Admin leert sie beim Veröffentlichen
 («Bestenliste leeren»).
 
-**Die Klänge** (30.12.2026 ersetzt): Vorher zirpten im Hintergrund Grillen auf
-4300 Hz, jeder neue Zug spielte drei hohe Perlentöne, und die Weiche klickte
-auf 1800 Hz – das nervte beim Spielen. Jetzt sind es fünf Aufnahmen
-(`klang/stellwerk-*.mp3`, mit Higgsfield gemacht), alle tief und kurz: der
-dumpfe Schlag der Weiche, zwei Dampfstösse bei der Ankunft, der
-Bahnhofsgong für ein neues Gleis, Bremse und Puffer am Schluss, darunter das
-Rollen über Schienenstösse, lauter mit jedem Zug. Eine Ausfahrt klingt nicht
-mehr. Bei neuen Klängen den Schwerpunkt unter etwa 700 Hz halten.
+**Die Klänge** (31.12.2026 neu, fünf Aufnahmen `klang/brio-*.mp3`, mit
+Higgsfield gemacht): alles klingt nach Holz auf einer Decke. Ein Klötzchen
+klackt, wenn die Scheibe einrastet; bei der Ankunft tockt das Haus, jedes in
+seinem eigenen Ton (`TONLEITER`); neue Schienen klacken Stück um Stück hin,
+im Takt des Bildes; am Schluss purzeln ein paar Klötze. Darunter rollen leise
+die Holzräder, lauter mit jedem Zug. Eine Ausfahrt klingt nicht. Vorher waren
+es Grillen und Perlentöne auf 4300 Hz (z3), dann Weichenschlag, Dampf und
+Bahnhofsgong. Bei neuen Klängen den Schwerpunkt unter etwa 700 Hz halten.
 
 Prüfung 4g60: Alle Netze gehen auf, auch gespiegelt; der Pilot
 kommt auf jedem zweieinhalb Minuten ohne Fehler durch, zweimal gleich; wer

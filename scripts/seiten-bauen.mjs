@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-30-21";
+export const FASSUNG = "2026-12-31-1";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -435,10 +435,10 @@ export const SPIELE = [
     baut: "den Flipperturm aus Holz und Messing mit Kugel, Flippern und Klappen",
   },
   {
-    seite: "stellwerk", spiel: "signalBox", page: "stellwerk", js: "stellwerk.js",
-    titel: "Stellwerk", buehne: { id: "wk-stage", klasse: "cm-stage wk-stage" },
-    text: "Stellwerk: Tippen stellt die Weichen – ein Gleisnetz von oben. Aus dem Tunnel kommen farbige Züge, und jeder muss in den Bahnhof seiner Farbe. Zuerst zwei Weichen und drei Farben, dann wächst das Netz mitten in der Fahrt: neue Weichen, neue Gleise, neue Farben – bis zum ersten falschen Zug.",
-    baut: "das Gleisnetz mit Tunnel, Weichen und den farbigen Bahnhöfen",
+    seite: "brio-bahn", spiel: "signalBox", page: "brio-bahn", js: "brio-bahn.js",
+    titel: "Brio-Bahn", buehne: { id: "wk-stage", klasse: "cm-stage wk-stage" }, gross: "bilder/brio-bahn",
+    text: "Brio-Bahn: Die Holzbahn auf der Wolldecke – Tippen dreht die Weichen. Aus dem Tunnel kommen farbige Züge, und jeder muss in das Haus seiner Farbe. Zuerst zwei Weichen und drei Farben, dann wächst die Bahn mitten in der Fahrt: neue Schienen, neue Weichen, neue Häuser – bis zum ersten falschen Zug.",
+    baut: "die Holzbahn auf der Wolldecke mit Tunnel, Drehscheiben und den farbigen Häusern",
   },
   {
     seite: "drehwelt", spiel: "spinWorld", page: "drehwelt", js: "drehwelt.js",

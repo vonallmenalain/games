@@ -1,9 +1,9 @@
-// Stellwerk: Der eingebaute Pilot stellt jede Weiche für den Zug, der als
+// Brio-Bahn: Der eingebaute Pilot stellt jede Weiche für den Zug, der als
 // nächster darüber fährt – auf einem Netz, das schon fast ganz gewachsen ist.
 export default {
-  bereit: () => Boolean(window.LernappStellwerk?.state?.S && window.LernappStellwerk.view.cssW > 0),
+  bereit: () => Boolean(window.LernappBrioBahn?.state?.S && window.LernappBrioBahn.view.cssW > 0),
   spiele: () => {
-    const W = window.LernappStellwerk;
+    const W = window.LernappBrioBahn;
     const st = W.state;
     // Ein festes Netz mit festem Fahrplan.
     W.halte(20261230);
@@ -20,7 +20,7 @@ export default {
   // Viele Züge zugleich unterwegs, keiner halb in einem Bahnhof. Findet sich
   // das nicht bald, genügt irgendein Moment.
   bildWenn: () => {
-    const W = window.LernappStellwerk;
+    const W = window.LernappBrioBahn;
     const st = W.state;
     if (st.phase !== "spiel" || st.S.aus) return false;
     window.__wkSeit = window.__wkSeit || performance.now();

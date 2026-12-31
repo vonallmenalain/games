@@ -2655,7 +2655,7 @@ h2 {
 }
 /* === Flipperturm – Ende ========================================================= */
 
-/* === Stellwerk (stellwerk.js) – Anfang ========================================== */
+/* === Brio-Bahn (brio-bahn.js) – Anfang ========================================== */
 .wk-stage {
   --cm-accent: #F5A623;
   --cm-accent-dark: #b9741a;
@@ -2667,9 +2667,9 @@ h2 {
 }
 .wk-stage:not([data-phase="intro"]) .wk-prompt { opacity: 0; }
 .wk-prompt { transition: opacity 0.4s ease; }
-.wk-feld { background: #24333d; }
+.wk-feld { background: #8e9994; }
 .wk-canvas { display: block; width: 100%; height: 100%; }
-/* === Stellwerk – Ende =========================================================== */
+/* === Brio-Bahn – Ende =========================================================== */
 
 /* === Drehwelt (drehwelt.js) – Anfang ============================================ */
 .dw-stage {
