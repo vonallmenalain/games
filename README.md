@@ -11538,7 +11538,43 @@ Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 
 ### Lavaflucht (Dezember 2026)
 
-**Lavaflucht** (`lavaflucht.js`, `lavaEscape`) PLATZHALTER
+Im Garten bricht der Vulkan aus, und der Maulwurf muss hinunter. **Die Lava
+fliesst durch genau den Gang, den er gräbt: gerade hinunter schneller, als er
+graben kann, um die Ecke nur noch langsam.** Wer stur nach unten gräbt, ist nach
+elf Sekunden eingeholt; wer in Kehren gräbt, Wasser anzapft und trotzdem Gold
+mitnimmt, kommt weit.
+
+**Steuerung:** Er gräbt immer. Der Finger zieht ihn, egal wo er liegt: Es zählt
+die Richtung vom Aufsetzen aus, und der Anker läuft nach. Loslassen heisst
+weitergraben, ein blosser Tipp gräbt zum Tipp hin. Die Maus führt ohne Klick,
+Pfeile und WASD gehen auch schräg.
+
+**Punkte:** 1 je Meter Tiefe, 25 je Gold, 60 je Edelstein.
+
+**Acht Schichten**, jede mit einer neuen Sache: Garten, Lehm (Wasser: Lava wird
+zu Stein, der langsam wieder schmilzt), Alte Mine (offene Stollen, durch die auch
+die Lava schiesst, und die Lore voll Gold), Saurierfriedhof (Knochen im Weg),
+Kristallhöhlen (Edelsteine in grossen Hohlräumen), Faule Erde (Gas, das
+explodiert, sobald Lava es berührt), Unterirdischer See, Tiefer Fels (Brocken,
+die fallen, wenn man sie untergräbt; sie verstopfen den Gang oder treffen einen).
+Danach kommen sie gemischt und härter. Nach unten führt immer ein Weg ohne Stein.
+
+**Der Kern** (`lavaflucht.js`, `lavaEscape`) ist ein Feld aus Zellen, 72 breit, im
+Ring von 512 Zeilen: Erde, Luft, Fels, Lava, Wasser, Stein, Gas, Feuer. Die Lava
+rechnet 33 bis 40 Takte in der Sekunde (`lavaTempo`), fällt, läuft schräg und zur
+Seite, drückt nach (auch über einen Buckel) und frisst sich mit der Zeit nach
+unten durch die Erde (`lavaFrass`). Einzelne Tropfen kühlen ab; erst drei Zellen
+Lava am Maulwurf sind das Ende. Aufgezeichnet wird die Richtung in 64 Stufen.
+
+**Das Bild:** Die Erde liegt vorgemalt in zwei Ringen (vorn mit weichen Rändern,
+hinten die Rückwand der Gänge), neu gemalt werden nur Kacheln, in denen sich
+etwas geändert hat. Dazwischen fliessen Lava und Wasser, darüber liegt das Licht:
+Die Glut leuchtet durch die Gänge voraus, bevor man die Lava sieht. Noch ohne
+gemalte Bilder: Alle Dinge stehen in `dingeMalen` und lassen sich dort ersetzen.
+
+**Gemessen** (Pilot, je 60 Runden, Median): Neuling 46 s und 600 Punkte, geübt
+62 s und 1000, Könner 99 s und 2200. Blind hin und her gibt höchstens die Hälfte
+des Neulings.
 
 ### Loch in der Wand (Dezember 2026)
 

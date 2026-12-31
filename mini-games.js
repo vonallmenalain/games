@@ -512,7 +512,8 @@
     rocketFlight: 9,
     // Rückstoss: PLATZHALTER recoil
     recoil: 9,
-    // Lavaflucht: PLATZHALTER lavaEscape
+    // Lavaflucht: Ein Maulwurf gräbt sich in die Tiefe, und die Lava fliesst durch genau seinen Gang nach –
+    // steil schnell, um Ecken langsam; Wasser macht sie zu Stein (Zellfeld, acht Schichten).
     lavaEscape: 9,
     // Loch in der Wand: PLATZHALTER wallPose
     wallPose: 9,

@@ -1350,6 +1350,17 @@
     // === Rückstoss: Klangplätze – Ende ===
     // === Lavaflucht: Klangplätze – Anfang ===
     "lavaflucht.ende": { s: "lvf-ende" },
+    "lavaflucht.grollen": { s: "a-grollen", schleife: true },
+    "lavaflucht.graben": { s: "a-kies", schleife: true },
+    "lavaflucht.ausbruch": { s: "lvf-ausbruch" },
+    "lavaflucht.gold": { s: "lvf-gold" },
+    "lavaflucht.edelstein": { s: "lvf-edelstein" },
+    "lavaflucht.zisch": { s: "lvf-zisch" },
+    "lavaflucht.schmilzt": { s: "lvf-schmilzt" },
+    "lavaflucht.knall": { s: "lvf-knall" },
+    "lavaflucht.wackelt": { s: "lvf-wackelt" },
+    "lavaflucht.brocken": { s: "lvf-brocken" },
+    "lavaflucht.schicht": { s: "lvf-schicht" },
     // === Lavaflucht: Klangplätze – Ende ===
     // === Loch in der Wand: Klangplätze – Anfang ===
     "lochwand.ende": { s: "liw-ende" },
@@ -3051,7 +3062,29 @@
     "rks-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
     // === Rückstoss: erzeugte Klänge – Ende ===
     // === Lavaflucht: erzeugte Klänge – Anfang ===
-    "lvf-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Die Lava schwappt über den Helm: ein dicker Blubb, dann zischt die Lampe aus.
+    "lvf-ende": (t, o) => {
+      const h = Number(o?.hoehe) || 1; ton(150 * h, t, { f2: 48 * h, gleit: 0.24, a: 0.004, r: 0.34, laut: 0.62 }); rausch(t, { dauer: 0.5, typ: "lowpass", f: 1100 * h, f2: 150, a: 0.004, r: 0.36, laut: 0.5 });
+      [0.3, 0.46, 0.66].forEach((s, i) => ton((120 - i * 14) * h, t + s, { f2: (210 - i * 20) * h, gleit: 0.07, a: 0.006, r: 0.08, laut: 0.3 - i * 0.06 })); rausch(t + 0.95, { dauer: 0.42, typ: "highpass", f: 2600, f2: 1500, q: 0.5, a: 0.01, r: 0.34, laut: 0.12 });
+    },
+    // Der Vulkan bricht aus: ein tiefer Schlag, danach rollt es nach.
+    "lvf-ausbruch": (t) => { ton(74, t, { f2: 30, gleit: 0.5, a: 0.003, r: 0.9, laut: 0.8 }); rausch(t, { dauer: 1.5, typ: "lowpass", f: 900, f2: 90, a: 0.006, r: 1.1, laut: 0.7 }); [0.32, 0.58, 0.9].forEach((s, i) => { ton(58 - i * 6, t + s, { f2: 28, gleit: 0.2, a: 0.004, r: 0.3, laut: 0.4 - i * 0.08 }); rausch(t + s, { dauer: 0.3, typ: "lowpass", f: 480 - i * 90, f2: 100, a: 0.004, r: 0.22, laut: 0.3 }); }); },
+    // Ein Klumpen Gold fällt in die Tasche: schwer und warm. hoehe steigt, wenn es Schlag auf Schlag geht.
+    "lvf-gold": (t, o) => { const h = Number(o?.hoehe) || 1; ton(196 * h, t, { f2: 165 * h, gleit: 0.05, a: 0.001, r: 0.11, laut: 0.42 }); [[523, 0.17, 0.26], [784, 0.12, 0.22], [1318, 0.05, 0.12]].forEach(([f, l, r]) => ton(f * h, t + 0.035, { a: 0.0015, r, laut: l })); rausch(t, { dauer: 0.03, f: 1300 * h, q: 0.9, a: 0.0006, r: 0.026, laut: 0.24 }); },
+    // Ein Edelstein: derselbe Griff, dazu klingt er nach.
+    "lvf-edelstein": (t, o) => { const h = Number(o?.hoehe) || 1; ton(220 * h, t, { f2: 176 * h, gleit: 0.05, a: 0.001, r: 0.1, laut: 0.36 }); [[659, 0, 0.15, 0.5], [988, 0.06, 0.13, 0.55], [1319, 0.12, 0.09, 0.6]].forEach(([f, s, l, r]) => { ton(f * h, t + s, { a: 0.002, r, laut: l }); ton(f * 2.01 * h, t + s, { a: 0.001, r: r * 0.4, laut: l * 0.25 }); }); },
+    // Wasser trifft Lava
+    "lvf-zisch": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.62, typ: "highpass", f: 1500 * h, f2: 3000 * h, q: 0.4, a: 0.012, r: 0.5, laut: 0.24 }); rausch(t, { dauer: 0.4, f: 520 * h, f2: 260 * h, q: 0.8, a: 0.008, r: 0.3, laut: 0.32 }); for (let i = 0; i < 4; i += 1) ton((150 + Math.random() * 70) * h, t + 0.05 + i * 0.08, { f2: 240 * h, gleit: 0.03, a: 0.002, r: 0.04, laut: 0.14 }); },
+    // Gold, das in der Lava vergeht
+    "lvf-schmilzt": (t, o) => { const h = Number(o?.hoehe) || 1; ton(330 * h, t, { f2: 120 * h, gleit: 0.3, a: 0.01, r: 0.2, laut: 0.24 }); rausch(t, { dauer: 0.25, f: 700 * h, f2: 300 * h, q: 1, a: 0.01, r: 0.2, laut: 0.2 }); },
+    // Gas geht hoch
+    "lvf-knall": (t) => { rausch(t, { dauer: 0.12, typ: "lowpass", f: 4200, f2: 500, q: 0.5, a: 0.0006, r: 0.11, laut: 0.9 }); ton(120, t, { f2: 34, gleit: 0.16, a: 0.001, r: 0.4, laut: 0.85 }); rausch(t + 0.06, { dauer: 0.8, typ: "lowpass", f: 700, f2: 120, a: 0.01, r: 0.65, laut: 0.45 }); },
+    // Ein Brocken verliert den Halt: Steinchen rieseln.
+    "lvf-wackelt": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 7; i += 1) { const s = i * 0.055 + Math.random() * 0.02; rausch(t + s, { dauer: 0.03, f: (620 + Math.random() * 500) * h, q: 1.6, a: 0.0008, r: 0.026, laut: 0.4 }); ton((150 + Math.random() * 50) * h, t + s, { a: 0.001, r: 0.03, laut: 0.2 }); } },
+    // … und schlägt auf.
+    "lvf-brocken": (t, o) => { const h = Number(o?.hoehe) || 1; ton(105 * h, t, { f2: 42 * h, gleit: 0.1, a: 0.001, r: 0.24, laut: 0.8 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 1500 * h, f2: 240, a: 0.0008, r: 0.14, laut: 0.55 }); [0.09, 0.15, 0.23].forEach((s) => rausch(t + s, { dauer: 0.03, f: (700 + Math.random() * 500) * h, q: 1.4, a: 0.001, r: 0.028, laut: 0.22 })); },
+    // Eine neue Schicht: zwei tiefe, weiche Töne
+    "lvf-schicht": (t) => { [[98, 0], [147, 0.13]].forEach(([f, s]) => { ton(f, t + s, { a: 0.02, h: 0.05, r: 0.55, laut: 0.34 }); ton(f * 2, t + s, { typ: "triangle", a: 0.02, r: 0.3, laut: 0.08, tief: 700 }); }); },
     // === Lavaflucht: erzeugte Klänge – Ende ===
     // === Loch in der Wand: erzeugte Klänge – Anfang ===
     "liw-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
@@ -3207,7 +3240,7 @@
     "rks-ende": 3,
     // Rückstoss: Pegel – Ende
     // Lavaflucht: Pegel – Anfang
-    "lvf-ende": 3,
+    "lvf-ende": -2.6, "lvf-ausbruch": -4.8, "lvf-gold": 0.1, "lvf-edelstein": 2.4, "lvf-zisch": -2.5, "lvf-schmilzt": 0.4, "lvf-knall": -5.5, "lvf-wackelt": 4.5, "lvf-brocken": -6.2, "lvf-schicht": -4.8,
     // Lavaflucht: Pegel – Ende
     // Loch in der Wand: Pegel – Anfang
     "liw-ende": 3,
