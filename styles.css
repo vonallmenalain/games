@@ -4833,9 +4833,14 @@ h2 {
   backdrop-filter: blur(10px) saturate(1.3);
   text-shadow: none;
 }
-.rku-stage .rku-prompt { top: calc(var(--cm-oben) + 8px); }
+/* Der Satz steht unter dem Ring: Oben verdeckte er die erste Gegnerin. */
+.rku-stage .rku-prompt { top: auto; bottom: calc(8px + var(--safe-bottom, 0px)); }
 .rku-stage:not([data-phase="intro"]) .rku-prompt { opacity: 0; }
 .rku-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
+/* Quer reicht der Ring bis unten: Dann steht der Satz in der Ecke daneben. */
+@media (min-aspect-ratio: 1/1) {
+  .rku-stage .rku-prompt { left: calc(12px + var(--safe-left, 0px)); max-width: min(32ch, 25vw); transform: none; }
+}
 .rku-feld { width: 100%; background: #3a2417; }
 .rku-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 /* === Ringkuh – Ende === */

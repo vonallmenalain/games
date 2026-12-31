@@ -11619,7 +11619,57 @@ vier Bildschirmen Loch, Schalter und Wasser Platz haben.
 
 ### Ringkuh (Dezember 2026)
 
-**Ringkuh** (`ringkuh.js`, `cowFight`) PLATZHALTER
+**Ringkuh** (`ringkuh.js`, `cowFight`) ist ein Walliser Kuhkampf von schräg oben.
+Ein Wisch, und die eigene Kuh (rotes Halsband, Blesse, weisse Socken) stürmt in
+diese Richtung los; wer über die Kante des Rings gerät, ist draussen. Nach jedem
+Stoss ist sie gut eine Viertelsekunde gebunden, und wer ins Leere stösst, rutscht
+weit: Der eigene Schwung ist die grösste Gefahr. Hinausgestossene Kühe landen im
+Heuhaufen, im Brunnen oder im Matsch und trotten beleidigt davon.
+
+**Kontern** ist das Können: Wer angreift, scharrt vorher mit dem Huf und senkt den
+Kopf. Solange sie scharrt, steht sie von vorn wie ein Fels (von der Seite nicht).
+Stösst man ihr im Sturm entgegen, fliegt sie viel weiter und zählt doppelt.
+
+**Gegnerinnen** (`WESEN`, Punkte in Klammern): die Junge (1, leicht und flink), die
+Eringerin (1), die Schwere (3, träge, aber auszukontern), die Schlaue (2, weicht dem
+ersten Stoss seitlich aus), die Zwillinge (2, greifen gemeinsam an), die Sture (2,
+steht am Rand und wartet) und in jedem fünften Kampf die Königin (5, drei Angriffe
+nacheinander, dann ist sie müde und leicht). Punkte: Wert × 2 beim Konter × die
+wievielte innert 1,4 Sekunden. Die ersten zehn Kämpfe sind immer gleich
+aufgestellt, danach entscheidet die Saat (`aufstellung`), für alle gleich.
+
+**Gegenden** wechseln alle fünf Kämpfe: Alpwiese, Regen (Schlamm, man rutscht
+weiter), Arena, Moorhügel (Stücke der Kante reissen zwei Sekunden vorher ein und
+brechen dann ab), Abend (drei Laternenpfähle: Wer hineinrennt, ist benommen),
+Schnee (am glattesten), dann von vorn mit mehr Wucht. Dauert ein Kampf länger als
+zehn Sekunden, wird der Ring enger; zum nächsten ist er wieder ganz. Darum lohnt es
+sich nicht, nur in der Mitte zu stehen.
+
+**Steuerung**: Ein Stoss löst schon nach 15 Bildpunkten Weg aus, nicht erst beim
+Loslassen. Ein langer Wisch ist ein Stoss; eine neue Richtung oder eine kurze Ruhe
+macht den nächsten scharf. Kommt er zu früh, gilt er gleich nach der Sperre
+(`wunsch`). Am Computer zieht man mit der Maus oder nimmt Pfeile und WASD, zwei
+zugleich gehen schräg: Innert fünf Schritten lenkt ein zweiter Zug den ersten noch
+um. Die Richtung ist auf 1024 Teile gerundet und meint, was man auf dem Bildschirm
+sieht (die schräge Sicht ist eingerechnet).
+
+**Bild**: ohne Bilddateien. Eine Kuh ist eine kleine Puppe aus Ellipsoiden
+(`maleKuh`), die je Bild gedreht, geneigt und auf die Fläche geworfen wird; darum
+stimmt sie aus jeder Richtung, auch kopfüber im Heu. Gegend, Ring und Leute sind je
+Gegend einmal vorgemalt (`welt`), die nächste einen Kampf früher (`vorausBauen`).
+Die Leute werden Punkt für Punkt kopiert, nie skaliert: So kosten sie kaum Malzeit.
+
+**Klänge** (`ringkuh.*`, 22 Plätze): 16 erzeugte (Stösse, Hufe, Muhen, Glocken je
+Kuh), dazu Staunen, Jubel und Raunen aus vorhandenen Aufnahmen und Regen, Grillen
+und Wind, je nach Gegend. Das Raunen folgt dem, was im Ring geschieht.
+
+**Aufzeichnung** (`z1`): jeder Stoss mit Schritt und Richtung.
+
+**Prüfung** (Block 4g127): Lernkurve und blinde Muster, dann jede Regel einzeln in
+gestellten Lagen: Sperre und Rutschweg, Konter, eingestemmte Hufe, Reihe, Königin,
+Schlaue, Zwillinge, Sture, Gewicht, bröckelnde Kante, Laternenpfahl, enger Ring,
+Aufstellung. Im Browser auf vier Bildschirmen: der ganze Ring im Bild, ein langer
+Wisch gleich ein Stoss, acht Richtungen, Tasten und alle sechs Gegenden.
 
 ### Kantönligeist (Dezember 2026)
 
