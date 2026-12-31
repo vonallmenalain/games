@@ -164,8 +164,12 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     reitplatz-spiel.js    seine Welt: Figuren bewegen, Magie, Sprünge, Gegner
     reitplatz-abenteuer.js  die Geschichte, die Ereignisse, das Rennen, die
                           Tunnel-Länder
-    reitplatz-stuben.js   die Stuben: Stall, Zimmer, Bäckerei, Feenhaus …
-    reitplatz-land.js     die Länder: Hof, Grummoria, Wolken, Eis, Grau
+    reitplatz-weite.js    die weite Welt: Räuber, Kreuzchen, Blitze, Nacht,
+                          Lehrerinnen, Töggel, Düsterland
+    reitplatz-stuben.js   die Stuben: Zimmer, Bäckerei, Feenhaus …
+    reitplatz-haus.js     die neuen Häuser: der grosse Stall, Basteln, Kochen,
+                          Bank, Feenpalast, böse Häuser, Thronsaal
+    reitplatz-land.js     die Länder: Hof, Grummoria, Wolken, Eis, Grau, Düster
     reitplatz-figuren.js  Einhörner, Mädchen, Tiere und Gegner aus Teilen
     reitplatz-bild.js     die Zeichenfläche (WebGL): Papier, Schatten, Licht
     reitplatz-klang.js    Stimme, Musik und Klänge
@@ -14796,16 +14800,33 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
 * **Die Geschichte** (`REIHE` in `reitplatz-abenteuer.js`): springen → Teich
   (die Pferde werden Einhörner) → zaubern → Moosloch → Regen und Schlafen →
   Krone → Rennen (sechs Übungsrunden, dann das richtige) → Waffe → Grummoria →
-  Fest → frei. Knöpfe kommen erst, wenn sie gebraucht werden (`stand.knopf`).
+  Fest → über die Berge → Meer (Kochen) → Insel (Feenpalast) → Magieräuber →
+  Nacht → Pokal (öffnet den goldenen Ring) → Düsterland → zweites Fest → frei.
+  Neue Kapitel kommen vor `frei`: Wer schon frei spielte, reitet dort weiter.
+  Knöpfe kommen erst, wenn sie gebraucht werden (`stand.knopf`).
   Ein Kapitel braucht `start`, `tick` und `ziel`: Dorthin fliegen die
   Schmetterlinge (`W.wegweiser`).
+* **Die weite Welt** (`reitplatz-weite.js`) liegt hinter einer Bergkette
+  (x > 5300), über die man nur fliegend kommt: Bambus, Meer, Brücke, Insel,
+  Dornenwald, acht Töggel. Magieräuber brauchen sechs Treffer mit Magie, fünf
+  mit den Messerchen oder drei mit dem Schwert (`FEINDE` in
+  `reitplatz-spiel.js`). Räuber und Kreuzchen nehmen die Magie weg
+  (`A.magieWeg`); drei Einhörner bringen sie zurück (`A.hilfeKommt`). Runde
+  Platten wecken Statuen, farbige Blitze rufen einen Lichtwegsauger.
+* **Die Nacht** (`A.nacht`): Im Zimmer schläft man oder schleicht hinaus, an
+  den Lehrerinnen vorbei in den Stall, sattelt, sammelt fünf Mondsterne und
+  geht zurück ins Bett. Wer erwischt wird, fängt vor der
+  Tür neu an; beim dritten Mal schlafen die Lehrerinnen ein.
+* **In die bösen Häuser kann man hinein:** Lichter suchen macht ein Haus hell
+  (`stand.haus`, `stand.dhaus`). Im Düsterland öffnen fünf helle Häuser die
+  Burg mit der Schattenkönigin (`stand.fertig.schatten`).
 * **Nie steckenbleiben.** Verlieren gibt es nicht. Was andere Magie braucht,
   löst das Glöckchen; wer es nicht läutet, bekommt die Hilfe nach einer Weile
   von selbst. Jedes Ereignis (`E`) endet spätestens nach 100 Sekunden.
 * **Frei spielen.** Der Feldstecher zeigt als Bilder, was man machen kann
   (`A.vorschlaege`); dazwischen kommen Ereignisse. Glitzer kauft Farben, Kleider
   und Sachen fürs Zimmer, die Krone bestimmt Wetter und Jahreszeit.
-* **Die Bilder** sind Papierteile auf sechs Bögen (`a-….webp`, Plan in
+* **Die Bilder** sind Papierteile auf neun Bögen (`a-….webp`, Plan in
   `reitplatz-atlas.js`), von `reitplatz-figuren.js` an Gelenken bewegt. Haar,
   Mähne und Kleider färbt die Zeichenfläche beim Malen um (`B.ton`). Ist ein
   Gerät zu langsam, sinkt die Auflösung (`B.guete`). Neue Bilder oder Klänge

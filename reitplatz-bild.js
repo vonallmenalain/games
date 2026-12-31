@@ -23,7 +23,7 @@
   const R = (window.Reitplatz = window.Reitplatz || {});
   const ORDNER = "bilder/reitplatzferien/";
   // Nummer der Bilder und Töne: nach jeder Änderung im Ordner erhöhen
-  const STAND = "?v=1";
+  const STAND = "?v=2";
   const KARTE = window.ReitplatzAtlas;
 
   /* ---------------------------------------------------------------- *
@@ -500,21 +500,29 @@ void main(){
 
     /* ---- Vierecke ---- */
     const S = {}; // Name -> {t,u0,v0,u1,v1,w,h}
+    /* Es gibt mehr Bilderbogen, als eine Grafikkarte sicher auf einmal kennt (8).
+       Darum bekommt jeder Bogen erst beim Zeichnen ein Fach; sind alle voll,
+       geht der Schub hinaus und die Fächer werden frei. */
+    const MAL = 30, STUBE = 31;
+    const fach = new Int8Array(32).fill(-1), inhalt = [];
+    const holFach = (t) => { let f = fach[t]; if (f >= 0) return f; if (inhalt.length >= 8) B.schwung(); f = inhalt.length; fach[t] = f; inhalt.push(t); return f; };
+    const leereFaecher = () => { fach.fill(-1); inhalt.length = 0; };
     for (const [name, q] of Object.entries(KARTE.plan)) {
       const [, W, H] = KARTE.blatt[q[0]];
       S[name] = { t: q[0], u0: q[1] / W, v0: q[2] / H, u1: (q[1] + q[3]) / W, v1: (q[2] + q[4]) / H, w: q[3], h: q[4] };
     }
-    for (const [name, q] of Object.entries(FORMEN)) S[`~${name}`] = { t: 6, u0: q[0] / 1024, v0: q[1] / 1024, u1: (q[0] + q[2]) / 1024, v1: (q[1] + q[3]) / 1024, w: q[2], h: q[3] };
-    S["#stube"] = { t: 7, u0: 0, v0: 0, u1: 1, v1: 1, w: 1600, h: 1200 };
+    for (const [name, q] of Object.entries(FORMEN)) S[`~${name}`] = { t: MAL, u0: q[0] / 1024, v0: q[1] / 1024, u1: (q[0] + q[2]) / 1024, v1: (q[1] + q[3]) / 1024, w: q[2], h: q[3] };
+    S["#stube"] = { t: STUBE, u0: 0, v0: 0, u1: 1, v1: 1, w: 1600, h: 1200 };
     B.mass = (name) => S[name];
     const ecke = (i, x, y, u, v, t) => { const o = i * WERTE; F[o] = x; F[o + 1] = y; F[o + 2] = u; F[o + 3] = v; U[o + 4] = nurRiss ? 0xff000000 : ton; U[o + 5] = haar; U[o + 6] = str; U[o + 7] = blitz; F[o + 8] = t; };
     function vier(q, x0, y0, x1, y1, u0, v0, u1, v1) {
       if (n >= MAX) B.schwung();
+      const t = holFach(q.t);
       const i = n * 4;
-      ecke(i, ax * x0 + cx * y0 + ex, bx * x0 + dx * y0 + fx, u0, v0, q.t);
-      ecke(i + 1, ax * x1 + cx * y0 + ex, bx * x1 + dx * y0 + fx, u1, v0, q.t);
-      ecke(i + 2, ax * x1 + cx * y1 + ex, bx * x1 + dx * y1 + fx, u1, v1, q.t);
-      ecke(i + 3, ax * x0 + cx * y1 + ex, bx * x0 + dx * y1 + fx, u0, v1, q.t);
+      ecke(i, ax * x0 + cx * y0 + ex, bx * x0 + dx * y0 + fx, u0, v0, t);
+      ecke(i + 1, ax * x1 + cx * y0 + ex, bx * x1 + dx * y0 + fx, u1, v0, t);
+      ecke(i + 2, ax * x1 + cx * y1 + ex, bx * x1 + dx * y1 + fx, u1, v1, t);
+      ecke(i + 3, ax * x0 + cx * y1 + ex, bx * x0 + dx * y1 + fx, u0, v1, t);
       n += 1;
     }
     /* Bild mit Ankerpunkt (0..1) bei (x, y); hoch = gewünschte Höhe in Welt-Einheiten */
@@ -545,9 +553,11 @@ void main(){
       const m = farben.length - 1;
       const f = farben.map(([a, b]) => { const x = farbe(a), y = farbe(b); return [paar(x[0], x[1], x[2], 0.5), paar(y[0], y[1], y[2], 0) & 0xffffff]; });
       const alt = str & 0xff000000;
-      const e = (i, x, y, u, v, c) => { haar = f[c][0]; str = (alt | f[c][1]) >>> 0; ecke(i, ax * x + cx * y + ex, bx * x + dx * y + fx, q.u0 + (q.u1 - q.u0) * u, q.v0 + (q.v1 - q.v0) * v, q.t); };
+      let t = 0;
+      const e = (i, x, y, u, v, c) => { haar = f[c][0]; str = (alt | f[c][1]) >>> 0; ecke(i, ax * x + cx * y + ex, bx * x + dx * y + fx, q.u0 + (q.u1 - q.u0) * u, q.v0 + (q.v1 - q.v0) * v, t); };
       for (let i = 0; i < m; i++) {
         if (n >= MAX) B.schwung();
+        t = holFach(q.t);
         const o = n * 4, a = i / m, b = (i + 1) / m;
         if (quer) { e(o, q.w * a, 0, a, 0, i); e(o + 1, q.w * b, 0, b, 0, i + 1); e(o + 2, q.w * b, q.h, b, 1, i + 1); e(o + 3, q.w * a, q.h, a, 1, i); }
         else { e(o, 0, q.h * a, 0, a, i); e(o + 1, q.w, q.h * a, 1, a, i); e(o + 2, q.w, q.h * b, 1, b, i + 1); e(o + 3, 0, q.h * b, 0, b, i + 1); }
@@ -571,6 +581,7 @@ void main(){
         const nx = (-vy / l) * br, ny = (vx / l) * br;
         if (i) {
           if (n >= MAX) B.schwung();
+          const t = holFach(q.t);
           const px = pt[i * 2 - 2], py = pt[i * 2 - 1];
           const st = Math.hypot(x - px, y - py);
           const a0 = proStueck ? (weg / proStueck) % 1 : 0.5;
@@ -579,7 +590,7 @@ void main(){
           const uu0 = q.u0 + (q.u1 - q.u0) * (0.02 + 0.96 * a0), uu1 = q.u0 + (q.u1 - q.u0) * (0.02 + 0.96 * a1);
           const v0 = q.v0 + (q.v1 - q.v0) * 0.02, v1 = q.v1 - (q.v1 - q.v0) * 0.02;
           const o = n * 4;
-          const e = (k, X, Y, u, v) => ecke(o + k, ax * X + cx * Y + ex, bx * X + dx * Y + fx, u, v, q.t);
+          const e = (k, X, Y, u, v) => ecke(o + k, ax * X + cx * Y + ex, bx * X + dx * Y + fx, u, v, t);
           e(0, px - lx, py - ly, uu0, v0); e(1, x - nx, y - ny, uu1, v0); e(2, x + nx, y + ny, uu1, v1); e(3, px + lx, py + ly, uu0, v1);
           n += 1;
         }
@@ -602,14 +613,14 @@ void main(){
       at("aOrt", 2, gl.FLOAT, false, 0); at("aUv", 2, gl.FLOAT, false, 8); at("aTon", 4, gl.UNSIGNED_BYTE, true, 16); at("aHaar", 4, gl.UNSIGNED_BYTE, true, 20);
       at("aStr", 4, gl.UNSIGNED_BYTE, true, 24); at("aBlitz", 4, gl.UNSIGNED_BYTE, true, 28); at("aBlatt", 1, gl.FLOAT, false, 32);
       gl.uniform2f(p.u.uGr, zielB, zielH);
-      const tx = [...T.atlas.slice(0, 6), T.mal, T.stube];
-      for (let i = 0; i < 8; i++) { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tx[i] || T.leer); gl.uniform1i(p.u[`uT${i}`], i); }
+      for (let i = 0; i < 8; i++) { const b = inhalt[i]; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, (b === MAL ? T.mal : b === STUBE ? T.stube : T.atlas[b]) || T.leer); gl.uniform1i(p.u[`uT${i}`], i); }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
       if (mal) gl.blendFunc(gl.DST_COLOR, gl.ZERO); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_SHORT, 0);
       B.schuebe += 1;
       B.stueck += n;
       n = 0;
+      leereFaecher();
     };
     B.schuebe = 0;
     B.stueck = 0;
@@ -709,7 +720,7 @@ void main(){
 
     /* ---- Start, Verlust der Grafikkarte ---- */
     leinwand.addEventListener("webglcontextlost", (e) => { e.preventDefault(); B.verloren = true; });
-    leinwand.addEventListener("webglcontextrestored", () => { n = 0; try { einrichten(); B.verloren = false; } catch { /* bleibt dunkel, bis die Seite neu lädt */ } });
+    leinwand.addEventListener("webglcontextrestored", () => { n = 0; leereFaecher(); try { einrichten(); B.verloren = false; } catch { /* bleibt dunkel, bis die Seite neu lädt */ } });
     B.laden = async (fortschritt) => {
       let da = 0;
       const namen = KARTE.blatt.map((b) => b[0]);

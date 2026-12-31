@@ -19330,6 +19330,11 @@ body[data-page="reitplatzferien"] { padding: 0; overflow: hidden; background: #3
 .rpf-karte[style*="--rand"], .rpf-kind { --rand-farbe: var(--rand); }
 .rpf .rpf-karte.ist-an { --rand-farbe: var(--gold); }
 .rpf .rpf-karte.ist-geschichte { --rand-farbe: var(--gold); }
+/* Zweite Seite im Feldstecher: der Pfeil sagt, dass es weitergeht */
+.rpf .rpf-karte.ist-blatt { --rand-farbe: #7fc4ea; }
+.rpf-blaettern { position: absolute; right: -7%; bottom: -7%; display: grid; place-items: center; width: 44%; aspect-ratio: 1; border-radius: 50%; background: #fff; color: #2c7fb0; box-shadow: 0 3px 8px rgba(40, 20, 60, 0.35); }
+.rpf-karte.ist-blatt:first-child .rpf-blaettern { right: auto; left: -7%; }
+.rpf-blaettern svg { width: 62%; height: 62%; }
 .rpf .rpf-karte.ist-nein, .rpf .rpf-ding.ist-nein { animation: rpf-nein 0.4s; }
 .rpf-marke { position: absolute; right: -8%; bottom: -8%; width: 44%; aspect-ratio: 1; padding: 5%; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(40, 20, 60, 0.35); }
 

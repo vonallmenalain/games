@@ -30,6 +30,7 @@
     wolken: reihe("#f3dfee #fbeaf3 #fffaf6 #ffe3c2 #f3c3a6 #fff1d2 #d9c9f1 #e6dbf7 #b9defa #8fc6f3 #6aa9ea #e2f3ff"),
     eis: reihe("#a9d3ea #bfe1f2 #d8eff9 #eaf7fc #92bfdc #f2fbfe #6fa9d1 #84badd #9fe0ee #57b9da #2f8fc1 #cbe9f6"),
     grau: reihe("#6fb35c #86c46c #9fd47e #f0c987 #d3a45f #f6d99a #c677b5 #d88dc4 #9fe3e0 #5cc4d6 #3c9ecb #f0a45a"),
+    duester: reihe("#58ab8c #6cbf9c #8bd3b1 #f4d3e2 #d49dbb #f8e2ec #7560ae #8a74c4 #aeeaf0 #63c9e2 #3d95d0 #c59de2"),
   };
 
   /* ---- Formen: Abstand zum Rand, innen negativ ---- */
@@ -84,9 +85,11 @@
   }
 
   /* ---------------------------------------------------------------- *
-   *  Die fünf Länder
+   *  Die sechs Länder
    * ---------------------------------------------------------------- */
   const BERGE = (z, punkte) => punkte.map(([x, y, h]) => ({ art: z() < 0.6 ? "berg-1" : "berg-2", x, y, h: h || 330, r: 0, still: 1 }));
+  /* Eine Bergkette, über die man nur fliegend kommt: zwei versetzte Reihen, Fuss an Fuss */
+  const KETTE = (z, x, von, bis) => { const a = []; for (let y = von, i = 0; y <= bis; y += 92, i++) { const h = 350 + z() * 130; a.push({ art: i % 3 ? "berg-1" : "berg-2", x: x + (i % 2 ? 112 : -112) + (z() - 0.5) * 46, y, h, r: 172, ry: 84, still: 1, berg: 1, sp: z() < 0.5 ? -1 : 1 }); } return a; };
 
   const ORTE = { // wohin Schmetterlinge führen, wo Türen sind
     start: { x: 1310, y: 2010 },
@@ -105,8 +108,24 @@
     wild: { x: 4500, y: 2900 },
     fest: { x: 2300, y: 2050 },
     moosloch: { x: 3420, y: 1640 },
+    bank: { x: 2700, y: 2060 },
+    basteln: { x: 2560, y: 2650 },
+    ring: { x: 640, y: 2190 },
+    krippe: { x: 565, y: 1665 },
+    beet: { x: 350, y: 1740 },
+    berge: { x: 5830, y: 1960 }, // gleich hinter der Bergkette
+    bambus: { x: 6790, y: 2560 },
+    bruecke: { x: 7050, y: 2700 },
+    palast: { x: 8650, y: 2800 },
+    dornen: { x: 6640, y: 1040 },
+    heide: { x: 8380, y: 900 },
+    wild2: { x: 7750, y: 760 },
+    tiger: { x: 6560, y: 3260 },
   };
 
+  // Hier stehen die Töggel hinter den Bergen: Davor darf kein Baum sie verdecken
+  const TOEGGELORTE = [[6040, 1640], [6230, 1700], [5880, 2640], [6640, 3830], [8960, 1010], [8700, 1090], [6660, 3240], [7180, 1980]];
+  const WEST = [0, 0, 5280, 4400];
   const LAENDER = {
     hof: () => {
       const z = R.zufall(77);
@@ -121,18 +140,28 @@
         zug(42, 2300, 2050, 2700, 2300, 3000, 2620, 3190, 2900, 3200, 3240),
         zug(42, 2700, 2300, 3300, 2420, 3900, 2600, 4500, 2850),
         zug(40, 830, 1690, 660, 1500, 560, 1220, 560, 940),
+        // die neuen Häuser und der goldene Ring
+        zug(42, 2300, 2050, 2520, 2090, 2700, 2070), zug(40, 2240, 2400, 2400, 2620, 2560, 2650), zug(40, 830, 1690, 720, 1880, 640, 2060, 640, 2200),
+        zug(40, 4500, 2850, 4900, 2500, 5080, 2150),
+        // hinter den Bergen
+        zug(46, 5700, 1960, 6000, 1930, 6350, 2060, 6640, 2330, 6790, 2560, 7040, 2690),
+        zug(42, 6000, 1930, 6130, 2400, 6060, 2900, 6240, 3300, 6560, 3270), zug(38, 6240, 3300, 6300, 3560),
+        zug(40, 6350, 2060, 6520, 1600, 6640, 1060), zug(40, 6640, 1060, 7150, 1120, 7750, 860, 8380, 880, 8900, 940),
+        zug(38, 8650, 2790, 8420, 2850),
       ];
-      const steg = [zug(64, 3130, 1590, 3420, 1590), zug(60, 3130, 2390, 3480, 2470), zug(58, 3195, 2760, 3200, 3200)];
+      const steg = [zug(64, 3130, 1590, 3420, 1590), zug(60, 3130, 2390, 3480, 2470), zug(58, 3195, 2760, 3200, 3200), zug(58, 6960, 2690, 7760, 2730)];
       return {
-        breit: 5600, hoch: 4000, farben: "sommer", jahreszeiten: true, saat: 5,
-        weg: [...weg, ringbahn(1450, 3000, 760, 430, 74), kreis(1450, 1420, 120), kreis(2300, 2050, 170), kreis(4430, 1640, 90), oval(3200, 3330, 200, 130)],
-        sand: [kasten(1500, 2010, 520, 250, 120)],
-        wasser: [zug(74, 3240, -80, 3330, 500, 3220, 980, 3290, 1500, 3270, 1980, 3340, 2440, 3240, 2800), oval(3200, 3330, 560, 420), oval(4430, 1370, 330, 215), oval(700, 2500, 200, 130)],
-        steg: [...steg, oval(3200, 3330, 330, 230)],
-        wald: [oval(4430, 1420, 1000, 860), kreis(3880, 1100, 380)],
-        moos: [kreis(3420, 1690, 0.1), kreis(4950, 2100, 170), oval(4880, 1000, 200, 120), oval(3860, 1900, 190, 100)],
+        breit: 9600, hoch: 4400, farben: "sommer", jahreszeiten: true, saat: 5,
+        weg: [...weg, ringbahn(1450, 3000, 760, 430, 74), kreis(1450, 1420, 120), kreis(2300, 2050, 170), kreis(4430, 1640, 90), oval(3200, 3330, 200, 130), kreis(6790, 2560, 110), kreis(8380, 880, 120), kreis(8650, 2800, 110)],
+        sand: [kasten(1500, 2010, 520, 250, 120), oval(8620, 2900, 1580, 1270), oval(8900, 3900, 1500, 620)],
+        gras: [oval(8650, 2720, 330, 205)], // auf der Insel wächst Gras aus dem Sand
+        bruecken: [[6990, 2688, 7780, 2732, 118]],
+        wasser: [zug(74, 3240, -80, 3330, 500, 3220, 980, 3290, 1500, 3270, 1980, 3340, 2440, 3240, 2800), oval(3200, 3330, 560, 420), oval(4430, 1370, 330, 215), oval(700, 2500, 200, 130), oval(8700, 2900, 1450, 1130), oval(9100, 3900, 1500, 520), oval(6420, 3760, 190, 112), oval(9100, 1290, 230, 120)],
+        steg: [...steg, oval(3200, 3330, 330, 230), oval(8650, 2740, 450, 310)],
+        wald: [oval(4430, 1420, 1000, 860), kreis(3880, 1100, 380), oval(6640, 900, 640, 470)],
+        moos: [oval(6650, 2950, 230, 130), oval(8380, 760, 240, 110), kreis(3420, 1690, 0.1), kreis(4950, 2100, 170), oval(4880, 1000, 200, 120), oval(3860, 1900, 190, 100)],
         dinge: [
-          { art: "h-stall", x: 830, y: 1610, h: 430, r: 150, ry: 60, tuer: "stall" },
+          { art: "h-stall", x: 830, y: 1610, h: 470, r: 160, ry: 60, tuer: "stall" },
           { art: "h-hof", x: 1450, y: 1310, h: 560, r: 250, ry: 70, tuer: "zimmer", neben: "kamera" },
           { art: "h-baecker", x: 2080, y: 1360, h: 350, r: 140, ry: 55, tuer: "baeckerei" },
           { art: "h-rosen", x: 2520, y: 1310, h: 400, r: 150, ry: 55, tuer: "malen" },
@@ -147,31 +176,54 @@
           { art: "laterne", x: 1270, y: 1420, h: 210, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 1640, y: 1420, h: 210, r: 14, licht: "#ffcf7a" },
           { art: "laterne", x: 2300, y: 1330, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 2740, y: 1260, h: 200, r: 14, licht: "#ffcf7a" },
           { art: "laterne", x: 1040, y: 1650, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 3090, y: 1500, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 3480, y: 1490, h: 200, r: 14, licht: "#ffcf7a" },
-          { art: "ballen", x: 640, y: 1700, h: 80, r: 44, heb: 1 }, { art: "ballen", x: 585, y: 1640, h: 80, r: 44, heb: 1 }, { art: "ballen", x: 1080, y: 1580, h: 78, r: 44, heb: 1 },
+          { art: "ballen", x: 1005, y: 1575, h: 80, r: 44, heb: 1 }, { art: "ballen", x: 640, y: 1840, h: 80, r: 44, heb: 1 }, { art: "ballen", x: 1080, y: 1580, h: 78, r: 44, heb: 1 },
           { art: "fass", x: 1230, y: 1360, h: 110, r: 38, heb: 1 }, { art: "fass", x: 1700, y: 1370, h: 110, r: 38, heb: 1 }, { art: "fass", x: 2260, y: 1420, h: 108, r: 38, heb: 1 },
           { art: "kuh", x: 1090, y: 2700, h: 135, r: 50, tier: 1 }, { art: "kuh", x: 1400, y: 2990, h: 135, r: 50, tier: 1 },
-          { art: "stumpf", x: 2560, y: 2700, h: 170, r: 70, ry: 40 }, { art: "stumpf", x: 4900, y: 1700, h: 170, r: 70, ry: 40, licht: "#ffd98a" },
+          { art: "h-bank", x: 2700, y: 1960, h: 370, r: 160, ry: 55, tuer: "bank" },
+          { art: "h-basteln", x: 2560, y: 2550, h: 380, r: 150, ry: 52, tuer: "basteln" },
+          { art: "t-pokal", x: 640, y: 2120, h: 300, r: 74, ry: 28, tor: "duester", id: "ring" },
+          { art: "krippe", x: 565, y: 1595, h: 118, r: 58, ry: 30, id: "krippe" },
+          ...[[300, 1650], [390, 1670], [310, 1750], [400, 1770], [330, 1850]].map(([x, y]) => ({ art: "e-rueebli", x, y, h: 70, r: 0, heb: 1, futter: 1 })), ...[[400, 1580], [440, 1860], [500, 1810]].map(([x, y]) => ({ art: "e-apfel", x, y, h: 62, r: 0, heb: 1, futter: 1 })),
+          { art: "futter", x: 700, y: 1740, h: 92, r: 34 },
+          // hinter den Bergen
+          { art: "h-bambus", x: 6790, y: 2450, h: 420, r: 160, ry: 55, tuer: "kochen" },
+          { art: "h-palast", x: 8650, y: 2680, h: 560, r: 190, ry: 62, tuer: "palast" },
+          { art: "laterne", x: 5760, y: 1870, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 6980, y: 2610, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 6560, y: 2430, h: 200, r: 14, licht: "#ffcf7a" },
+          { art: "sandburg", x: 7100, y: 3080, h: 130, r: 46 }, { art: "sandburg", x: 7470, y: 1960, h: 110, r: 40 }, { art: "ufer-stein", x: 7330, y: 2260, h: 110, r: 60 }, { art: "ufer-stein", x: 6990, y: 3500, h: 130, r: 66 },
+          { art: "palme", x: 8330, y: 2590, h: 300, r: 22 }, { art: "palme", x: 8980, y: 2640, h: 320, r: 22 }, { art: "palme", x: 8400, y: 2960, h: 290, r: 22 }, { art: "palme", x: 8900, y: 2950, h: 300, r: 22 },
+          ...KETTE(z, 5400, 130, 4330),
+          ...BERGE(z, [[5900, 330, 400], [6500, 250, 440], [7200, 280, 380], [7900, 250, 420], [8600, 290, 440], [9250, 330, 400], [9500, 800, 420], [9520, 1350, 380]]),
+          { art: "stumpf", x: 2640, y: 2980, h: 170, r: 70, ry: 40 }, { art: "stumpf", x: 4900, y: 1700, h: 170, r: 70, ry: 40, licht: "#ffd98a" },
           { art: "festbaum", x: 2300, y: 1960, h: 420, r: 26, id: "festbaum", still: 1 },
-          ...BERGE(z, [[220, 560, 420], [900, 470, 420], [1500, 400, 380], [2150, 420, 400], [2750, 380, 360], [3700, 330, 420], [4150, 260, 470], [4650, 280, 440], [5150, 420, 460], [5480, 820, 430], [5530, 1320, 400], [5500, 1850, 430], [5250, 2280, 340], [170, 1200, 380], [150, 2000, 330]]),
+          ...BERGE(z, [[220, 560, 420], [900, 470, 420], [1500, 400, 380], [2150, 420, 400], [2750, 380, 360], [3700, 330, 420], [4150, 260, 470], [4650, 280, 440], [170, 1200, 380], [130, 2140, 330]]),
         ],
         streu: [
-          { art: "baum", zahl: 74, h: [235, 300], r: 26, in: "wiese", frei: 74 },
-          { art: "tanne", zahl: 46, h: [240, 330], r: 24, in: "wiese", frei: 66 },
-          { art: "laternenbaum", zahl: 17, h: [270, 340], r: 28, in: "wald", licht: "#ffd98a", frei: 128 },
-          { art: "sternbaum", zahl: 20, h: [250, 330], r: 24, in: "wald", licht: "#a9b4ff", frei: 120 },
-          { art: "pilz-blau", zahl: 28, h: [70, 120], r: 22, in: "wald", licht: "#7fd8ff", frei: 40 },
-          { art: "pilz-gelb", zahl: 20, h: [70, 115], r: 22, in: "wald", licht: "#ffd76a", frei: 40 },
-          { art: "farn", zahl: 46, h: [66, 100], r: 0, in: "wald", frei: 34 },
-          { art: "kristall", zahl: 16, h: [90, 140], r: 26, in: "wald", licht: "#c79bff", frei: 46 },
+          { art: "baum", zahl: 74, h: [235, 300], r: 26, in: "wiese", frei: 74, wo: WEST },
+          { art: "tanne", zahl: 46, h: [240, 330], r: 24, in: "wiese", frei: 66, wo: WEST },
+          { art: "laternenbaum", zahl: 17, h: [270, 340], r: 28, in: "wald", licht: "#ffd98a", frei: 128, wo: WEST },
+          { art: "sternbaum", zahl: 20, h: [250, 330], r: 24, in: "wald", licht: "#a9b4ff", frei: 120, wo: WEST },
+          { art: "pilz-blau", zahl: 28, h: [70, 120], r: 22, in: "wald", licht: "#7fd8ff", frei: 40, wo: WEST },
+          { art: "pilz-gelb", zahl: 20, h: [70, 115], r: 22, in: "wald", licht: "#ffd76a", frei: 40, wo: WEST },
+          { art: "farn", zahl: 46, h: [66, 100], r: 0, in: "wald", frei: 34, wo: WEST },
+          { art: "kristall", zahl: 16, h: [90, 140], r: 26, in: "wald", licht: "#c79bff", frei: 46, wo: WEST },
+          // hinter den Bergen: Dornenwald, Bambus, Strand, Heide
+          { art: "dorn-baum", zahl: 13, h: [220, 290], r: 30, in: "wald", licht: "#ff7a3a", frei: 150, wo: [5800, 300, 7500, 1500], ohne: [6640, 1080, 400] },
+          { art: "dorn-fels", zahl: 9, h: [90, 130], r: 46, in: "wald", licht: "#ff4a2a", frei: 90, wo: [5800, 300, 7500, 1500], ohne: [6640, 1080, 300] },
+          { art: "bambus-1", zahl: 34, h: [250, 350], r: 22, in: "wiese", frei: 48, wo: [6280, 1780, 7200, 3900] },
+          { art: "bambus-2", zahl: 28, h: [230, 330], r: 20, in: "wiese", frei: 48, wo: [6280, 1780, 7200, 3900] },
+          { art: "palme", zahl: 18, h: [260, 340], r: 22, in: "sand", frei: 60, wo: [6700, 1500, 9500, 4300] },
+          { art: "muschel", zahl: 20, h: [36, 56], r: 0, in: "sand", frei: 30, wo: [6700, 1500, 9500, 4300] },
+          { art: "baum", zahl: 34, h: [235, 300], r: 26, in: "wiese", frei: 74, wo: [5720, 200, 9500, 4300] },
+          { art: "tanne", zahl: 22, h: [240, 330], r: 24, in: "wiese", frei: 66, wo: [5720, 200, 9500, 1700] },
         ],
-        blumen: 1050, glitzer: 60, hufeisen: 6,
-        tiere: [["reh", 8, 128], ["hase", 14, 62], ["igel", 6, 48], ["fuchs", 5, 84], ["eule", 4, 74]],
+        blumen: 1700, glitzer: 105, hufeisen: 9,
+        tiere: [["reh", 13, 128], ["hase", 20, 62], ["igel", 8, 48], ["fuchs", 7, 84], ["eule", 5, 74]],
       };
     },
 
     grummoria: () => {
       const z = R.zufall(191);
-      const haus = (x, y, i) => ({ art: i % 3 === 2 ? "d-turm" : "d-haus", x, y, h: i % 3 === 2 ? 390 : 300, r: 105, ry: 48, finster: 1, licht: i % 3 === 2 ? "#7dff8a" : "#a884ff", hell: ["h-baecker", "h-rosen", "h-feen"][i % 3], id: `haus${i}` });
+      const haus = (x, y, i) => ({ art: i % 3 === 2 ? "d-turm" : "d-haus", x, y, h: i % 3 === 2 ? 390 : 300, r: 105, ry: 48, finster: 1, licht: i % 3 === 2 ? "#7dff8a" : "#a884ff", hell: ["h-baecker", "h-rosen", "h-feen"][i % 3], id: `haus${i}`, tuer: "dhaus" });
       const p = [[790, 1240], [1110, 1010], [1120, 1880], [1540, 1230], [1950, 950], [1960, 1900]];
       return {
         breit: 3700, hoch: 2500, farben: "grummoria", saat: 23, maske: 2, tuch: 1, dunkel: 0.34,
@@ -192,6 +244,36 @@
           { art: "busch-grau", zahl: 24, h: [80, 110], r: 0, in: "wiese", frei: 44, finster: 1, hell: "farn" },
         ],
         blumen: 240, glitzer: 22, hufeisen: 2, tiere: [],
+      };
+    },
+
+    /* Das Düsterland hinter dem goldenen Ring: alles ist verwunschen, in der Schattenburg steht der Thron */
+    duester: () => {
+      const z = R.zufall(311);
+      const HELL = ["h-rosen", "h-basteln", "h-baecker", "h-bambus", "h-feen"];
+      const haus = (x, y, i) => ({ art: i % 2 ? "d-turm" : "d-haus", x, y, h: i % 2 ? 420 : 330, r: 112, ry: 50, finster: 1, licht: i % 2 ? "#ff6a4a" : "#a884ff", hell: HELL[i % 5], id: `dhaus${i}`, tuer: "dhaus" });
+      return {
+        breit: 5400, hoch: 3700, farben: "duester", saat: 67, maske: 2, tuch: 1, dunkel: 0.42,
+        weg: [zug(50, 440, 2960, 900, 2900, 1350, 2700, 1800, 2760, 2400, 2620, 2900, 2760, 3500, 2620, 4000, 2280, 4120, 1800), zug(40, 1350, 2700, 1300, 2300, 1050, 2000, 1020, 1560), zug(40, 1300, 2300, 1800, 2060, 2080, 1700), zug(40, 2400, 2620, 2500, 2300, 2620, 1760), zug(40, 1800, 2760, 1900, 3050), kreis(4120, 1700, 170), zug(56, 4120, 1800, 4120, 1330)],
+        sand: [], moos: [oval(1650, 1300, 210, 120), oval(3450, 3080, 260, 120), oval(4800, 2700, 180, 110)],
+        wasser: [oval(4120, 1130, 860, 520), oval(700, 2300, 190, 120), oval(2900, 3300, 240, 110)],
+        steg: [oval(4120, 1070, 610, 330), zug(80, 4120, 1300, 4120, 1760)],
+        wald: [oval(700, 1200, 380, 330), oval(1900, 900, 520, 260), oval(4700, 3150, 460, 260)],
+        dinge: [
+          { art: "t-duester", x: 420, y: 2880, h: 340, r: 96, ry: 34, tor: "hof", id: "raus" },
+          ...[[900, 2660], [1020, 1420], [2080, 1590], [2620, 1640], [1900, 3180]].map(([x, y], i) => haus(x, y, i)),
+          { art: "s-burg", x: 4120, y: 1090, h: 720, r: 330, ry: 74, id: "burg", finster: 1, licht: "#ff4a3a", hell: "h-palast", tuer: "thron" },
+          { art: "statue", x: 3800, y: 1850, h: 230, r: 60, ry: 30, finster: 0 }, { art: "statue", x: 4440, y: 1850, h: 230, r: 60, ry: 30, sp: -1 },
+          ...KETTE(z, 3180, 330, 2130),
+          ...BERGE(z, [[300, 480, 420], [900, 360, 440], [1500, 330, 420], [2200, 340, 440], [4000, 300, 430], [4700, 360, 460], [5180, 900, 420], [5220, 1600, 420], [5200, 2300, 400], [180, 1700, 380]]),
+        ],
+        streu: [
+          { art: "dorn-baum", zahl: 44, h: [230, 330], r: 30, in: "wiese", frei: 82, finster: 1, hell: "baum-1", licht: "#ff7a3a" },
+          { art: "d-baum", zahl: 34, h: [230, 320], r: 26, in: "wiese", frei: 74, finster: 1, hell: "laternenbaum" },
+          { art: "dorn-fels", zahl: 26, h: [90, 150], r: 46, in: "wiese", frei: 60, finster: 1, hell: "kristall", licht: "#ff4a2a" },
+          { art: "busch-grau", zahl: 34, h: [80, 110], r: 0, in: "wiese", frei: 44, finster: 1, hell: "farn" },
+        ],
+        blumen: 520, glitzer: 40, hufeisen: 3, tiere: [],
       };
     },
 
@@ -264,6 +346,7 @@
     };
     const weg = ebene(l.weg);
     const sand = ebene(l.sand);
+    if (l.gras) { const g = ebene(l.gras); for (let o = 0; o < N; o++) sand[o] = Math.max(sand[o], -g[o]); }
     const wasser = ebene(l.wasser, 60);
     const steg = ebene(l.steg || []);
     const wald = ebene(l.wald, 80);
@@ -336,15 +419,19 @@
     const ruhig = [ORTE.start, ...(id === "hof" ? Object.values(ORTE) : [])];
     for (const s of l.streu) {
       let da = 0;
+      const [x0, y0, x1, y1] = s.wo || [0, 0, l.breit, l.hoch];
+      const amStrand = s.in === "sand";
       for (let v = 0; v < s.zahl * 30 && da < s.zahl; v++) {
-        const x = 130 + z() * (l.breit - 260), y = 190 + z() * (l.hoch - 280);
+        const x = Math.max(130, x0) + z() * (Math.min(l.breit - 130, x1) - Math.max(130, x0)), y = Math.max(190, y0) + z() * (Math.min(l.hoch - 90, y1) - Math.max(190, y0));
         const wa = land.lage(3, x, y);
         if (s.in === "wald" ? wa < 26 : wa > -20) continue;
-        if (land.lage(0, x, y) > -34 || land.lage(1, x, y) > -30 || land.lage(2, x, y) > -46 || (s.h[0] > 200 && (land.lage(2, x, y - 120) > -20 || land.lage(0, x, y - 90) > -16 || land.lage(1, x, y - 60) > -20)) || land.lage(4, x, y) < 50 || nah(x, y, s.frei)) continue;
+        if (amStrand) { if ((l.bruecken || []).some(([a, b, c]) => x > a - 130 && x < c + 130 && Math.abs(y - b) < 170) || land.lage(2, x, y) < 14 || land.lage(1, x, y) > -18 || land.lage(0, x, y) > -34 || land.lage(4, x, y) < 50 || nah(x, y, s.frei)) continue; } else if (land.lage(0, x, y) > -34 || land.lage(1, x, y) > -30 || land.lage(2, x, y) > -46 || (s.h[0] > 200 && (land.lage(2, x, y - 120) > -20 || land.lage(0, x, y - 90) > -16 || land.lage(1, x, y - 60) > -20)) || land.lage(4, x, y) < 50 || nah(x, y, s.frei)) continue;
         if (ruhig.some((o) => Math.hypot(o.x - x, o.y - y) < 130)) continue;
+        if (id === "hof" && x > 5600 && TOEGGELORTE.some(([a, b]) => Math.abs(x - a) < 190 && y > b - 60 && y < b + 330)) continue;
+        if (s.ohne && Math.hypot(s.ohne[0] - x, (s.ohne[1] - y) * 1.4) < s.ohne[2]) continue; // Lichtung
         if (id === "hof" && x > 700 && x < 2200 && y > 2560 && y < 3440 && ((x - 1450) / 660) ** 2 + ((y - 3000) / 340) ** 2 < 1 && z() < 0.6) continue;
         const h = s.h[0] + z() * (s.h[1] - s.h[0]);
-        setze({ art: s.fest || s.art, x, y, h, r: s.r, sp: z() < 0.5 ? -1 : 1, licht: s.licht, finster: s.finster, farblos: s.farblos, hell: s.hell, jahr: !s.fest && (s.art === "baum" || s.art === "tanne"), baum: /baum|tanne/.test(s.art) && !/fest/.test(s.art) });
+        setze({ art: s.fest || s.art, x, y, h, r: s.r, sp: z() < 0.5 ? -1 : 1, licht: s.licht, finster: s.finster, farblos: s.farblos, hell: s.hell, jahr: !s.fest && (s.art === "baum" || s.art === "tanne"), baum: /baum|tanne|bambus|palme/.test(s.art) && !/fest/.test(s.art) });
         da += 1;
       }
     }
@@ -353,6 +440,7 @@
       for (const x of [1050, 1168, 1286, 1714, 1832, 1950]) setze({ art: "zaun", x, y: 2292, h: 74, r: 30, ry: 12, still: 1 });
     }
     dinge.forEach((d, i) => { d.nr = i; });
+    land.berge = dinge.some((d) => d.berg);
     land.dinge = dinge;
     land.nah = nah;
     land.umgebung = (x, y, r, tu) => {

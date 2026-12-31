@@ -39,7 +39,14 @@
 
   function hindernis(k, o) {
     const l = W.land;
-    if (k.z > 58 || o.geist) return randSchub(k);
+    if (l.berge && !o.geist) l.umgebung(k.x, k.y, 330, (d) => { // über die Bergkette geht es nur mit Flügeln
+      if (!d.berg) return;
+      const a = d.r + 80, b = d.ry + 96, dx = (k.x - d.x) / a, dy = (k.y - d.y) / b, q = hypot(dx, dy);
+      if (q >= 1) return;
+      if (o.fliegt) k.ueberBerg = max(k.ueberBerg, d.h * 0.66);
+      else if (k.z > 58) { k.x += dx * 14; k.y += dy * 14; }
+    });
+    if (k.z > 58 || k.ueberBerg || o.geist) return randSchub(k);
     l.umgebung(k.x, k.y, 210, (d) => {
       if (!d.r || d.auf < 0.3 || d === o.ausser) return;
       const a = d.r + k.r * 0.8, b = d.ry + k.r * 0.55;
@@ -73,13 +80,13 @@
     if (abs(k.vx) > 26) k.dir = k.vx > 0 ? 1 : -1;
     k.dirS += (k.dir - k.dirS) * (1 - exp(-dt * 13));
     // Höhe
-    k.ueberWasser = false;
+    k.ueberWasser = false; k.ueberBerg = 0;
     hindernis(k, o);
-    if (o.fliegt && k.ueberWasser && !k.fliegt) { k.fliegt = true; if (k.z < 5) { k.vz = 260; klang("fluegel"); } }
+    if (o.fliegt && (k.ueberWasser || k.ueberBerg) && !k.fliegt) { k.fliegt = true; if (k.z < 5) { k.vz = 260; klang("fluegel"); } }
     if (k.fliegt) {
-      const soll = o.hoch || (k.ueberWasser ? 64 : 0);
-      if (soll) { k.vz += ((soll - k.z) * 26 - k.vz * 8) * dt; k.z += k.vz * dt; } else { k.vz = misch(k.vz, -230, 1 - exp(-dt * 6)); k.z += k.vz * dt; }
-      if (k.z <= 0 && !k.ueberWasser) { k.z = 0; k.vz = 0; k.fliegt = false; k.vq = 5; aufsetzen(k); }
+      const soll = max(o.hoch || (k.ueberWasser || W.land.lage(1, k.x, k.y) > 2 ? 64 : 0), k.ueberBerg);
+      if (soll) { k.vz += ((soll - k.z) * (soll > 200 ? 15 : 26) - k.vz * 8) * dt; k.z += k.vz * dt; } else { k.vz = misch(k.vz, -230, 1 - exp(-dt * 6)); k.z += k.vz * dt; }
+      if (k.z <= 0 && !k.ueberWasser && !k.ueberBerg) { k.z = 0; k.vz = 0; k.fliegt = false; k.vq = 5; aufsetzen(k); }
       k.schlagT = (k.schlagT || 0) + dt * (soll ? 11 : 5);
       k.schlag = sin(k.schlagT) * 0.55;
     } else if (k.z > 0 || k.vz > 0) {
@@ -108,17 +115,19 @@
     const l = W.land;
     feldLand = l; fb = Math.ceil(l.breit / Z); fh = Math.ceil(l.hoch / Z);
     frei = new Uint8Array(fb * fh);
-    for (let j = 0; j < fh; j++) for (let i = 0; i < fb; i++) { const x = (i + 0.5) * Z, y = (j + 0.5) * Z; frei[j * fb + i] = l.lage(1, x, y) < -8 && l.lage(4, x, y) > 34 ? 1 : 0; }
-    for (const d of l.dinge) if (d.r > 60 && !d.weg) for (let j = floor((d.y - d.ry - 20) / Z); j <= floor((d.y + d.ry + 14) / Z); j++) for (let i = floor((d.x - d.r - 14) / Z); i <= floor((d.x + d.r + 14) / Z); i++) { const x = (i + 0.5) * Z, y = (j + 0.5) * Z; if (((x - d.x) / (d.r + 24)) ** 2 + ((y - d.y) / (d.ry + 24)) ** 2 < 1 && frei[j * fb + i] !== undefined) frei[j * fb + i] = 0; }
+    for (let j = 0; j < fh; j++) for (let i = 0; i < fb; i++) { const x = (i + 0.5) * Z, y = (j + 0.5) * Z; frei[j * fb + i] = l.lage(4, x, y) <= 34 ? 0 : l.lage(1, x, y) < -8 ? 1 : 2; } // 2: nur mit Flügeln
+    for (const d of [...l.dinge].sort((a, b) => (b.berg || 0) - (a.berg || 0))) if (d.r > 60 && !d.weg) for (let j = floor((d.y - d.ry - 20) / Z); j <= floor((d.y + d.ry + 14) / Z); j++) for (let i = floor((d.x - d.r - 14) / Z); i <= floor((d.x + d.r + 14) / Z); i++) { const x = (i + 0.5) * Z, y = (j + 0.5) * Z; if (((x - d.x) / (d.r + 24)) ** 2 + ((y - d.y) / (d.ry + 24)) ** 2 < 1 && frei[j * fb + i] !== undefined) frei[j * fb + i] = d.berg ? (frei[j * fb + i] ? 2 : 0) : 0; }
   }
   const felder = new Map();
-  function feld(x, y) {
+  function feld(x, y, fliegt) {
+    const geht = fliegt ? 1 : 2; // ab welchem Wert ein Kästchen zu ist
+    const offen = (p) => frei[p] === 1 || (fliegt && frei[p] === 2);
     if (feldLand !== W.land) { gitterBauen(); felder.clear(); }
     let ci = klemm(floor(x / Z), 0, fb - 1), cj = klemm(floor(y / Z), 0, fh - 1);
-    const key = cj * fb + ci;
+    const key = (cj * fb + ci) * 2 + (geht === 1 ? 1 : 0);
     if (felder.has(key)) return felder.get(key);
     if (felder.size > 14) felder.clear();
-    if (!frei[key]) { let b = 1e9, bi = ci, bj = cj; for (let j = max(0, cj - 4); j <= min(fh - 1, cj + 4); j++) for (let i = max(0, ci - 4); i <= min(fb - 1, ci + 4); i++) if (frei[j * fb + i]) { const d = hypot(i - ci, j - cj - 0.4); if (d < b) { b = d; bi = i; bj = j; } } ci = bi; cj = bj; }
+    if (!offen(cj * fb + ci)) { let b = 1e9, bi = ci, bj = cj; for (let j = max(0, cj - 4); j <= min(fh - 1, cj + 4); j++) for (let i = max(0, ci - 4); i <= min(fb - 1, ci + 4); i++) if (offen(j * fb + i)) { const d = hypot(i - ci, j - cj - 0.4); if (d < b) { b = d; bi = i; bj = j; } } ci = bi; cj = bj; }
     const d = new Float32Array(fb * fh).fill(1e9);
     let q = [cj * fb + ci];
     d[q[0]] = 0;
@@ -131,14 +140,14 @@
           const ni = i + a, nj = j + b;
           if (ni < 0 || nj < 0 || ni >= fb || nj >= fh) continue;
           const p = nj * fb + ni;
-          if (!frei[p] || (a && b && (!frei[j * fb + ni] || !frei[nj * fb + i]))) continue;
-          const v = d[o] + (a && b ? 1.414 : 1);
+          if (!offen(p) || (a && b && (!offen(j * fb + ni) || !offen(nj * fb + i)))) continue;
+          const v = d[o] + (a && b ? 1.414 : 1) * (frei[p] === 2 ? 2.6 : 1);
           if (v < d[p] - 0.001) { d[p] = v; nq.push(p); }
         }
       }
       q = nq;
     }
-    const f = { d, x, y };
+    const f = { d, x, y, fliegt };
     felder.set(key, f);
     return f;
   }
@@ -151,11 +160,12 @@
     if (b >= 1e8) return { x: f.x, y: f.y };
     return { x: (bi + 0.5) * Z, y: (bj + 0.5) * Z };
   }
-  W.pfad = (x, y, zx, zy, stueck = 9) => { const f = feld(zx, zy); const a = [x, y]; for (let i = 0; i < stueck; i++) { const n = naechster(f, x, y); x = n.x; y = n.y; a.push(x, y); if (n.da) break; } return a; };
-  W.strecke = (x, y, zx, zy) => { const f = feld(zx, zy); const n = naechster(f, x, y); const v = f.d[floor(n.y / Z) * fb + floor(n.x / Z)]; return v > 1e8 ? 1e9 : v * Z; };
-  function richtung(k, zx, zy, direkt) {
+  const mitFluegeln = () => Boolean(W.helden[0] && W.helden[0].fluegel > 0.5);
+  W.pfad = (x, y, zx, zy, stueck = 9) => { const f = feld(zx, zy, mitFluegeln()); const a = [x, y]; for (let i = 0; i < stueck; i++) { const n = naechster(f, x, y); x = n.x; y = n.y; a.push(x, y); if (n.da) break; } return a; };
+  W.strecke = (x, y, zx, zy) => { const f = feld(zx, zy, mitFluegeln()); const n = naechster(f, x, y); const v = f.d[floor(n.y / Z) * fb + floor(n.x / Z)]; return v > 1e8 ? 1e9 : v * Z; };
+  function richtung(k, zx, zy, direkt, fliegt) {
     let x = zx, y = zy;
-    if (!direkt && hypot(zx - k.x, zy - k.y) > 130) { const n = naechster(feld(zx, zy), k.x, k.y); x = n.x; y = n.y; }
+    if (!direkt && hypot(zx - k.x, zy - k.y) > 130) { const n = naechster(feld(zx, zy, fliegt), k.x, k.y); x = n.x; y = n.y; }
     const dx = x - k.x, dy = y - k.y, l = hypot(dx, dy) || 1;
     return [dx / l, dy / l, hypot(zx - k.x, zy - k.y)];
   }
@@ -168,12 +178,18 @@
     return { kind: kindId, K: k, p: koerper(x, y), m: koerper(x, y, { r: 20 }), reitet: true, horn: 0, fluegel: 0, hornZ: 0, taste: { x: 0, y: 0, sprung: false, sprungT: 0 }, ziel: null, zauberT: 0, schuss: 0, klebt: null, traegt: null, glut: 0, winkel: 0, aussehen: null, ...o, get a() { return this.reitet ? this.p : this.m; } };
   }
   W.reiter = reiter;
+  /* Sattel und Zaumzeug hängen in der Box; was angelegt ist, trägt das Einhorn auch draussen */
+  const geschirr = (kind) => { const g = (R.stand && R.stand.geschirr && R.stand.geschirr[kind]) || {}; return { sattel: g.sattel, zaum: g.zaum }; };
+  W.geschirr = geschirr;
+  /* Eine Fee kann das Schicksal eines Einhorns ändern: dann zaubert es eine andere Magie */
+  const magieVon = (h) => (h.held !== undefined && R.stand && R.stand.schicksal && R.stand.schicksal[h.kind]) || h.kind;
+  W.magieVon = magieVon;
   function aussehen(h) {
     const k = h.K;
-    const s = h.held !== undefined && R.stand ? R.stand.look[h.held] || {} : {};
+    const s = (R.stand && R.stand.looks[h.kind]) || {};
     return {
-      fell: s.fell || k.fell, mane: s.mane || k.mane, licht: k.farbe,
-      m: { kopf: s.kopf || k.kopf, haar: s.haar || k.haar, str: s.str || k.str, kleid: s.kleid || (W.regen > 0.4 ? 6 : W.jahr === "winter" ? 3 : 1), krone: h.held !== undefined ? s.krone : 0 },
+      fell: s.fell || k.fell, mane: s.mane || k.mane, licht: k.farbe, ...geschirr(h.kind),
+      m: { kopf: s.kopf || k.kopf, haar: s.haar || k.haar, str: s.str || k.str, kleid: W.nacht ? 9 : s.kleid || (W.regen > 0.4 ? 6 : W.jahr === "winter" ? 3 : 1), krone: h.held !== undefined && !W.nacht && !(s.maske && s.maske.an) ? s.krone : 0, maske: h.held !== undefined && s.maske && s.maske.an ? s.maske : null },
     };
   }
 
@@ -183,7 +199,7 @@
     if (k.z < 6 && !k.fliegt) { k.vz = h.reitet ? 560 : 430; k.z = 1; k.gesprungen = W.zeit; k.vq = -4; klang("sprung"); }
   };
   W.steigAbAuf = (h) => {
-    if (h.gefangen || h.imLoch) return;
+    if (h.gefangen || h.imLoch || h.wartet) return;
     if (h.reitet) {
       if (h.p.z > 10) return;
       h.reitet = false; Object.assign(h.m, { x: h.p.x + 66 * h.p.dir, y: h.p.y + 22, z: 50, vz: 90, vx: 0, vy: 0, dir: h.p.dir, dirS: h.p.dir });
@@ -194,7 +210,7 @@
   };
 
   function tickReiter(h, dt) {
-    h.zauberT = max(0, h.zauberT - dt); h.schuss = max(0, h.schuss - dt); h.glut = max(0, h.glut - dt * 1.4);
+    h.zauberT = max(0, h.zauberT - dt); h.schuss = max(0, h.schuss - dt); h.glut = max(0, h.glut - dt * 1.4); h.leucht = max(0, (h.leucht || 0) - dt);
     h.hornZ = misch(h.hornZ, h.horn, 1 - exp(-dt * 4)); h.flZ = misch(h.flZ || 0, h.fluegel, 1 - exp(-dt * 4));
     const k = h.a;
     if (h.imLoch) { for (const q of [h.p, h.m]) { q.vx = q.vy = 0; q.z = 0; q.tempo = 0; q.dirS += (q.dir - q.dirS) * 0.2; q.blinzel -= dt; if (q.blinzel < -0.13) q.blinzel = rnd(1, 3); } return; }
@@ -204,8 +220,8 @@
     if (h.ki) [wx, wy] = h.ki(h, dt) || [0, 0];
     else if (hypot(wx, wy) > 0.12) h.ziel = null;
     else if (h.ziel) {
-      const [dx, dy, d] = richtung(k, h.ziel.x, h.ziel.y);
-      if (d < (h.ziel.r || 26)) { const z = h.ziel; h.ziel = null; if (z.dann) z.dann(); } else { const v = min(1, d / 90 + 0.25); wx = dx * v; wy = dy * v; h.ziel.t = (h.ziel.t || 0) + dt; if (h.ziel.t > 14) h.ziel = null; }
+      const [dx, dy, d] = richtung(k, h.ziel.x, h.ziel.y, false, h.reitet && h.fluegel > 0.5);
+      if (d < (h.ziel.r || 26)) { const z = h.ziel; h.ziel = null; if (z.dann) z.dann(); } else { const v = min(1, d / 90 + 0.25); wx = dx * v; wy = dy * v; h.ziel.t = (h.ziel.t || 0) + dt; if (h.ziel.t > 30) h.ziel = null; }
     }
     if (W.lenken && h.held !== undefined) [wx, wy] = W.lenken(h, wx, wy, dt);
     const eis = W.land.id === "eis" ? 1.5 : 9;
@@ -228,10 +244,10 @@
       const d = hypot(p.x - k.x, p.y - k.y);
       if (h.aufsteigen) {
         h.aufsteigen += dt;
-        const [a, b] = richtung(p, k.x, k.y);
+        const [a, b] = richtung(p, k.x, k.y, false, h.fluegel > 0.5);
         bewege(p, dt, a, b, 520, { fliegt: h.fluegel > 0.5 });
         if (d < 74 || h.aufsteigen > 2.2) { h.aufsteigen = 0; h.reitet = true; p.x = k.x; p.y = k.y; p.vq = 5; klang("auf"); P.stoss(p.x, p.y, 90, h.K.farben, 10, 150); }
-      } else if (d > 240) { const [a, b] = richtung(p, k.x, k.y); bewege(p, dt, a * min(1, (d - 200) / 120), b * min(1, (d - 200) / 120), 380, { fliegt: h.fluegel > 0.5 }); } else bewege(p, dt, 0, 0, 0, { fliegt: h.fluegel > 0.5 });
+      } else if (h.wartet) bewege(p, dt, 0, 0, 0, {}); else if (d > 240) { const [a, b] = richtung(p, k.x, k.y, false, h.fluegel > 0.5); bewege(p, dt, a * min(1, (d - 200) / 120), b * min(1, (d - 200) / 120), 380, { fliegt: h.fluegel > 0.5 }); } else bewege(p, dt, 0, 0, 0, { fliegt: h.fluegel > 0.5 });
     }
     if (h.traegt) { const t = h.traegt; t.zx = misch(t.zx, k.x + k.dir * 70, 1 - exp(-dt * 7)); t.zy = misch(t.zy, k.y + 6, 1 - exp(-dt * 7)); t.hz = misch(t.hz, 120 + sin(W.zeit * 3) * 8 + k.z, 1 - exp(-dt * 7)); if (Math.random() < dt * 14) P.wurf({ x: t.zx + rnd(-30, 30), y: t.zy, z: t.hz + rnd(-10, 50), vz: 30, f: "#c79bff", s: 15, dauer: 0.6 }); }
   }
@@ -368,19 +384,21 @@
     h.zauberT = 0.62;
     h.glut = 1;
     const k = h.reitet ? h.a : h.p;
-    if (h.imLoch) { if (W.abenteuer && W.abenteuer.lochZauber) W.abenteuer.lochZauber(h, h.kind); return true; }
+    const mag = magieVon(h);
+    h.leucht = 7; // jeder Zauber macht eine Weile hell
+    if (h.imLoch) { if (W.abenteuer && W.abenteuer.lochZauber) W.abenteuer.lochZauber(h, mag); return true; }
     z = z || besteZiel(h);
     const x1 = k.x + k.dir * 78, y1 = k.y, z1 = k.z + 176;
     if (z) {
       if (abs(z.x - k.x) > 20) k.dir = z.x > k.x ? 1 : -1;
-      zauberBild(h.kind, k.x + k.dir * 78, y1, z1, z.x, z.y, (z.z || 0) + (z.mitte || (z.h || 80) * 0.45), () => treffe(z, h.kind, h));
+      zauberBild(mag, k.x + k.dir * 78, y1, z1, z.x, z.y, (z.z || 0) + (z.mitte || (z.h || 80) * 0.45), () => treffe(z, mag, h));
     } else {
       const l = W.land;
       const wx = k.x + k.dir * 300, wy = k.y - 10;
       let ort = null;
       for (let r = 60; r < 360 && !ort; r += 40) for (const [a, b] of [[k.dir, 0], [k.dir * 0.7, 0.7], [k.dir * 0.7, -0.7], [0, 1], [0, -1]]) if (l.lage(1, k.x + a * r, k.y + b * r) > 34) { ort = [k.x + a * r, k.y + b * r]; break; }
-      if (ort) zauberBild(h.kind, x1, y1, z1, ort[0], ort[1], 0, () => strudel(ort[0], ort[1], h));
-      else zauberBild(h.kind, x1, y1, z1, wx, wy, 20, () => { bluehe(wx, wy, h.kind); if (W.land.befreie && W.land.befreie(wx, wy, 250)) R.B.maskeNeu(); if (W.abenteuer && W.abenteuer.leerZauber) W.abenteuer.leerZauber(h, wx, wy); });
+      if (ort) zauberBild(mag, x1, y1, z1, ort[0], ort[1], 0, () => strudel(ort[0], ort[1], h));
+      else zauberBild(mag, x1, y1, z1, wx, wy, 20, () => { bluehe(wx, wy, mag); if (W.land.befreie && W.land.befreie(wx, wy, 250)) R.B.maskeNeu(); if (W.abenteuer && W.abenteuer.leerZauber) W.abenteuer.leerZauber(h, wx, wy); });
       if (l.befreie && l.befreie(k.x + k.dir * 150, k.y, 190)) R.B.maskeNeu();
     }
     return true;
@@ -393,15 +411,18 @@
   function bluehe(x, y, magie) { const K = R.KIND[magie]; for (let i = 0; i < 7; i++) W.spuren.push({ x: x + rnd(-90, 90), y: y + rnd(-46, 46), t: -i * 0.05, d: 9, blume: wahl(["~bluete", "~margrite"]), f: wahl(K.farben), a: 1, s: rnd(20, 36), w: rnd(0, 6) }); }
   W.bluehe = bluehe;
 
-  function treffe(z, magie, h) {
+  /* kraft: Magie 1 · bei harten Bösen zählen Messer 1.2 und Schwert 2 (von 6): also 6-, 5- oder 3-mal treffen */
+  function treffe(z, magie, h, kraft = 1) {
     if (z.treff) { z.treff(magie, h); return; }
     if (z.finster) { trefferHaus(z, magie, h); return; }
     if (z.leben === undefined || z.leben <= 0) return;
     if (z.nur && !z.nur.includes(magie)) return;
-    z.leben -= 1; z.blitz = 1; z.vq = 6; z.lahm = 0.7;
+    z.leben -= kraft; z.blitz = 1; z.vq = 6; z.lahm = z.hart ? 0.45 : 0.7;
+    if (z.leben < 0.01) z.leben = 0;
+    if (z.getroffen) z.getroffen(h);
     const d = hypot(z.x - h.a.x, z.y - h.a.y) || 1;
     if (!z.fest) { z.vx += ((z.x - h.a.x) / d) * 260; z.vy += ((z.y - h.a.y) / d) * 180; }
-    klang("treffer");
+    klang("treffer"); if (z.hart && z.leben > 0) klang("knurr", { laut: 0.6 });
     if (z.leben <= 0) verpuffe(z);
   }
   W.treffe = treffe;
@@ -413,8 +434,17 @@
     W.ringe.push({ x: f.x, y: f.y, t: 0, d: 0.7, r: 190, f: "#fff2c0" });
     klang("puff");
     if (!f.leer) W.streue(f.x, f.y, f.beute || 3);
+    if (FEINDE[f.art] && FEINDE[f.art].nett && !f.faellt) nettGemacht(f, FEINDE[f.art].nett);
     if (f.klebtAn) { f.klebtAn.klebt = null; f.klebtAn = null; }
     if (f.ende) f.ende(f);
+  }
+  /* Die Magie macht Böse wieder nett: Was darunter steckte, hüpft fröhlich davon */
+  function nettGemacht(f, [art, hoch]) {
+    const h = naechsterHeld(f); const weg = h && h.a.x > f.x ? -1 : 1;
+    W.ringe.push({ x: f.x, y: f.y, t: 0, d: 0.9, r: 260, f: "#ff9ecb" });
+    const e = { t: 0, dauer: 4.2, x: f.x, y: f.y, boden: false, tick: (dt) => { if (e.t > 1.1) { e.x += weg * 190 * dt; e.y -= 22 * dt; } if (Math.random() < dt * 5) P.wurf({ x: e.x + rnd(-30, 30), y: e.y, z: hoch * 0.8, vz: 70, form: "~herz", f: "#ff7fa8", s: rnd(16, 28), dauer: 1, licht: 0 }); } };
+    e.malen = (B) => { const g = klemm(e.t * 3, 0, 1) * klemm((4.2 - e.t) * 1.6, 0.01, 1); const hue = abs(sin(e.t * 7)) * (e.t > 1.1 ? 30 : 16); B.norm(); if (e.t < 0.5) B.blitz("#ffffff", 1 - e.t * 2); B.bild(art, e.x, e.y - hue, hoch * g, 0.5, 0.98, e.t > 1.1 ? -weg : weg, sin(e.t * 8) * 0.06); };
+    W.effekte.push(e);
   }
   function trefferHaus(d, magie, h) {
     if (d.zu && d.zu()) { klang("stumpf"); return; }
@@ -433,7 +463,7 @@
     for (const d of W.land.dinge) {
       if (d.blitz) d.blitz = max(0, d.blitz - dt * 4);
       if (d.wachs && d.wachs < 1) { d.wachs = min(1, d.wachs + dt * 0.9); if (W.land.befreie) neu = W.land.befreie(d.x, d.y + 60, 90 + 520 * (1 - (1 - d.wachs) ** 2)) || neu; }
-      if ((d.finster || d.farblos) && d.r <= 80 && !d.befreit && W.land.frei(d.x, d.y) > 0.5) { d.befreit = true; d.finster = 0; if (d.hell) { d.art = d.hell; } d.auf = 0.35; d.va = 0; P.stoss(d.x, d.y, d.h * 0.5, GOLD, 6, 120); }
+      if ((d.finster || d.farblos) && d.r <= 80 && !d.befreit && W.land.frei(d.x, d.y) > 0.5) { d.befreit = true; d.finster = 0; if (d.hell) { d.art = d.hell; if (d.licht) d.licht = d.hell === "kristall" ? "#c79bff" : d.hell === "laternenbaum" ? "#ffd98a" : null; } d.auf = 0.35; d.va = 0; P.stoss(d.x, d.y, d.h * 0.5, GOLD, 6, 120); }
     }
     if (neu) R.B.maskeNeu();
   }
@@ -450,7 +480,7 @@
       const e = { t: 0, dauer: 4.5, boden: true, y: 0, tick: (dt) => {
         r.len = min(430, r.len + dt * 1300);
         if (e.t < 0.4) { W.ruettel = max(W.ruettel, 4); P.wurf({ x: r.x + dir * r.len, y: r.y, z: 6, vx: rnd(-80, 80), vz: rnd(120, 260), g: 600, form: "~schnitz", f: wahl(["#a7835c", "#7fb765", "#ffd76a"]), s: rnd(12, 24), vd: 6, dauer: 0.8, licht: 0 }); }
-        if (e.t < 3.6) for (const f of W.feinde) if (!f.faellt && f.leben > 0 && !(f.z > 40) && !f.fest && (f.x - r.x) * dir > -20 && (f.x - r.x) * dir < r.len && abs(f.y - r.y) < 52) { f.faellt = 0.01; klang("fall"); }
+        if (e.t < 3.6) for (const f of W.feinde) if (!f.faellt && f.leben > 0 && !(f.z > 40) && !f.fest && (f.x - r.x) * dir > -20 && (f.x - r.x) * dir < r.len && abs(f.y - r.y) < 52) { if (f.hart) { if (!e.traf) { e.traf = 1; treffe(f, h.kind, h, 2); f.z = 1; f.vz = 320; } } else { f.faellt = 0.01; klang("fall"); } }
         if (e.t < 0.4) l.umgebung(r.x + dir * r.len, r.y, 60, (d) => { if (d.finster && d.r > 80 && !d.befreit && !e.haus) { e.haus = true; trefferHaus(d, h.kind, h); } });
       } };
       e.malen = (B) => { const zu = klemm((4.5 - e.t) / 0.5, 0, 1); const pt = []; const m = 11; for (let i = 0; i <= m; i++) pt.push(r.x + dir * r.len * (i / m), r.y + r.zack[i] * 9); B.ton("#ffd76a", zu * 0.9, 0.4); B.band(pt, 74 * zu, "~weiss", 0, 4); B.ton("#5b4632", 1); B.band(pt, 60 * zu, "~weiss", 0, 4); B.ton("#1c1028", 1); B.band(pt, 42 * zu, "~weiss", 0, 4); };
@@ -463,7 +493,7 @@
       const e = { t: 0, dauer: 1.1, x: k.x, y: k.y, tick: (dt) => {
         e.x += zx * 780 * dt; e.y += zy * 780 * dt;
         P.wurf({ x: e.x, y: e.y, z: 60, f: "#cfe8ff", s: 14, dauer: 0.35 });
-        for (const f of zielListe()) if (hypot(f.x - e.x, (f.y - e.y) * 1.2) < (f.r || 40) + 26) { e.t = 9; treffe(f, h.kind, h); return; }
+        for (const f of zielListe()) if (hypot(f.x - e.x, (f.y - e.y) * 1.2) < (f.r || 40) + 26) { e.t = 9; treffe(f, h.kind, h, f.hart ? 1.2 : 1); return; }
         W.land.umgebung(e.x, e.y, 60, (d) => { if (e.t < 5 && d.baum && !d.faellt && hypot(d.x - e.x, (d.y - e.y) * 1.4) < d.r + 24) { e.t = 9; d.faellt = 0.01; d.fallDir = zx >= 0 ? 1 : -1; klang("baum"); } });
       }, malen: (B) => { B.norm(); B.bild("messer", e.x, e.y - 62, 58, 0.5, 0.5, zx >= 0 ? 1 : -1, e.t * 16); } };
       W.effekte.push(e);
@@ -475,15 +505,15 @@
     for (const d of W.land.dinge) if (d.faellt) {
       const alt = d.faellt;
       d.faellt = min(1, d.faellt + dt * (0.7 + d.faellt * 3));
-      if (d.faellt >= 1 && alt < 1) { W.ruettel = max(W.ruettel, 9); klang("bumm"); P.stoss(d.x + d.fallDir * d.h * 0.6, d.y, 20, ["#8dc26d", "#5f9f52", "#ffd76a"], 20, 200, "~blatt", 24); for (const f of W.feinde) if (f.leben > 0 && !(f.z > 60) && abs(f.y - d.y) < 60 && (f.x - d.x) * d.fallDir > -20 && (f.x - d.x) * d.fallDir < d.h) { f.leben = 0; verpuffe(f); } d.liegt = W.zeit; }
+      if (d.faellt >= 1 && alt < 1) { W.ruettel = max(W.ruettel, 9); klang("bumm"); P.stoss(d.x + d.fallDir * d.h * 0.6, d.y, 20, ["#8dc26d", "#5f9f52", "#ffd76a"], 20, 200, "~blatt", 24); for (const f of W.feinde) if (f.leben > 0 && !(f.z > 60) && abs(f.y - d.y) < 60 && (f.x - d.x) * d.fallDir > -20 && (f.x - d.x) * d.fallDir < d.h) { if (f.hart) treffe(f, "pflanzen", W.helden[0], 2); else { f.leben = 0; verpuffe(f); } } d.liegt = W.zeit; }
       if (d.liegt && W.zeit - d.liegt > 7) { d.faellt = 0; d.liegt = 0; d.auf = 0; d.va = 0; } // der Baum klappt wieder auf
     }
   }
 
   /* ---- Aufheben mit der Spirale ---- */
-  W.nahHeb = (h) => { let b = null, bd = 130; const k = h.a; W.land.umgebung(k.x, k.y, 150, (d) => { if (d.heb && !d.getragen) { const e = hypot(d.x - k.x, d.y - k.y); if (e < bd) { bd = e; b = d; } } }); return b; };
+  W.nahHeb = (h) => { let b = null, bd = 130; const k = h.a; W.land.umgebung(k.x, k.y, 150, (d) => { if (d.heb && !d.getragen && !d.weg) { const e = hypot(d.x - k.x, d.y - k.y); if (e < bd) { bd = e; b = d; } } }); return b; };
   W.hebe = (h) => {
-    if (h.traegt) { const d = h.traegt; h.traegt = null; d.getragen = false; W.land.versetze(d, d.zx, d.zy); d.faellZ = d.hz; d.fz = 0; klang("ab"); return true; }
+    if (h.traegt) { const d = h.traegt; h.traegt = null; d.getragen = false; W.land.versetze(d, d.zx, d.zy); d.faellZ = d.hz; d.fz = 0; klang("ab"); if (W.abenteuer && W.abenteuer.abgelegt) W.abenteuer.abgelegt(d, h); return true; }
     const d = W.nahHeb(h);
     if (!d) return false;
     d.getragen = true; d.zx = d.x; d.zy = d.y; d.hz = 0; h.traegt = d; klang("spirale"); P.stoss(d.x, d.y, 30, ["#c79bff", "#fff"], 12, 120);
@@ -494,15 +524,21 @@
    *  Böse
    * ---------------------------------------------------------------- */
   const FEINDE = {
-    ritter: { h: 128, leben: 1, v: 92, r: 30, beute: 3 }, reiter: { h: 178, leben: 2, v: 170, r: 44, beute: 5 }, troll: { h: 215, leben: 3, v: 62, r: 56, beute: 8 }, oger: { h: 225, leben: 4, v: 58, r: 58, beute: 8 },
-    gommeli: { h: 92, leben: 1, v: 125, r: 28, beute: 3, farben: ["#ff7fb0", "#ffb3d1", "#fff"] }, flieger: { h: 112, leben: 2, v: 230, r: 36, beute: 5, z: 130 }, sauger: { h: 120, leben: 3, v: 120, r: 40, beute: 8, z: 130 },
+    // bild: so gruselig sehen sie aus · nett: was nach dem Zauber übrig bleibt
+    ritter: { h: 158, leben: 1, v: 118, r: 32, beute: 3, bild: "ritter-b", nett: ["ritter", 120] }, reiter: { h: 210, leben: 2, v: 205, r: 46, beute: 5, bild: "reiter-b", nett: ["reiter", 160] },
+    troll: { h: 250, leben: 3, v: 84, r: 58, beute: 8, bild: "troll-b", nett: ["troll", 190] }, oger: { h: 262, leben: 4, v: 78, r: 60, beute: 8, bild: "oger-b", nett: ["oger", 195] },
+    ork: { h: 222, leben: 3, v: 112, r: 50, beute: 7, bild: "ork", nett: ["kuh", 125] }, kobold: { h: 134, leben: 1, v: 190, r: 28, beute: 3, bild: "kobold", nett: ["hase", 70] },
+    raeuber: { h: 212, leben: 6, v: 128, r: 40, beute: 14, bild: "raeuber", nett: ["frosch", 86], hart: 1 }, raeuberin: { h: 212, leben: 6, v: 140, r: 40, beute: 14, bild: "raeuberin", nett: ["frosch", 86], hart: 1 },
+    gommeli: { h: 92, leben: 1, v: 125, r: 28, beute: 3, farben: ["#ff7fb0", "#ffb3d1", "#fff"] }, flieger: { h: 142, leben: 2, v: 245, r: 38, beute: 5, z: 130, bild: "flieger-b", nett: ["falter", 60] }, sauger: { h: 138, leben: 3, v: 130, r: 42, beute: 8, z: 130, bild: "sauger-b", nett: ["falter", 70] },
     koenig: { h: 225, leben: 5, v: 40, r: 50, beute: 15, fest: 1 }, koenigin: { h: 235, leben: 4, v: 60, r: 46, beute: 15, fest: 1 },
   };
-  W.feind = (art, x, y, o = {}) => { const v = FEINDE[art]; const f = koerper(x, y, { art, h: v.h, leben: v.leben, voll: o.leben || v.leben, v: v.v, r: v.r, beute: v.beute, farben: v.farben, z: v.z || 0, schweb: v.z || 0, fest: v.fest, mitte: v.h * 0.5, da: 0, dir: -1, dirS: -1, schlagT: 1, ...o }); W.feinde.push(f); P.stoss(x, y, f.z + 40, ["#6b4a9a", "#2c1c40", "#b28bff"], 14, 180); return f; };
+  W.feind = (art, x, y, o = {}) => { const v = FEINDE[art]; const f = koerper(x, y, { art, bild: v.bild || art, hart: v.hart, h: v.h, leben: v.leben, voll: o.leben || v.leben, v: v.v, r: v.r, beute: v.beute, farben: v.farben, z: v.z || 0, schweb: v.z || 0, fest: v.fest, mitte: v.h * 0.5, da: 0, dir: -1, dirS: -1, schlagT: 1, ...o }); W.feinde.push(f); P.stoss(x, y, f.z + 40, ["#6b4a9a", "#2c1c40", "#b28bff"], 14, 180); if (v.bild) klang("knurr"); return f; };
   function tickFeind(f, dt) {
     f.da = min(1, f.da + dt * 2.2); f.blitz = max(0, (f.blitz || 0) - dt * 4); f.lahm = max(0, (f.lahm || 0) - dt);
     if (f.faellt) { f.faellt += dt; f.z = -f.faellt * f.faellt * 500; if (f.faellt > 0.7) { f.leben = 0; f.z = 0; verpuffe(f); } return; }
     if (f.klebtAn) { const p = f.klebtAn.p; f.x = p.x - p.dir * 20; f.y = p.y + 3; f.z = p.z + 84 + sin(W.zeit * 7) * 4; f.dirS = p.dirS; return; }
+    // dunkler Rauch steigt aus den Bösen; schwere Schritte lassen den Boden zittern
+    if (f.bild !== f.art || f.hart) { if (Math.random() < dt * 9) P.wurf({ x: f.x + rnd(-f.r, f.r), y: f.y + 2, z: f.z + rnd(0, f.h * 0.5), vz: rnd(30, 80), vx: rnd(-20, 20), form: "~wolke", f: wahl(["#2c1c40", "#1a1026", "#4a2f6e"]), s: rnd(20, 44), sEnd: 6, dauer: 1, a: 0.5, licht: 0 }); if (f.r > 55 && f.tempo > 0.05) { const g = floor(f.gang / PI); if (g !== f.tritt) { f.tritt = g; if (R.B.sicht(f.x, f.y, 0)) { W.ruettel = max(W.ruettel, 2.6); klang("stampf", { laut: 0.5 }); } } } }
     if (f.tick && f.tick(f, dt) === false) return;
     const w = W.helden[0] && naechsterHeld(f);
     let zx = 0, zy = 0, v = f.v;
@@ -531,6 +567,7 @@
     if ((h.schutz || 0) > W.zeit || h.a.z > 60 || h.imLoch || h.gefangen) return;
     h.schutz = W.zeit + 2.6;
     const k = h.a;
+    if (f.stiehlt && W.abenteuer && W.abenteuer.magieWeg && !h.entzaubert) { f.stiehlt(h); return; }
     if (f.art === "gommeli" && h.reitet && !h.klebt) { f.klebtAn = h; h.klebt = f; f.vorrang = 999; klang("klatsch"); if (W.abenteuer && W.abenteuer.klebt) W.abenteuer.klebt(h); return; }
     const d = hypot(k.x - f.x, k.y - f.y) || 1;
     k.vx += ((k.x - f.x) / d) * 430; k.vy += ((k.y - f.y) / d) * 300; k.vq = 7;
@@ -542,14 +579,14 @@
     const s = f.da < 1 ? 1 - (1 - f.da) ** 3 : 1;
     B.norm();
     if (f.blitz) B.blitz("#ffffff", f.blitz * 0.7);
-    if (f.art === "sauger") { B.merk(); B.schieb(f.x, f.y - f.z); B.gross(-f.dirS, 1); const fl = sin(W.zeit * 9 + f.phase); B.bild("sauger", 0, 0, f.h * s, 0.5, 0.5, 1, fl * 0.06, 1 + fl * 0.1); B.zurueck(); pips(B, f); return; }
-    if (f.art === "flieger") { B.bild("flieger", f.x, f.y - f.z, f.h * s, 0.5, 0.5, -f.dirS, sin(W.zeit * 3 + f.phase) * 0.1); if (f.kette) maleKette(B, f.x - f.dirS * 10, f.y - f.z + 46, 46); pips(B, f); return; }
+    if (f.art === "sauger") { B.merk(); B.schieb(f.x, f.y - f.z); B.gross(-f.dirS, 1); const fl = sin(W.zeit * 9 + f.phase); B.bild(f.bild, 0, 0, f.h * s, 0.5, 0.5, 1, fl * 0.06, 1 + fl * 0.1); B.zurueck(); pips(B, f); return; }
+    if (f.art === "flieger") { B.bild(f.bild, f.x, f.y - f.z, f.h * s, 0.5, 0.5, -f.dirS, sin(W.zeit * 3 + f.phase) * 0.1); if (f.kette) maleKette(B, f.x - f.dirS * 10, f.y - f.z + 46, 46); pips(B, f); return; }
     const t = min(1, f.tempo * 1.5);
     const h = f.art === "gommeli" ? abs(sin(W.zeit * 5 + f.phase)) * 26 * (f.klebtAn ? 0.2 : 1) : abs(sin(f.gang)) * 12 * t;
     const kipp = sin(f.gang) * 0.09 * t - (f.hieb || 0) * 0.35 * f.dirS + sin(W.zeit * 1.7 + f.phase) * 0.02;
     const q = f.art === "gommeli" ? sin(W.zeit * 10 + f.phase) * 0.08 : f.quetsch * -0.3;
-    if (f.faellt) { B.bild(f.art, f.x, f.y - f.z * 0.2, f.h * max(0.05, 1 - f.faellt * 1.4), 0.5, 1, -f.dirS, f.faellt * 4); return; }
-    B.bild(f.art, f.x, f.y - f.z - h, f.h * s, 0.5, 0.98, -f.dirS || -1, kipp, 1 + q);
+    if (f.faellt) { B.bild(f.bild, f.x, f.y - f.z * 0.2, f.h * max(0.05, 1 - f.faellt * 1.4), 0.5, 1, -f.dirS, f.faellt * 4); return; }
+    B.bild(f.bild, f.x, f.y - f.z - h, f.h * s, 0.5, 0.98, -f.dirS || -1, kipp, 1 + q);
     pips(B, f);
   }
   function pips(B, f) { // so viele Zauber braucht es noch
@@ -592,10 +629,11 @@
     for (const d of l.dinge) { d.auf = 0; d.va = 0; d.phase = d.phase || rnd(0, 6); if (d.getragen) d.getragen = false; }
     for (let i = 0; i < l.art.glitzer; i++) { const p = l.platz(); const n = id === "wolken" ? 1 : floor(rnd(1, 4)); for (let j = 0; j < n; j++) { const gx = p.x + j * 46 - (n - 1) * 23, gy = p.y + sin(j) * 8; if (l.lage(1, gx, gy) < -10) legGlitzer(gx, gy); } }
     for (const [art, n, h] of l.art.tiere) for (let i = 0; i < n; i++) { const p = l.platz((a, b) => (art === "eule" ? l.lage(3, a, b) > 10 : l.lage(0, a, b) < -30)); W.tier(art, p.x, p.y, h); }
-    W.helden.forEach((h, i) => { for (const k of [h.p, h.m]) Object.assign(k, { x: x + i * 90, y: y + i * 20, z: 0, vx: 0, vy: 0, vz: 0, fliegt: false }); h.ziel = null; h.klebt = null; h.gefangen = null; h.imLoch = null; h.fesseln = 0; h.entzaubert = 0; h.traegt = null; h.reitet = true; });
+    W.helden.forEach((h, i) => { for (const k of [h.p, h.m]) Object.assign(k, { x: x + i * 90, y: y + i * 20, z: 0, vx: 0, vy: 0, vz: 0, fliegt: false }); h.ziel = null; h.klebt = null; h.gefangen = null; h.imLoch = null; h.fesseln = 0; h.entzaubert = 0; h.traegt = null; h.reitet = true; h.wartet = false; h.leucht = 0; h.look = null; });
+    W.nacht = 0; for (const d of l.dinge) if (d.futter) { d.weg = false; if (d.hx === undefined) { d.hx = d.x; d.hy = d.y; } }
     W.kam = { x, y, z: 1 };
     W.tueren = [];
-    for (const d of l.dinge) { if (d.tuer) W.tueren.push({ x: d.x, y: d.y + d.ry + 26, stube: d.tuer, h: d.h, oben: d.y - d.h }); if (d.neben) W.tueren.push({ x: d.x + 190, y: d.y + d.ry + 26, stube: d.neben, h: d.h, oben: d.y - d.h * 0.66 }); if (d.tor) W.tueren.push({ x: d.x, y: d.y + d.ry + 16, tor: d.tor, ding: d, oben: d.y - d.h }); }
+    for (const d of l.dinge) { if (d.tuer) W.tueren.push({ x: d.x, y: d.y + d.ry + 26, stube: d.tuer, h: d.h, ding: d, oben: d.y - d.h }); if (d.neben) W.tueren.push({ x: d.x + 190, y: d.y + d.ry + 26, stube: d.neben, h: d.h, ding: d, oben: d.y - d.h * 0.66 }); if (d.tor) W.tueren.push({ x: d.x, y: d.y + d.ry + 16, tor: d.tor, ding: d, oben: d.y - d.h }); }
   };
 
   /* Jahreszeit: die neuen Farben breiten sich wie eine Welle aus */
@@ -611,7 +649,7 @@
   W.tick = (dt) => {
     W.zeit += dt;
     const l = W.land;
-    if (W.welle.r < 9000) W.welle.r += W.welle.v * dt;
+    if (W.welle.r < 12000) W.welle.r += W.welle.v * dt;
     for (const h of W.helden) { tickReiter(h, dt); if (h.schwungT > 0) { h.schwungT -= dt; h.schwung = sin(klemm(h.schwungT / 0.35, 0, 1) * PI) * 1.3; } else h.schwung = 0; }
     for (const h of W.freunde) tickReiter(h, dt);
     for (let i = W.feinde.length - 1; i >= 0; i--) { const f = W.feinde[i]; if (f.tot) { W.feinde.splice(i, 1); continue; } if (f.leben > 0) tickFeind(f, dt); }
@@ -633,7 +671,7 @@
       if (!nah && d.offen && !R.B.sicht(d.x, d.y, 420)) { d.offen = false; d.auf = 0; d.va = 0; }
       if (d.offen) { if (d.wartet > 0) d.wartet -= dt; else { d.va += ((1 - d.auf) * 150 - d.va * 13) * dt; d.auf += d.va * dt; } }
       if (d.vq !== undefined) { d.vq += (-(d.quetsch || 0) * 300 - d.vq * 14) * dt; d.quetsch = (d.quetsch || 0) + d.vq * dt; }
-      if (d.faellZ > 0) { d.fz += 1500 * dt; d.faellZ -= d.fz * dt; if (d.faellZ <= 0) { d.faellZ = 0; d.vq = 6; klang("bumm", { laut: 0.5 }); for (const f of W.feinde) if (f.leben > 0 && hypot(f.x - d.x, f.y - d.y) < 80 && !(f.z > 40)) { f.leben = 0; verpuffe(f); } } }
+      if (d.faellZ > 0) { d.fz += 1500 * dt; d.faellZ -= d.fz * dt; if (d.faellZ <= 0) { d.faellZ = 0; d.vq = 6; klang("bumm", { laut: 0.5 }); for (const f of W.feinde) if (f.leben > 0 && hypot(f.x - d.x, f.y - d.y) < 80 && !(f.z > 40)) { if (f.hart) treffe(f, "pflanzen", W.helden[0], 2); else { f.leben = 0; verpuffe(f); } } } }
     }
     // Wetter und Licht
     W.regen = misch(W.regen, W.regenZiel, 1 - exp(-dt * 0.9)); W.wind = misch(W.wind, W.windZiel, 1 - exp(-dt * 0.8));
@@ -653,6 +691,7 @@
       for (const h of W.helden) { x += h.a.x + h.a.vx * 0.22; y += h.a.y - 70 - h.a.z * 0.45 + h.a.vy * 0.16; }
       x /= W.helden.length; y /= W.helden.length;
       if (W.helden.length === 2) { const [a, b] = W.helden.map((h) => h.a); const n = max((abs(a.x - b.x) + 420) / (B.breit / grund), (abs(a.y - b.y) + 420) / (B.hoch / grund)); z *= klemm(1 / n, 0.66, 1); }
+      z *= 1 - klemm((max(...W.helden.map((h) => h.a.z)) - 120) / 800, 0, 0.24); // hoch oben sieht man weiter
     }
     const g = 1 - exp(-dt * (W.kamZiel ? 2.6 : 5));
     k.x = misch(k.x, x, g); k.y = misch(k.y, y, g); k.z = misch(k.z || grund, z, 1 - exp(-dt * 2.4));
@@ -694,7 +733,7 @@
     const liste = [];
     for (const d of l.dinge) if (!d.weg && d.auf > 0.01 && (B.sicht(d.x, d.y - d.h * 0.5, d.h * 0.75 + 20) || d.getragen)) liste.push(d);
     const zu = (o, y, m) => { o.zy_ = y; o.zm_ = m; liste.push(o); };
-    for (const h of [...W.freunde, ...W.helden]) if (B.sicht(h.p.x, h.p.y - 100, 260) || B.sicht(h.m.x, h.m.y, 200)) { if ((h.imLoch && !h.imLoch.zeigt) || (h.fort && !(h.folgt > 0))) continue; zu(h, h.reitet ? h.p.y : max(h.p.y, 0), maleReiter); }
+    for (const h of [...W.freunde, ...W.helden]) if (B.sicht(h.p.x, h.p.y - 100, 260) || B.sicht(h.m.x, h.m.y, 200)) { if ((h.imLoch && !h.imLoch.zeigt) || (h.fort && !(h.folgt > 0))) continue; zu(h, h.reitet ? h.p.y + (h.p.z > 110 ? h.p.z : 0) : max(h.p.y, 0), maleReiter); }
     for (const f of W.feinde) if (B.sicht(f.x, f.y - f.z, 240)) zu(f, f.klebtAn ? f.klebtAn.p.y + 2 : f.y, maleFeind);
     for (const t of W.tiere) if (B.sicht(t.x, t.y, 160)) zu(t, t.y, maleTier);
     for (const s of W.sachen) if (s.malen) zu(s, s.tiefe === undefined ? s.y : s.tiefe, s.malen);
@@ -710,7 +749,7 @@
           if (o.imLoch) continue;
           const p = o.p; riss(p.x, p.y, p.z, () => { const m = o.look || aussehen(o); R.einhorn(B, m, 0, 0, 0, S * (o.gross || 1), { dir: p.dirS, gang: p.gang, tempo: p.tempo, luft: p.luft, flug: p.flug, schlag: p.schlag, horn: o.hornZ, fluegel: o.flZ, zeit: W.zeit + p.phase, beuge: p.beuge, reiterin: o.reitet && !o.ohne ? m.m : null }); });
           if (!o.reitet && !o.ohne) riss(o.m.x, o.m.y, o.m.z, () => R.maedchen(B, (o.look || aussehen(o)).m, 0, 0, 0, S, { dir: o.m.dirS, gang: o.m.gang, tempo: o.m.tempo, zeit: W.zeit }));
-        } else if (o.zm_ === maleFeind) { if (!o.faellt && !o.klebtAn) riss(o.x, o.y, o.z, () => B.bild(o.art, 0, 0, o.h * o.da, 0.5, 0.98, -o.dirS || -1)); } else if (o.zm_ === maleTier) riss(o.x, o.y, 0, () => B.bild(o.art, 0, 0, o.h * o.da, 0.5, 0.98, -o.dirS * o.seite)); else if (o.riss) riss(o.x, o.y, o.z || 0, () => o.riss(B));
+        } else if (o.zm_ === maleFeind) { if (!o.faellt && !o.klebtAn) riss(o.x, o.y, o.z, () => B.bild(o.bild, 0, 0, o.h * o.da, 0.5, 0.98, -o.dirS || -1)); } else if (o.zm_ === maleTier) riss(o.x, o.y, 0, () => B.bild(o.art, 0, 0, o.h * o.da, 0.5, 0.98, -o.dirS * o.seite)); else if (o.riss) riss(o.x, o.y, o.z || 0, () => o.riss(B));
       }
       B.riss(false);
     });
@@ -725,11 +764,12 @@
       B.lichtBild(g, () => {
         for (const o of l.dinge) if (o.licht && !o.weg && B.sicht(o.x, o.y - o.h * 0.5, 420)) { const f = 0.92 + sin(W.zeit * 2.1 + o.phase) * 0.08; B.schein(o.x, o.y - o.h * 0.55, o.h * 1.15 * f, o.licht, 0.62 * kraft * auf); lampen.push(o); }
         for (const h of [...W.freunde, ...W.helden]) if (h.hornZ > 0.1 && !h.entzaubert) B.schein(h.p.x + h.p.dir * 60, h.p.y - h.p.z - 120, 330 + h.glut * 160, h.K.farbe, 0.42 * kraft); else if (h.held !== undefined) B.schein(h.p.x, h.p.y - 80, 260, "#ffe6c0", 0.4 * kraft);
+        for (const h of [...W.freunde, ...W.helden]) if (h.leucht > 0 && !h.entzaubert) { const g = min(1, h.leucht / 1.5), m = W.saug > 0.2 ? 1 : 0.6; const K = R.KIND[magieVon(h)]; B.schein(h.p.x, h.p.y - h.p.z - 60, 560 * g, "#fff3d8", 0.55 * m * kraft); if (magieVon(h) === "regenbogen") for (let i = 0; i < 5; i++) { const w = i * 1.257 + W.zeit * 0.7; B.schein(h.p.x + cos(w) * 190, h.p.y - 60 + sin(w) * 110, 330 * g, K.farben[i], 0.34 * m * kraft); } else B.schein(h.p.x, h.p.y - 60, 420 * g, K.farbe, 0.4 * m * kraft); }
         for (const e of W.effekte) if (e.licht) e.licht(B);
         for (const s of W.sachen) if (s.licht) s.licht(B, kraft);
         for (const f of W.funkel) if (B.sicht(f.x, f.y, 80)) B.schein(f.x, f.y - f.z, 70, f.f || "#ffd76a", 0.4 * kraft);
         if (l.id === "hof" && B.sicht(4430, 1370, 600)) B.schein(4430, 1370, 560, "#58e6e0", 0.55 * kraft * auf);
-        if (l.id === "hof") for (const [x, y] of [[830, 1560], [1450, 1200], [2080, 1330], [2520, 1260], [2930, 1000], [3950, 920]]) if (B.sicht(x, y, 420)) B.schein(x, y, 330, "#ffcf8a", 0.5 * kraft);
+        if (l.id === "hof") for (const [x, y] of [[830, 1560], [1450, 1200], [2080, 1330], [2520, 1260], [2930, 1000], [3950, 920], [2700, 1860], [2560, 2440], [6790, 2330], [8650, 2560], [8650, 2300]]) if (B.sicht(x, y, 420)) B.schein(x, y, 330, "#ffcf8a", 0.5 * kraft);
       });
     }
     // 3. Boden
@@ -789,6 +829,12 @@
   const GRAS = { fruehling: ["#8ccb68", "#7dbd5c", "#a3d97d"], sommer: ["#7fbf62", "#6cad55", "#93cd74"], herbst: ["#d9ae56", "#c4984a", "#e0bd6c"], winter: ["#e6f1f6", "#d3e5ee", "#f4fafc"] };
   const BLUMEN = { fruehling: ["#ffd9ea", "#fff6a8", "#ffffff", "#d8c8ff", "#ffc0d8"], sommer: ["#ff9db0", "#ffe36b", "#ffffff", "#b9a2f5", "#ff8a70"], herbst: ["#f59a4a", "#f7d070", "#e27a5a", "#f2e2c0", "#c77ab0"], winter: ["#ffffff", "#d8efff", "#e9f7ff", "#cfe6ff", "#ffffff"] };
   function maleBoden(B, l) {
+    for (const [x1, y1, x2, y2, br] of l.art.bruecken || []) { // Bretter quer über den Steg
+      const n = round((x2 - x1) / 30);
+      for (let i = 0; i <= n; i++) { const u = i / n, x = x1 + (x2 - x1) * u, y = y1 + (y2 - y1) * u; if (!B.sicht(x, y, 90)) continue; const kipp = sin(i * 7.7) * 0.05, h = br * (1 - 0.05 * abs(sin(i * 3.1))); B.merk(); B.schieb(x, y); B.dreh(kipp); B.ton("#3a2415", 0.35); B.kasten(-13, -h / 2 + 9, 28, h); B.ton(["#c08a52", "#b47d46", "#cf9a60"][i % 3]); B.kasten(-13, -h / 2, 26, h); B.ton("#fff0d0", 0.22); B.kasten(-13, -h / 2, 26, 7); B.zurueck(); }
+      for (const s of [-1, 1]) { const pt = []; for (let i = 0; i <= n / 4; i++) { const u = i / (n / 4), x = x1 + (x2 - x1) * u, y = y1 + (y2 - y1) * u + s * br * 0.47; if (!B.sicht(x, y, 200)) continue; pt.push(x, y - 44 + abs(sin(i * PI / 2)) * 8); B.ton("#7a4f2a"); B.kasten(x - 6, y - 54, 12, 60); B.ton("#9c6a3a"); B.kasten(x - 6, y - 54, 5, 60); } if (pt.length > 3) { B.ton("#e6d2a4"); B.band(pt, 8); } }
+      B.norm();
+    }
     for (const o of l.klein) {
       if (!B.sicht(o.x, o.y, 40)) continue;
       const g = l.maske ? 1 - l.frei(o.x, o.y) : 0;
@@ -835,7 +881,7 @@
     B.norm();
   }
 
-  const TUERBILD = { stall: "ballen", zimmer: "z-bett", kamera: "z-kamera", baeckerei: "~herz", malen: "z-pinsel", stern: "i-stern", feen: "fee" };
+  const TUERBILD = { stall: "ballen", zimmer: "z-bett", kamera: "z-kamera", baeckerei: "~herz", malen: "z-pinsel", stern: "i-stern", feen: "fee", bank: "bank-tier", basteln: "maske-1", kochen: "e-spaghetti", palast: "fee", dhaus: "lichtglas", thron: "krone" };
   function maleTueren(B) {
     for (const t of W.tueren) {
       const n = W.helden.reduce((b, h) => min(b, hypot(h.a.x - t.x, h.a.y - t.y)), 1e9);
