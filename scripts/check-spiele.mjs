@@ -36858,7 +36858,7 @@ try {
     const dateien = await import("node:fs"), goliathText = readFileSync(path.join(WURZEL, "goliath.js"), "utf8");
     // Bilder: alle da, zusammen nicht zu schwer
     const ordner = path.join(WURZEL, "bilder/goliath"), bilder = dateien.readdirSync(ordner), schwer = bilder.filter((f) => !f.endsWith("-g.webp")).reduce((s, f) => s + dateien.statSync(path.join(ordner, f)).size, 0);
-    const fehlend = [...["titan", "leviathan", "koenigin"].flatMap((n) => [n, `${n}-k`, `${n}-n`, ...["", "2"].flatMap((r) => [`himmel-${n}${r}-quer`, `himmel-${n}${r}-hoch`])]), ...["titan", "koenigin"].flatMap((n) => [`hand-${n}-l`, `hand-${n}-r`]), "glieder", "fels", "teile", "tentakel", "fahne", "fx-feuer", "fx-staub", "fx-stoss"].filter((n) => !bilder.includes(`${n}.webp`));
+    const fehlend = [...["titan", "leviathan", "koenigin"].flatMap((n) => [n, `${n}-k`, `${n}-n`, ...["", "2"].flatMap((r) => [`himmel-${n}${r}-quer`, `himmel-${n}${r}-hoch`])]), ...["titan", "koenigin"].flatMap((n) => [`hand-${n}-l`, `hand-${n}-r`]), "glieder", "griffe", "seil", "fels", "teile", "tentakel", "fahne", "fx-feuer", "fx-staub", "fx-stoss"].filter((n) => !bilder.includes(`${n}.webp`));
     pruefe(fehlend.length === 0 && schwer < 10e6, `Goliath: Bilder fehlen oder sind zu schwer: ${JSON.stringify([fehlend, schwer])}`);
     // Klänge: Jeder Name, den das Spiel ruft, hat seinen Platz, und jede Datei liegt da.
     const klangText = readFileSync(path.join(WURZEL, "klang.js"), "utf8"), plaetze = new Map([...klangText.matchAll(/"goliath\.(\w+)": \{ d: "([\w-]+)"/g)].map((m) => [m[1], m[2]]));
@@ -36975,6 +36975,18 @@ try {
     // «Gedrückt halten!» steht da, solange er bebt; der Weg und das Tempo daneben
     const rat = await seite.evaluate(() => { const G = window.LernappGoliath, S = G.state.S, an = (k) => { const e = document.querySelector(k); return Boolean(e?.classList.contains("gol-an")) && (e.textContent || true); }; window.vor(1); const vorher = an(".gol-rat"); S.bebenIn = 0; let n = 0; while (S.zust !== "griff" && n++ < 200) G.takt(1 / 60); G.kern.tu(S, G.kern.TU.HALT); for (let i = 0; i < 200 && !S.beben?.an; i += 1) G.takt(1 / 60); G.takt(1 / 60); const beim = an(".gol-rat"); for (let i = 0; i < 200 && S.beben; i += 1) G.takt(1 / 60); window.vor(3); return { vorher, beim, nachher: an(".gol-rat"), tempo: /×\d/.test(String(an(".gol-tempo"))), weg: an(".gol-weg") }; });
     pruefe(!/halten/.test(rat.vorher) && /halten/.test(rat.beim) && !/halten/.test(rat.nachher) && rat.tempo && rat.weg, `Goliath: Beim Beben steht nicht da, was zu tun ist, oder Weg und Tempo fehlen: ${JSON.stringify(rat)}`);
+    // Was das Seil erreicht, leuchtet aus dem Griff heraus, das andere bleibt dunkel
+    const hell = await seite.evaluate(() => {
+      const G = window.LernappGoliath; G.halte(11); G.neu(); G.halt(); G.losGehts(); G.kern.tu(G.state.S, 1); window.vor(80); const S = G.state.S, g = S.griffe.filter((q) => q.kern < 0 && q.y < -1200 && Math.abs(q.x) < 330)[0]; Object.assign(S, { am: g, ziel: null, zust: "griff", x: g.x, y: g.y + 38, vx: 0, vy: 0 }); for (let i = 0; i < 60; i += 1) { S.steine = []; S.baelle = []; S.hieb = null; G.takt(1 / 60); }
+      G.zeichnen(); const c = document.querySelector(".gol-bild"), gl = c.getContext("webgl2"), f = c.width / G.view.cssW, nah = new Set(G.kern.reichbar(S)), p = new Uint8Array(4), l = [[], []]; for (const q of S.griffe) { if (q.kern >= 0 || q === S.am) continue; const [x, y] = G.griffSicht(S, q), [a, b] = G.zurSeite(x, y - 9); if (a < 20 || a > G.view.cssW - 20 || b < 20 || b > G.view.cssH - 20) continue; gl.readPixels(Math.round(a * f), c.height - Math.round(b * f), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); l[nah.has(q) ? 0 : 1].push(p[0] + p[1] + p[2]); } return l;
+    });
+    pruefe(hell[0].length > 1 && hell[1].length > 0 && Math.min(...hell[0]) > 1.4 * Math.max(...hell[1]), `Goliath: Erreichbare Griffe leuchten nicht heller als die anderen: ${JSON.stringify(hell)}`);
+    // Haken und Seil: am Griff sitzt er fest; fällt er, läuft das Seil aus, dann reisst der Haken aus und fällt an der Leine mit
+    const fall = await seite.evaluate(() => {
+      const G = window.LernappGoliath, S = G.state.S, P = G.puppe(), n = P.leine.length, hand = () => [P.x + P.ende[0], P.y + P.ende[1]], weg = (q, r) => Math.hypot(q[0] - r[0], q[1] - r[1]), ort = G.griffSicht(S, S.am), am = Math.round(weg(P.leine[n - 1], ort)), fest = P.haken.fest; Object.assign(S, { zust: "flug", am: null, ziel: null, vx: 40, vy: -140 }); let haelt = 0, lang = 0, ganz = true;
+      for (let i = 0; i < 150 && S.zust === "flug"; i += 1) { S.steine = []; S.baelle = []; S.hieb = null; G.takt(1 / 120); if (P.haken.fest) haelt += 1; lang = Math.max(lang, weg(P.leine[n - 2], hand())); ganz &&= [...P.leine, ...P.seil].flat().every(Number.isFinite); } return { am, fest, haelt, lang: Math.round(lang), ganz, los: !P.haken.fest, mit: P.leine[n - 1][1] > ort[1] + 60 };
+    });
+    pruefe(fall.am <= 3 && fall.fest && fall.haelt > 10 && fall.haelt < 110 && fall.lang < 130 && fall.ganz && fall.los && fall.mit, `Goliath: Haken und Seil fallen nicht richtig mit: ${JSON.stringify(fall)}`);
 
     // Sitzt neben dem Bild noch ein ganzer Kern, zeigt am Rand ein Pfeil mit den Punkten hin; ist er zerstört oder im Bild, nicht.
     // Zerstört er ihn, steht gross da, was es bringt.
