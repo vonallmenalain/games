@@ -15131,7 +15131,10 @@ Spieler, Einträge, Runden –, die je einen Bereich aufklappten. Bis zum
 10. Dezember 2026 stand die Aktivität immer offen da.)
 
 **Die Aktivität** (`admin.js`, `baueAktivitaet`) zeigt die letzten 14 Tage,
-gerechnet aus den einzelnen Runden (`miniRunden`):
+gerechnet aus den einzelnen Runden (`miniRunden`). Der Filter oben oder ein
+Tipp auf einen Balken gilt für alles darunter: Zahlen, Balken, Spieler,
+Rekorde, Neue und Meistgespieltes. Nur der Kopf, «Jetzt live» und «Datenbank
+heute» bleiben, wie sie sind:
 
     Kopf          wer gerade was spielt («Mia spielt Liftboy», bis drei
                   mit ihrem Spiel, darüber nur die Namen) oder wer zuletzt –
@@ -15139,17 +15142,29 @@ gerechnet aus den einzelnen Runden (`miniRunden`):
                   Einträge und Runden es insgesamt gibt
     Jetzt live    nur solange jemand spielt: je Spieler ein Feld mit Spiel,
                   Punkten und wo (Wochencup, Turnier oder App)
-    Heute,        Spieler, Runden, Spielzeit – darunter die Köpfe derer,
-    7 Tage        die gespielt haben (ein Tipp öffnet die Auswertung)
-    Spielzeit     ein Balken je Tag, heute rechts; beschriftet sind heute
-    je Tag        und der längste Tag, alles andere sagt der Hinweis über
-                  dem Balken. Ein Tipp auf einen Tag zeigt unten nur ihn
-                  (noch einmal oder «Alle Tage»: wieder alle). Mehrere: mit
-                  Ctrl oder ⌘ dazu und ab (am Mac auch Ctrl+Klick), mit
-                  Shift von–bis; ohne Tasten schaltet «Mehrere Tage» jeden
-                  Tipp aufs Dazuwählen
+    Filter        woher die Runden kommen: alles, nur App, der Wochencup
+                  (alle Wochen oder eine), andere Turniere (alle oder
+                  eines), Multiplayer. Darunter Schalter für die Zeit, sie
+                  wählen dieselben Balken wie ein Tipp: Heute, Gestern,
+                  7 Tage, 14 Tage – oder Wochen, Monate. Eine einzelne
+                  Woche und ein Turnier bis 14 Tage zeigen ihre eigenen
+                  Tage, auch die, die noch kommen; ein längeres seine
+                  letzten Tage, Wochen oder Monate. «Aufheben» zeigt wieder
+                  alles
+    Die Zahlen    Spieler, Runden, Spielzeit über das, was der Filter zeigt
+                  – darunter die Köpfe derer, die gespielt haben (ein Tipp
+                  öffnet die Auswertung)
+    Spielzeit     ein Balken je Tag (die letzten 14, die Vorgabe), je Woche
+    je Tag,       (12, mit der Kalenderwoche) oder je Monat (12; was vor den
+    Woche, Monat  ersten Runden liegt, fällt weg, sechs bleiben), heute
+                  rechts; beschriftet sind heute und der längste, alles
+                  andere sagt der Hinweis über dem Balken. Ein Tipp auf
+                  einen Balken zeigt überall nur ihn (noch einmal oder «Alle
+                  Tage»: wieder alle). Mehrere: mit Ctrl oder ⌘ dazu und ab
+                  (am Mac auch Ctrl+Klick), mit Shift von–bis; ohne Tasten
+                  schaltet «Mehrere Tage» jeden Tipp aufs Dazuwählen
     Zuletzt       je Name ein Bereich – jeder Name nur einmal –, über die
-    gespielt      gewählten Tage zusammengezählt (sonst alle 14), wer
+    gespielt      gewählten Tage zusammengezählt (sonst alle), wer
                   gerade spielt zuerst, dann, wer zuletzt spielte. Darüber
                   die Tage und was sie zusammen ergeben. Je Name eine
                   Karte, zugeklappt nur ihr Kopf: wann (an einem Tag von–bis, sonst «zuletzt …
@@ -15172,19 +15187,27 @@ gerechnet aus den einzelnen Runden (`miniRunden`):
                   FIREBASE.md, «Die Nutzung im Adminbereich»)
     Rekorde und   je Spiel und Name die Runde dieser Tage, die den heutigen
     Bestwerte     Bestwert erreichte (nicht die allererste dort); ein
-                  Rekord ist einer, der heute vorne steht. Ein Schalter
-                  zeigt nur die Rekorde (Vorgabe) oder nur die Bestwerte,
-                  je mit ihrer Zahl
+                  Rekord ist einer, der heute vorne steht. Ist ein einzelnes
+                  Turnier gewählt, zählt nur, was darin gespielt wurde. Ein
+                  Schalter zeigt nur die Rekorde (Vorgabe) oder nur die
+                  Bestwerte, je mit ihrer Zahl
     Neu dabei     wessen erster Eintrag in diese Tage fällt
-    Meistgespielt die Spiele nach Runden, über die oben gewählten Tage
-                  (sonst alle 14) – wie «Zuletzt gespielt»
+    Meistgespielt die Spiele nach Runden
+
+Zu welchem Turnier eine Runde gehört, steht nicht in ihr, nur, dass sie aus
+einem kommt. `turnierZuordnung` sucht es heraus: das Turnier, das zu der Zeit
+lief, das Spiel hatte und in dem der Spieler einen Eintrag hat. (Bis zum
+31. Dezember 2026 gab es keinen Filter und keine Wochen und Monate; oben
+standen zwei Kacheln, «Heute» und «Letzte 7 Tage».)
 
 Gelesen wird sparsam. Nur das erste Mal auf einem Gerät alle Runden der 14
 Tage (`cloud.js`, `rundenAb`). Danach merkt sich das Gerät, was es hat
-(localStorage, `mini.admin.aktiv`), und je Eintrag, wie viele Runden er damals
-zählte. Was seither dazukam, sind genau die Runden mit den Nummern danach –
-die werden einzeln gelesen (`rundenNach`), sind es mehr als 40 mit einer
-Abfrage ab dem letzten Mal; so auch nach «Neu laden», denn eine Runde wird
+(IndexedDB, `arcade-admin`; ohne sie localStorage, dort nur die 14 Tage), und
+je Eintrag, wie viele Runden er damals zählte. Ältere Runden – für Wochen,
+Monate und vergangene Turniere – liest es erst, wenn jemand sie sehen will,
+nur die, die ihm fehlen, und nur einmal (`aktivAelter`). Was seither dazukam,
+sind genau die Runden mit den Nummern danach – die werden einzeln gelesen
+(`rundenNach`), sind es mehr als 40 mit einer Abfrage ab dem letzten Mal; so auch nach «Neu laden», denn eine Runde wird
 nie geändert. Gelöschte, umgezogene oder neu angelegte Einträge fallen dabei
 von selbst weg. Solange die Seite offen ist, kommt jede neue
 Runde als Strom dazu (`rundenHoeren`, ein Lesevorgang je Runde); jede Minute
