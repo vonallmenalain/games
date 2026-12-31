@@ -9,7 +9,7 @@ export default {
     G.halt();
     return true;
   },
-  stil: ".gol-name, .gol-zahl, .gol-rat, .gol-hin, .gol-prompt, .gol-weg, .gol-tempo { display: none !important; }",
+  stil: ".gol-name, .gol-zahl, .gol-rat, .gol-prompt, .gol-weg, .gol-tempo { display: none !important; }",
   spiele: async () => {
     const G = window.LernappGoliath, st = G.state;
     for (let n = 0; n < 400 && !G.alles(); n += 1) await new Promise((r) => setTimeout(r, 25));
@@ -18,7 +18,7 @@ export default {
     G.halt();
     G.losGehts();
     G.springe(3);
-    G.autopilot({ guete: "fehlerlos", saat: 4, schwung: 0 });
+    G.autopilot({ guete: "fehlerlos", saat: 4, kette: 0 });
     // Vorgespult bis mitten in den Aufstieg; danach läuft es im Takt des Bildes.
     for (let n = 0; n < 9000 && !(st.S.phase === "klettern" && st.S.y < -1500) && !st.endet; n += 1) {
       G.takt(1 / 60);

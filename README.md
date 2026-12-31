@@ -10727,20 +10727,30 @@ statt der Fahrt).
 
 Ein kleiner Kletterer steht auf einem Felsen vor einem Koloss, dessen Kopf am
 oberen Bildrand anstösst. Beim ersten Druck wirft er den Enterhaken, das Seil
-reisst ihn hinüber, und die Kamera fährt mit: **Links oder rechts halten zieht
-ihn hinauf, bis zum Auge.** Ein Schlag ins Auge, und der Koloss bricht zusammen.
+reisst ihn hinüber, und die Kamera fährt mit: **Ein Druck auf einen Griff zieht
+ihn dorthin, hinauf bis zum Auge.** Ein Schlag ins Auge, und der Koloss bricht zusammen.
 Bis Ende Dezember stiess man hier Kugeln zurück (`fassung` bis `z3`); das war zu
-eintönig. Alte Bestwerte sind nicht vergleichbar, im Adminbereich lässt sich die
+eintönig. In `z4` suchte das Spiel den Griff aus, und von unten kam Feuer nach; seit
+`z5` wählt der Finger, und statt einer Strafe fürs Trödeln gibt es Lohn fürs Tempo. Alte Bestwerte sind nicht vergleichbar, im Adminbereich lässt sich die
 Liste leeren.
 
-**Der Handgriff.** Druck links oder rechts schiesst den Haken an den nächsten
-Griff schräg darüber (`griffFuer`; ein weisser Ring zeigt, welcher es ist), und
-solange man hält, zieht das Seil. Am Griff hängt er, solange man hält oder bevor
-man weiterzieht. Loslassen kurz vor dem Griff schleudert ihn darüber hinaus
-(`NAH`, `SCHUSS`): Das ist schneller, aber er fliegt. Nach dem Loslassen am Griff
-hüpft er hoch. Es zählt, was zuletzt gedrückt wurde, also darf man mit zwei Daumen
-abwechseln, ohne den ersten zu heben. Mit Tasten: Pfeile oder A und D. Eine
-Sackgasse gibt es nicht: Von den äussersten Schultern reicht das Seil bis zum Auge.
+**Der Handgriff.** Hell und mit feinem Ring stehen die Griffe da, die das Seil gerade
+erreicht (`reichbar`, `REICH`), auch daneben, zwei Reihen höher und darunter. Wohin es
+geht, sagt der Finger (`griffBei`): zum Griff darunter oder gleich daneben. Liegt er
+weiter weg, zählt die Richtung, und wer nur unten links oder rechts drückt, zieht schräg
+hinauf (`griffFuer`). Griffe unterhalb muss man genau treffen, damit ein Daumen am
+unteren Rand niemanden hinunterzieht.
+
+* **Umlenken:** Ein Druck während des Zugs wirft den Haken sofort neu, der Schwung bleibt.
+* **Vormerken:** Liegt der Griff noch zu weit weg, aber in Reichweite des nächsten, zieht
+  es ihn ohne Halt dorthin weiter (`danach`, `weiter`). So entstehen die schnellen Läufe.
+* **Schieben:** Wer den Finger liegen lässt und auf einen anderen Griff schiebt, zielt um –
+  erst wenn sich der Finger selbst bewegt hat, nicht wenn nur das Bild durchfährt.
+
+Loslassen muss man nie im richtigen Moment: Am Griff hängt er von selbst. Mit der Maus
+zeigt ein kräftiger Ring, wohin ein Klick führt. Mit Tasten: Pfeile oder A und D schräg
+hinauf, Pfeil hoch oder W gerade hinauf, Leertaste zum Festhalten. Eine Sackgasse gibt es
+nicht: Von den äussersten Schultern reicht das Seil bis zum Auge.
 
 **Was ihn aufhält.** Eine Berührung, und die Runde ist vorbei:
 
@@ -10748,30 +10758,38 @@ Sackgasse gibt es nicht: Von den äussersten Schultern reicht das Seil bis zum A
 | --- | --- | --- |
 | Brocken von oben | fast sofort | sie fallen durchs Bild; höchstens zwei der drei nächsten Gassen auf einmal |
 | Schlag mit der Hand | 850 | ihr Schatten wird kleiner und dunkler, dann fährt sie nieder |
-| Beben | nach einem Kern ab 900, sonst ab 3000 | er zittert, die Kamera fährt zurück, «Festhalten!» |
+| Beben | nach einem Kern ab 900, sonst ab 3000 | er zittert, die Kamera fährt zurück, «Gedrückt halten!» |
 | Geschosse aus den Kernen | 2200 | Licht strömt in den Kern |
 | Hand oder Tentakel fegt über die Wand | 2200 | er holt seitlich aus; darunter hängen bleiben |
 | Blitz (nur Leviathan) | 3400 | Funken in der Gasse |
 
-Von unten kommen Feuer, Meer oder Kristalle nach (`verfolger`), damit niemand
-hängen bleibt. Beim Beben hält nur, wer am Griff hängt. Die Höhe zählt über alle
+Von unten kommt nichts nach: Wer hängt, dem geschieht nichts, solange ihn nichts trifft.
+Beim Beben bleibt nur dran, wer am Griff hängt und gedrückt hält. Wer fällt, kann den Haken
+wieder werfen; vorbei ist es erst in den Wolken (`GRUND`). Die Höhe zählt über alle
 Kolosse zusammen (`wild`), in Weltpunkten; ein Koloss ist gut 3000 hoch. Der letzte
 Zug zum Auge bleibt frei (`amAuge`).
 
-**Punkte.** Alles zusammen macht die Zahl oben:
+**Punkte.** Für die Höhe, die Kerne und das Auge, und alles **mal Tempo**:
 
 | | Punkte |
 | --- | --- |
 | Höhe | 1 je 45 Weltpunkte, gut 60 je Koloss |
 | ein Kern unterwegs | 5 |
 | das Auge | 10 |
-| Tempo | 100 je Koloss, davon schmelzen vom Haken an 5 je Sekunde; der Rest gehört dir beim Schlag ins Auge |
+| Tempo | alles zählt ×1 bis ×10 |
+
+Neue Höhe treibt das Tempo an (`ANTRIEB`), jede Sekunde nimmt etwas davon weg (`MATT`,
+`NACH`); beim Beben und zwischen den Kolossen steht es still. Rechts steht gross, wie viel
+gerade alles zählt. Der erste Koloss bringt so in 4 Sekunden rund 500 Punkte, in 7 rund 290,
+in 13 rund 165 und in 20 noch etwa 125. Wer das Tempo über mehrere Kolosse hält, macht je
+Koloss rund achtmal so viel wie jemand, der sich Zeit lässt. In der Abrechnung ist «Tempo»,
+was dadurch dazugekommen ist.
 
 **Runden.** Die drei Kolosse kommen der Reihe nach: Titan, Leviathan, Kristallkönigin.
 Danach stehen sie unter einem anderen Himmel wieder auf (Polarlicht, rotes Meer,
 Sonnenfinsternis), alles kommt dichter (`drauf`) und zählt doppelt, in der dritten
 Runde dreifach. Fertig ist es, wenn dich etwas trifft. Vor jedem Koloss steht er
-wieder auf dem Felsen und wartet auf den Druck; so lange läuft kein Tempo.
+wieder auf dem Felsen und wartet auf den Druck; so lange bleibt das Tempo stehen.
 
 **Die Figur** ist eine Puppe mit Gelenken (`puppeTakt`, `HALTUNG`, `beuge`): Hüfte, Brust, Kopf, Arme und Beine folgen Federn, Hände und Füsse
 suchen Haken und Wand, der Umhang ist ein Stück Tuch, das Seilende hängt nach.
@@ -10781,18 +10799,18 @@ Gemessen mit dem eingebauten Spieler (je 120 Läufe; Mitte):
 
 | wer spielt | hält durch | Punkte | Kolosse gestürzt |
 | --- | --- | --- | --- |
-| drückt blind | 7 s | 48 | 0 |
-| neu | 55 s | 392 | 3 |
-| geübt | 77 s | 762 | 5 |
-| Könner | 95 s | 1300 | 6 |
-| fehlerlos | 167 s | 3367 | 11 |
+| drückt blind | 15 s | 380 | 1 |
+| neu | 31 s | 570 | 2 |
+| geübt | 42 s | 1100 | 3 |
+| Könner | 90 s | 6200 | 7 |
+| fehlerlos | 151 s | 22000 | 11 |
 
-Ein Aufstieg dauert meist 9 bis 12 Sekunden, die besten brauchen 6. Bei den
+Ein Aufstieg dauert meist 8 bis 12 Sekunden, die besten brauchen 4. Bei den
 gestürzten Kolossen steht der Durchschnitt.
 
 Geprüft ist auch, ob ein Treffer vermeidbar war: Aus der Lage eine Sekunde vorher
-kommt eine zufällige Handlungsfolge praktisch immer davon. Nur wer beim Beben schon
-in der Luft ist, fällt.
+kommt eine zufällige Handlungsfolge praktisch immer davon. Wer ohne hinzuschauen immer den
+höchsten Griff nimmt, kommt nur ein paar Sekunden weit.
 
 **Die Kamera** (`blick`, `ausschnittBei`): weit weg der ganze Koloss, nah der Kletterer.
 Über ihm ist auf jedem Bildschirm ungefähr gleich viel zu sehen (`NAH_H`, `NAH_B`), denn
@@ -10815,8 +10833,10 @@ hoch und quer getrennt; `-g` sind die Fassungen für grosse Bildschirme. Die Wol
 Wasser vor den Beinen sind dasselbe Himmelsbild noch einmal. Lahmt ein Gerät, sinkt die
 Auflösung von selbst (`guete`).
 
-**Aufgezeichnet** werden Züge (`fassung: "z4"`): a ist der Schritt (120 je Sekunde), b was
-(1 links, 2 rechts, 3 los), c die Nummer. Im Multiplayer trägt jeder Zug die beiden davor
+**Aufgezeichnet** werden Züge (`fassung: "z5"`): a ist der Schritt (120 je Sekunde), b was
+(1 links, 2 rechts, 3 los, 5 festhalten, ab 8 der Griff mit seiner Nummer), c die Nummer.
+Welcher Griff es ist, entscheidet das Gerät des Spielers, denn nur dort weiss man, wo der
+Finger lag; der Kern prüft, ob das Seil so weit reicht. Im Multiplayer trägt jeder Zug die beiden davor
 mit (`meldeZug`, `zugAuspacken`). Der Kern zwischen `KERN-ANFANG` und `KERN-ENDE` kommt
 ohne Browser aus.
 

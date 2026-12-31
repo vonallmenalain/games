@@ -761,7 +761,7 @@ export const SPIELE = [
   {
     seite: "goliath", spiel: "goliath", page: "goliath", js: "goliath.js",
     titel: "Goliath", buehne: { id: "gol-stage", klasse: "cm-stage gol-stage" }, gross: "bilder/goliath",
-    text: "Goliath: Ein Koloss, höher als die Berge, und davor nur du mit einem Enterhaken – links oder rechts halten, und das Seil zieht dich an ihm hinauf. Brocken fallen dir entgegen, er schiesst, er schlägt nach dir, und wenn er sich schüttelt, hältst du dich besser fest. Ein Schlag ins Auge, und er bricht zusammen. Je schneller du oben bist, desto mehr zählt er, und hinter ihm steht schon der nächste auf.",
+    text: "Goliath: Ein Koloss, höher als die Berge, und davor nur du mit einem Enterhaken – drück auf einen Griff, und das Seil zieht dich hin. Brocken fallen dir entgegen, er schiesst, er schlägt nach dir, und wenn er sich schüttelt, hältst du dich besser fest. Ein Schlag ins Auge, und er bricht zusammen. Je schneller du kletterst, desto mehr zählt alles, und hinter ihm steht schon der nächste auf.",
     baut: "die Kolosse und ihre Welten, ihre Hände, Brocken und Geschosse und den kleinen Kletterer mit Seil und Umhang",
   },
   {
