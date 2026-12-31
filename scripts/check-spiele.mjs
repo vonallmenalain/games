@@ -13732,14 +13732,16 @@ try {
       const spaet = lauf(300, (nr, p) => p.t - 0.9 * p.e);
 
       // 3. Immer sofort: Er landet in dem Hindernis, das zum Warten zwingt.
+      //    Welches das ist, steht erst nach dem Lauf fest: Vor dem Start ist die
+      //    Gasse nur ein Stück weit gebaut, und manchmal muss dort niemand warten.
       neu();
-      const erster = st.plan.findIndex((p) => p.warten);
       const sofort = lauf(400, () => Infinity);
+      const erster = st.plan.findIndex((p) => p.warten);
 
       // 4. Am ersten Besuch, der warten muss, knapp zu früh.
       neu();
+      const zuFrueh = lauf(400, (nr, p) => (nr === st.plan.findIndex((q) => q.warten) ? p.t + p.e + 1.5 : p.t));
       const erster2 = st.plan.findIndex((p) => p.warten);
-      const zuFrueh = lauf(400, (nr, p) => (nr === erster2 ? p.t + p.e + 1.5 : p.t));
 
       // 5. Nach dem ersten Sprung nichts mehr tun.
       neu();
@@ -42733,7 +42735,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1161, `klang.js kennt nicht alle 1161 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1294, `klang.js kennt nicht alle 1294 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
