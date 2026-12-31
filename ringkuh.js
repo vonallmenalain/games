@@ -1103,7 +1103,7 @@
     const weiter = (now) => { if (!zahlEl.isConnected) return; const k = Math.min(1, (now - start) / dauer); zahlEl.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) window.requestAnimationFrame(weiter); }; window.requestAnimationFrame(weiter);
   }
   // Der Satz vor dem Start: die ganze Regel.
-  const PROMPT = "Wisch, und deine Kuh stürmt los: Stoss die anderen aus dem Ring. Scharrt eine mit dem Huf, greift sie gleich an – dann stoss ihr entgegen!";
+  const PROMPT = "Wisch und stoss die anderen aus dem Ring. Scharrt eine, greift sie gleich an – dann stoss ihr entgegen!";
   // Woran es lag: derselbe Grund, den man im Bild sieht.
   const GRUND = { zeit: "", rutsch: "Ins Leere gestossen und hinausgerutscht", prall: "An gesenkten Hörnern abgeprallt", kante: "Die Kante ist weggebrochen", kuh0: "Von der Jungen hinausgestossen", kuh1: "Von einer Eringerin hinausgestossen", kuh2: "Von der Schweren hinausgestossen", kuh3: "Von der Schlauen hinausgestossen", kuh4: "Von den Zwillingen hinausgestossen", kuh5: "Von der Sturen hinausgestossen", kuh6: "Von der Königin hinausgestossen" };
   function finish() {
