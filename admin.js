@@ -1187,21 +1187,22 @@
   // ---------------------------------------------------------------------------
   // Die Tiers
   // ---------------------------------------------------------------------------
-  // Acht Gruppen, in die der Admin die Spiele einteilt – zuoberst TTop,
-  // dann TNeu (neue Spiele, die er gerade testet), TFertig (neue Spiele, die
-  // fertig getestet sind) und Tier 1 bis 5 –, und dahinter zwei Fächer: EDIT
-  // (noch nicht fertig) und DEL (wird vielleicht gelöscht) – im Bereich
-  // «Spiele» mit TTop, TNeu, TFertig, T1 bis T5, EDIT und DEL neben jedem
-  // Spiel. Gespeichert in config/miniGames (cloud.js, setzeTiers; TTop als 8,
-  // TNeu als 9, TFertig als 10, EDIT als 6, DEL als 7); beim Anlegen eines
+  // Die Gruppen, in die der Admin die Spiele einteilt: zuoberst TTop, dann
+  // fünf für die neuen Spiele – Tier Neu (gerade dazugekommen), Tier Neu
+  // Testen, Tier Neu Fertig (fertig getestet), Tier Neu EDIT (muss noch
+  // bearbeitet werden) und Tier Neu DEL (wird vielleicht gelöscht) –, dann
+  // Tier 1 bis 5 und dahinter EDIT und DEL für alle anderen. Im Bereich
+  // «Spiele» steht die Wahl neben jedem Spiel. Gespeichert in
+  // config/miniGames (cloud.js, setzeTiers; TTop als 8, Neu 9, Testen 11,
+  // Fertig 10, Neu EDIT 12, Neu DEL 13, EDIT 6, DEL 7); beim Anlegen eines
   // Turniers stehen die Spiele danach gruppiert, mit einem Knopf je Tier. Nie
   // eingeteilt: die Vorgabe (mini-games.js, TIERS_VORGABE).
-  const TIER_LISTE = () => mini()?.TIERS || [8, 9, 10, 1, 2, 3, 4, 5, 6, 7];
-  // Was sich der Wochencup selbst vorschlagen darf: alles ausser TNeu, EDIT
-  // und DEL.
+  const TIER_LISTE = () => mini()?.TIERS || [8, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7];
+  // Was sich der Wochencup selbst vorschlagen darf: alles ausser Tier Neu und
+  // Tier Neu Testen und den vier Fächern EDIT und DEL.
   const TIERS_FERTIG = () => mini()?.TIERS_FERTIG || [8, 10, 1, 2, 3, 4, 5];
-  // Wie ein Tier heisst: «Tier 3» und «T3», «Tier Top» und «TTop», «Tier Neu»
-  // und «TNeu», «Tier Neu Fertig» und «TFertig», aber «EDIT» und «DEL».
+  // Wie ein Tier heisst: «Tier 3» und «T3», «Tier Top» und «TTop», «Tier Neu
+  // Testen» und «TTesten», aber «EDIT» und «DEL».
   const tierName = (n) => mini()?.tierName?.(n) || `Tier ${n}`;
   const tierKurz = (n) => mini()?.tierKurz?.(n) || `T${n}`;
   // Wo ein Tier in der Reihenfolge steht (TTop zuoberst) – nicht seine Zahl.
@@ -1275,6 +1276,10 @@
     ["zeit", "Meiste Spielzeit"],
     ["zuletzt", "Zuletzt gespielt"],
   ];
+  // Wie die Spieler in der Aktivität unter «Zuletzt gespielt» stehen – und
+  // was beim Effizienz-Quotienten als Aufwand zählt (aktivEffizienz).
+  const LEUTE_ORDNUNG = [["zuletzt", "Zuletzt"], ["runden", "Runden"], ["zeit", "Spielzeit"]];
+  const EQ_AUFWAND = [["beides", "Beides"], ["runden", "Versuche"], ["zeit", "Spielzeit"]];
   const ansicht = (() => {
     let gemerkt = null;
     try { gemerkt = JSON.parse(sessionStorage.getItem(ANSICHT_KEY) || "null"); } catch { gemerkt = null; }
@@ -1299,6 +1304,8 @@
       },
       // Wie die Spiele im Bereich «Spiele» stehen (ORDNUNG).
       ordnung: ORDNUNG.some(([art]) => art === roh.ordnung) ? roh.ordnung : "tier",
+      leute: LEUTE_ORDNUNG.some(([art]) => art === roh.leute) ? roh.leute : "zuletzt",
+      aufwand: EQ_AUFWAND.some(([art]) => art === roh.aufwand) ? roh.aufwand : "beides",
     };
   })();
 
@@ -3189,7 +3196,7 @@
    * mini-games.js), dann zuerst die Favoriten (TTop, Tier Neu Fertig, Tier 1) – und jeder Bereich
    * (Geschwindigkeit, Konzentration, …) zuerst einmal, bevor einer doppelt
    * kommt. Innerhalb davon der Zufall: «Neu würfeln» gibt einen anderen.
-   * Was in Tier Neu (noch im Test), EDIT oder DEL steht, schlägt er nie vor –
+   * Was in Tier Neu, Tier Neu Testen, EDIT oder DEL steht, schlägt er nie vor –
    * auch nicht als neues Spiel, und ebenso wenig, was für die App noch nicht
    * freigeschaltet ist (offen). Von Hand («Spiele ändern», «Bonusspiel») lässt
    * sich beides wählen (NICHT_FREI).
@@ -3904,10 +3911,14 @@
    *
    *   Zahlen         Spieler, Runden, Spielzeit – und wer
    *   Spielzeit      je Tag, je Woche oder je Monat ein Balken
-   *   Zuletzt        je Name ein Bereich, zusammengezählt, wer zuletzt
-   *                  spielte zuerst: Runden, Spielzeit, an welchen Tagen,
-   *                  welche Spiele – aufgeklappt jede Runde für sich, nach
-   *                  Tagen
+   *   Zuletzt        je Name ein Bereich, zusammengezählt: Runden,
+   *                  Spielzeit, an welchen Tagen, welche Spiele –
+   *                  aufgeklappt jede Runde für sich, nach Tagen. Zuerst,
+   *                  wer zuletzt spielte, oder nach Runden oder Spielzeit
+   *                  (ansicht.leute)
+   *   Effizienz      wer mit wenig Aufwand viel holt: eine Zahl je Name, die
+   *                  besten auf der Kachel, alle im Fenster (aktivEffizienz).
+   *                  Gibt es nur hier – kein Spieler sieht sie
    *   Rekorde        Runden, die einen Rekord oder einen Bestwert brachten –
    *                  ein Schalter zeigt das eine oder das andere, zuerst
    *                  die Rekorde
@@ -4447,6 +4458,8 @@
    *   runden    davon die in den gewählten Balken (keiner gewählt: alle)
    *   balken    je Balken Runden, Spielzeit, wer – ohne die Wahl
    *   zahlen    dasselbe über die gewählten zusammen
+   *   rekordVon das Beste, das es in einem Spiel gibt – mit einem einzelnen
+   *             Turnier im Filter das Beste dort
    */
   function aktivRechnen(stand, gelesen, f, { zuordnung = null, jetzt = Date.now() } = {}) {
     const ab = Math.min(f.vonMs, aktivAb(jetzt));
@@ -4563,7 +4576,7 @@
         && (aktivSicht.quelle === "alle" || leute.has(p.schluessel)))
       .sort((a, b) => b.erstesMs - a.erstesMs);
 
-    return { f, balken, alle, runden, zahlen, hoehepunkte, neu, sitzung };
+    return { f, balken, alle, runden, zahlen, hoehepunkte, neu, sitzung, rekordVon };
   }
 
   // Ob zu dem, was gezählt wird, auch jetzt gehört: Sonst spielt in der
@@ -4576,7 +4589,8 @@
   /*
    * «Zuletzt gespielt»: je Name ein Bereich, über das zusammengezählt, was im
    * Filter steht. Wer gerade spielt (live, aktivLive), kommt zuerst, dann,
-   * wer zuletzt spielte.
+   * wer zuletzt spielte – oder, anders sortiert (ansicht.leute), die meisten
+   * Runden oder die meiste Spielzeit, ob jemand gerade spielt oder nicht.
    * Die Spielzeit je Balken (jeBalken) zählt alle Balken – das Streifchen auf
    * der Karte zeigt, wann jemand spielte, auch ausserhalb der Wahl. Je Tag
    * (jeTag) steht sie über den Runden.
@@ -4615,6 +4629,11 @@
       g.bestwert = g.bestwert || r.bestwert;
     });
     const jetztDabei = aktivJetztDabei(a.f, jetzt);
+    const nach = {
+      zuletzt: (x, y) => Number(Boolean(y.gerade)) - Number(Boolean(x.gerade)),
+      runden: (x, y) => y.runden.length - x.runden.length || y.ms - x.ms,
+      zeit: (x, y) => y.ms - x.ms || y.runden.length - x.runden.length,
+    }[ansicht.leute];
     return [...je.values()].map((p) => {
       const gerade = (jetztDabei && live.find((s) => s.schluessel === p.schluessel && aktivPasstLive(s, a.f.t))) || null;
       // Läuft seine erste Runde nach einer langen Pause, gibt es noch kein
@@ -4627,7 +4646,99 @@
         gerade,
         seitMs: s && jetzt - s.bisMs < AKTIV_PAUSE_MS ? Math.max(s.vonMs, p.vonMs) : 0,
       };
-    }).sort((x, y) => Number(Boolean(y.gerade)) - Number(Boolean(x.gerade)) || y.bisMs - x.bisMs);
+    }).sort((x, y) => nach(x, y) || y.bisMs - x.bisMs);
+  }
+
+  /*
+   * Der Effizienz-Quotient (EQ): wer mit am wenigsten Spielen die besten
+   * Ergebnisse holt. Gerechnet aus den Runden im Filter (a.runden), je Spiel
+   * und Name:
+   *
+   *   Ergebnis   sein bester Wert im Verhältnis zum Besten, das es gibt
+   *              (rekordVon) – im Turnier zum Besten dort, sonst zum Rekord
+   *              in der App. Der Beste hat 100
+   *   Aufwand    wie viele Versuche er dafür brauchte und wie lange er
+   *              spielte. Ein Versuch, so lange wie eine übliche Runde
+   *              dieses Spiels (der Median), zählt voll; jede Verdoppelung
+   *              kostet 10 % (EQ_ABZUG): zwei Versuche 90 %, vier 81 %, acht
+   *              73 %. So schlägt ein gutes Ergebnis mit wenigen Versuchen
+   *              ein etwas besseres mit vielen – aber wer einmal schlecht
+   *              spielt und aufhört, gewinnt damit nicht
+   *   EQ         Ergebnis mal Aufwand, 0 bis 100
+   *
+   * aufwand sagt, was zählt: die Versuche ("runden"), die Spielzeit ("zeit")
+   * oder beides, je zur Hälfte. Von wem keine Spielzeit bekannt ist (vor dem
+   * 25. Oktober 2026 wurde sie nicht erfasst), bei dem zählen die Versuche.
+   *
+   * Je Name zählt der Schnitt über die Spiele. In einem einzelnen Turnier
+   * sind das alle, die dort gespielt wurden – ein ausgelassenes zählt 0, wie
+   * bei den Punkten des Wochencups. Sonst sind es die, die er gespielt hat;
+   * damit nicht gewinnt, wer nur sein bestes Spiel einmal spielt, braucht es
+   * dafür eine Mindestzahl: EQ_SPIELE – oder halb so viele, wie der hat, der
+   * am meisten verschiedene spielte, wenn das weniger ist (an einem Tag).
+   *
+   *   liste       wer gewertet ist, mit platz, der Beste zuerst
+   *   zuWenig     wer die Mindestzahl nicht hat
+   *   mindestens  die Mindestzahl
+   *   teile       wie viele Spiele im Filter gespielt wurden
+   */
+  const EQ_ABZUG = 0.9;
+  const EQ_SPIELE = 5;
+  // So viele stehen auf der Kachel, alle im Fenster.
+  const EQ_KACHEL = 5;
+  const eqText = (n) => n.toFixed(1).replace(".", ",");
+  function aktivEffizienz(a, aufwand = ansicht.aufwand) {
+    const jeSpiel = new Map();
+    a.runden.forEach((r) => {
+      if (!jeSpiel.has(r.game)) jeSpiel.set(r.game, { dauern: [], wer: new Map() });
+      const g = jeSpiel.get(r.game);
+      if (!g.wer.has(r.schluessel)) g.wer.set(r.schluessel, { name: r.wer, runden: 0, ms: 0, mitZeit: 0, punkte: 0 });
+      const p = g.wer.get(r.schluessel);
+      p.name = r.wer;
+      p.runden += 1;
+      p.punkte = Math.max(p.punkte, r.punkte);
+      if (r.ms > 0) {
+        p.ms += r.ms;
+        p.mitZeit += 1;
+        g.dauern.push(r.ms);
+      }
+    });
+
+    const verdoppelt = (mal) => Math.max(0, Math.log2(mal));
+    const leute = new Map();
+    jeSpiel.forEach(({ dauern, wer }, spiel) => {
+      const bester = a.rekordVon(spiel);
+      dauern.sort((x, y) => x - y);
+      const ueblich = dauern[Math.floor(dauern.length / 2)] || 0;
+      wer.forEach((p, schluessel) => {
+        const versuche = verdoppelt(p.runden);
+        // Fehlt die Zeit einzelner Runden, waren sie so lang wie seine anderen.
+        const zeit = p.mitZeit ? verdoppelt((p.ms / p.mitZeit) * p.runden / ueblich) : versuche;
+        const mal = { runden: versuche, zeit, beides: (versuche + zeit) / 2 }[aufwand];
+        const ergebnis = bester > 0 ? Math.min(100, (p.punkte / bester) * 100) : 0;
+        if (!leute.has(schluessel)) leute.set(schluessel, { schluessel, name: p.name, spiele: [], runden: 0, ms: 0 });
+        const l = leute.get(schluessel);
+        l.runden += p.runden;
+        l.ms += p.ms;
+        l.spiele.push({ spiel, punkte: p.punkte, runden: p.runden, ms: p.ms, ergebnis, eq: ergebnis * EQ_ABZUG ** mal });
+      });
+    });
+
+    const imTurnier = Boolean(a.f.t);
+    const meiste = Math.max(0, ...[...leute.values()].map((l) => l.spiele.length));
+    const mindestens = imTurnier ? 1 : Math.min(EQ_SPIELE, Math.max(1, Math.ceil(meiste / 2)));
+    const alle = [...leute.values()].map((l) => {
+      const teile = imTurnier ? jeSpiel.size : l.spiele.length;
+      const schnitt = (feld) => l.spiele.reduce((n, s) => n + s[feld], 0) / teile;
+      // Auf eine Stelle, wie es dasteht: Was gleich aussieht, ist gleich.
+      return {
+        ...l, platz: 0, ergebnis: schnitt("ergebnis"), eq: Math.round(schnitt("eq") * 10) / 10,
+        spiele: l.spiele.sort((x, y) => y.eq - x.eq || x.runden - y.runden),
+      };
+    }).sort((x, y) => y.eq - x.eq || y.ergebnis - x.ergebnis || x.runden - y.runden || x.name.localeCompare(y.name, "de"));
+    const liste = alle.filter((l) => l.spiele.length >= mindestens);
+    liste.forEach((l, i) => { l.platz = i && l.eq === liste[i - 1].eq ? liste[i - 1].platz : i + 1; });
+    return { liste, zuWenig: alle.filter((l) => l.spiele.length < mindestens), mindestens, teile: jeSpiel.size, spiele: [...jeSpiel.keys()] };
   }
 
   // Meistgespielt: die Spiele nach Runden.
@@ -4987,7 +5098,7 @@
       oben.append(zahlenTeil(a, worte, da), balkenTeil(f, a, da, jetzt));
       const seite = el("div", "adm-aktiv-seite");
       seite.append(nutzungTeil(jetzt));
-      if (a) seite.append(hoehepunkteTeil(a, worte, jetzt), neuTeil(a, worte, jetzt), meistTeil(a, worte));
+      if (a) seite.append(effizienzTeil(a, worte), hoehepunkteTeil(a, worte, jetzt), neuTeil(a, worte, jetzt), meistTeil(a, worte));
       raster.replaceChildren(spielerTeil(a, worte, da, jetzt), seite);
       if (oben.parentNode !== inhalt) inhalt.replaceChildren(oben, raster);
       if (fokus) inhalt.querySelector(`[data-fokus="${fokus}"]`)?.focus({ preventScroll: true });
@@ -5446,6 +5557,29 @@
       return kasten;
     }
 
+    // Eine Schalterreihe für etwas, das sich der Tab merkt (ansicht[feld]):
+    // wie sortiert ist, was als Aufwand zählt. Nach dem Tipp zeichnet sich
+    // die Aktivität neu – oder was nachher sonst tut.
+    function wahlSchalter(feld, liste, wort, vorher = () => {}, nachher = zeichne) {
+      const reihe = el("div", "adm-filter-tiers adm-klein-wahl");
+      reihe.setAttribute("role", "group");
+      reihe.setAttribute("aria-label", wort);
+      liste.forEach(([wert, text]) => {
+        const b = knopf(text, "adm-chip", () => {
+          if (ansicht[feld] === wert) return;
+          ansicht[feld] = wert;
+          merkeAnsicht();
+          vorher();
+          nachher(`${feld}-${wert}`);
+        });
+        b.dataset.art = wert;
+        b.dataset.fokus = `${feld}-${wert}`;
+        b.setAttribute("aria-pressed", String(ansicht[feld] === wert));
+        reihe.append(b);
+      });
+      return reihe;
+    }
+
     function spielerTeil(a, worte, da, jetzt) {
       const zurueck = aktivSicht.wahl.size
         ? knopf(AKTIV_ARTEN[a?.f.art || aktivSicht.art].alle, "adm-knopf-klein adm-knopf-hell adm-aktiv-alle", () => {
@@ -5468,6 +5602,11 @@
       const { runden, ms } = a.zahlen;
       kasten.append(el("p", "adm-aktiv-wahl",
         [worte.wo, zahlWort(leute.length, "Spieler", "Spieler"), zahlWort(runden, "Runde", "Runden"), dauerText(ms)].filter(Boolean).join(" · ")));
+      if (leute.length > 1) {
+        const sortieren = el("div", "adm-leute-ordnung");
+        sortieren.append(el("span", "adm-leute-wort", "Sortieren"), wahlSchalter("leute", LEUTE_ORDNUNG, "Spieler sortieren nach", () => { aktivSicht.mehr = AKTIV_SEITE; }));
+        kasten.append(sortieren);
+      }
       const gezeigt = leute.slice(0, aktivSicht.mehr);
       const liste = el("div", "adm-spielerliste");
       gezeigt.forEach((p) => liste.append(spielerKarte(p, a, jetzt)));
@@ -5651,6 +5790,183 @@
       klappe(offenKarte);
       karte.append(kopfS, inhalt);
       return karte;
+    }
+
+    // Der Effizienz-Quotient (aktivEffizienz): die ersten EQ_KACHEL auf der
+    // Kachel, ein Tipp auf einen Namen oder «Alle … zeigen» öffnet das
+    // Fenster mit allen. «Über alles» stellt die ganze Aktivität auf alle
+    // Monate ohne Filter.
+    // Umgebrochen wird nur zwischen den Angaben, nicht in «7 min».
+    const eqAufwandText = (p) => [zahlWort(p.runden, "Versuch", "Versuche"), dauerText(p.ms)].map((s) => s.replaceAll(" ", "\u00a0")).join(" · ");
+    const prozentText = (n) => `${Math.round(n)}\u00a0%`;
+    const eqFokus = (p) => `eq-${p.schluessel.replace(/[^\w-]/g, "_")}`;
+    function effizienzTeil(a, worte) {
+      const geheim = el("span", "adm-eq-geheim", "geheim");
+      geheim.title = "Nur hier im Adminbereich – kein Spieler sieht das";
+      const kasten = teil("adm-aktiv-eq", `Effizienz-Quotient · ${worte.kurz}`, geheim);
+      const { liste, zuWenig } = aktivEffizienz(a);
+      if (!liste.length) {
+        kasten.append(el("p", "adm-hinweis", worte.satz("hat", "niemand gespielt.")));
+        return kasten;
+      }
+      kasten.append(el("p", "adm-aktiv-dazu", "Viel geholt mit wenig Aufwand: 100 heisst, überall das Beste im ersten Versuch."),
+        wahlSchalter("aufwand", EQ_AUFWAND, "Was als Aufwand zählt"));
+      const reihen = el("ol", "adm-aktiv-liste adm-eq-liste");
+      liste.slice(0, EQ_KACHEL).forEach((p) => {
+        const li = el("li");
+        const b = el("button", "adm-meist adm-eq");
+        b.type = "button";
+        b.dataset.wer = p.schluessel;
+        b.dataset.fokus = eqFokus(p);
+        const text = el("span", "adm-meist-name");
+        const spur = el("span", "adm-meist-spur");
+        const balken = el("span", "adm-meist-balken");
+        balken.style.width = `${Math.max(2, p.eq)}%`;
+        spur.append(balken);
+        text.append(el("span", "adm-meist-titel", p.name), el("strong", "adm-eq-wert", eqText(p.eq)), spur,
+          el("span", "adm-eq-unter", `Ergebnis\u00a0${prozentText(p.ergebnis)} · ${eqAufwandText(p)}`));
+        b.append(platzMarke(p.platz), text);
+        b.setAttribute("aria-label", `Platz ${p.platz}: ${p.name}, Effizienz-Quotient ${eqText(p.eq)}, Ergebnis ${prozentText(p.ergebnis)}, ${eqAufwandText(p)}`);
+        b.addEventListener("click", () => zeigeEffizienz(a, worte, { wer: p.schluessel, fokus: eqFokus(p) }));
+        li.append(b);
+        reihen.append(li);
+      });
+      const zahl = liste.length + zuWenig.length;
+      const alle = knopf(zahl > Math.min(liste.length, EQ_KACHEL) ? `Alle ${zahl} zeigen` : "Genauer ansehen", "adm-knopf-hell adm-aktiv-mehr adm-eq-alle", () => zeigeEffizienz(a, worte));
+      alle.dataset.fokus = "eq-alle";
+      const fuss = el("div", "adm-eq-fuss");
+      fuss.append(alle);
+      if (aktivGefiltert() || aktivSicht.art !== "monate") {
+        const ganz = knopf("Über alles", "adm-knopf-hell adm-aktiv-mehr adm-eq-ganz", () => {
+          aktivSicht.quelle = "alle";
+          aktivSicht.art = "monate";
+          aktivSicht.wahl.clear();
+          aktivSicht.anker = 0;
+          aendere("eq-alle");
+        });
+        ganz.title = "Die ganze Aktivität ohne Filter, über alle Monate";
+        fuss.append(ganz);
+      }
+      kasten.append(reihen, fuss);
+      return kasten;
+    }
+
+    /*
+     * Alle, im Fenster: eine Tabelle zum Sortieren – so steht auch, wer das
+     * beste Ergebnis hat, wer am wenigsten Versuche brauchte oder am
+     * kürzesten spielte. Ein Tipp auf einen Namen zeigt darunter Spiel für
+     * Spiel, woher seine Zahl kommt (wer: der ist schon offen). Darunter, wie
+     * gerechnet wird.
+     */
+    function zeigeEffizienz(a, worte, { wer = "", fokus = "eq-alle" } = {}) {
+      const { t } = a.f;
+      const offen = new Set(wer ? [wer] : []);
+      const fenster = dashFenster({
+        titelText: "Effizienz-Quotient",
+        unter: [worte.titel, worte.dazu].filter(Boolean).join(" · "),
+        // Der Aufwand gilt auch auf der Kachel.
+        beimSchliessen: () => { if (meins()) zeichne(fokus); },
+      });
+      const { karte } = fenster;
+      const wahl = el("div", "adm-eq-wahl");
+      const hinweis = el("p", "adm-klein");
+      const rechnung = el("section", "adm-dash-teil adm-eq-rechnung");
+      let stehen = null;
+
+      const tabelle = sortierTabelle("effizienz", [
+        { key: "platz", titel: "Platz", zahl: true, wert: (p) => p.platz || 9999, zelle: (p) => (p.platz ? platzMarke(p.platz) : "–") },
+        {
+          key: "name", titel: "Name", wert: (p) => p.name,
+          zelle: (p) => {
+            const b = knopf("", "adm-eq-name", () => {
+              if (!offen.delete(p.schluessel)) offen.add(p.schluessel);
+              tabelle.zeichne();
+              karte.querySelector(`[data-fokus="${eqFokus(p)}"]`)?.focus({ preventScroll: true });
+            });
+            b.dataset.fokus = eqFokus(p);
+            b.setAttribute("aria-expanded", String(offen.has(p.schluessel)));
+            b.title = offen.has(p.schluessel) ? `${p.name} zuklappen` : `${p.name}: Spiel für Spiel`;
+            b.append(el("span", "adm-eq-wer", p.name));
+            // Am Handy fehlen die beiden Spalten – dann steht es hier.
+            const text = el("span", "adm-eq-zelle");
+            text.append(b, el("small", "adm-eq-schmal", eqAufwandText(p)));
+            return text;
+          },
+        },
+        { key: "eq", titel: "EQ", zahl: true, ab: true, wert: (p) => p.eq, zelle: (p) => el("strong", "adm-eq-wert", eqText(p.eq)) },
+        { key: "ergebnis", titel: "Ergebnis", zahl: true, ab: true, wert: (p) => p.ergebnis, zelle: (p) => prozentText(p.ergebnis) },
+        { key: "spiele", titel: "Spiele", zahl: true, ab: true, klasse: "adm-breit", wert: (p) => p.spiele.length, zelle: (p) => (t ? `${p.spiele.length} von ${stehen.teile}` : String(p.spiele.length)) },
+        { key: "runden", titel: "Versuche", zahl: true, klasse: "adm-breit", wert: (p) => p.runden },
+        { key: "zeit", titel: "Spielzeit", zahl: true, klasse: "adm-breit", wert: (p) => p.ms, zelle: (p) => dauerText(p.ms) },
+      ], {
+        standard: { key: "platz", ab: false },
+        klasse: "adm-eq-tabelle",
+        zeile: (p, tr, body) => {
+          tr.dataset.wer = p.schluessel;
+          tr.classList.toggle("ist-ohne", !p.platz);
+          if (!offen.has(p.schluessel)) return;
+          tr.classList.add("ist-offen");
+          const dazu = el("tr", "adm-eq-mehr");
+          const zelle = el("td");
+          zelle.colSpan = 7;
+          zelle.append(jeSpiel(p));
+          dazu.append(zelle);
+          body.append(dazu);
+        },
+      });
+
+      // Spiel für Spiel: was er holte, womit – und im Turnier, was er
+      // ausgelassen hat.
+      function jeSpiel(p) {
+        const box = el("div", "adm-eq-spiele");
+        const liste = el("ul", "adm-eq-spielliste");
+        const zeile = (spiel, wert, unter, eq) => {
+          const li = el("li");
+          li.dataset.spiel = spiel;
+          const text = el("span", "adm-eq-spieltext");
+          text.append(el("span", "adm-eq-spielname", titel(spiel)), el("span", "adm-eq-unter", unter));
+          li.append(aktivSpielBild(spiel, "adm-spieler-spielbild"), text, el("span", "adm-eq-punkte", wert), el("strong", "adm-eq-wert", eq));
+          liste.append(li);
+        };
+        p.spiele.forEach((s) => zeile(s.spiel, punkteText(s.spiel, s.punkte), `Ergebnis\u00a0${prozentText(s.ergebnis)} · ${eqAufwandText(s)}`, eqText(s.eq)));
+        if (t) stehen.spiele.filter((id) => !p.spiele.some((s) => s.spiel === id)).forEach((id) => zeile(id, "–", "nicht gespielt", eqText(0)));
+        box.append(liste, knopf(`Auswertung von ${p.name}`, "adm-knopf-klein adm-knopf-hell", () => zeigeAuswertung(stand, p.schluessel, neuLaden)));
+        return box;
+      }
+
+      function fuelle(fokusWahl = "") {
+        stehen = aktivEffizienz(a);
+        const { liste, zuWenig, mindestens, teile } = stehen;
+        wahl.replaceChildren(el("span", "adm-leute-wort", "Als Aufwand zählt"), wahlSchalter("aufwand", EQ_AUFWAND, "Was als Aufwand zählt", undefined, fuelle));
+        if (fokusWahl) wahl.querySelector(`[data-fokus="${fokusWahl}"]`)?.focus({ preventScroll: true });
+        tabelle.zeige([...liste, ...zuWenig]);
+        hinweis.textContent = zuWenig.length
+          ? `Ohne Platz: ${zahlWort(zuWenig.length, "Name hat", "Namen haben")} weniger als ${mindestens} verschiedene Spiele gespielt.`
+          : "";
+        hinweis.hidden = !zuWenig.length;
+        const was = {
+          beides: "Versuche und Spielzeit, je zur Hälfte. Ein Versuch, so lange wie eine übliche Runde, zählt voll, jede Verdoppelung kostet 10 %: 2 Versuche 90 %, 4 Versuche 81 %, 16 Versuche 66 %.",
+          runden: "nur die Versuche. Einer zählt voll, jede Verdoppelung kostet 10 %: 2 Versuche 90 %, 4 Versuche 81 %, 16 Versuche 66 %.",
+          zeit: "nur die Spielzeit. So lange wie eine übliche Runde zählt voll, jede Verdoppelung kostet 10 %: doppelt so lange 90 %, viermal so lange 81 %.",
+        }[ansicht.aufwand];
+        const schnitt = t ? `${teile === 1 ? "das eine Spiel, das" : `alle ${teile} Spiele, die`} hier gespielt ${teile === 1 ? "wurde" : "wurden"} – ein ausgelassenes zählt 0` : "die gespielten Spiele";
+        const punkte = el("ul", "adm-eq-regeln");
+        [
+          ["Ergebnis:", `der beste Wert je Spiel, verglichen mit dem Besten ${t ? `in ${istWochencup(t) ? "diesem Wochencup" : "diesem Turnier"}` : "in der App"}. Gleich gut ist 100 %.`],
+          ["Aufwand:", was],
+          ["EQ:", `Ergebnis mal Aufwand, im Schnitt über ${schnitt}.`],
+          ...(t || mindestens < 2 ? [] : [["Einen Platz", `gibt es ab ${mindestens} verschiedenen Spielen – ein einziger Glückstreffer reicht nicht.`]]),
+        ].forEach(([wort, text]) => {
+          const li = el("li");
+          li.append(el("strong", "", wort), ` ${text.replaceAll(" %", "\u00a0%")}`);
+          punkte.append(li);
+        });
+        rechnung.replaceChildren(el("h3", "", "So wird gerechnet"), punkte);
+      }
+
+      karte.append(wahl, tabelle.wirt, hinweis, rechnung);
+      fuelle();
+      fenster.zeige();
     }
 
     // Rekorde oder Bestwerte: ein Schalter, zuerst die Rekorde. Ein Bestwert

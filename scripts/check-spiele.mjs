@@ -39964,23 +39964,24 @@ try {
       };
     });
 
-    // Die Tiers: in der Vorgabe die neuesten in Tier Neu, TTop, Tier 4 und 5
-    // noch leer, neben jedem Spiel TTop, TNeu und T1 bis T5. Wer eines umteilt, speichert es – und
-    // das nächste Turnier sieht es so.
+    // Die Tiers: in der Vorgabe die neuesten in Tier Neu; TTop, die anderen
+    // vier für das Neue, Tier 4 und 5, EDIT und DEL noch leer. Neben jedem
+    // Spiel steht die Wahl. Wer eines umteilt, speichert es – und das nächste
+    // Turnier sieht es so.
     await bereichAuf(seite, "spiele");
     const auswahlText = await seite.locator("#adm-spiele").innerText();
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 40 Spiele", "Tier Neu Fertig 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 40 Spiele", "Tier Neu Testen 0 Spiele", "Tier Neu Fertig 0 Spiele", "Tier Neu EDIT 0 Spiele", "Tier Neu DEL 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
-      && await seite.locator(".adm-tiers .adm-tier-leer").count() === 6
-      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "TFertig", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
+      && await seite.locator(".adm-tiers .adm-tier-leer").count() === 9
+      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "TTesten", "TFertig", "Neu EDIT", "Neu DEL", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
       `Die Spiele stehen nicht nach Tier eingeteilt: ${JSON.stringify(await tierZahlen())}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
     const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /84/.test(umgeteilt.titel[3] || ""),
+    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /84/.test(umgeteilt.titel[6] || ""),
       `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
     // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
     // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
@@ -39993,10 +39994,11 @@ try {
       const ersteGruppe = gitter?.querySelector(".adm-tier-titel")?.nextElementSibling;
       return {
         gespeichert: window.__miniTiers?.towerStack,
-        titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].slice(0, 4).map((t) => t.textContent.replace(/\s+/g, " ").trim()),
+        titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].slice(0, 7).map((t) => t.textContent.replace(/\s+/g, " ").trim()),
         drin: [...(ersteGruppe?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
         wert: document.querySelector('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]')?.value,
-        chips: [...document.querySelectorAll("#adm-spiele .adm-chip[data-tier]")].map((b) => b.textContent).slice(0, 5),
+        chips: [...document.querySelectorAll("#adm-spiele .adm-chip[data-tier]")].map((b) => b.textContent).slice(0, 8),
+        neuRest: [11, 12, 13].map((n) => [M.tierName(n), M.tierKurz(n), M.tierRang(n), M.tierVon("towerStack", { towerStack: n })]),
         namen: [M.tierName(8), M.tierKurz(8), M.tierRang(8), M.tierRang(1), M.tierRang(7), M.tierVon("towerStack", { towerStack: 8 })],
         neu: [M.tierName(9), M.tierKurz(9), M.tierRang(9), M.tierVon("towerStack", { towerStack: 9 }), M.tierVon("pianoHoist")],
         neuFertig: [M.tierName(10), M.tierKurz(10), M.tierRang(10), M.tierVon("towerStack", { towerStack: 10 })],
@@ -40005,20 +40007,21 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*40 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[3])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*40 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Testen\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[3]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[6])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
-      && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier Neu Fertig", "Tier 1"])
-      && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 3, 9, 8])
+      && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier Neu Testen", "Tier Neu Fertig", "Tier Neu EDIT", "Tier Neu DEL", "Tier 1"])
+      && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 6, 12, 8])
       && JSON.stringify(imTop.neu) === JSON.stringify(["Tier Neu", "TNeu", 1, 9, 9])
-      && JSON.stringify(imTop.neuFertig) === JSON.stringify(["Tier Neu Fertig", "TFertig", 2, 10])
-      && JSON.stringify(imTop.favoriten) === JSON.stringify([8, 9, 10, 1]) && JSON.stringify(imTop.fertig) === JSON.stringify([8, 10, 1, 2, 3, 4, 5]),
+      && JSON.stringify(imTop.neuFertig) === JSON.stringify(["Tier Neu Fertig", "TFertig", 3, 10])
+      && JSON.stringify(imTop.neuRest) === JSON.stringify([["Tier Neu Testen", "TTesten", 2, 11], ["Tier Neu EDIT", "Neu EDIT", 4, 12], ["Tier Neu DEL", "Neu DEL", 5, 13]])
+      && JSON.stringify(imTop.favoriten) === JSON.stringify([8, 9, 11, 10, 1]) && JSON.stringify(imTop.fertig) === JSON.stringify([8, 10, 1, 2, 3, 4, 5]),
       `TTop steht nicht als höchstes Tier zuoberst, oder wird nicht als 8 gespeichert: ${JSON.stringify(imTop)}`);
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 1, null, { timeout: 4000 }).catch(() => {});
 
-    // Tier Neu, die neuen Spiele im Test: gespeichert als 9, gezeigt gleich
-    // nach TTop. Und Tier Neu Fertig, die fertig getesteten: gespeichert als
-    // 10, gezeigt zwischen Tier Neu und Tier 1 – hin und wieder zurück.
+    // Tier Neu, die neuen Spiele: gespeichert als 9, gezeigt gleich nach
+    // TTop. Dann der Weg eines neuen Spiels: Testen (11), Fertig (10), EDIT
+    // (12), DEL (13), jedes in seiner Gruppe vor Tier 1 – und wieder zurück.
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("9");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 9, null, { timeout: 4000 }).catch(() => {});
     const imNeu = await seite.evaluate(() => {
@@ -40031,19 +40034,21 @@ try {
     });
     pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*41 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 41 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
       `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
-    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("10");
-    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 10, null, { timeout: 4000 }).catch(() => {});
-    const imFertig = await seite.evaluate(() => {
-      const koepfe = [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].slice(1, 4);
-      return {
-        gespeichert: window.__miniTiers?.towerStack,
-        titel: koepfe.map((k) => k.textContent.replace(/\s+/g, " ").trim()),
-        drin: [...(koepfe[1]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
-      };
-    });
-    pruefe(imFertig.gespeichert === 10 && /^Tier Neu\s*40 Spiele$/.test(imFertig.titel[0]) && /^Tier Neu Fertig\s*1 Spiel$/.test(imFertig.titel[1]) && /^Tier 1\s*83 Spiele$/.test(imFertig.titel[2])
-      && JSON.stringify(imFertig.drin) === JSON.stringify(["Tier von Turmbau"]),
-      `Tier Neu Fertig nimmt kein Spiel auf, oder steht nicht zwischen Tier Neu und Tier 1: ${JSON.stringify(imFertig)}`);
+    for (const [i, [tier, name]] of [[11, "Tier Neu Testen"], [10, "Tier Neu Fertig"], [12, "Tier Neu EDIT"], [13, "Tier Neu DEL"]].entries()) {
+      await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption(String(tier));
+      await seite.waitForFunction((n) => window.__miniTiers?.towerStack === n, tier, { timeout: 4000 }).catch(() => {});
+      const imTier = await seite.evaluate((stelle) => {
+        const koepfe = [...document.querySelectorAll(".adm-tiers .adm-tier-titel")];
+        return {
+          gespeichert: window.__miniTiers?.towerStack,
+          titel: [1, stelle, 6].map((n) => koepfe[n]?.textContent.replace(/\s+/g, " ").trim()),
+          drin: [...(koepfe[stelle]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
+        };
+      }, i + 2);
+      pruefe(imTier.gespeichert === tier && /^Tier Neu\s*40 Spiele$/.test(imTier.titel[0]) && imTier.titel[1].replace(/\s+/g, "") === `${name}1 Spiel`.replace(/\s+/g, "") && /^Tier 1\s*83 Spiele$/.test(imTier.titel[2])
+        && JSON.stringify(imTier.drin) === JSON.stringify(["Tier von Turmbau"]),
+        `${name} nimmt kein Spiel auf, oder steht nicht an seinem Platz zwischen Tier Neu und Tier 1: ${JSON.stringify(imTier)}`);
+    }
     await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.towerStack === 1, null, { timeout: 4000 }).catch(() => {});
 
@@ -41871,6 +41876,134 @@ try {
       });
       pruefe(raus.length === 0, `Am Handy ragt die Aktivität mit «${wert}» hinaus: ${raus.join(", ")}`);
     }
+    await kontext.close();
+  }
+
+  // --- 4j2c. Die Spieler sortieren, und der Effizienz-Quotient -----------------------
+  // «Zuletzt gespielt» steht auch nach Runden oder Spielzeit. Und der EQ:
+  // Ergebnis (der beste Wert im Verhältnis zum Besten) mal Aufwand (jede
+  // Verdoppelung der Versuche oder der Zeit kostet 10 %), im Schnitt über die
+  // Spiele. Mia holt im Wochencup überall das Beste, aber mit je acht
+  // Versuchen; Leo 90 % davon im ersten, dafür doppelt so lange wie üblich;
+  // Grosi spielt nur eines. Urs spielt in der App vier Spiele, je einmal, und
+  // hält dort überall den Rekord.
+  {
+    const um = (t, h = 0, mi = 0) => zuerichZeit(2026, 12, t, h, mi);
+    const NUN = um(17, 20, 40);
+    const w = wocheIn(NUN);
+    const kennung = { Mia: "mini_miamiamiamia", Leo: "mini_leoleoleoleo", Grosi: "mini_grosigrosigro", Urs: "mini_ursursursurs" };
+    const runden = [];
+    const eintraege = new Map();
+    const imTurnier = new Map();
+    const spiele = (name, game, punkte, minuten, zeitMs, quelle = "") => {
+      const spieler = kennung[name];
+      const id = `${game}_${spieler}`;
+      const e = eintraege.get(id) || { id, game, spieler, name, punkte: 0, versuche: 0, spielMs: 0, erstesMs: zeitMs, updatedAtMs: zeitMs };
+      eintraege.set(id, { ...e, punkte: Math.max(e.punkte, punkte), versuche: e.versuche + 1, spielMs: e.spielMs + minuten * MINUTE, updatedAtMs: zeitMs });
+      if (quelle) imTurnier.set(id, { turnier: w.id, game, spieler, name, punkte: Math.max(imTurnier.get(id)?.punkte || 0, punkte), versuche: e.versuche + 1, offen: false, updatedAtMs: zeitMs });
+      runden.push({ id: `${id}_${e.versuche + 1}`, game, spieler, name, nr: e.versuche + 1, punkte, ms: minuten * MINUTE, zeitMs, quelle });
+    };
+    for (let i = 0; i < 8; i += 1) {
+      spiele("Mia", "towerStack", i === 5 ? 100 : 20 + i, 2, um(14, 12, i * 4), "turnier");
+      spiele("Mia", "liftBoy", i === 7 ? 50 : 10 + i, 2, um(14, 14, i * 4), "turnier");
+    }
+    spiele("Leo", "towerStack", 90, 4, um(15, 18), "turnier");
+    spiele("Leo", "liftBoy", 45, 4, um(15, 18, 10), "turnier");
+    ["towerStack", "fishPond", "leafFlow", "vineSwing"].forEach((game, i) => spiele("Urs", game, game === "towerStack" ? 200 : 10, 1.5, um(16, 9, i * 5)));
+    spiele("Grosi", "towerStack", 40, 1, um(17, 19), "turnier");
+    const { kontext, seite } = await wochenAdmin({
+      turniere: [turnierVorlage(w.id, { name: `Wochencup KW ${w.kw}`, spiele: ["towerStack", "liftBoy", "fishPond"], startMs: w.startMs, endeMs: w.endeMs, versuche: 0, wertung: "punkte", sichtbar: "link", woche: true })],
+      eintraege: [...imTurnier.values()],
+    }, { timezoneId: "Europe/Zurich" });
+    await seite.clock.setFixedTime(new Date(NUN));
+    await seite.addInitScript((d) => {
+      if (localStorage.getItem("__mini_attrappe")) return;
+      localStorage.setItem("__mini_attrappe", JSON.stringify(d.eintraege.map((e) => [e.id, e])));
+      localStorage.setItem("__mini_runden_attrappe", JSON.stringify(d.runden.map((r) => [r.id, r])));
+    }, { runden, eintraege: [...eintraege.values()] });
+    await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await bereichAuf(seite, "aktivitaet");
+    await seite.waitForSelector(".adm-aktiv .adm-spieler", { timeout: 8000 });
+
+    // Die Reihenfolge: zuerst, wer zuletzt spielte. Der Tab merkt sie sich.
+    const reihe = () => seite.$$eval(".adm-aktiv-zuletzt .adm-spieler", (k) => k.map((x) => x.dataset.wer).join(" "));
+    const sortiere = (art) => seite.locator(`.adm-leute-ordnung [data-art="${art}"]`).click();
+    const gedrueckt = () => seite.locator('.adm-leute-ordnung [aria-pressed="true"]').allInnerTexts();
+    pruefe(await reihe() === "grosi urs leo mia" && (await gedrueckt()).join() === "Zuletzt", `«Zuletzt gespielt» beginnt nicht mit dem, der zuletzt spielte: ${await reihe()}`);
+    await sortiere("runden");
+    pruefe(await reihe() === "mia urs leo grosi" && await seite.evaluate(() => document.activeElement?.dataset?.fokus) === "leute-runden", `Nach Runden sortiert stimmt die Reihenfolge nicht, oder der Fokus ist weg: ${await reihe()}`);
+    await sortiere("zeit");
+    pruefe(await reihe() === "mia leo urs grosi", `Nach Spielzeit sortiert stimmt die Reihenfolge nicht: ${await reihe()}`);
+    await seite.reload({ waitUntil: "load" });
+    await seite.waitForSelector(".adm-aktiv .adm-spieler", { timeout: 8000 });
+    pruefe(await reihe() === "mia leo urs grosi" && (await gedrueckt()).join() === "Spielzeit", `Die Reihenfolge der Spieler gilt nach dem Neuladen nicht mehr: ${await reihe()}`);
+    await sortiere("zuletzt");
+    pruefe(await reihe() === "grosi urs leo mia", `Zurück auf «Zuletzt» stimmt die Reihenfolge nicht: ${await reihe()}`);
+
+    // Die Kachel, ohne Filter: verglichen mit dem Rekord in der App. Urs hat
+    // vier Spiele, also braucht es zwei für einen Platz – Grosi hat eines.
+    const kachel = () => seite.$$eval(".adm-aktiv-eq .adm-eq", (b) => b.map((x) => `${x.querySelector(".adm-platz").textContent}${x.dataset.wer} ${x.querySelector(".adm-eq-wert").textContent}`).join(" | "));
+    const aufwand = (art, wo = ".adm-aktiv-eq") => seite.locator(`${wo} .adm-klein-wahl [data-art="${art}"]`).click();
+    pruefe(await kachel() === "1.urs 100,0 | 2.leo 64,0 | 3.mia 54,7", `Der Effizienz-Quotient über 14 Tage stimmt nicht: ${await kachel()}`);
+    pruefe(/geheim/.test(await seite.locator(".adm-aktiv-eq").innerText()), "Am Effizienz-Quotienten steht nicht, dass er geheim ist.");
+    await seite.locator(".adm-eq-alle", { hasText: "Alle 4 zeigen" }).click();
+    const fenster = seite.locator(".adm-dash");
+    const tabelle = () => seite.$$eval(".adm-dash .adm-eq-tabelle tbody tr[data-wer]", (z) => z.map((tr) => [tr.dataset.wer, ...[...tr.cells].filter((_, i) => i !== 1).map((c) => c.textContent.replace(/\s+/g, " ").trim())].join(" ")).join(" | "));
+    pruefe(await tabelle() === "urs 1. 100,0 100 % 4 4 6 min | leo 2. 64,0 68 % 2 2 8 min | mia 3. 54,7 75 % 2 16 32 min | grosi – 20,0 20 % 1 1 1 min",
+      `Im Fenster des Effizienz-Quotienten stehen nicht alle: ${await tabelle()}`);
+    const imFenster = await fenster.innerText();
+    pruefe(/Letzte 14 Tage/.test(imFenster) && /Ohne Platz: 1 Name hat weniger als 2 verschiedene Spiele gespielt/.test(imFenster) && /So wird gerechnet/.test(imFenster) && /mit dem Besten in der App/.test(imFenster) && /ab 2 verschiedenen Spielen/.test(imFenster),
+      `Im Fenster steht nicht, was zählt und wie gerechnet wird: ${imFenster.slice(-700)}`);
+    // Sortieren: wer das beste Ergebnis hat, wer am wenigsten Versuche brauchte.
+    await fenster.locator('th[data-key="runden"] button').click();
+    pruefe(/^grosi.*\| leo.*\| urs.*\| mia/.test(await tabelle()), `Nach Versuchen sortiert steht nicht zuoberst, wer am wenigsten brauchte: ${await tabelle()}`);
+    await fenster.locator('th[data-key="platz"] button').click();
+    // Was als Aufwand zählt, gilt im Fenster und danach auf der Kachel.
+    await aufwand("zeit", ".adm-dash");
+    pruefe(/leo 2\. 60,8 .*mia 3\. 54,7/.test(await tabelle()) && /nur die Spielzeit/.test(await fenster.innerText()) && await seite.evaluate(() => document.activeElement?.dataset?.fokus) === "aufwand-zeit",
+      `Zählt nur die Spielzeit, stimmt der Quotient nicht: ${await tabelle()}`);
+    await seite.keyboard.press("Escape");
+    pruefe(await fenster.count() === 0 && await kachel() === "1.urs 100,0 | 2.leo 60,8 | 3.mia 54,7" && await seite.evaluate(() => document.activeElement?.dataset?.fokus) === "eq-alle",
+      `Nach dem Fenster steht auf der Kachel nicht der gewählte Aufwand, oder der Fokus ist weg: ${await kachel()}`);
+
+    // Der Wochencup: verglichen mit dem Besten dort, ein ausgelassenes Spiel
+    // zählt 0 – und eines, das niemand spielte (Fischteich), gar nicht.
+    await seite.locator(".adm-aktiv-quelle").selectOption(`t:${w.id}`);
+    await seite.waitForFunction(() => /KW 51/.test(document.querySelector(".adm-aktiv-eq .adm-aktiv-ueber")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    pruefe(await kachel() === "1.leo 81,0 | 2.mia 72,9 | 3.grosi 20,0", `Im Wochencup stimmt der Quotient nach Spielzeit nicht: ${await kachel()}`);
+    await aufwand("runden");
+    pruefe(await kachel() === "1.leo 90,0 | 2.mia 72,9 | 3.grosi 20,0", `Im Wochencup stimmt der Quotient nach Versuchen nicht: ${await kachel()}`);
+    await aufwand("beides");
+    pruefe(await kachel() === "1.leo 85,4 | 2.mia 72,9 | 3.grosi 20,0", `Im Wochencup stimmt der Quotient nach beidem nicht: ${await kachel()}`);
+    // Ein Tipp auf einen Namen: das Fenster, bei ihm schon aufgeklappt.
+    await seite.locator('.adm-eq[data-wer="grosi"]').click();
+    const spielweise = () => seite.$$eval(".adm-dash .adm-eq-spielliste li", (l) => l.map((x) => `${x.dataset.spiel}: ${x.textContent.replace(/\s+/g, " ")}`));
+    pruefe(JSON.stringify(await spielweise()) === JSON.stringify(["towerStack: TurmbauErgebnis 40 % · 1 Versuch · 1 min40 Blöcke40,0", "liftBoy: Liftboynicht gespielt–0,0"])
+      && /ein ausgelassenes zählt 0/.test(await fenster.innerText()) && /in diesem Wochencup/.test(await fenster.innerText()),
+      `Aufgeklappt steht nicht Spiel für Spiel da, woher die Zahl kommt: ${JSON.stringify(await spielweise())}`);
+    await fenster.locator(".adm-eq-name", { hasText: "Leo" }).click();
+    pruefe((await spielweise()).length === 4 && await fenster.locator('.adm-eq-name[aria-expanded="true"]').count() === 2, `Ein Tipp auf einen Namen klappt ihn nicht auf: ${JSON.stringify(await spielweise())}`);
+    const ohneRegel = await klassenOhneRegel(seite);
+    pruefe(ohneRegel.length === 0, `Im Effizienz-Quotienten stehen Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+    // Am Handy passt es, und was als Spalte fehlt, steht unter dem Namen.
+    await seite.setViewportSize({ width: 360, height: 800 });
+    const amHandy = await seite.evaluate(() => {
+      const wirt = document.querySelector(".adm-dash .adm-tabelle-wirt");
+      return { seite: document.documentElement.scrollWidth <= innerWidth, tabelle: wirt.scrollWidth <= wirt.clientWidth, unter: document.querySelector(".adm-eq-schmal").getClientRects().length > 0 };
+    });
+    pruefe(amHandy.seite && amHandy.tabelle && amHandy.unter, `Am Handy passt die Rangliste nicht: ${JSON.stringify(amHandy)}`);
+    // Von dort weiter zur ganzen Auswertung.
+    await fenster.locator("button", { hasText: "Auswertung von Leo" }).click();
+    pruefe(await seite.locator(".adm-dash-titel").innerText() === "Leo", "Vom Effizienz-Quotienten geht es nicht weiter zur Auswertung.");
+    await seite.keyboard.press("Escape");
+    await seite.setViewportSize({ width: 1100, height: 900 });
+
+    // «Über alles»: kein Filter, alle Monate.
+    await seite.locator(".adm-eq-ganz").click();
+    await seite.waitForFunction(() => /Monate/.test(document.querySelector(".adm-aktiv-eq .adm-aktiv-ueber")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    pruefe(await kachel() === "1.urs 100,0 | 2.leo 64,0 | 3.mia 54,7" && await seite.locator(".adm-aktiv-quelle").inputValue() === "alle"
+      && await seite.locator('.adm-tage-arten [data-art="monate"][aria-pressed="true"]').count() === 1 && await seite.locator(".adm-eq-ganz").count() === 0,
+      `«Über alles» zeigt nicht den Quotienten über alle Monate: ${await kachel()}`);
     await kontext.close();
   }
 
