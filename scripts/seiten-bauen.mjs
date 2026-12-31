@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-10";
+export const FASSUNG = "2026-12-31-11";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -767,8 +767,8 @@ export const SPIELE = [
   {
     seite: "riss", spiel: "worldRift", page: "riss", js: "riss.js",
     titel: "Riss", buehne: { id: "ris-stage", klasse: "cm-stage ris-stage" }, gross: "bilder/riss",
-    text: "Riss: Zwei Welten liegen übereinander, und du schlitzt das Bild auf – hinter dem Schnitt liegt die andere Welt, und dort steht keine Wand. Schick die Kurierin auf ihrem Schwebebrett durch den Riss, bevor er wieder zuwächst. Ein Schnitt quer durchs ganze Bild kippt sie um: Was im Spiegel stand, ist jetzt der Weg. Sechs Welten, und du entscheidest, wann du in welcher fährst.",
-    baut: "die beiden Welten übereinander, den Riss dazwischen und die Kurierin auf ihrem Schwebebrett",
+    text: "Riss: Drück, und vor der Kurierin reisst die Welt auf – dahinter liegt eine andere, und dort steht nichts im Weg. Kurz gedrückt gibt es ein kleines Loch, gehalten ein grosses. Doch der nächste Riss geht erst auf, wenn der letzte zugewachsen ist: Stehen die Hindernisse dicht, darfst du nicht zu lange halten. Sechs gemalte Welten, immer schneller, und es zählt jeder Augenblick.",
+    baut: "die Welt, den Riss mit der nächsten dahinter und die Kurierin auf ihrem Schwebebrett",
   },
   {
     seite: "schwarzes-loch", spiel: "blackHole", page: "schwarzes-loch", js: "schwarzes-loch.js",

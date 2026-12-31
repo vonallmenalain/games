@@ -10813,81 +10813,79 @@ einem späteren Koloss und `takt(1 / 60)` für einen Schritt von Hand.
 ### Riss (Dezember 2026)
 
 Eine Kurierin gleitet auf ihrem Brett von selbst nach rechts, und im Weg steht
-eine Wand. Ein Strich quer durchs Bild reisst die Welt auf: Hinter den
-gezackten, glühenden Kanten liegt **an derselben Stelle die andere Welt**, und
-dort ist der Weg frei. Der Riss heilt gleich wieder. Wer anstösst oder stürzt,
-bringt das Bild zum Zerspringen.
+eine Wand. **Drücken reisst vor ihr die Welt auf:** Hinter den gezackten,
+glühenden Kanten liegt die nächste Welt, und dort steht nichts im Weg. Wer
+anstösst oder stürzt, bringt das Bild zum Zerspringen.
 
-**Beide Welten sieht man immer:** Der Boden ist ein Spiegel, und er spiegelt
-nicht diese Welt, sondern die andere. Was drüben im Weg steht, hängt dort
-kopfüber an derselben Stelle. Darum braucht es keine Zeichen und keine
-Leuchtrahmen. Ein Schnitt im Spiegelbild ist derselbe Schnitt.
+Bis zum 31. Dezember 2026 schlitzte man die Welt mit einem Strich auf, die
+andere hing im Spiegel und hatte eigene Hindernisse. Das war viel zu sehen und
+wenig zu treffen. Jetzt ist immer nur **eine** Welt zu sehen, und es kommt auf
+den Augenblick an. Punkte von früher sind nicht vergleichbar (Strecke statt
+Hindernisse); der Admin leert die Liste beim Veröffentlichen («Bestenliste
+leeren»), Läufe der Fassung `z2` werden nicht mehr abgespielt.
 
-**Der Riss** (`tiefe`, `weite`, im Kern und im Shader dieselbe Form):
+**Ein Knopf, zwei Fragen: wann und wie lange.** Gedrückt wird irgendwo im Bild,
+mit Finger, Maus oder Leertaste.
 
-- Er ist so lang wie der Strich und klafft in der Mitte halb so weit
-  (`BAUCH`), quer wie steil. Zu kurz reicht er nicht um die Wand herum.
-- Er steht am Anfang 2,4 s offen, bei 180 Einheiten 1,15 s, zuletzt 0,86 s
-  (`STEHT`), und wächst in 0,3 s zu. Zu früh ist er zu, bevor sie da ist.
-- Es gibt immer nur einen: Der nächste lässt den vorigen zuwachsen.
-- Reicht er bis in etwas hinein, das drüben steht, stösst sie dort an.
-- An der Kante gelten 0,13 Einheiten weit beide Welten: Es zählt, was besser ist.
+- **Kurz** reisst ein kleines Loch, gerade gross genug für eine Wand (`VORN`).
+- **Halten** reisst weiter auf, 2,3-mal so schnell, wie sie fährt (`WUCHS`),
+  höchstens 1,15 s lang (`LANG`). Das braucht es für alles Breite.
+- Am Ende des Risses ist sie wieder draussen, und er wächst hinter ihr zu, je
+  länger er war, desto länger (`schliesst`). **Erst dann geht der nächste auf.**
+  Wer vor dicht stehenden Dingen zu lange hält, kommt also zu spät. Zu früh
+  gedrückt gilt noch 0,13 s (`MERKT`).
+- Zu früh gedrückt ist er zu kurz, zu spät steht sie schon in der Wand.
+- Im Riss reisst es sie mit, 1,45-mal so schnell (`SOG`).
 
-**Die Welt kippen.** Ein Schnitt quer durchs ganze Bild (ab 4,8 Einheiten,
-`GROSS`) kippt die Welt, **immer**: Die andere ist jetzt diese, und im Spiegel
-taucht die nächste auf. Ist der Strich lang genug, schiesst er schon unter dem
-Finger bis an den Rand. Weggeräumt wird dabei nichts: Beide Strecken bleiben
-liegen, und was im Spiegel stand, steht danach im Weg. Erst hinsehen, dann
-kippen.
+**Das Tor:** Das letzte von sieben Hindernissen einer Welt (`AUFGABEN`) führt
+hinaus. Wer es überbrückt, reisst sie ganz auf und fährt in der nächsten weiter,
+alle zehn bis zwanzig Sekunden. Dahinter ist immer eine Pause, damit man die neue
+Welt ansehen kann; was in ihr herumsteht, taucht erst dann auf.
 
-Nach sechs Durchfahrten durch einen Riss ist die Welt ausgefranst: Der Bildrand
-glüht. Dann räumt das Kippen dazu den Weg frei und gibt 50 Punkte. Wer vorher
-kippt, fängt mit dem Ausfransen von vorn an. Das ist die Abwägung: Bleiben und
-schlitzen bringt Punkte, Kippen bringt Sicherheit. Alle 104 bis 132 Einheiten
-nach dem letzten Kippen, das erste Mal bei 58, hört eine Welt auf; dort franst
-sie von selbst aus, und nur Kippen hilft.
-
-Der Haarriss von Rand zu Rand zeigt, wie es geht: am Ende der Welt immer, sonst
-nur die ersten zwei Male, wenn sie ausgefranst ist oder wenn es hier dicht und
-drüben frei ist (`wink`).
-
-**Sechs Welten** im Ring (`WELT`), jede spiegelt die nächste: Eisstadt,
-Riesendschungel, Meeresgrund, Salzwüste mit Schiffswracks, Neonstadt,
-überwucherte Stadt am Morgen. Jede hat ihre eigenen sieben Hindernisse und
-stellt die einen lieber hin als die anderen (`VORLIEBE`, viermal so oft): Eis
-Wände, der Dschungel Pendelndes und Hängendes, das Meer Gräben, die Salzwüste
-Entgegenkommendes, die Neonstadt lange Reihen, der Morgen Haufen und Niedriges.
-Dazu ihr Wetter, ihr Geräusch (durch den Riss hört man die andere), einen Riesen als
+**Sechs Welten** im Ring (`WELT`): Eisstadt, Riesendschungel, Meeresgrund,
+Salzwüste mit Schiffswracks, Neonstadt, überwucherte Stadt am Morgen. Jede hat
+ihre eigenen sieben Hindernisse und stellt die einen lieber hin als die anderen
+(`VORLIEBE`, dreimal so oft), dazu ihr Wetter, ihr Geräusch und einen Riesen als
 Schaustück.
 
-**Die Strecke** besteht aus geprüften Figuren (`FIGUREN`), die auf zwei Bahnen
-zugleich liegen. Die ersten zehn stehen fest (`ANFANG`). Danach mischt die Saat
-jeden Lauf neu: Alle ein bis drei Figuren wechselt die Seite (`seite`), auf der
-es dicht ist, und jede neue Figur kommt ab ihrer Strecke (`REIHE`), beim ersten
-Mal für sich und mit mehr Abstand. Dieselbe Saat und dieselben Striche geben
-dieselbe Strecke; wer anders kippt, kommt durch andere Welten.
+**Die Strecke** besteht aus Figuren (`FIGUREN`). Die ersten neun Aufgaben stehen
+fest (`ANFANG`): zwei Wände, ein Breites, ein Loch, ein Haufen – alles einzeln
+und mit viel Platz –, dann erstmals zwei Wände nacheinander und zwei, die ein
+einziger Riss nehmen muss. Danach mischt die Saat, und jede neue Figur kommt ab
+ihrer Aufgabe (`REIHE`), beim ersten Mal für sich und mit mehr Abstand.
 
-| ab | neu |
+| Aufgabe | neu |
 | --- | --- |
-| 0 | Wand, Loch, breites Hindernis; etwas nur drüben; hier und drüben versetzt; eine Reihe Wände hier, drüben frei |
-| 90–170 | Loch und Wand gemischt, der Haufen (125), Entgegenkommendes (140), eng zwischen zwei Wänden |
-| 190–300 | Pendel, zwei Risse kurz nacheinander, Slalom von Welt zu Welt (235), Hängendes und Niedriges |
-| 330–560 | Füsse drüben und Kopf hier (und umgekehrt): Der Riss muss tief oder hoch liegen; Treppen, bewegte Dinge auf beiden Seiten |
+| 10–16 | Hängendes, langes Loch, breit dann kurz und umgekehrt, drei Wände |
+| 18–25 | Pendelndes, Entgegenkommendes, Loch dann Wand, Haufen dann Wand |
+| 28–41 | eng und dann gleich noch eine Wand, Wand dann Haufen, kurz–lang–kurz, vier Wände |
 
-Der Haufen (`halde`) ist aufgetürmt wie das Ende der Welt und so lang, dass kein
-Riss hinüberreicht: In beiden Fällen heisst das kippen.
+Wie weit Dichtes auseinandersteht, rechnet die Strecke aus (`dicht`): so weit,
+wie der Riss mindestens reicht, so lange er zuwächst, und dazu eine Frist für die
+Hand. Es ist also immer zu schaffen, auch wenn sie später schneller fährt. Diese
+Frist (`FREI_KURZ`, `FREI_LANG`), die Pausen (`PAUSE`) und das Tempo (`TEMPO`,
+3,9 bis 8,2 Einheiten je Sekunde) sind die Schwierigkeit; wie schnell sie
+anzieht, steht in `STUFE`: neun Aufgaben lang gar nicht, dann stetig.
 
-**Punkte:** eine je Einheit, 50 fürs Kippen einer ausgefransten Welt, 5 für einen
-Riss oder ein Kippen im letzten Augenblick (höchstens 0,24 s, bevor sie an der
-Wand ist).
+**Punkte:** eins für jedes Hindernis, dazu eins oder zwei, wenn der Riss knapp
+sitzt (`KNAPP`: vor und hinter dem Hindernis zusammen höchstens 0,6 oder 0,27 s
+zu weit).
 
-Simuliert mit je 80 Läufen und Händen, die Zeit brauchen und danebentreffen
-(`kern.pilot`, jeweils die Mitte): Neulinge 62 s / 292 Punkte, Geübte 107 s /
-562, Könner 198 s / 1437, fast fehlerlos 288 s / 2643 (neun von zehn unter
-350 s). Es lohnt sich zu wählen: Ein Könner, der an Reihen und Haufen
-kippt und sonst schlitzt, kommt auf 1746 Punkte; wer nie von sich aus kippt, auf
-669; wer es bei jeder Gelegenheit tut, auf 533. Nichts tun endet nach 3 s, blindes Schlitzen nach 7 bis 9 s mit
-höchstens 32 Punkten, blindes Kippen noch früher.
+Simuliert mit je 200 Läufen und Händen, die Zeit zum Lesen brauchen und
+danebentreffen (`kern.pilot`, jeweils die Mitte):
+
+| Hand | Sekunden | Punkte | Welten |
+| --- | --- | --- | --- |
+| zum ersten Mal | 20 | 13 | 1 |
+| Neuling | 48 | 46 | 2 |
+| geübt | 104 | 150 | 6 |
+| Könner | 150 | 286 | 9 |
+| fast fehlerlos | 232 | 626 | 17 |
+
+Auch eine Hand, die immer trifft, ist nach fünfeinhalb Minuten am Ende. Nichts
+tun oder in festem Takt drücken endet nach 2 bis 8 s mit höchstens 4 Punkten,
+immer gleich lang halten nach höchstens 14 s mit 10. Möglichst lang zu halten
+bringt keinen Vorteil.
 
 **Das Bild** (`bilder/riss/`, WebP, `STAND` im Skript erhöhen, wenn eine Datei
 unter gleichem Namen neu ist). Je Welt fünf Dateien: `-hinten`
@@ -10901,28 +10899,38 @@ im Spiel aber seit dem 30. Dezember 2026 nicht mehr vor) und `-boden` (die Struk
 des Spiegels). `-g` ist dasselbe feiner, für grosse Bildschirme. Im Speicher
 bleiben nur drei Welten (`raeumen`), und während der Fahrt geht ein Bild nach
 dem anderen auf die Grafikkarte (`dran`). Die Dateien aller Welten holt das Spiel
-gleich nach dem Start und behält sie (`DATEI`). Kippt jemand schneller, als die
-nächste Welt bereit ist, taucht im Spiegel noch einmal die eben verlassene auf
+gleich nach dem Start und behält sie (`DATEI`). Kommt jemand ans Tor, bevor die
+nächste Welt bereit ist, liegt hinter dem Riss noch einmal die eben verlassene
 (`state.statt`): Leer ist er nie.
 
 Wie viel der Strecke eine Ebene mitmacht, steht in `ZUG`: Ferne 0,14
 (hochkant 0,17), Schaustück 0,34, zwei Reihen freigestellte Dinge 0,36 und
 0,55. Das Schaustück bekommt freie Sicht: Die vordere Reihe blendet dort aus.
+Hinter dem Riss steht nur die Ferne der nächsten Welt, nichts, was wie ein
+Hindernis aussieht.
 
-Beide Welten werden in je eine Fläche gemalt, ein Shader (`FS_GANZ`) setzt sie
-zusammen: Spiegel, Riss, Kante, Licht, ausgefranster Rand. Wird das Bild zäh,
-rechnet er gröber (`STUFEN`), nie wird das Spiel langsamer. Hochkant klafft der
-Riss über dem Kopf der Kurierin höher auf, als er rechnet; für den Weg macht
-das keinen Unterschied. Ohne WebGL2 malt die gewöhnliche Leinwand dieselbe
-Szene schlichter (`?ohnegl`).
+Jede der beiden Welten wird in eine Fläche gemalt, die zweite nur, solange etwas
+aufgerissen ist; ein Shader (`FS_GANZ`) setzt sie zusammen: Spiegel, Riss, Kante,
+Licht. Wird das Bild zäh, rechnet er gröber (`STUFEN`), nie wird das Spiel
+langsamer. Der Riss ist im Bild höher, als er sein müsste: Gerechnet wird nur,
+von wo bis wo er reicht. Hindernisse sind so breit gemalt, wie sie rechnen; lange
+Löcher werden aus Rand und Mitte zusammengesetzt statt gedehnt. Ohne WebGL2 malt
+die gewöhnliche Leinwand dieselbe Szene schlichter (`?ohnegl`).
 
-Hoch wie quer sieht man 5,65 Einheiten voraus (`VORAUS`), also gleich viele
-Sekunden.
+Hoch wie quer sieht man 7,4 Einheiten voraus (`VORAUS`), also gleich viele
+Sekunden. Gerechnet wird mit 120 Schritten je Sekunde: Bei 60 ginge ein
+Sechzigstel verloren, und hier entscheiden Hundertstel.
 
-**Aufzeichnung** (Fassung `z2`): die Striche als Züge, a der Schritt (60 je
-Sekunde), b Anfang und Ende in Zwanzigsteln einer Einheit in einer Zahl (36
-Bit, `packe`), c die Nummer. Im Multiplayer trägt jeder Strich den vorigen mit;
-kommt einer zu spät, wird von vorn gerechnet. Bei weniger Bewegung
+**Vor dem Start** führt sich das Spiel vor, und ein kleines Schild zeigt, wann es
+drückt und ob «kurz» oder «halten» (`.ris-druck`). **Solange gehalten wird, reisst
+es hörbar:** ein Rauschen, das immer höher wird (`riss.reisst`). Am Schluss sagt
+die Tafel, woran es lag: zu spät gedrückt, zu kurz, der letzte war noch nicht zu,
+oder er reichte bis ins nächste Hindernis (`warum`).
+
+**Aufzeichnung** (Fassung `z3`): Drücken und Loslassen als Züge, a der Schritt
+(120 je Sekunde), b was, c die Nummer. Im Multiplayer trägt jeder Zug die zwei
+vorigen mit, denn Drücken und Loslassen liegen oft keine Zehntelsekunde
+auseinander; kommt einer zu spät, wird von vorn gerechnet. Bei weniger Bewegung
 (`prefers-reduced-motion`) ruckelt und blitzt nichts.
 
 ### Schwarzes Loch (Dezember 2026)

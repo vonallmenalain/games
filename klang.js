@@ -1228,7 +1228,6 @@
     "riss.zu": { d: "riss-zu" },
     "riss.hinein": { d: "riss-hinein" },
     "riss.kippen": { d: "riss-kippen" },
-    "riss.voll": { d: "riss-voll" },
     "riss.knapp": { d: "riss-knapp" },
     "riss.aufprall": { d: "riss-aufprall" },
     "riss.sturz": { d: "riss-sturz" },
@@ -1239,6 +1238,7 @@
     "riss.neon": { d: "riss-neon" },
     "riss.morgen": { d: "riss-morgen" },
     "riss.brett": { d: "riss-brett", schleife: true },
+    "riss.reisst": { s: "a-reissen", schleife: true },
     "riss.lufteis": { d: "riss-lufteis", schleife: true },
     "riss.luftdschungel": { d: "riss-luftdschungel", schleife: true },
     "riss.luftmeer": { d: "riss-luftmeer", schleife: true },
@@ -3632,6 +3632,7 @@
     // Goliath: Pegel der Schleifen – Anfang
     // Goliath: Pegel der Schleifen – Ende
     // Riss: Pegel der Schleifen – Anfang
+    "a-reissen": 1,
     // Riss: Pegel der Schleifen – Ende
     // Schwarzes Loch: Pegel der Schleifen – Anfang
     "a-swl-sog": -6,
@@ -3707,6 +3708,16 @@
         n += 1;
       }, 25);
       return { setze: (w) => { k = w; } };
+    }),
+    // Etwas reisst auf, solange man hält: Rauschen, das immer höher wird (Riss)
+    "a-reissen": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle());
+      const fl = filter("bandpass", 420, 0.9);
+      const g = verst(0.3);
+      s.connect(fl).connect(g).connect(aus);
+      let k = 0;
+      takt(() => { glatt(g.gain, 0.22 + 0.14 * Math.random(), 0.015); glatt(fl.frequency, (420 + 1080 * k) * (0.9 + 0.2 * Math.random()), 0.03); }, 45);
+      return { setze: (w) => { k = w; glatt(fl.frequency, 420 + 1080 * k, 0.03); } };
     }),
     "a-kies": () => schleifeBauen(({ aus, merke, takt }) => {
       const s = merke(rauschQuelle());

@@ -1,34 +1,32 @@
 /*
  * riss.js – Riss.
  * ---------------------------------------------------------------------------
- * Eine Kurierin auf einem Schwebebrett fährt über einen endlosen Spiegel. Was
- * über dem Boden steht, ist diese Welt; was sich im Boden spiegelt, ist nicht
- * ihr Bild, sondern die andere. Ein Strich mit dem Finger schlitzt diese Welt
- * auf: Im Riss steht die andere, an derselben Stelle, Punkt für Punkt.
+ * Eine Kurierin auf einem Schwebebrett fährt durch eine Welt, die ihr alles in
+ * den Weg stellt. Drücken reisst vor ihr ein Loch hinein: Dahinter liegt eine
+ * andere Welt, und dort ist der Weg frei.
  *
- *   Riss      wo diese Welt eine Wand hat, geht es durch den Riss weiter. Er
- *             steht gut eine Sekunde offen, dann wächst er zu – zu früh ist er
- *             also zu, zu kurz reicht er nicht, und wo drüben etwas steht, darf
- *             er nicht hinreichen. Es gibt immer nur einen
- *   Kippen    ein Strich quer durchs ganze Bild reisst die Welt um, jederzeit:
- *             Die andere ist jetzt diese, und im Spiegel taucht eine neue auf.
- *             Was drüben stand, steht dann im Weg – erst hinsehen, dann kippen
- *   Rand      jede Fahrt durch einen Riss franst den Rand des Bildes weiter
- *             aus. Ist er ganz ausgefranst, zerspringt beim Kippen alles, was
- *             in der Nähe steht. Wer vorher kippt, fängt damit von vorn an
+ *   kurz      antippen reisst ein kleines Loch, gerade gross genug für eine Wand
+ *   halten    solange gedrückt ist, reisst es weiter auf – für alles Breite
+ *   zu        am Ende des Risses ist sie wieder draussen, und er wächst hinter
+ *             ihr zu. Erst dann geht der nächste auf, und ein grosser braucht
+ *             länger. Wer vor dicht stehenden Dingen zu lange hält, kommt zu spät
+ *   Tor       das letzte Hindernis einer Welt: Wer es überbrückt, reisst sie
+ *             ganz auf und fährt in der nächsten weiter
  *
- * Punkte: die Strecke, 50 für jedes Kippen einer ausgefransten Welt, 5 für jede
- * Wand, der sie erst im letzten Augenblick entkam.
+ * Es ist immer nur eine Welt zu sehen; die andere zeigt sich im Riss, ohne ein
+ * einziges Hindernis. Punkte: eins für jedes Hindernis, dazu eins oder zwei,
+ * wenn der Riss knapp sitzt.
  *
  * Aufbau dieser Datei:
  *
- *   kern      die Regeln, ohne ein einziges Bild: 60 Schritte je Sekunde,
- *             Striche hinein (tu), Ereignisse heraus. Gerechnet wird in
- *             Einheiten (so gross wie die Kurierin), nie in Bildpunkten: Hoch
- *             und quer sieht man gleich weit voraus. Dazu der eingebaute Pilot
- *   BILD      WebGL2. Jede der beiden Welten wird für sich in eine eigene
- *             Fläche gemalt; ein letzter Durchgang setzt sie zusammen – oben,
- *             im Spiegel und im Riss – und malt die Kante
+ *   kern      die Regeln, ohne ein einziges Bild: 120 Schritte je Sekunde,
+ *             Drücken und Loslassen hinein (tu), Ereignisse heraus. Gerechnet
+ *             wird in Einheiten (so gross wie die Kurierin), nie in
+ *             Bildpunkten: Hoch und quer sieht man gleich weit voraus. Dazu
+ *             der eingebaute Pilot
+ *   BILD      WebGL2. Jede Welt wird für sich in eine eigene Fläche gemalt; ein
+ *             letzter Durchgang setzt sie zusammen – oben, im Spiegel des
+ *             Bodens und im Riss – und malt die Kante
  *   Ablauf    Start, Ende, Zuschauen, Töne
  */
 (() => {
@@ -36,328 +34,240 @@
   // KERN-ANFANG (scripts/check-spiele.mjs und die Schwierigkeitsmessung lesen
   // bis KERN-ENDE und rechnen damit ohne Browser)
   const kern = (() => {
-    const HZ = 60, DT = 1 / HZ, S_ = (s) => Math.round(s * HZ);
-    const TU = { START: 0, STRICH: 1, SCHLUSS: 2 };
+    const HZ = 120, DT = 1 / HZ, S_ = (s) => Math.round(s * HZ);
+    const TU = { START: 0, AN: 1, AUS: 2, SCHLUSS: 3 };
     const K = {
       HZ, TU,
-      VORAUS: 5.65,                    // so weit voraus reicht das Bild, hoch wie quer
-      WELTEN: 6,
-      // Wo die Kurierin anstösst: vier Punkte (vor ihrer Mitte, über dem Boden)
-      KOERPER: [[0.26, 0.3], [-0.26, 0.3], [0.12, 0.66], [0.04, 1.0]],
-      RAND: 0.13,                      // so nah an der Risskante gelten beide Welten
-      KANTE: 0.07,                     // so viel schmaler als gemalt ist jedes Hindernis
-      MIN: 0.7, BAUCH: 0.52, BAUCH_MAX: 2, LANG_MAX: 9,
-      AUF: S_(0.07), ZU: S_(0.3),
-      // Ab GROSS kippt ein Schnitt die ganze Welt, immer. Räumt sie dabei den
-      // Weg frei (FREI), war sie ausgefranst: nach FASSEN Durchfahrten.
-      GROSS: 4.8, FASSEN: 6, KIPPZEIT: S_(0.7), FREI: 7.2,
-      LUFT: 6, KNAPP: S_(0.24),
-      BONUS_KIPP: 50, BONUS_KNAPP: 5,
-      ANLAUF: 8.2,
-      TEMPO: [[0, 2.5], [60, 2.75], [150, 3.5], [300, 4.5], [560, 5.55], [900, 6.6], [1400, 7.7], [2000, 8.8]],
-      STEHT: [[0, 2.4], [30, 1.95], [70, 1.5], [180, 1.15], [360, 0.98], [800, 0.86]],
-      PAUSE: [[0, 2.15], [60, 1.75], [150, 1.3], [300, 0.98], [560, 0.78], [900, 0.64], [1400, 0.54]],
-      LUECKE: [[0, 1.5], [120, 1.15], [340, 0.85], [700, 0.66], [1200, 0.54]],
-      ENDE_ERST: 58, ENDE_AB: [104, 132], ENDE_LANG: 17,
+      VORAUS: 7.4,                     // so weit voraus reicht das Bild, hoch wie quer
+      WELTEN: 6, AUFGABEN: 7,          // so viele Aufgaben hat eine Welt, dann kommt die nächste
+      LEIB: 0.23,                      // so weit reicht die Kurierin nach vorn und hinten
+      KANTE: 0.06, GNADE: 0.035,       // so viel schmaler als gemalt ist ein Hindernis, so wenig darf überlappen
+      LOCHRAND: 0.16,
+      // Der Riss: So weit reicht er beim Antippen, so viel mal schneller als
+      // die Fahrt wächst er beim Halten, und so lange höchstens.
+      HINTEN: 0.27, VORN: 1.76, WUCHS: 2.34, KURZ: S_(0.04), LANG: S_(1.15),
+      SOG: 1.45,                       // im Riss reisst es sie mit
+      ZU: [0.04, 5.5],                 // so lange wächst er zu: fest und je Länge
+      MERKT: S_(0.13),                 // zu früh gedrückt, gilt es so lange noch
+      WECHSEL: S_(0.65),
+      ANLAUF: 9,
+      TEMPO: [[0, 3.9], [60, 4.55], [130, 5.15], [220, 5.65], [360, 6.1], [600, 6.5], [1200, 7.1], [2400, 8.2]],
+      // Wie schwer es ist (0 bis 1 und darüber), nach der Zahl der Aufgaben
+      STUFE: [[0, 0], [9, 0], [16, 0.2], [28, 0.49], [42, 0.72], [63, 0.89], [91, 1], [140, 1.1], [210, 1.2], [300, 1.25]],
+      // Bei Stufe 0 und bei Stufe 1, in Sekunden: die Pause nach einer Aufgabe,
+      // und was nach einem kurzen oder langen Riss bis zum nächsten bleibt
+      PAUSE: [1.5, 0.62], FREI_KURZ: [0.55, 0.08], FREI_LANG: [1, 0.2],
+      KNAPP: [0.6, 0.27],              // so viel zu weit gerissen (Sekunden Fahrt): dafür 1, 2 Punkte dazu
+      LUFT: 0.45,
     };
     const linie = (P, n) => {
       if (n <= P[0][0]) return P[0][1];
       for (let i = 1; i < P.length; i += 1) if (n <= P[i][0]) { const a = P[i - 1], b = P[i]; return a[1] + (b[1] - a[1]) * (n - a[0]) / (b[0] - a[0]); }
       return P[P.length - 1][1];
     };
+    const zw = (p, k) => p[0] + (p[1] - p[0]) * k;
     const tempo = (x) => linie(K.TEMPO, x);
+    const stufe = (nr) => linie(K.STUFE, nr);
+    const wuchs = (v) => K.WUCHS * v;
+    const schliesst = (L, v) => K.ZU[0] + L / (K.ZU[1] * v);
     function wuerfel(saat) {
       let a = saat >>> 0;
       return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     }
 
     // -----------------------------------------------------------------------
-    // Die Hindernisse
+    // Die Strecke
     // -----------------------------------------------------------------------
-    // bahn  0 oder 1: auf welcher der beiden Strecken es steht. Sie liegen
-    //       übereinander und bleiben liegen, wenn die Welt kippt: S.hier sagt,
-    //       welche gerade diese ist. 2: immer in dieser (das Ende der Welt)
-    // x, w  linke Kante und Breite; bei bewegten die Mitte der Begegnung
-    // u, o  Unter- und Oberkante; loch: hier fehlt der Boden
-    const GESTALT = {
-      wand: { w: 1.0, u: 0, o: 2.6 }, breit: { w: 2.4, u: 0, o: 2.2 }, loch: { w: 1.9, loch: true },
-      niedrig: { w: 1.1, u: 0, o: 0.52 }, haenger: { w: 1.1, u: 0.8, o: 9 },
-      pendel: { w: 0.9, u: 0.05, o: 0.95, geht: true }, renner: { w: 1.5, u: 0, o: 1.15, geht: true },
-      halde: { w: 5.2, u: 0, o: 3 }, ende: { w: K.ENDE_LANG, u: 0, o: 3 },
-    };
+    // x, w  linke Kante und Breite; bei bewegten dort, wo man ihnen begegnet
+    // gr    die Gruppe: was dicht genug steht, dass ein Riss für alles reicht
+    // welt  die wievielte Welt; nur die gezeigte ist fest
+    // tor   das letzte einer Welt
     // Wo es gerade ist, wenn die Kurierin bei x ist – nur davon hängt es ab.
     // Ein Renner kommt ihr entgegen und ist genau bei h.x, wenn sie dort ist.
     function ort(h, x) {
-      if (h.art === "renner") return h.x + (h.x - x) * h.q;
+      if (h.art === "renner") return h.x + Math.max(0, h.x - x) * h.q;
       if (h.art === "pendel") return h.x + Math.sin((x - h.x) / h.t + h.p) * h.a;
       return h.x;
     }
-    const links = (h, x) => (h.geht ? ort(h, x) - h.w / 2 : h.x);
-
-    // Ein Abschnitt ist eine kurze, geprüfte Figur aus Hindernissen. d: Weg in
-    // Einheiten, B: was dort steht. v Tempo, g die kleinste Lücke zwischen
-    // einem Ding hier und einem drüben, an der ein Riss sauber enden kann.
-    // Bahn 0 ist die, auf der sich der Abschnitt abspielt (S.seite sagt, welche
-    // Strecke das ist), 1 die andere. Von dort gesehen ist er oft leicht.
-    const H = (art, bahn, x, mehr = null) => ({ art, bahn, x, ...GESTALT[art], ...mehr });
+    // Eine Aufgabe ist eine kurze Figur. Was nacheinander gerissen sein will,
+    // steht so weit auseinander, dass es geht (dicht) – je schwerer, desto knapper.
     const FIGUREN = {
-      wand: (z) => [H("wand", 0, 0, { w: 0.95 + 0.25 * z() })],
-      loch: (z) => [H("loch", 0, 0, { w: 1.5 + 1.0 * z() })],
-      breit: (z) => [H("breit", 0, 0, { w: 2.2 + 0.4 * z() })],
-      drueben: (z) => [H(z() < 0.5 ? "wand" : "breit", 1, 0)],
-      drueben2: (z, v, g) => [H("wand", 1, 0), H("breit", 1, 1 + Math.max(1.4 * g, 0.4 * v))],
-      doppel: (z, v, g) => [H("wand", 0, 0), H("wand", 1, 1 + g)],
-      vorher: (z, v, g) => [H("wand", 1, 0), H("wand", 0, 1 + g)],
-      eng: (z, v, g) => [H("wand", 1, 0), H("wand", 0, 1 + g), H("wand", 1, 2 + 2 * g)],
-      lochwand: (z, v, g) => [H("loch", 0, 0, { w: 1.6 }), H("wand", 1, 1.6 + g)],
-      wandloch: (z, v, g) => [H("wand", 0, 0), H("loch", 1, 1 + g, { w: 1.7 })],
-      zweimal: (z, v, g) => { const l = Math.max(1 + 2 * g, 0.62 * v); return [H("wand", 0, 0), H("wand", 1, 1 + (l - 1) / 2), H("wand", 0, 1 + l)]; },
-      treppe: (z, v, g) => { const l = Math.max(1 + 2 * g, 0.6 * v); return [H("loch", 0, 0, { w: 1.5 }), H("wand", 1, 1.5 + (l - 1) / 2), H("wand", 0, 1.5 + l), H("wand", 1, 2.5 + l + g)]; },
-      renner: (z) => [H("renner", 0, 1.2, { q: 0.3 + 0.25 * z() })],
-      rennerdrueben: (z, v, g) => [H("wand", 0, 0), H("renner", 1, 1.9 + g, { q: 0.4 })],
-      rennerwand: (z, v, g) => [H("renner", 0, 1, { q: 0.5 }), H("wand", 1, 1.8 + g)],
-      pendel: (z) => [H("pendel", 0, 1.2, { a: 0.8, t: 0.95, p: z() < 0.5 ? 0 : Math.PI })],
-      pendeldrueben: (z, v, g) => [H("wand", 0, 0), H("pendel", 1, 2.0 + g, { a: 0.55, t: 0.95, p: z() < 0.5 ? 0 : Math.PI })],
-      // Hier dicht, drüben frei: Einzeln geschlitzt ist das harte Arbeit, wer
-      // die Welt kippt, fährt daran vorbei.
-      reihe: (z, v, g) => { const l = 1 + Math.max(1.2 * g + 1.4 * Math.max(0, g - 0.9), 0.36 * v), n = g > 1.2 || z() < 0.5 ? 3 : 4; return Array.from({ length: n }, (_, i) => H("wand", 0, i * l)); },
-      // Zu lang für einen Riss, aufgetürmt wie das Ende der Welt: Hier hilft nur kippen.
-      halde: (z, v, g) => { const w = 5.2 + 1.6 * z(); return [H("halde", 0, 0, { w }), H("wand", 1, w + Math.max(1.8 * g, 0.45 * v))]; },
-      // Abwechselnd hier und drüben: von Welt zu Welt.
-      slalom: (z, v, g) => { const q = Math.max(2.1 * g, 0.5 * v); return [0, 1, 0].map((b, i) => H("breit", b, i * (2.4 + q))); },
-      niedrig: () => [H("niedrig", 0, 0)],
-      haenger: () => [H("haenger", 0, 0)],
-      // Die Füsse drüben, der Kopf hier: Der Riss muss tief und flach liegen.
-      fuesse: () => [H("niedrig", 0, 0, { w: 0.95 }), H("haenger", 1, -0.1)],
-      // Der Kopf drüben, die Füsse hier: Er muss darüber liegen.
-      kopf: () => [H("haenger", 0, 0), H("niedrig", 1, 0.1, { w: 0.95 })],
-      dicht: (z, v, g) => { const l = Math.max(1 + 2 * g, 0.55 * v); return [H("wand", 0, 0), H("wand", 1, 1 + (l - 1) / 2), H("loch", 0, 1 + l, { w: 1.4 }), H("wand", 1, 2.4 + l + (l - 1) / 2), H("wand", 0, 2.4 + 2 * l)]; },
+      wand: (F) => F.wand(), haenger: (F) => F.setz("haenger", 1.1), loch: (F) => F.setz("loch", 0.55 * F.v), langloch: (F) => F.setz("loch", F.von(0.9, 1.15) * F.v),
+      breit: (F) => F.breit(), halde: (F) => F.halde(), renner: (F) => F.setz("renner", 1.5, { q: 0.35 }), pendel: (F) => F.setz("pendel", 0.9, { a: 0.55, t: 0.95, p: F.z() < 0.5 ? 0 : Math.PI }),
+      eng: (F) => F.eng(),
+      zwei: (F) => { F.wand(); F.dicht(); F.wand(); }, drei: (F) => { F.wand(); F.dicht(); F.wand(); F.dicht(); F.wand(); },
+      lochwand: (F) => { F.setz("loch", 0.55 * F.v); F.dicht(); F.wand(); }, wandloch: (F) => { F.wand(); F.dicht(); F.setz("loch", 0.7 * F.v); },
+      breitwand: (F) => { F.breit(); F.dicht(); F.wand(); }, wandbreit: (F) => { F.wand(); F.dicht(); F.breit(); },
+      haldewand: (F) => { F.halde(); F.dicht(1.35); F.wand(); }, wandhalde: (F) => { F.wand(); F.dicht(); F.halde(); }, engwand: (F) => { F.eng(); F.dicht(); F.wand(); },
+      kurzlangkurz: (F) => { F.wand(); F.dicht(); F.breit(); F.dicht(1.25); F.wand(); }, vier: (F) => { F.wand(); F.dicht(); F.wand(); F.dicht(); F.wand(); F.dicht(); F.wand(); },
     };
-    // Die ersten Abschnitte kommen in fester Reihe: Neues immer einzeln.
-    const ANFANG = ["wand", "wand", "drueben", "loch", "wand", "reihe", "doppel", "breit", "drueben2", "loch"];
-    // Ab hier (Strecke) darf eine Figur kommen; beim ersten Mal kommt sie für
-    // sich. gewicht: wie oft, bis: ab dieser Strecke nicht mehr.
+    // Die ersten Aufgaben kommen in fester Reihe: Neues immer einzeln.
+    const ANFANG = ["wand", "wand", "breit", "loch", "halde", "wand", "zwei", "breit", "eng"];
+    // Ab dieser Aufgabe darf eine Figur kommen; beim ersten Mal kommt sie für
+    // sich, mit Abstand. g: wie oft
     const REIHE = [
-      { f: "wand", ab: 0, g: 2, bis: 520 }, { f: "loch", ab: 0, g: 2, bis: 700 }, { f: "breit", ab: 0, g: 2 }, { f: "drueben2", ab: 0, g: 1 }, { f: "reihe", ab: 0, g: 3 },
-      { f: "doppel", ab: 0, g: 3 }, { f: "vorher", ab: 66, g: 3 }, { f: "lochwand", ab: 90, g: 2 }, { f: "renner", ab: 140, g: 2 }, { f: "wandloch", ab: 115, g: 2 }, { f: "halde", ab: 125, g: 2 }, { f: "slalom", ab: 235, g: 3 },
-      { f: "eng", ab: 170, g: 3 }, { f: "pendel", ab: 190, g: 2 }, { f: "zweimal", ab: 215, g: 3 }, { f: "haenger", ab: 250, g: 1, bis: 420 }, { f: "rennerdrueben", ab: 275, g: 2 }, { f: "niedrig", ab: 300, g: 1, bis: 420 },
-      { f: "fuesse", ab: 330, g: 2 }, { f: "treppe", ab: 360, g: 3 }, { f: "kopf", ab: 400, g: 2 }, { f: "rennerwand", ab: 430, g: 2 }, { f: "pendeldrueben", ab: 460, g: 2 }, { f: "dicht", ab: 560, g: 4 },
+      { f: "wand", ab: 0, g: 2, bis: 60 }, { f: "loch", ab: 0, g: 1.5 }, { f: "breit", ab: 0, g: 2 }, { f: "halde", ab: 0, g: 2 }, { f: "zwei", ab: 0, g: 2 }, { f: "eng", ab: 0, g: 2 },
+      { f: "haenger", ab: 9, g: 1, bis: 60 }, { f: "langloch", ab: 10, g: 1.5 }, { f: "breitwand", ab: 12, g: 2.5 }, { f: "wandbreit", ab: 14, g: 2.5 }, { f: "drei", ab: 16, g: 2.5 }, { f: "pendel", ab: 18, g: 1 },
+      { f: "renner", ab: 21, g: 1 }, { f: "lochwand", ab: 23, g: 2 }, { f: "haldewand", ab: 25, g: 2.5 }, { f: "engwand", ab: 28, g: 2.5 }, { f: "wandhalde", ab: 31, g: 2.5 }, { f: "wandloch", ab: 33, g: 2 }, { f: "kurzlangkurz", ab: 38, g: 3 }, { f: "vier", ab: 44, g: 3 },
     ];
     // Was eine Welt gern hinstellt, der Reihe nach wie die Welten im Bild: Eis,
     // Dschungel, Meer, Salz, Neon, Morgen. Es kommt dort VORZUG mal so oft.
-    const VORZUG = 4, VORLIEBE = [
-      ["wand", "doppel", "vorher", "eng"], ["pendel", "pendeldrueben", "haenger", "kopf"], ["loch", "lochwand", "wandloch", "treppe"],
-      ["renner", "rennerdrueben", "rennerwand", "breit"], ["reihe", "zweimal", "slalom", "dicht"], ["halde", "niedrig", "fuesse", "loch"],
+    const VORZUG = 3, VORLIEBE = [
+      ["wand", "zwei", "drei"], ["haenger", "breit", "breitwand", "pendel"], ["loch", "langloch", "lochwand", "wandloch", "wandbreit"],
+      ["eng", "renner", "engwand"], ["zwei", "drei", "vier", "engwand"], ["halde", "haldewand", "wandhalde", "kurzlangkurz"],
     ];
-    // Ein Lauf braucht vom Zufall nur seine Saat: Dieselbe Saat und dieselben
-    // Striche geben dieselbe Strecke. Wer anders kippt, kommt durch andere Welten.
+    const WAND = [1.2, 1.3, 1.22, 1.5, 1.2, 1.36];
+    // Ein Lauf braucht vom Zufall nur seine Saat: Dieselbe Saat gibt dieselbe
+    // Strecke, und dasselbe Drücken denselben Lauf.
     function neueWelt(zahl) { return { saat: Math.floor(zahl() * 4294967296) >>> 0 }; }
 
     function neuerLauf(W) {
       const S = {
-        W, tick: 0, x: 0, v: tempo(0), hier: 0, welt: 0, aus: false, grund: "", punkte: 0, strecke: 0, kipp: 0, reif: 0, knapp: 0, durch: 0,
-        ladung: 0, dinge: [], nr: 0, bis: K.ANLAUF, ende: K.ENDE_ERST, seite: 0, nochmal: 0, z: wuerfel(W.saat ^ 0x51ed270b), ze: wuerfel(W.saat ^ 0x2c1b3c6d), alt: "", gab: new Set(),
-        riss: null, alt2: null, nrRiss: 0, kippt: null, luft: 0, drin: false, ereignis: [],
+        W, tick: 0, x: 0, v: tempo(0), welt: 0, aus: false, grund: "", warum: "", punkte: 0, durch: 0, bonus: 0, knapp: 0,
+        dinge: [], nr: 0, gr: 0, bau: 0, seit: 0, bis: K.ANLAUF, nrDing: 0, z: wuerfel(W.saat ^ 0x51ed270b), alt: "", gab: new Set(),
+        riss: null, nrRiss: 0, an: false, will: -1, seitZu: -999, stockt: -999, wechsel: 0, ereignis: [],
       };
       nachlegen(S);
       return S;
     }
     function figurWahl(S) {
       if (S.nr < ANFANG.length) return ANFANG[S.nr];
-      const x = S.bis, neu = REIHE.find((r) => r.ab > 0 && x >= r.ab && !S.gab.has(r.f)); if (neu) return neu.f;
-      const mag = VORLIEBE[(S.welt + (S.seite === S.hier ? 0 : 1)) % K.WELTEN], g = (r) => (x < r.ab || x > r.bis || r.f === S.alt ? 0 : mag.includes(r.f) ? r.g * VORZUG : r.g);
+      const neu = REIHE.find((r) => r.ab > 0 && S.nr >= r.ab && !S.gab.has(r.f)); if (neu) return neu.f;
+      const mag = VORLIEBE[S.bau % K.WELTEN], g = (r) => (S.nr < r.ab || S.nr > (r.bis || 1e9) || r.f === S.alt ? 0 : mag.includes(r.f) ? r.g * VORZUG : r.g);
       let summe = 0; for (const r of REIHE) summe += g(r);
       let w = S.z() * summe; for (const r of REIHE) { const k = g(r); w -= k; if (k && w <= 0) return r.f; }
       return "wand";
     }
-    // Weit genug vor dem Bild legt der Lauf den nächsten Abschnitt hin.
+    // Weit genug vor dem Bild legt der Lauf die nächste Aufgabe hin.
     function nachlegen(S) {
-      while (S.bis < S.x + 16) {
-        if (S.bis >= S.ende) { const x = S.bis + 0.4; S.dinge.push({ ...H("ende", 2, x), nr: S.nr, id: S.nr * 16 + 15 }); S.ende = Infinity; S.bis = x + K.ENDE_LANG + 4; continue; }
-        // Mal ist es hier dicht und drüben licht, mal umgekehrt, ein paar Abschnitte lang.
-        if (S.nr >= ANFANG.length && (S.nochmal -= 1) < 0) { S.seite = 1 - S.seite; S.nochmal = Math.floor(S.z() * 3); }
-        const f = figurWahl(S), neu = !S.gab.has(f), v = tempo(S.bis), g = linie(K.LUECKE, S.bis); S.gab.add(f); S.alt = f;
-        const l = FIGUREN[f](S.z, v, g), x0 = S.bis + (neu && S.nr >= ANFANG.length ? 0.5 * v : 0); let ende = x0;
-        l.forEach((h, i) => { h.x += x0; h.nr = S.nr; h.id = S.nr * 16 + i; h.bahn = S.seite ? 1 - h.bahn : h.bahn; h.figur = f; S.dinge.push(h); ende = Math.max(ende, h.geht ? h.x + 0.8 : h.x + h.w); });
-        S.nr += 1; S.bis = ende + linie(K.PAUSE, S.bis) * v * (0.9 + 0.25 * S.z()) + (neu ? 0.4 * v : 0);
+      while (S.bis < S.x + 26) {
+        const f = figurWahl(S), neu = !S.gab.has(f), v = tempo(S.bis), k = stufe(S.nr), z = S.z, l = []; S.gab.add(f); S.alt = f;
+        let weit = neu && S.nr >= ANFANG.length ? 0.4 * v : 0, gruppe = weit;
+        const F = {
+          v, z, von: (a, b) => a + (b - a) * z(),
+          setz(art, w, mehr = null) { l.push({ art, x: S.bis + weit, w, welt: S.bau, gr: S.gr, nr: S.nr, id: (S.nrDing += 1), ...mehr }); weit += w; },
+          wand: () => F.setz("wand", WAND[S.bau % K.WELTEN]), breit: () => F.setz("breit", F.von(0.62, 0.8) * v), halde: () => F.setz("halde", Math.min(6.4, F.von(1.05, 1.4) * v)),
+          eng() { F.wand(); weit += 0.64; F.wand(); },
+          // Nach einer Gruppe darf die nächste erst so spät kommen, dass eine
+          // Hand es schafft: So weit reicht der Riss mindestens, so lange wächst
+          // er zu, und dazu kommt Zeit für die Hand.
+          dicht(mehr = 1) { const b = weit - gruppe, kurz = K.VORN - 0.35 + 0.06 * wuchs(v), ende = Math.max(b + 0.2, kurz); weit = gruppe + ende + (schliesst(ende + 0.62, v) + 0.03 + zw(b + 0.2 > kurz ? K.FREI_LANG : K.FREI_KURZ, k) * mehr) * v + 0.35; S.gr += 1; gruppe = weit; },
+        };
+        FIGUREN[f](F); S.gr += 1; S.nr += 1; S.seit += 1; for (const h of l) { h.figur = f; S.dinge.push(h); }
+        S.bis += weit + v * zw(K.PAUSE, k) + (neu ? 0.3 * v : 0);
+        // Das letzte einer Welt steht still, damit man das Tor kommen sieht.
+        if (S.seit >= K.AUFGABEN && f !== "renner" && f !== "pendel") { S.seit = 0; l[l.length - 1].tor = true; S.bau += 1; S.bis += 0.9 * v; }
       }
-    }
-
-    // -----------------------------------------------------------------------
-    // Der Riss
-    // -----------------------------------------------------------------------
-    const laenge = (r) => Math.hypot(r.bx - r.ax, r.by - r.ay);
-    const bauch = (L) => Math.min(L * K.BAUCH, K.BAUCH_MAX);
-    // Wie weit er offen ist (0 bis 1), t Schritte nach dem Schnitt.
-    function weite(r, t) {
-      if (t < 0) return 0; if (t < K.AUF) return (t + 1) / (K.AUF + 1);
-      const z = t - r.steht; return z <= 0 ? 1 : z >= K.ZU ? 0 : 1 - (z / K.ZU) ** 1.6;
-    }
-    function tiefe1(r, o, x, y) {
-      const dx = r.bx - r.ax, dy = r.by - r.ay, L = r.L, ex = dx / L, ey = dy / L, px = x - r.ax, py = y - r.ay, t = (px * ex + py * ey) / L;
-      if (t < 0) return -Math.hypot(px, py); if (t > 1) return -Math.hypot(x - r.bx, y - r.by);
-      return (4 * t * (1 - t)) ** 0.72 * r.b * o - Math.abs(py * ex - px * ey);
-    }
-    // Wie tief ein Punkt im Riss liegt (negativ: daneben). Der Boden ist ein
-    // Spiegel: Ein Schnitt im Spiegelbild ist derselbe Schnitt.
-    // Beide Hälften gehen am Boden weich ineinander über.
-    const tiefe = (r, o, x, y) => { const a = tiefe1(r, o, x, y), b = tiefe1(r, o, x, -y), w = Math.min(1.4, Math.max(0.05, Math.min(Math.abs(r.ay), Math.abs(r.by)) * 2.2)), h = Math.max(w - Math.abs(a - b), 0) / w; return Math.max(a, b) + h * h * w * 0.25; };
-    function imRiss(S, x, y) {
-      let m = -9; for (const r of [S.riss, S.alt2]) { if (!r) continue; const o = weite(r, S.tick - r.t0); if (o > 0) m = Math.max(m, tiefe(r, o, x, y)); }
-      return m;
     }
 
     // -----------------------------------------------------------------------
     // Eingabe und Schritt
     // -----------------------------------------------------------------------
-    // Ein Strich steht in der Aufzeichnung als eine Zahl: Anfang und Ende,
-    // waagrecht ab der Kurierin, senkrecht ab dem Boden, in Zwanzigsteln.
-    const RX = 6, RY = 12.8;
-    const stelle = (v, r, n) => Math.max(0, Math.min(n, Math.round((v + r) * 20)));
-    const packe = (S, ax, ay, bx, by) => ((stelle(ax - S.x, RX, 511) * 512 + stelle(ay, RY, 511)) * 512 + stelle(bx - S.x, RX, 511)) * 512 + stelle(by, RY, 511);
-    function entpacke(p) { const l = []; for (let i = 0; i < 4; i += 1) { const u = Math.floor(p / 512); l.unshift(p - u * 512); p = u; } return [l[0] / 20 - RX, l[1] / 20 - RY, l[2] / 20 - RX, l[3] / 20 - RY]; }
-    const hierHat = (S, h) => h.bahn === 2 || h.bahn === S.hier;
-
-    function tu(S, art, p = 0) {
+    function tu(S, art) {
       if (S.aus) return false;
       if (art === TU.SCHLUSS) { S.aus = true; S.grund = "zeit"; S.ereignis.push({ art: "aus", grund: "zeit" }); return true; }
-      if (art !== TU.STRICH) return false;
-      let [ax, ay, bx, by] = entpacke(p); ax += S.x; bx += S.x;
-      let L = Math.hypot(bx - ax, by - ay); if (L < K.MIN) return false;
-      if (L >= K.GROSS) { kippen(S, ax, ay, bx, by, L); return true; }
-      if (L > K.LANG_MAX) { const k = K.LANG_MAX / L; bx = ax + (bx - ax) * k; by = ay + (by - ay) * k; L = K.LANG_MAX; }
-      // Es gibt immer nur einen: Der vorige beginnt im selben Augenblick zuzuwachsen.
-      if (S.riss) { S.alt2 = S.riss; S.alt2.steht = Math.min(S.alt2.steht, S.tick - S.alt2.t0); }
-      S.nrRiss += 1; S.riss = { ax, ay, bx, by, L, b: bauch(L), t0: S.tick, steht: S_(linie(K.STEHT, S.x)), nr: S.nrRiss };
-      S.ereignis.push({ art: "riss", r: S.riss });
-      return true;
+      if (art === TU.AN) { if (S.an) return false; S.an = true; S.will = S.tick + K.MERKT; if (S.riss || S.wechsel) { S.stockt = S.tick; S.ereignis.push({ art: "stockt" }); } return true; }
+      if (art === TU.AUS) { if (!S.an) return false; S.an = false; return true; }
+      return false;
     }
-    /*
-     * Die Welt kippt: Die andere ist jetzt diese, und im Spiegel steigt die
-     * nächste auf. Beide Strecken bleiben liegen – was drüben stand, steht nun
-     * im Weg. War die Welt ausgefranst, zerspringt dazu alles, was in der Nähe
-     * steht, und es gibt den Zuschlag.
-     */
-    function kippen(S, ax, ay, bx, by, L) {
-      const reif = S.ladung >= 1, ende = S.dinge.some((h) => h.art === "ende"), weg = reif ? S.dinge.filter((h) => h.x < S.x + K.FREI && links(h, S.x) < S.x + K.FREI && h.x + h.w > S.x - 1) : [];
-      // Im letzten Augenblick vor dem Aufprall zählt es wie ein knapper Riss.
-      const eng = S.dinge.some((h) => { if (h.loch || !hierHat(S, h)) return false; const d = links(h, S.x) - S.x - 0.26; return d > -0.1 && d <= S.v * K.KNAPP * DT; });
-      S.dinge = S.dinge.filter((h) => h.art !== "ende" && !weg.includes(h) && !(reif && h.x <= S.x));
-      S.hier = 1 - S.hier; S.welt += 1; S.ladung = 0; S.kipp += 1; if (reif) S.reif += 1; if (eng) S.knapp += 1; S.riss = S.alt2 = null; S.luft = 0;
-      // Das Ende gehörte zur alten Welt: Hinter dem Bildrand geht es weiter.
-      if (ende) { if (reif) S.dinge = S.dinge.filter((h) => h.x < S.x + K.FREI); S.bis = Math.max(S.x + K.FREI, ...S.dinge.map((h) => h.x + h.w)) + 1.2 * S.v; }
-      S.ende = S.x + K.ENDE_AB[0] + (K.ENDE_AB[1] - K.ENDE_AB[0]) * S.ze();
-      S.kippt = { ax, ay, bx, by, L, t0: S.tick };
-      zaehle(S); S.ereignis.push({ art: "kipp", r: S.kippt, weg, reif, eng }); nachlegen(S);
+    const zaehle = (S) => { S.punkte = S.durch + S.bonus; };
+    const offen = (S) => Boolean(S.riss) && S.riss.zu < 0;
+    function festmachen(S) { const r = S.riss; if (r && r.haelt) { r.haelt = false; S.ereignis.push({ art: "fest", r }); } }
+    // Je knapper der Riss sitzt, desto mehr zählt er.
+    function werten(S) {
+      const r = S.riss, v = tempo(S.x), da = S.dinge.filter((h) => { if (h.durch || h.welt !== S.welt) return false; const l = ort(h, S.x); return l > r.s - 0.1 && l + h.w < Math.max(r.e, S.x) + 0.17; }); if (!da.length) return;
+      let l = 1e9, q = -1e9; for (const h of da) { h.durch = true; const a = ort(h, S.x); l = Math.min(l, a); q = Math.max(q, a + h.w); }
+      const rest = l - r.s + (r.e - q) - K.LUFT, plus = rest < K.KNAPP[1] * v ? 2 : rest < K.KNAPP[0] * v ? 1 : 0;
+      r.zaehlt = da[0].gr; S.durch += da.length; S.bonus += plus; if (plus === 2) S.knapp += 1; zaehle(S); S.ereignis.push({ art: "durch", dinge: da, p: da.length + plus, plus });
     }
-    function zaehle(S) { S.strecke = Math.floor(S.x); S.punkte = S.strecke + S.reif * K.BONUS_KIPP + S.knapp * K.BONUS_KNAPP; }
-    // Steht dort in dieser oder in jener Welt etwas im Weg?
-    function fest(S, bahn, x, y) {
+    // Was vom Leib nicht im Riss steckt, kann anstossen.
+    function stoss(S) {
+      const r = S.riss, innen = offen(S), a = innen ? r.hinten : 1e9, e = innen ? r.e + 0.07 : -1e9, x = S.x;
       for (const h of S.dinge) {
-        if (h.loch || (h.bahn !== 2 && h.bahn !== bahn) || (h.bahn === 2 && bahn !== S.hier)) continue;
-        const l = links(h, S.x); if (x > l + K.KANTE && x < l + h.w - K.KANTE && y > h.u && y < h.o) return h;
+        const l = ort(h, x); if (h.welt !== S.welt || l > x + 1 || l + h.w < x - 1) continue;
+        if (h.art === "loch") { if (x > l + K.LOCHRAND && x < l + h.w - K.LOCHRAND && !(x > a && x < e)) return h; continue; }
+        const p = Math.max(l + K.KANTE, x - K.LEIB), q = Math.min(l + h.w - K.KANTE, x + K.LEIB); if (q <= p) continue;
+        if (q - Math.max(p, e) > K.GNADE || Math.min(q, a) - p > K.GNADE) return h;
       }
       return null;
     }
-    function lochDa(S, bahn, x) { for (const h of S.dinge) if (h.loch && h.bahn === bahn && x > h.x + 0.1 && x < h.x + h.w - 0.1) return h; return null; }
+    // Woran es lag: Der Riss war zu kurz, er reichte bis ins nächste, der letzte
+    // war noch nicht zu – oder es kam einfach zu spät.
+    function warum(S, h) {
+      const r = S.riss, l = ort(h, S.x); if (r && r.e > l - 0.05) return r.erst !== undefined && r.erst !== h.gr ? "weit" : "kurz";
+      return (r && r.zu >= 0) || (S.stockt > S.seitZu - S_(0.6) && S.tick - S.seitZu < S_(0.12)) ? "zu" : "spaet";
+    }
 
     function schritt(S) {
       if (S.aus) return;
-      S.tick += 1; S.v = tempo(S.x); S.x += S.v * DT;
-      for (const k of ["riss", "alt2"]) { const r = S[k]; if (r && S.tick - r.t0 >= r.steht + K.ZU) { S[k] = null; S.ereignis.push({ art: "zu", r }); } }
+      S.tick += 1; const v = tempo(S.x);
+      if (S.wechsel) S.wechsel -= 1;
+      if (!S.riss && !S.wechsel && (S.an ? S.will >= 0 : S.tick <= S.will)) {
+        // Gleich vor ihr reisst es auf, und sie ist schon halb darin.
+        const h = S.dinge.find((d) => d.welt === S.welt && !d.durch && ort(d, S.x) + d.w > S.x);
+        S.nrRiss += 1; S.will = -1; S.riss = { s: S.x - K.HINTEN, e: S.x + K.VORN, hinten: S.x - K.HINTEN, haelt: true, t: 0, t0: S.tick, zu: -1, dauer: 0, nr: S.nrRiss, erst: h?.gr }; S.ereignis.push({ art: "riss", r: S.riss });
+      }
       const r = S.riss;
-      if (S.kippt && S.tick - S.kippt.t0 > K.KIPPZEIT) S.kippt = null;
-      const hier = S.hier, dort = 1 - hier; let drin = 0, stoss = null;
-      for (const [kx, ky] of K.KOERPER) {
-        const x = S.x + kx, m = imRiss(S, x, ky); if (m > 0) drin += 1;
-        const a = m > K.RAND ? null : fest(S, hier, x, ky), b = m < -K.RAND ? null : fest(S, dort, x, ky);
-        if (Math.abs(m) <= K.RAND ? a && b : a || b) stoss = a || b;
-      }
-      // Was der Riss gerade überbrückt (für die Ladung und den letzten Augenblick)
-      if (drin) for (const h of S.dinge) { if (!hierHat(S, h) || h.drin) continue; const l = links(h, S.x); if (S.x + 0.3 > l && S.x - 0.2 < l + h.w) { h.drin = true; h.eng = Boolean(r) && S.tick - r.t0 <= K.KNAPP && !h.loch && imRiss(S, S.x + 0.26, 0.6) > 0; } }
-      if ((drin > 1) !== S.drin) { S.drin = drin > 1; S.ereignis.push({ art: S.drin ? "hinein" : "heraus" }); }
-      const mb = imRiss(S, S.x, 0), la = mb > K.RAND ? null : lochDa(S, hier, S.x), lb = mb < -K.RAND ? null : lochDa(S, dort, S.x);
-      const tief = Math.abs(mb) <= K.RAND ? la && lb : la || lb; S.luft = tief ? S.luft + 1 : 0;
-      if (stoss) { zaehle(S); S.aus = true; S.grund = stoss.art; S.wo = stoss.bahn === hier || stoss.bahn === 2 ? "hier" : "dort"; S.ereignis.push({ art: "aus", grund: stoss.art, h: stoss }); return; }
-      if (S.luft > K.LUFT) { zaehle(S); S.aus = true; S.grund = "loch"; S.wo = tief.bahn === hier ? "hier" : "dort"; S.ereignis.push({ art: "aus", grund: "loch", h: tief }); return; }
-      for (const h of S.dinge) {
-        const rechts = h.geht ? h.x + 0.4 : h.x + h.w; if (h.vorbei || S.x < rechts + 0.3) continue; h.vorbei = true;
-        if (h.drin && hierHat(S, h)) { S.durch += 1; if (S.ladung < 1) { S.ladung = Math.min(1, S.ladung + 1 / K.FASSEN + 1e-9); if (S.ladung >= 1) S.ereignis.push({ art: "voll" }); } if (h.eng) S.knapp += 1; S.ereignis.push({ art: "durch", h, eng: h.eng }); }
-      }
-      while (S.dinge.length && S.dinge[0].x + S.dinge[0].w < S.x - 6) S.dinge.shift();
-      // Vor dem Ende der Welt franst sie von selbst aus.
-      if (S.ladung < 1) for (const h of S.dinge) if (h.art === "ende" && h.x - S.x < 13) { const k = 1 - (h.x - S.x - K.VORAUS) / (13 - K.VORAUS); if (k > S.ladung) { S.ladung = Math.min(1, k); if (S.ladung >= 1) S.ereignis.push({ art: "voll" }); } }
-      nachlegen(S); zaehle(S);
+      if (r && r.haelt) { r.t += 1; r.e += wuchs(v) * DT; if ((!S.an && r.t >= K.KURZ) || r.t >= K.LANG) festmachen(S); }
+      S.v += ((offen(S) ? K.SOG * v : v) - S.v) * 14 * DT; S.x += S.v * DT;
+      if (r && r.zu < 0) {
+        r.hinten = Math.max(r.hinten, S.x - 0.8 - 0.28 * (r.e - r.s));
+        const tor = S.dinge.find((h) => h.tor && h.welt === S.welt && h.x < S.x && h.x + h.w < S.x + (S.x >= r.e ? 0.17 : -0.11));
+        if (tor) { werten(S); festmachen(S); S.riss = null; S.will = -1; S.seitZu = S.tick; S.welt += 1; S.wechsel = K.WECHSEL; S.ereignis.push({ art: "kipp", r, tor }); }
+        else if (S.x >= r.e) { werten(S); festmachen(S); r.zu = 0; r.dauer = Math.max(1, S_(schliesst(r.e - r.s, v))); S.ereignis.push({ art: "zu", r }); }
+      } else if (r) { r.zu += 1; if (r.zu >= r.dauer) { S.riss = null; S.seitZu = S.tick; S.ereignis.push({ art: "heil" }); } }
+      const h = stoss(S); if (h) { S.aus = true; S.grund = h.art; S.warum = warum(S, h); S.ereignis.push({ art: "aus", grund: h.art, h }); return; }
+      while (S.dinge.length && S.dinge[0].x + S.dinge[0].w < S.x - 9) S.dinge.shift();
+      nachlegen(S);
     }
 
     // -----------------------------------------------------------------------
-    // Der eingebaute Pilot: sieht, was im Bild ist, und schneidet mit einer
-    // Hand, die Zeit braucht und nicht immer trifft
+    // Der eingebaute Pilot: liest, was im Bild ist, und drückt mit einer Hand,
+    // die nicht immer trifft
     // -----------------------------------------------------------------------
+    // hand   Streuung beim Drücken und beim Loslassen (Sekunden)
     // sieht  Sekunden, bis er etwas Neues im Bild gelesen hat
-    // lage   Streuung von Anfang und Ende des Strichs (Einheiten)
-    // zeit   Streuung des Augenblicks (Sekunden)
-    // hand   so lange dauert ein Strich, danach die Pause bis zum nächsten
-    // irrt   wie oft er übersieht, was drüben steht
-    // frueh  wie oft er viel zu früh schneidet
-    // steil  wie oft er eine Wand von oben nach unten schlitzt statt quer
-    // merkt  wie oft er sieht, dass eine Reihe besser umgangen als geschlitzt wird
-    // kippt  wie oft er auch vor einem einzelnen Ding lieber die Welt kippt
+    // irrt   wie oft er kurz und lang verwechselt oder ein Ding verpasst
+    // eile   um so viel wächst die Streuung, wenn es Schlag auf Schlag geht
     const GUETE = {
-      neuling: { sieht: 0.75, lage: 0.34, zeit: 0.26, hand: 0.32, pause: 0.45, irrt: 0.6, frueh: 0.35, steil: 0.6, merkt: 0.5, kippt: 0.08 },
-      geuebt: { sieht: 0.44, lage: 0.2, zeit: 0.13, hand: 0.2, pause: 0.26, irrt: 0.13, frueh: 0.06, steil: 0.4, merkt: 0.85, kippt: 0.16 },
-      koenner: { sieht: 0.3, lage: 0.125, zeit: 0.07, hand: 0.14, pause: 0.14, irrt: 0.025, frueh: 0.004, steil: 0.2, merkt: 0.97, kippt: 0.12 },
-      perfekt: { sieht: 0.22, lage: 0.065, zeit: 0.035, hand: 0.1, pause: 0.08, irrt: 0.002, frueh: 0, steil: 0, merkt: 1, kippt: 0.1 },
+      neuling: { hand: 0.07, sieht: 0.4, irrt: 0.05, eile: 0.8 },
+      geuebt: { hand: 0.048, sieht: 0.3, irrt: 0.014, eile: 0.5 },
+      koenner: { hand: 0.034, sieht: 0.24, irrt: 0.004, eile: 0.3 },
+      perfekt: { hand: 0.022, sieht: 0.18, irrt: 0.0005, eile: 0.15 },
     };
     function pilotNeu(o = {}) {
       const G = typeof o === "string" ? { ...GUETE[o] } : { ...GUETE[o.guete || "geuebt"], ...o };
-      return { G, z: wuerfel(((o.saat || 1) * 2654435761) >>> 0), gesehen: new Map(), plan: null, frei: 0, fertig: new Set() };
+      return { G, z: wuerfel(((o.saat || 1) * 2654435761) >>> 0), gesehen: new Map(), gr: -1, plan: null, letzt: -999 };
     }
-    // Was der nächste Strich leisten muss: von a bis b in Höhe y, und zwischen
-    // l und r darf er reichen, ohne drüben etwas zu treffen.
-    function rat(S, kennt = () => true, blind = null) {
-      const da = S.dinge.filter((h) => links(h, S.x) < S.x + K.VORAUS && kennt(h)), hier = da.filter((h) => hierHat(S, h) && !h.vorbei), dort = da.filter((h) => !hierHat(S, h) && !(blind && blind(h)));
-      let erst = null, wo = 1e9; for (const h of hier) { const l = h.geht ? h.x - h.w / 2 : h.x; if (l < wo && (h.geht ? h.x + 0.5 : h.x + h.w) > S.x - 0.2) { wo = l; erst = h; } }
-      if (!erst) return null; if (erst.art === "ende") return { was: "kippen", h: erst, a: erst.x };
-      const halb = (h) => (h.geht ? h.w / 2 / (1 + (h.q || 0)) + (h.a ? h.a * 0.7 : 0) : 0), von = (h) => (h.geht ? h.x - halb(h) : h.x), nach = (h) => (h.geht ? h.x + halb(h) : h.x + h.w);
-      let a = von(erst), b = nach(erst); const gruppe = [erst];
-      for (const h of hier) if (h !== erst && von(h) >= a && von(h) - b < 0.75 && !dort.some((d) => von(d) < von(h) && nach(d) > b - 0.2)) { b = Math.max(b, nach(h)); gruppe.push(h); }
-      // Wie weit es hier dicht weitergeht, und wie weit die andere Welt frei ist
-      let dicht = b, n = 0; for (const h of [...hier].sort((p, q) => von(p) - von(q))) if (von(h) >= a - 0.01 && von(h) - dicht < 1.2 + 0.36 * S.v) { dicht = Math.max(dicht, nach(h)); n += 1; }
-      const quer = dort.filter((d) => nach(d) > S.x - 0.42), frei = Math.min(1e9, ...quer.map((d) => (von(d) < S.x + 0.5 ? S.x : von(d))));
-      const tief = erst.art === "niedrig", hoch = erst.art === "haenger", gleich = dort.find((d) => von(d) < b && nach(d) > a);
-      let l = -1e9, r = 1e9; for (const d of dort) { if (d === gleich) continue; if (nach(d) <= a + 0.2) l = Math.max(l, nach(d)); else if (von(d) >= b - 0.2) r = Math.min(r, von(d)); }
-      return { was: "riss", h: erst, gruppe, a, b, l, r, dicht, n, frei, gegen: dort.some((d) => von(d) < dicht && nach(d) > a), y: gleich && tief ? "tief" : gleich && hoch ? "hoch" : erst.loch ? "boden" : "mitte" };
+    // Die nächste Gruppe: von a bis b, und ab c steht schon die übernächste
+    function rat(S) {
+      const g = S.dinge.find((h) => h.welt === S.welt && !h.durch && ort(h, S.x) + h.w > S.x); if (!g) return null;
+      const teil = S.dinge.filter((h) => h.gr === g.gr), n = S.dinge.find((h) => h.gr > g.gr && h.welt === g.welt), aus = (h) => (h.a || 0);
+      return { gr: g.gr, h: g, a: Math.min(...teil.map((h) => ort(h, S.x) - (h.a ? h.a * 0.5 : 0))), b: Math.max(...teil.map((h) => h.x + h.w + aus(h))), c: n ? n.x : 1e9, tor: teil.some((h) => h.tor) };
     }
     function pilot(S, P) {
-      const G = P.G, z = P.z, T = S.tick, t = (s) => s / S.v, streu = () => (z() + z() + z() - 1.5) * 1.15;
-      for (const h of S.dinge) if (!P.gesehen.has(h.id) && links(h, S.x) < S.x + K.VORAUS) P.gesehen.set(h.id, T + S_(G.sieht * (0.7 + 0.6 * z())));
-      if (P.plan) { if (T >= P.plan.t) { const p = P.plan; P.plan = null; P.frei = T + S_(G.pause); return [{ art: TU.STRICH, p: packe(S, p.ax, p.ay, p.bx, p.by) }]; } return []; }
-      if (T < P.frei) return [];
-      const kennt = (h) => T >= (P.gesehen.get(h.id) ?? 1e9), R = rat(S, kennt, (h) => { if (h.blind === undefined) h.blind = z(); return h.blind < G.irrt; }); if (!R) return [];
-      // Zu früh geschnitten, schon wieder zu: noch einmal.
-      const id = R.h.id; if (P.fertig.has(id) && !S.riss && T > P.frei + S_(G.sieht) && R.a - S.x > 0.5) P.fertig.delete(id);
-      // Quer durchs ganze Bild: Ist die Welt ausgefranst, jederzeit; sonst nur,
-      // wenn drüben frei ist – und wenn es hier dicht wird oder er Lust hat.
-      const kipp = () => { const y = 0.6 + z(); P.plan = { t: T + S_(G.hand * 1.5), ax: S.x - 0.6 + streu() * 0.3, ay: y, bx: S.x + 5.3 + streu() * 0.2, by: y + 0.8 }; return []; };
-      if (S.ladung >= 1) return R.a - S.x < 4.6 && (z() < 0.12 || t(R.a - S.x) < G.hand * 1.5 + 0.4) ? kipp() : [];
-      if (R.was === "kippen" || P.fertig.has(id)) return [];
-      if (P.lust?.id !== id) P.lust = { id, m: z() < G.merkt, k: z() < G.kippt };
-      const muss = R.b - R.a > 3.3 || (R.n >= 2 && R.dicht - R.a > 3 && !R.gegen), weit = S.x + (G.hand * 1.5 + 0.3) * S.v + 0.5;
-      if ((muss ? P.lust.m : P.lust.k) && R.frei > Math.max(weit, R.b + 0.3) && R.a - S.x < 1.5 + 0.9 * S.v && R.a - S.x > 0.4 + G.hand * 1.5 * S.v) return kipp();
-      // Der Augenblick: lang genug, bis sie hindurch ist, und nicht erst an der Wand.
-      const steht = linie(K.STEHT, S.x), frueh = Math.max(0.12, t(R.b + 0.35 - S.x) - steht), ankunft = t(R.a - 0.35 - S.x); if (P.wann?.id !== id) P.wann = { id, soll: 0.16 + 0.28 * Math.max(0, steht - t(R.b - R.a + 0.7) - 0.16) + 0.05 + Math.abs(streu()) * G.zeit * 0.4, irr: streu() * G.zeit, viel: z() < G.frueh };
-      const W = P.wann; if (!W.viel && ankunft > W.soll + G.hand + W.irr) return []; if (frueh < 0) return [];
-      P.fertig.add(id); P.wann = null;
-      // Nach beiden Seiten so viel Luft, wie da ist
-      const luft = (k) => Math.min(0.62, Math.max(0.18, k / 2)); let ax = R.a - luft(R.a - R.l), bx = R.b + luft(R.r - R.b), y = R.y === "boden" ? 0.12 : 0.6;
-      let ay = y, by = y;
-      if (R.y === "mitte" && R.b - R.a < 1.4 && z() < G.steil) { const m = (ax + bx) / 2, b = Math.min(K.BAUCH_MAX, (bx - ax) / 2 + 0.1), L = b / K.BAUCH; ax = m - 0.25; bx = m + 0.25; ay = 0.55 + L / 2; by = 0.55 - L / 2; } else if (R.y === "tief") { const m = (ax + bx) / 2; ax = m - 0.7; bx = m + 0.7; ay = by = -0.05; } else if (R.y === "hoch") { const m = (ax + bx) / 2; ax = m - 1; bx = m + 1; ay = by = 1.6; }
-      if (bx - ax > 4.3) bx = ax + 4.3;
-      P.plan = { t: T + S_(G.hand), ax: ax + streu() * G.lage, ay: ay + streu() * G.lage * 0.7, bx: bx + streu() * G.lage, by: by + streu() * G.lage * 0.7 };
-      return [];
+      const G = P.G, z = P.z, v = tempo(S.x), T = S.tick, raus = [], n = () => (z() + z() + z() + z() - 2) * 1.73;
+      const R = S.wechsel ? null : rat(S);
+      if (!R) { if (S.an) raus.push({ art: TU.AUS }); return raus; }
+      for (const h of S.dinge) if (h.welt === S.welt && !P.gesehen.has(h.gr) && ort(h, S.x) < S.x + K.VORAUS) P.gesehen.set(h.gr, T + S_(G.sieht * (0.7 + 0.6 * z())));
+      if (P.gr !== R.gr) {
+        const eng = Math.max(0, 1 - (T - P.letzt) / S_(1.1)), hand = G.hand * (1 + G.eile * eng); P.gr = R.gr;
+        P.plan = { hand, vor: 0.1 + v * (0.04 + Math.max(0, 1.3 * hand + n() * hand)), fehl: z() < G.irrt ? (z() < 0.7 ? -1 : 0.8) * 0.4 : 0, ziel: 0, tipp: 0, t: 0, auf: false, nr: S.nrRiss };
+      }
+      const p = P.plan; if (T < (P.gesehen.get(R.gr) ?? 1e9)) return raus;
+      if (!S.an && !p.auf) {
+        if (R.a - S.x - K.LEIB >= p.vor) return raus;
+        // Reicht ein Antippen? Das sitzt genauer als jedes Halten. Beim Halten
+        // streut die Hand umso mehr, je länger es dauert; wer unsicher ist, hält
+        // lieber etwas zu lange – soweit Platz ist.
+        const x = S.riss ? Math.max(S.x, S.riss.e + 0.3) : S.x, brauch = R.b + 0.2, w = wuchs(v), t = (brauch - x - K.VORN) / w, streut = p.hand * Math.min(1, 0.3 + 1.4 * Math.max(0, t));
+        p.auf = true; P.letzt = T; p.tipp = S_(0.07 + Math.abs(n()) * p.hand * 0.3); p.ziel = t < 0.075 && !p.fehl ? 0 : brauch + Math.min(2.3 * streut * w, Math.max(0.06 * v, (R.c - R.b) * 0.3)) + n() * streut * w + p.fehl * v;
+        raus.push({ art: TU.AN }); return raus;
+      }
+      if (S.an) { p.t += 1; if (S.riss && S.riss.zu < 0 && S.riss.nr > p.nr && S.riss.e >= p.ziel && p.t > p.tipp) { raus.push({ art: TU.AUS }); P.letzt = T; } }
+      return raus;
     }
-    return { K, TU, HZ, GUETE, GESTALT, FIGUREN, neueWelt, neuerLauf, nachlegen, tu, schritt, pilot, pilotNeu, rat, packe, entpacke, weite, tiefe, bauch, laenge, ort, links, hierHat, tempo, linie, wuerfel };
+    return { K, TU, HZ, GUETE, FIGUREN, ANFANG, REIHE, neueWelt, neuerLauf, nachlegen, tu, schritt, pilot, pilotNeu, rat, ort, offen, tempo, stufe, wuchs, schliesst, linie, wuerfel };
   })();
   // KERN-ENDE
 
@@ -388,7 +298,7 @@
   // ---------------------------------------------------------------------------
   // Die Welten
   // ---------------------------------------------------------------------------
-  // licht   was durch einen Riss in die andere Welt fällt
+  // licht   was durch den Riss aus dieser Welt herüberfällt
   // dunst   der Nebel, der hinter den Hindernissen am Boden liegt
   // figur   wie die Kurierin hier beleuchtet ist
   // boden   [Farbe des Bodenbilds (Faktor), wie viel es deckt, Wellen, Glanz]
@@ -400,8 +310,8 @@
     { id: "neon", licht: [1.0, 0.26, 0.78], dunst: [0.74, 0.30, 0.82, 0.66], figur: [1.0, 0.80, 1.12], boden: [0.8, 0.18, 0.03, 0.95], wetter: "regen", staub: [0.95, 0.6, 1] },
     { id: "morgen", licht: [0.66, 1.0, 0.76], dunst: [0.99, 0.96, 0.87, 0.76], figur: [1.0, 1.03, 0.98], boden: [0.9, 0.26, 0.04, 0.95], wetter: "blueten", staub: [1, 0.86, 0.92] },
   ];
-  // Kippt jemand schneller, als die nächste Welt geladen ist, taucht im Spiegel
-  // noch einmal die eben verlassene auf (state.statt): Leer ist er nie.
+  // Ist die nächste Welt beim Wechsel noch nicht geladen, liegt hinter dem Riss
+  // noch einmal die eben verlassene (state.statt): Leer ist er nie.
   const weltVon = (n) => WELT[state.statt.get(n) ?? ((n % WELT.length) + WELT.length) % WELT.length];
 
   // Wo jedes Teil in seinem Bogen liegt: [x, y, Breite, Höhe] in Bruchteilen
@@ -411,8 +321,8 @@
   // ---------------------------------------------------------------------------
   // Zustand
   // ---------------------------------------------------------------------------
-  const state = { phase: "lade", S: null, demo: null, punkte: 0, zeit: 0, rest: 0, halt: 0, endet: 0, stumm: false, autopilot: null, autopilotArt: null, zugNr: 0, zugVor: null, kick: 0, kickX: 0, kickY: 0, blitz: 0, spiegel: 1, muerbeSeit: 0, flip: null, pose: 0, poseSeit: -9, poseVor: 0, scherben: null, statt: new Map(), winkt: false };
-  let shell = null, feld = null, canvas = null, promptEl = null, ladeEl = null, gegner = null, aufnahme = null, zuschauer = null;
+  const state = { phase: "lade", S: null, demo: null, punkte: 0, zeit: 0, rest: 0, halt: 0, endet: 0, stumm: false, autopilot: null, autopilotArt: null, zugNr: 0, zugVor: [], kick: 0, kickX: 0, kickY: 0, blitz: 0, flip: null, pose: 0, poseSeit: -9, poseVor: 0, scherben: null, statt: new Map(), vorn: 0, schau: new Map(), weltAb: new Map(), bauAb: null };
+  let shell = null, feld = null, canvas = null, promptEl = null, ladeEl = null, gegner = null, aufnahme = null, zuschauer = null, druckEl = null;
   let stepTimer = null, frame = null, last = 0, bereit = false;
   const lauf = () => (state.demo ? state.demo.S : state.S);
   const clearStep = () => { if (stepTimer) { window.clearTimeout(stepTimer); stepTimer = null; } };
@@ -432,8 +342,8 @@
   // ---------------------------------------------------------------------------
   const ORT = "bilder/riss/", STAND = "?v=1"; // STAND erhöhen, wenn eine Datei unter gleichem Namen neu ist
   const B = { gl: null, tex: new Map(), laedt: new Map(), gross: false, fern: false, weg: false, max: 4096 };
-  // Die Dateien selbst bleiben alle da (zusammen gut fünf Megabyte): Wer oft
-  // kippt, braucht eine Welt nach der anderen, ohne auf das Netz zu warten.
+  // Die Dateien selbst bleiben alle da (zusammen gut fünf Megabyte): Eine Welt
+  // folgt auf die andere, ohne auf das Netz zu warten.
   const DATEI = new Map();
   function datei(name) {
     if (!DATEI.has(name)) DATEI.set(name, fetch(`${ORT}${name}.webp${STAND}`).then((a) => { if (!a.ok) throw new Error(`${name}: ${a.status}`); return a.blob(); }).catch((f) => { DATEI.delete(name); throw f; }));
@@ -461,8 +371,8 @@
   const wieLaden = (x) => (x.endsWith("-boden") ? { kachel: true, klein: true } : /-hintenb?$/.test(x) ? { klein: !B.fern } : {});
   const ladeWelt = (n) => Promise.all(weltBilder(n).map((x) => lade(x, wieLaden(x))));
   const weltDa = (n) => weltBilder(n).every((x) => (B.zwei ? x.endsWith("-boden") || Z2.bild.has(x) : B.tex.has(x)));
-  // Im Speicher bleiben nur die Welten, die bald drankommen: diese, die im
-  // Spiegel und die nächste.
+  // Im Speicher bleiben nur die Welten, die bald drankommen: diese, die hinter
+  // dem Riss und die nächste.
   function raeumen(n) { if (!B.gl || B.weg) return; const soll = new Set([n, n + 1, n + 2].flatMap(weltBilder)); for (const [k, t] of B.tex) if (/-(hintenb?|ebene|dinge|boden)$/.test(k) && !soll.has(k)) { B.gl.deleteTexture(t.t); B.tex.delete(k); B.laedt.delete(k); } }
 
   // ---------------------------------------------------------------------------
@@ -476,38 +386,40 @@ precision mediump float;in vec2 t;in vec4 c;uniform sampler2D b;out vec4 o;void 
   const VS_VOLL = `#version 300 es
 void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`;
   /*
-   * Der letzte Durchgang. p steht in Einheiten: x ab der Kurierin, y ab dem
+   * Der letzte Durchgang. p steht in Einheiten: x ab der Kamera, y ab dem
    * Boden. m ist der Abstand zur Risskante (innen positiv), n ihre Richtung.
    * welt() holt die Farbe einer Welt – über dem Boden aus ihrer Fläche,
-   * darunter das Spiegelbild der jeweils anderen.
+   * darunter ihr eigenes Spiegelbild.
    */
   const FS_GANZ = `#version 300 es
 precision highp float;precision highp sampler2D;
 uniform sampler2D uA,uB,bA,bB,uN;
 uniform vec4 uG;       // Breite, Höhe, linker Rand, oberer Rand in Einheiten
-uniform vec4 uF;       // Fläche: Höhe über dem Boden, Tiefe, 1/Punkte je Einheit
+uniform vec2 uF;       // Fläche: Höhe über dem Boden, Tiefe
 uniform vec2 uP;       // Bildpunkte
-uniform float uZ,uCam,uFr,uPuls;
-uniform vec4 uR[3];uniform vec4 uS[3];   // Risse: Enden; offen, Saat, Bauch, Wuchs
-uniform vec3 uLA,uLB,uDA,uDB;uniform vec4 uMA,uMB;uniform vec2 uSp;uniform vec4 uBl;
+uniform float uZ,uCam;
+uniform vec4 uL,uM;    // Riss: von, bis, offen, Wuchs; Mitte, nach oben, nach unten, Saat
+uniform vec4 uR,uS;    // Haarriss an seiner Spitze: Enden; offen, Saat, Bauch
+uniform vec3 uLA,uLB,uDA,uDB;uniform vec4 uMA,uMB;uniform vec4 uBl;
 out vec4 o;
 vec4 ra(vec2 p){return textureLod(uN,p,0.);}
-float gM;vec2 gN;float gU;
-void nimm(float s,vec2 n,float u){if(s>gM){gM=s;gN=n;gU=u;}}
-void weichMax(float w,float a,vec2 na,float ua,float b,vec2 nb,float ub){float h=max(w-abs(a-b),0.)/w,m=max(a,b)+h*h*w*.25,k=clamp(.5+(a-b)/w*.5,0.,1.);nimm(m,normalize(mix(nb,na,k)+1e-4),a>b?ua:ub);}
-float lM;vec2 lN;float lU;float gB=1.;float gW=-9.;float gF=-9.;
-void riss(vec2 p,vec4 r,vec4 z,float sp,float auf){
-  // Über dem Kopf der Kurierin klafft er höher auf, als er rechnet (hochkant viel).
-  float mk=max(.7,max(r.y,r.w)),mu=p.y-mk;if(auf>1.&&mu>0.)p.y=mk+mu/(1.+(auf-1.)*mu/(mu+.6));
-  vec2 ab=r.zw-r.xy;float L=max(length(ab),.001);vec2 e=ab/L,n=vec2(-e.y,e.x),q=p-r.xy;float t=dot(q,e)/L,d=dot(q,n);
-  lM=-9.;lN=vec2(0.,1.);lU=0.;if(z.w<=0.&&(abs(d)>z.z+1.6||t*L<-1.6||t*L>L+1.6))return;
-  float c=clamp(t,0.,1.),sg=d<0.?.0:.43,u=c*L;
-  float br=pow(max(0.,4.*c*(1.-c)),.72)*z.z*z.x;
-  float za=(ra(vec2(u*.10+z.y,sg)).g-.5)*.42+(ra(vec2(u*.33+z.y*1.7,sg+.21)).g-.5)*.27+(ra(vec2(u*1.3+z.y,sg+.6)).g-.5)*.07;
-  float bs=br;br=max(0.,br+za*min(1.,z.x*1.3)*smoothstep(0.,.10,c)*smoothstep(1.,.90,c));
-  float s=t<0.||t>1.?-length(p-(t<0.?r.xy:r.zw)):br-abs(d);
-  s+=z.w*(1.+.5*(ra(vec2(p.x*.09+z.y,p.y*.09)).r-.5));
-  vec2 nn=(t<0.||t>1.)?normalize(p-(t<0.?r.xy:r.zw)+1e-4):n*sign(d);nn.y*=sp;lM=s;lN=nn;lU=u+sg*9.;gB=max(br,.05);if(t>=0.&&t<=1.)gW=max(gW,bs-abs(d)+z.w);
+float gM=-9.;vec2 gN=vec2(0.);float gU=0.,gB=1.,gW=-9.;
+float zacken(float u,float r){return (ra(vec2(u*.10,r)).g-.5)*.42+(ra(vec2(u*.33,r+.21)).g-.5)*.27+(ra(vec2(u*1.3,r+.6)).g-.5)*.08;}
+// Der Riss: ein längliches Loch. Oben und unten hängen seine Zacken an der
+// Strecke – so reisst er wirklich weiter und wandert nicht. An den Enden sind
+// sie klein: Dort zählt jede Handbreit.
+void loch(vec2 p){
+  if(uL.z<=0.||uL.y-uL.x<.02)return;
+  float b=(uL.y-uL.x)*.5,ob=uM.y*uL.z,un=uM.z*uL.z,hh=(ob+un)*.5;vec2 z=p-vec2((uL.x+uL.y)*.5,uM.x+(ob-un)*.5);
+  float r=min(min(b,hh)*.96,1.45);vec2 q=abs(z)-vec2(b,hh)+r,k=max(q,0.);float l=length(k),s=r-l-min(max(q.x,q.y),0.);
+  vec2 n=(l>1e-4?k/l:(q.x>q.y?vec2(1.,0.):vec2(0.,1.)))*vec2(z.x<0.?-1.:1.,z.y<0.?-1.:1.);
+  float za=mix(zacken(p.y*1.7+uM.w*31.,z.x<0.?.13:.57)*.42,zacken(p.x+uCam,z.y<0.?0.:.43),smoothstep(.35,.85,abs(n.y)))*min(1.,min(b,hh)*1.2);
+  gB=max(min(b,hh),.05);gW=s+uL.w;s+=za*(1.+.5*min(uL.w,3.))+uL.w*(1.+.26*(ra(vec2(p.x*.09+uM.w,p.y*.09)).r-.5));
+  gM=s;gN=n;gU=p.x+uCam+p.y*1.3;
+}
+void haar(vec2 p){
+  if(uS.x<=0.)return;vec2 ab=uR.zw-uR.xy;float L=max(length(ab),.001);vec2 e=ab/L,n=vec2(-e.y,e.x),q=p-uR.xy;float t=dot(q,e)/L,d=dot(q,n)+zacken(p.x*2.+uCam*2.,.3)*.55*smoothstep(0.,.3,t);
+  if(t<0.||t>1.||abs(d)>1.)return;float s=uS.z*uS.x*(1.-t)-abs(d);if(s>gM){gM=s;gN=n*sign(d);gU=t*L;gB=.05;gW=s;}
 }
 vec2 fl(vec2 p){return vec2((p.x-uG.z)/uG.x,(p.y+uF.y)/(uF.x+uF.y));}
 vec2 gx,gy,bk;
@@ -518,13 +430,13 @@ vec3 welt(float w,vec2 p,float d){
   float w1=ra(vec2(p.x*.045+uCam*.045,d*.16-uZ*.03)).r-.5,w2=ra(vec2(p.x*.02+uCam*.02+uZ*.013,d*.45+uZ*.05)).b-.5;
   vec2 ve=vec2(w1*1.6+w2,w2*.9)*M.z*(1.+d*.9)+(b.rg-b.gb)*M.z*.6;
   vec2 q=vec2(p.x+ve.x,d+ve.y*2.);q.y=clamp(q.y,.004,uF.x-.02);q.x=clamp(q.x,uG.z+.01,uG.z+uG.x-.01);
-  vec3 s=(w<.5?textureLod(uB,fl(q),0.):textureLod(uA,fl(q),0.)).rgb;
-  float sicht=w<.5?uSp.x:uSp.y,nah=smoothstep(0.,6.5,d);
+  vec3 s=(w<.5?textureLod(uA,fl(q),0.):textureLod(uB,fl(q),0.)).rgb;
+  float nah=smoothstep(0.,6.5,d);
   vec3 grund=b*M.x*(w<.5?uDA:uDB);
   // Das Spiegelbild bleibt hinter dem Bild zurück: nah am Boden klar, weiter weg ruhiger.
-  s=mix(s,vec3(dot(s,vec3(.3,.5,.2))),.10+.22*nah);s*=mix(vec3(.86),vec3(.58)+.14*(w<.5?uDA:uDB),nah);
+  s=mix(s,vec3(dot(s,vec3(.3,.5,.2))),.10+.22*nah);s*=mix(vec3(.80),vec3(.52)+.14*(w<.5?uDA:uDB),nah);
   float deck=M.y*(.35+.9*nah);float hell=dot(b,vec3(.33));
-  vec3 c=mix(grund*.55,s,sicht);c=mix(c,grund,deck*(.55+.45*hell));c+=grund*hell*hell*.18*(1.-nah);
+  vec3 c=mix(s,grund,deck*(.55+.45*hell));c+=grund*hell*hell*.18*(1.-nah);
   c*=1.-.28*exp(-d*7.);
   if(d<uF.y){vec4 ue=w<.5?textureLod(uA,fl(p),0.):textureLod(uB,fl(p),0.);c=c*(1.-ue.a)+ue.rgb;}
   return c;
@@ -532,10 +444,7 @@ vec3 welt(float w,vec2 p,float d){
 void main(){
   vec2 p=vec2(gl_FragCoord.x/uP.x*uG.x+uG.z,uG.w-(1.-gl_FragCoord.y/uP.y)*uG.y);
   float d0=max(-p.y,0.),k=1./(1.+d0*.42);bk=vec2((p.x-(uG.z+uG.x*.5))*k+uCam,(1.-k)*7.)*.30;gx=dFdx(bk);gy=dFdy(bk);
-  float glut=1.;gM=-9.;gN=vec2(0.);gU=0.;
-  for(int i=0;i<3;i++)if(uS[i].x>0.){float auf=i==2?1.:uF.w;riss(p,uR[i],uS[i],1.,auf);float a=lM,ua=lU;vec2 na=lN;riss(vec2(p.x,-p.y),uR[i],uS[i],-1.,auf);if(i==2)nimm(max(a,lM),a>lM?na:lN,ua);else weichMax(clamp(min(abs(uR[i].y),abs(uR[i].w))*2.2,.05,1.4),a,na,ua,lM,lN,lU);}
-  if(uFr>.01){float l=p.x-uG.z,r=uG.z+uG.x-p.x;float si=l<r?0.:.37,e=min(l,r);
-    if(e<1.6){float f=ra(vec2(p.y*.055+si,.13+si)).g*.75+(ra(vec2(p.y*.21+si,.3)).g-.5)*.42+(ra(vec2(p.y*.9+si,.7)).g-.5)*.10,s=uFr*(-.06+.62*f)*(1.+.16*uPuls)-e;gF=s;if(s>gM){glut=uFr*uFr*.5;nimm(s,vec2(l<r?1.:-1.,0.),p.y*1.3+si*7.);}}}
+  loch(p);haar(p);
   float m=gM,aus=max(-m,0.),inn=max(m,0.);vec3 c;
   if(m<0.){
     c=welt(0.,p-gN*exp(-aus*7.)*.055*step(-3.,m),d0);
@@ -546,18 +455,17 @@ void main(){
       vec3 papier=mix(c*1.25+.12,vec3(1.,.97,.92),.45+.35*fa)*(.80+.35*clamp(-gN.y*.6+gN.x*.3+.3,0.,1.));
       c=mix(c,papier,pa*.82);c*=1.-.30*smoothstep(br+.10,br,aus)*(1.-pa);
       float st=.55+.75*ra(vec2(gU*.35,uZ*.05+.1)).r;
-      c+=uLB*(exp(-aus*2.4)*.30*st+exp(-aus*11.)*.55)*glut;
+      c+=uLB*(exp(-aus*2.4)*.30*st+exp(-aus*11.)*.55);
     }
   }else{
     float t=exp(-inn*5.);
     c=welt(1.,p+gN*.05*t,d0);
     // Der aufgerissene Rand wirft einen Schatten in die andere Welt.
-    float s=smoothstep(-.02,min(.22+.40*max(gN.y,0.),gB*.9+.02),gW>-9.?min(inn*2.2,mix(inn,max(gW,0.),.85)):inn),sf=smoothstep(-.02,.24,gF);
-    s=gW<=-9.&&gF>0.?sf:max(s,sf);
+    float s=smoothstep(-.02,min(.22+.40*max(gN.y,0.),gB*.9+.02),min(inn*2.2,mix(inn,max(gW,0.),.85)));
     c*=mix(.45,1.,s);c+=uLA*exp(-inn*16.)*.10;
     c*=1.+.10*exp(-abs(inn-.5)*3.);
   }
-  c+=(vec3(1.,.93,.80)*exp(-abs(m)*46.)*1.25+uLB*exp(-abs(m)*13.)*.42)*glut;
+  c+=vec3(1.,.93,.80)*exp(-abs(m)*46.)*1.25+uLB*exp(-abs(m)*13.)*.42;
   vec2 v=gl_FragCoord.xy/uP-.5;c*=1.-dot(v,v)*.34;
   c=mix(c,uBl.rgb,uBl.a);
   o=vec4(c,1.);
@@ -658,24 +566,29 @@ void main(){
     const flaecheN = W * H, handy = Math.min(W, H) < 620, dpr = Math.round(Math.max(0.5, Math.min(roh, 2.5, Math.sqrt((handy ? 2.6e6 : 8.3e6) / flaecheN)) * guete.stufe) * 100) / 100;
     const frei = Math.min(H * 0.25, shell?.frei?.(canvas) || 0);
     if (!zwingen && W === L.W && H === L.H && dpr === L.dpr && frei === L.frei) return;
-    const s = Math.min(W / 7.05, H / 4.6), hochkant = H > W * 1.05;
-    Object.assign(L, { W, H, dpr, frei, s, hochkant, kx: W - K.VORAUS * s, boden: H * (hochkant ? 0.60 : 0.685) }); if (hochkant && H / s < 9) L.boden = H * 0.64;
+    const s = Math.min(W / 8.9, H / 4.7), hochkant = H > W * 1.05;
+    Object.assign(L, { W, H, dpr, frei, s, hochkant, kx: W - K.VORAUS * s, boden: H * (hochkant ? 0.60 : 0.685) });
     L.breit = W / s; L.hoch = H / s; L.links = L.kx / s; L.oben = L.boden / s; L.unten = L.hoch - L.oben; L.fo = Math.max(L.oben, L.unten) + 0.35;
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr); if (canvas.width !== pw) canvas.width = pw; if (canvas.height !== ph) canvas.height = ph;
     if (B.gl && !B.weg) zieleBauen(pw, Math.round((L.fo + TIEF) * s * dpr));
-    finger = null; satzStellen();
+    satzStellen();
   }
   function zieleBauen(w, h) {
     const gl = B.gl; h = Math.min(h, B.max); if (ziele && ziele[0].w === w && ziele[0].h === h) return;
     if (ziele) for (const z of ziele) { gl.deleteTexture(z.t); gl.deleteFramebuffer(z.f); } ziele = [flaeche(w, h), flaeche(w, h)];
   }
-  function satzStellen() { if (!promptEl) return; promptEl.style.top = `${Math.round(L.hochkant ? Math.max(L.frei + 10, L.boden - L.s * 6.4) : L.frei + 8)}px`; }
-  const zuWelt = (sx, sy) => [(sx - L.kx) / L.s, (L.boden - sy) / L.s];
+  function satzStellen() {
+    if (!promptEl) return; promptEl.style.top = `${Math.round(L.hochkant ? Math.max(L.frei + 10, L.boden - L.s * 7.6) : L.frei + 8)}px`;
+    if (druckEl) druckEl.style.top = `${promptEl.offsetTop + promptEl.offsetHeight + 8}px`;
+  }
 
   // ---------------------------------------------------------------------------
-  // Eine Welt malen (in ihre Fläche): Einheiten ab der Kurierin, y nach oben
+  // Eine Welt malen (in ihre Fläche): Einheiten ab der Kamera, y nach oben
   // ---------------------------------------------------------------------------
-  const kameraX = () => { const S = lauf(); return S ? S.x + (state.endet ? 0 : clamp(state.demo ? state.demo.rest : state.rest, 0, 1) * S.v / HZ) : 0; };
+  // Im Riss reisst es die Kurierin mit: Sie eilt der Kamera ein Stück voraus
+  // (state.vorn).
+  const fahrtX = () => { const S = lauf(); return S ? S.x + (state.endet ? 0 : clamp(state.demo ? state.demo.rest : state.rest, 0, 1) * S.v / HZ) : 0; };
+  const kameraX = () => fahrtX() - state.vorn;
   // Ein Stück Seil von (x0, y0) nach (x1, y1)
   function seil(x0, y0, x1, y1, d, f, a = 1) { nimmT(B.klein.t); const l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = -(y1 - y0) / l * d, ny = (x1 - x0) / l * d, u = klUV[KL.voll]; viereck(x0 - nx, y0 - ny, x0 + nx, y0 + ny, x1 + nx, y1 + ny, x1 - nx, y1 - ny, u[0], u[1], u[2], u[3], f[0] * a, f[1] * a, f[2] * a, a); }
   // Ein gemalter Strang (Kette, Liane, Tau, Kabel) von unten nach oben; er wiederholt
@@ -690,39 +603,46 @@ void main(){
   }
   // Wo der Strang am hängenden Ding ansetzt (Anteil der Breite) und wie dick er ist
   const ANSATZ = { eis: [[-0.34, 0.34], 1], dschungel: [[-0.3, 0.22], 1], meer: [[0.22], 1], salz: [[-0.13, 0.15], 0.5], neon: [[-0.3, 0.36], 0.8], morgen: [[-0.45, 0.45], 0.8] };
+  // Wie viel breiter als das Hindernis sein Bild ist: Manches hängt in dünnen Ketten.
+  const HAENGT = { eis: 1.35, dschungel: 1.75, meer: 1.2, salz: 1.12, neon: 1.25, morgen: 1.6 };
   function schattenUnter(x, b, a = 0.5) { klein(KL.punkt, x, -0.05, b * 0.78, 0.17, 0, SCHWARZ, a); }
   const SCHWARZ = [0, 0, 0];
-
-  function maleDing(W, h, x) {
-    const bg = `${W.id}-dinge`, r = streu(h.id * 3.1), px = kern.ort(h, x) - x;
+  // Wie breit ein hängendes Ding gemalt ist, richtet sich nach seinem Bild.
+  // Eines aus dem Bogen, so breit wie es rechnet (unten in der Mitte verankert)
+  function breitWie(bg, name, x, b, o = {}) { const t = teilVon(bg, name); if (t) teil(bg, name, x, o.y ?? -0.09, b / t.b, o); }
+  function maleDing(W, h, cam) {
+    const bg = `${W.id}-dinge`, r = streu(h.id * 3.1), px = kern.ort(h, fahrtX()) - cam, mx = px + h.w / 2;
     if (px > K.VORAUS + 4 || px + h.w < -L.links - 3) return;
-    if (h.art === "ende") {
-      // Das Ende der Welt: Hier türmt sich alles, was es gibt.
-      for (let z = 0; z < 3; z += 1) for (let i = 0; i < 12; i += 1) { const g = (z * 31 + i * 7 + h.nr) % 5, n = ["breit", "wand", "breit", "niedrig", "renner"][g], q = px + 0.7 + i * 1.42 + (z % 2) * 0.6 + streu(i * 9 + z) * 0.4; if (q > K.VORAUS + 2.5 || q < -L.links - 2) continue; const f = [1.55, 1.2, 0.95][z] * (0.9 + 0.25 * streu(i + z * 5)); teil(bg, n, q, -0.05 + (z === 0 ? 0.6 : z === 1 ? 0.1 : -0.04), f, { w: (streu(i * 3 + z) - 0.5) * (z === 2 ? 0.16 : 0.5), kehrt: streu(i * 5 + z) > 0.5, farbe: z === 0 ? [0.62, 0.62, 0.68] : z === 1 ? [0.82, 0.82, 0.86] : WEISS }); }
-      return;
+    if (h.art === "loch") {
+      // Links und rechts der Rand, dazwischen der Abgrund: So wird ein langes Loch nicht gedehnt.
+      const t = teilVon(bg, "loch"); if (!t) return; const b = h.w + 0.42, y = -0.62 + 0.47, hh = t.h * 1.12 / 2, k = Math.min(b, 2.6) / 2, u = (q) => lerp(t.uv[0], t.uv[2], q), stueck = (x0, x1, u0, u1) => setz((x0 + x1) / 2, y, (x1 - x0) / 2, hh, 0, [u(u0), t.uv[1], u(u1), t.uv[3]]);
+      nimmT(B.tex.get(bg).t); if (b <= 2.6) { stueck(mx - b / 2, mx + b / 2, 0, 1); return; }
+      const c = k * 0.72, mitte = b - 2 * c, n = Math.max(1, Math.round(mitte / 1.1)); stueck(mx - b / 2, mx - b / 2 + c, 0, 0.36); stueck(mx + b / 2 - c, mx + b / 2, 0.64, 1);
+      for (let i = 0; i < n; i += 1) { const x0 = mx - mitte / 2 + mitte * i / n, x1 = x0 + mitte / n; if (i % 2) stueck(x0, x1, 0.64, 0.36); else stueck(x0, x1, 0.36, 0.64); } return;
     }
     if (h.art === "halde") {
-      // Dasselbe im Kleinen, und es endet, wo es rechnet.
-      schattenUnter(px + h.w / 2, h.w * 0.95);
+      // Aufgetürmt, was es in dieser Welt gibt, und es endet, wo es rechnet.
+      schattenUnter(mx, h.w * 0.95);
       for (let z = 0; z < 3; z += 1) { const nz = Math.round(h.w / [1.5, 1.25, 1.45][z]); for (let i = 0; i < nz; i += 1) { const n = [["breit", "wand"], ["wand", "breit"], ["niedrig", "renner", "breit"]][z], art = n[(i + h.nr) % n.length], f = [1.42, 1.12, 0.92][z] * (0.92 + 0.16 * streu(i + z * 5 + h.nr)), b = (teilVon(bg, art)?.b || 1) * f / 2, q = clamp(lerp(0.2, h.w - 0.2, (i + 0.5) / nz) + (streu(i * 9 + z + h.nr) - 0.5) * 0.4, b * 0.94, h.w - b * 0.94); teil(bg, art, px + q, -0.05 + [0.5, 0.1, -0.03][z], f, { kehrt: W.id !== "salz" && streu(i * 3 + z + h.nr) > 0.5 }); } }
       return;
     }
-    const mx = h.geht ? px : px + h.w / 2;
-    if (h.loch) { teil(bg, "loch", mx, -0.62, (h.w + 0.42) / 2.1, { sy: 1.02 / ((h.w + 0.42) / 2.1) * 0.92 }); return; }
-    if (h.art === "wand") { schattenUnter(mx, h.w); teil(bg, "wand", mx + (W.id === "salz" ? -0.18 : 0), -0.09, 1, { sx: h.w, sy: 0.96 + 0.1 * r, kehrt: W.id !== "salz" && r > 0.5 }); return; }
-    if (h.art === "breit") { schattenUnter(mx, h.w * 0.95); teil(bg, "breit", mx, -0.10, 1, { sx: h.w / 2.4, sy: 1, kehrt: r > 0.5 }); return; }
-    if (h.art === "niedrig") { schattenUnter(mx, h.w * 0.9, 0.4); teil(bg, "niedrig", mx, -0.07, 1, { sy: 0.92 }); return; }
+    if (h.art === "wand") { schattenUnter(mx, h.w); breitWie(bg, "wand", mx, h.w * (W.id === "dschungel" ? 1.4 : 1.07), { sy: 0.96 + 0.1 * r, kehrt: W.id !== "salz" && r > 0.5 }); return; }
+    if (h.art === "breit") {
+      // Was sehr breit ist, sind drei dicht beieinander, eines dahinter: Es darf
+      // nicht aussehen wie zwei mit einer Lücke.
+      const n = h.w > 3.9 ? 2 : 1, b = h.w / n; schattenUnter(mx, h.w * 0.95); if (n > 1) breitWie(bg, "breit", mx, b * 1.12, { y: 0.1, sy: 1.15, kehrt: r > 0.5, farbe: [0.82, 0.82, 0.86] }); for (let i = 0; i < n; i += 1) breitWie(bg, "breit", px + b * (i + 0.5), b * 1.08, { y: -0.10, kehrt: (r > 0.5) !== (i === 1), sy: n > 1 ? 1.1 - 0.14 * i : 1 }); return;
+    }
     if (h.art === "haenger") {
-      const t = teilVon(bg, "haenger"); if (!t) return; const w = Math.sin(state.zeit * 1.3 + r * 9) * 0.02, oben = 0.74 + t.h, [wo, dick] = ANSATZ[W.id];
-      for (const q of wo) strang(W, mx + q * t.b, oben - 0.12, mx + q * t.b, L.fo + 0.3, dick);
-      teil(bg, "haenger", mx, 0.74, 1, { w }); return;
+      const t = teilVon(bg, "haenger"); if (!t) return; const f = h.w * HAENGT[W.id] / t.b, w = Math.sin(state.zeit * 1.3 + r * 9) * 0.02, unten = 0.42, oben = unten + t.h * f, [wo, dick] = ANSATZ[W.id];
+      for (const q of wo) strang(W, mx + q * t.b * f, oben - 0.12, mx + q * t.b * f, L.fo + 0.3, dick);
+      schattenUnter(mx, h.w * 0.8, 0.3); teil(bg, "haenger", mx, unten, f, { w }); return;
     }
     if (h.art === "pendel") {
-      const t = teilVon(bg, "pendel"); if (!t) return; const hoch = 5.2, w = Math.atan2(h.x - x - px, hoch), l = Math.hypot(h.x - x - px, hoch), kx = px, ky = 0.5; const ax = Math.sin(-w), ay = Math.cos(w);
-      { const sx = px - ax * (t.h - 0.62), sy = ky + ay * (t.h - 0.62), gx = h.x - x, gy = ky + hoch, z = (L.fo + 0.4 - sy) / Math.max(0.1, gy - sy); strang(W, sx, sy, sx + (gx - sx) * z, L.fo + 0.4); }
-      schattenUnter(px, 0.7, 0.25); teil(bg, "pendel", kx + Math.sin(w) * 0.5, ky - Math.cos(w) * 0.5, 1, { w: -w * -1 }); return;
+      const t = teilVon(bg, "pendel"); if (!t) return; const ruhe = h.x + h.w / 2 - cam, hoch = 5.2, w = Math.atan2(ruhe - mx, hoch), ky = 0.5, ax = Math.sin(-w), ay = Math.cos(w);
+      { const sx = mx - ax * (t.h - 0.62), sy = ky + ay * (t.h - 0.62), gy = ky + hoch, z = (L.fo + 0.4 - sy) / Math.max(0.1, gy - sy); strang(W, sx, sy, sx + (ruhe - sx) * z, L.fo + 0.4); }
+      schattenUnter(mx, 0.7, 0.25); teil(bg, "pendel", mx + Math.sin(w) * 0.5, ky - Math.cos(w) * 0.5, 1, { w }); return;
     }
-    if (h.art === "renner") { const hopp = Math.abs(Math.sin(state.zeit * 11 + r * 5)) * 0.05; schattenUnter(px, 1.5, 0.45); teil(bg, "renner", px, -0.08 + hopp, 1, { w: Math.sin(state.zeit * 11 + r * 5) * 0.022 }); if (!state.endet) staubwolke(W, px + 0.8, 0.05, 0.5); }
+    if (h.art === "renner") { const hopp = Math.abs(Math.sin(state.zeit * 11 + r * 5)) * 0.05; schattenUnter(mx, 1.5, 0.45); breitWie(bg, "renner", mx, h.w * 1.1, { y: -0.08 + hopp, w: Math.sin(state.zeit * 11 + r * 5) * 0.022 }); if (!state.endet && h.x > fahrtX()) staubwolke(W, mx + 0.8, 0.05, 0.5); }
   }
 
   // --- Wetter: jede Welt ihr eigenes ---
@@ -757,13 +677,15 @@ void main(){
   // --- Die Kurierin ---
   const POSE = ["fahrt", "schnitt", "tief", "jubel", "sturz", "fall"];
   function maleKurierin(W) {
-    const S = lauf(); if (!S) return; const Z = state.zeit, seit = Z - state.poseSeit, k = weich(seit / 0.10), f = W.figur, fallend = state.pose >= 4;
-    let y = 0.10 + Math.sin(Z * 3.1) * 0.022, w = Math.sin(Z * 2.2) * 0.018 - 0.02, x = 0;
-    if (state.pose === 1) { x += 0.05 * Math.sin(clamp(seit / 0.3, 0, 1) * Math.PI); w -= 0.05 * (1 - k); } if (state.pose === 3) y += 0.20 * Math.sin(clamp(seit / 0.8, 0, 1) * Math.PI);
-    if (state.endet && state.pose === 4) { const u = Math.min(state.sturzZeit, 0.45); x = -0.75 * raus(u / 0.45); y = 0.1 + 0.55 * Math.sin(Math.min(1, u / 0.45) * 2.0); w = 0.25 * u / 0.45; }
-    if (state.endet && state.pose === 5) { const u = Math.min(state.sturzZeit, 0.5); y = 0.1 - 3.2 * u * u - 0.3 * u; x = 0.6 * u; w = -0.5 * u; }
+    const S = lauf(); if (!S) return; const Z = state.zeit, seit = Z - state.poseSeit, k = weich(seit / 0.08), f = W.figur, fallend = state.pose >= 4;
+    let y = 0.10 + Math.sin(Z * 3.1) * 0.022, w = Math.sin(Z * 2.2) * 0.018 - 0.02, x = state.vorn;
+    if (state.pose === 1) w -= 0.05 * (1 - k); if (state.pose === 3) y += 0.20 * Math.sin(clamp(seit / 0.7, 0, 1) * Math.PI);
+    if (state.endet && state.pose === 4) { const u = Math.min(state.sturzZeit, 0.45); x -= 0.75 * raus(u / 0.45); y = 0.1 + 0.55 * Math.sin(Math.min(1, u / 0.45) * 2.0); w = 0.25 * u / 0.45; }
+    if (state.endet && state.pose === 5) { const u = Math.min(state.sturzZeit, 0.5); y = 0.1 - 3.2 * u * u - 0.3 * u; x += 0.6 * u; w = -0.5 * u; }
     if (!fallend) { klein(KL.punkt, x, -0.08, 0.72, 0.15, 0, SCHWARZ, 0.42); klein(KL.punkt, x - 0.05, 0.03, 0.62, 0.13, 0, [0.30, 0.92, 1], 0.55 + 0.1 * Math.sin(Z * 23), 1); }
-    const eins = (p, a) => { const o = { farbe: f, a, w }; teil("kurier", p, x + (p === "schnitt" ? 0.10 : p === "fahrt" ? -0.02 : p === "jubel" ? 0.08 : 0), y, 1.12, o); };
+    const eins = (p, a, zurueck = 0) => { const o = { farbe: f, a, w }; teil("kurier", p, x - zurueck + (p === "schnitt" ? 0.10 : p === "fahrt" ? -0.02 : p === "jubel" ? 0.08 : 0), y, 1.12, o); };
+    // Der Sog im Riss: Sie zieht sich selbst nach.
+    if (!fallend && kern.offen(S) && !ruhig()) for (let n = 2; n > 0; n -= 1) eins(POSE[state.pose], 0.16 * Math.min(1, state.vorn * 4), n * 0.36);
     if (k < 1) eins(POSE[state.poseVor], 1); eins(POSE[state.pose], k);
     if (!fallend) klein(KL.strich, x - 0.96 - 0.05 * Math.sin(Z * 31), y + 0.075, 0.34 + 0.06 * Math.sin(Z * 47), 0.055, Math.PI, [0.35, 0.9, 1], 0.9, 1);
   }
@@ -794,33 +716,34 @@ void main(){
       mach(namen[rund(i + n, namen.length)], (i + 0.5 + (streu(i * 2.11 + saat) - 0.5) * 0.55) * abstand - s, 0.84 + 0.42 * z, streu(i * 3.3 + saat) < 0.5);
     }
   }
-  function maleEbene(W, n, cam, zug, abstand, g, saat) {
+  function maleEbene(W, n, cam, zug, abstand, g, saat, bau) {
     const bg = `${W.id}-ebene`; if (!B.tex.has(bg)) return; const f = g * (L.hochkant ? 1.55 : 0.94), ws = zug > 0.5 ? schauOrt(n, cam) : null;
     // Vor dem Schaustück wird die vordere Reihe durchsichtig
-    ebene(W, n, cam, zug, abstand * (L.hochkant ? 0.86 : 1), saat, (name, x, k, kehrt) => { const a = ws === null ? 1 : clamp((Math.abs(x - ws) - 2.2) / 1.6, 0, 1); if (a > 0.01) teil(bg, name, x, 0, f * k, { kehrt, a }); });
+    ebene(W, n, cam, zug, abstand * (L.hochkant ? 0.86 : 1), saat, (name, x, k, kehrt) => { const a = bau * (ws === null ? 1 : clamp((Math.abs(x - ws) - 2.2) / 1.6, 0, 1)); if (a > 0.01) teil(bg, name, x, 0, f * k, { kehrt, a }); });
   }
-  function maleWelt(ziel, n, hier) {
+  // Die Welt, in der sie fährt, zeigt sich ganz (bau 1). Hinter dem Riss steht
+  // nur die Weite der nächsten, ohne alles, was wie ein Hindernis aussieht; was
+  // in ihr herumsteht, taucht erst auf, wenn man ankommt.
+  function maleWelt(ziel, n, bau) {
     const gl = B.gl, W = weltVon(n), S = lauf(), cam = kameraX();
     gl.bindFramebuffer(gl.FRAMEBUFFER, ziel.f); gl.viewport(0, 0, ziel.w, ziel.h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     const hh = L.fo + TIEF; T4[0] = 2 / L.breit; T4[1] = 2 / hh; T4[2] = L.links * T4[0] - 1; T4[3] = TIEF * T4[1] - 1; gl.uniform4fv(B.pBild.u.T, T4);
     // Hintergrund
-    const x0 = -L.links, x1 = K.VORAUS; maleFerne(W, n, cam); maleEbene(W, n, cam, ZUG.mitte, 5.4, 0.92, 3.1);
+    const x0 = -L.links, x1 = K.VORAUS; maleFerne(W, n, cam); if (bau > 0.01) maleEbene(W, n, cam, ZUG.mitte, 5.4, 0.92, 3.1, bau);
     if (state.schau.has(n)) { leeren(); const hy = Math.round(TIEF / hh * ziel.h); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, hy, ziel.w, ziel.h - hy); maleSchau(W, n, cam); leeren(); gl.disable(gl.SCISSOR_TEST); }
-    maleEbene(W, n, cam, ZUG.vorn, 7.6, 0.98, 8.6);
+    if (bau > 0.01) maleEbene(W, n, cam, ZUG.vorn, 7.6, 0.98, 8.6, bau);
     // Dunst: Vor ihm stehen die Hindernisse frei.
     const dunst = (h, a) => { const d = W.dunst, u = klUV[KL.verlauf], um = (u[0] + u[2]) / 2; nimmT(B.klein.t); viereck(x0, h, x1, h, x1, 0, x0, 0, um, u[1], um, u[3], d[0] * a, d[1] * a, d[2] * a, a); }, dy = L.hochkant ? 2.9 : 2.2;
     dunst(dy * 1.35, W.dunst[3] * 0.72); dunst(dy * 0.42, W.dunst[3] * 0.62);
     wetter(W, cam, false);
-    if (S) { for (const h of S.dinge) if (h.loch && (hier ? kern.hierHat(S, h) : !kern.hierHat(S, h))) maleLoch(W, h, S.x + (cam - S.x), hier); for (const h of S.dinge) if (!h.loch && (hier ? kern.hierHat(S, h) : !kern.hierHat(S, h))) maleDing(W, h, cam); }
-    maleTeilchen(hier ? 0 : 1, W); if (S) maleKurierin(W); wetter(W, cam, true);
+    if (S) { for (const h of S.dinge) if (h.welt === n && h.art === "loch") maleLoch(W, h, cam); for (const h of S.dinge) if (h.welt === n && h.art !== "loch") maleDing(W, h, cam); }
+    maleTeilchen(n === S?.welt ? 0 : 1, W); if (S) maleKurierin(W); wetter(W, cam, true);
     leeren();
   }
-  // Ein Loch sieht man nur in der eigenen Welt von oben. Im Spiegel verrät es
-  // der Dampf, der daraus steigt, und der aufgebrochene Rand.
-  function maleLoch(W, h, x, hier) {
-    maleDing(W, h, x); const mx = h.x - x + h.w / 2, Z = state.zeit, l = W.licht;
-    for (let i = 0; i < 5; i += 1) { const u = (Z * 0.45 + i / 5 + streu(h.id + i)) % 1, q = (streu(h.id * 1.3 + i * 2.7) - 0.5) * h.w * 0.7; klein(KL.punkt, mx + q * (1 + u * 0.4), 0.1 + u * 1.25, 0.20 + 0.34 * u, 0.16 + 0.4 * u, 0, [lerp(1, l[0], 0.3), lerp(1, l[1], 0.3), lerp(1, l[2], 0.3)], (hier ? 0.16 : 0.34) * Math.sin(u * Math.PI), 0.2); }
-    if (!hier) { const bg = `${W.id}-dinge`; teil(bg, "loch", mx, -0.16, (h.w + 0.42) / 2.1, { sy: 0.75 }); }
+  // Ein Loch verrät auch der Dampf, der daraus steigt.
+  function maleLoch(W, h, cam) {
+    maleDing(W, h, cam); const mx = h.x - cam + h.w / 2, Z = state.zeit, l = W.licht;
+    for (let i = 0; i < 5; i += 1) { const u = (Z * 0.45 + i / 5 + streu(h.id + i)) % 1, q = (streu(h.id * 1.3 + i * 2.7) - 0.5) * h.w * 0.7; klein(KL.punkt, mx + q * (1 + u * 0.4), 0.1 + u * 1.25, 0.20 + 0.34 * u, 0.16 + 0.4 * u, 0, [lerp(1, l[0], 0.3), lerp(1, l[1], 0.3), lerp(1, l[2], 0.3)], 0.16 * Math.sin(u * Math.PI), 0.2); }
   }
 
   // ---------------------------------------------------------------------------
@@ -854,59 +777,41 @@ void main(){
   // ---------------------------------------------------------------------------
   // Alles zusammen
   // ---------------------------------------------------------------------------
-  const uR = new Float32Array(12), uS = new Float32Array(12);
-  function rissSetzen(i, r, o, wuchs = 0) { const cam = kameraX(); uR.set([r.ax - cam, r.ay, r.bx - cam, r.by], i * 4); uS.set([o, (r.nr * 0.137) % 1, r.b, wuchs], i * 4); }
+  // Wo der Riss gerade klafft: [von, bis] auf der Strecke und wie weit offen.
+  // Beim Zuwachsen zieht er sich nach vorn zusammen.
+  const RISS = { mitte: 1.2, unten: 2.05 }, rissOben = () => (L.hochkant ? 3.2 : 2.1);
+  function rissForm(S) {
+    const F = state.flip; if (F) return [F.a, F.e, 1]; const r = S.riss; if (!r) return null; const fein = clamp(state.demo ? state.demo.rest : state.rest, 0, 1);
+    if (r.zu >= 0) { const q = clamp((r.zu + fein) / r.dauer, 0, 1) ** 0.9; return [lerp(r.hinten, r.e, q * 0.85), r.e, 1 - q]; }
+    const t = (S.tick - r.t0 + fein) / HZ, feder = ruhig() ? 0 : Math.exp(-t * 9) * Math.sin(t * 34) * 0.12; return [r.hinten, r.e + (r.haelt ? fein * kern.wuchs(kern.tempo(S.x)) / HZ : 0), Math.min(1, (t + 0.02) / 0.06) * (1 + feder)];
+  }
   function zeichnen() {
     const gl = B.gl, S = lauf(); if (!gl || B.weg || !ziele || !S || !bereit) return;
     if (state.scherben) { maleScherben(); return; }
-    const Z = state.zeit, n = S.welt, F = state.flip;
-    // Während des Kippens ist die alte Welt noch draussen, die neue im Riss.
-    const vorn = F ? n - 1 : n, hint = F ? n : n + 1;
+    // Beim Weltwechsel ist die alte Welt noch draussen, die neue schon im Riss.
+    const Z = state.zeit, n = S.welt, F = state.flip, vorn = F ? n - 1 : n, hint = F ? n : n + 1, form = rissForm(S);
     gl.useProgram(B.pBild.p); gl.bindVertexArray(B.vao); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.activeTexture(gl.TEXTURE0); jetztT = null; zahlQ = 0;
-    maleWelt(ziele[0], vorn, !F); maleWelt(ziele[1], hint, Boolean(F));
+    maleWelt(ziele[0], vorn, F ? 1 : bauStand(Z)); if (form) maleWelt(ziele[1], hint, F ? bauStand(Z) : 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.disable(gl.BLEND);
     const p = B.pGanz, WA = weltVon(vorn), WB = weltVon(hint), cam = kameraX(); gl.useProgram(p.p);
     const tx = [ziele[0].t, ziele[1].t, B.tex.get(`${WA.id}-boden`)?.t || B.klein.t, B.tex.get(`${WB.id}-boden`)?.t || B.klein.t, B.rausch.t]; tx.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); });
     const sx = state.kickX, sy = state.kickY;
-    gl.uniform4f(p.u.uG, L.breit, L.hoch, -L.links + sx, L.oben + sy); gl.uniform4f(p.u.uF, L.fo, TIEF, 1 / (L.s * L.dpr), L.hochkant ? 2.2 : 1.2); gl.uniform2f(p.u.uP, canvas.width, canvas.height); gl.uniform1f(p.u.uZ, Z % 600); gl.uniform1f(p.u.uCam, cam % 400);
-    gl.uniform1f(p.u.uFr, state.franse); gl.uniform1f(p.u.uPuls, S.ladung >= 1 && !ruhig() ? Math.sin(Z * 5) : 0);
-    uS.fill(0);
-    if (F) rissSetzen(0, F.r, 1, F.wuchs);
-    else {
-      const fein = clamp(state.demo ? state.demo.rest : state.rest, 0, 1); let i = 0;
-      for (const r of [S.riss, S.alt2]) { if (!r) continue; const t = S.tick - r.t0 + fein, o = kern.weite(r, t); if (o > 0) { const feder = ruhig() ? 0 : Math.exp(-t * 0.13) * Math.sin(t * 0.55) * 0.16; rissSetzen(i, r, clamp(o * (1 + feder), 0, 1.2)); i += 1; } }
-      // Wo es Zeit wäre, läuft ein Haarriss von Rand zu Rand – so kippt die Welt.
-      const winkt = wink(S); if (winkt && !state.winkt) state.muerbeSeit = Math.max(state.muerbeSeit, Z); state.winkt = winkt;
-      // (Ganz am Anfang hätte er keine Länge: Dort gibt es keine Richtung.)
-      const muerb = winkt ? (Z - state.muerbeSeit) % 1.9 : -1;
-      if (muerb > 0.02 && muerb < 1.25) { const a = -L.links - 0.4, b = K.VORAUS + 0.4, y = 1.9, u = raus(muerb / 0.55), v = weich((muerb - 0.6) / 0.6); rissSetzen(2, { ax: a + cam, ay: y - 0.35, bx: lerp(a, b, u) + cam, by: lerp(y - 0.35, y + 0.25, u), b: 0.11 * (1 - v), nr: 333 }, 1 - v); }
-      else if (finger && finger.L > 0.12) {
-        // Ist der Strich lang genug, um die Welt zu kippen, schiesst er von selbst bis an den Rand.
-        const F = finger; if (F.L < K.GROSS) F.gross = 0; else if (!F.gross) { F.gross = Z; zittern(12); }
-        const w = F.gross ? raus((Z - F.gross) / 0.16) : 0, dx = (F.bx - F.ax) / F.L * 5 * w, dy = (F.by - F.ay) / F.L * 5 * w;
-        rissSetzen(2, { ax: F.ax - dx, ay: F.ay - dy, bx: F.bx + dx, by: F.by + dy, b: Math.min(0.16, F.L * 0.10) + 0.12 * w, nr: F.nr }, 1);
-      }
-    }
-    gl.uniform4fv(p.u.uR, uR); gl.uniform4fv(p.u.uS, uS);
+    gl.uniform4f(p.u.uG, L.breit, L.hoch, -L.links + sx, L.oben + sy); gl.uniform2f(p.u.uF, L.fo, TIEF); gl.uniform2f(p.u.uP, canvas.width, canvas.height); gl.uniform1f(p.u.uZ, Z % 600); gl.uniform1f(p.u.uCam, cam % 400);
+    if (form) gl.uniform4f(p.u.uL, form[0] - cam, form[1] - cam, form[2], F ? F.wuchs : 0); else gl.uniform4f(p.u.uL, 0, 0, 0, 0);
+    gl.uniform4f(p.u.uM, RISS.mitte, rissOben(), RISS.unten, ((S.riss || F)?.nr * 0.137 || 0) % 1);
+    // Solange gehalten wird, läuft ihm ein Haarriss voraus.
+    const reisst = form && S.riss?.haelt && !F; if (reisst) { const e = form[1] - cam, u = streu(Math.floor(Z * 24)), y = 0.75 + 0.9 * streu(S.riss.nr * 3.3); gl.uniform4f(p.u.uR, e - 0.12, y, e + 0.65 + 0.55 * u, y + (u - 0.5) * 0.5); gl.uniform4f(p.u.uS, 1, 0, 0.075, 0); } else gl.uniform4f(p.u.uS, 0, 0, 0, 0);
     gl.uniform3fv(p.u.uLA, WA.licht); gl.uniform3fv(p.u.uLB, WB.licht); gl.uniform3f(p.u.uDA, ...WA.figur); gl.uniform3f(p.u.uDB, ...WB.figur);
     gl.uniform4f(p.u.uMA, WA.boden[0], WA.boden[1], WA.boden[2] * (ruhig() ? 0.4 : 1), WA.boden[3]); gl.uniform4f(p.u.uMB, WB.boden[0], WB.boden[1], WB.boden[2] * (ruhig() ? 0.4 : 1), WB.boden[3]);
-    gl.uniform2f(p.u.uSp, state.spiegel, F ? 1 - weich(((Z - F.t0) / KIPP_DAUER - 0.5) / 0.5) : 1); gl.uniform4f(p.u.uBl, 1, 0.97, 0.92, state.blitz);
+    gl.uniform4f(p.u.uBl, 1, 0.97, 0.92, state.blitz);
     gl.bindVertexArray(B.leer); gl.drawArrays(gl.TRIANGLES, 0, 3);
     // Vor allem: Splitter, Funken, Zahlen
     gl.useProgram(B.pBild.p); gl.bindVertexArray(B.vao); gl.enable(gl.BLEND); gl.activeTexture(gl.TEXTURE0); jetztT = null;
     T4[0] = 2 / L.breit; T4[1] = 2 / L.hoch; T4[2] = (L.links - sx) * T4[0] - 1; T4[3] = (L.unten - sy) * T4[1] - 1; gl.uniform4fv(B.pBild.u.T, T4);
     maleTeilchen(2); maleZahlen(); leeren();
   }
-
-  // Wann der Haarriss zeigt, wie man die Welt kippt: immer am Ende der Welt, die
-  // ersten zwei Male, wenn sie ausgefranst ist, und die ersten zwei Male, wenn
-  // es hier dicht und drüben frei ist.
-  function wink(S) {
-    if (S.aus || state.stumm || (finger && finger.L > 0.12)) return false;
-    if (state.franse > 0.8 && (S.reif < 2 || S.dinge.some((h) => h.art === "ende" && h.x - S.x < 10))) return true;
-    if (S.kipp - S.reif > 1) return false; const h = S.dinge.find((q) => q.bahn === S.hier && !q.vorbei && (q.art === "halde" || q.figur === "reihe") && q.x > S.x + 0.6 && q.x - S.x < 5);
-    return Boolean(h) && !S.dinge.some((q) => q.bahn === 1 - S.hier && q.x + q.w > S.x - 0.5 && q.x < h.x + 1);
-  }
+  // Wie weit die Dinge einer neuen Welt schon aufgetaucht sind
+  const bauStand = (Z) => (state.bauAb === null ? 1 : weich((Z - state.bauAb) / 0.9));
 
   // --- Zahlen, wie aus dem Bild gerissen ---
   let zahlen = [];
@@ -918,10 +823,10 @@ void main(){
     for (const [oben, dx, dy, farbe] of [[true, 4, -4, "#fff"], [false, -3, 3, "#ffe9c9"]]) { q.save(); q.beginPath(); z.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.lineTo(b, oben ? 0 : 170); q.lineTo(0, oben ? 0 : 170); q.closePath(); q.clip(); q.shadowColor = "rgba(20,8,30,.75)"; q.shadowBlur = 14; q.shadowOffsetY = 3; q.fillStyle = farbe; q.fillText(text, b / 2 + dx, 88 + dy); q.restore(); }
     t = textur(c); B.tex.set(k, t); return t;
   }
-  function zahl(text, x, y, gr, dauer = 0.9) { if (!state.stumm) zahlen.push({ text, x: x + kameraX(), y, gr, dauer, t0: state.zeit }); }
+  function zahl(text, x, y, gr, dauer = 0.9, farbe = WEISS) { if (!state.stumm) zahlen.push({ text, x: x + kameraX(), y, gr, dauer, farbe, t0: state.zeit }); }
   function maleZahlen() {
     const cam = kameraX(); zahlen = zahlen.filter((z) => state.zeit - z.t0 < z.dauer);
-    for (const z of zahlen) { const t = state.zeit - z.t0, k = t / z.dauer, a = 1 - weich((k - 0.6) / 0.4), s = 1 + 0.5 * Math.exp(-t * 16), T = schriftBild(z.text), h = z.gr * s; nimmT(T.t); setz(clamp(z.x - cam, -L.links + 0.5, K.VORAUS - 0.6), Math.min(z.y + 0.5 * raus(k), L.oben - z.gr * 0.6 - (L.frei + 6) / L.s), h * T.w / T.h / 2, h / 2, 0.06, [0, 0, 1, 1], WEISS, a); }
+    for (const z of zahlen) { const t = state.zeit - z.t0, k = t / z.dauer, a = 1 - weich((k - 0.6) / 0.4), s = 1 + 0.5 * Math.exp(-t * 16), T = schriftBild(z.text), h = z.gr * s; nimmT(T.t); setz(clamp(z.x - cam, -L.links + 0.5, K.VORAUS - 0.6), Math.min(z.y + 0.5 * raus(k), L.oben - z.gr * 0.6 - (L.frei + 6) / L.s), h * T.w / T.h / 2, h / 2, 0.06, [0, 0, 1, 1], z.farbe, a); }
   }
 
   // --- Das Ende: Die Welt zerspringt wie Glas und steht still ---
@@ -962,25 +867,29 @@ void main(){
   function zeichnenZwei() {
     const q = B.zwei, S = lauf(); if (!S || !bereit || !L.W) return; const d = L.dpr, s = L.s; if (state.scherben) return;
     if (state.endet && state.bruchSoll) { state.bruchSoll = false; state.scherben = { zwei: true }; q.strokeStyle = "rgba(255,255,255,.8)"; q.lineWidth = 1.4; const mx = L.kx + 0.4 * s, my = L.boden - 0.7 * s; for (let i = 0; i < 17; i += 1) { const w = i / 17 * TAU + streu(i); q.beginPath(); q.moveTo(mx, my); let r = 0; for (let k = 0; k < 6; k += 1) { r += L.H * 0.2; q.lineTo(mx + Math.cos(w + (streu(i * 7 + k) - 0.5) * 0.2) * r, my + Math.sin(w + (streu(i * 7 + k) - 0.5) * 0.2) * r); } q.stroke(); } return; }
-    const cam = kameraX(), px = (x) => L.kx + x * s;
-    const teil2 = (bogen, n, x, y, f = 1, sx = 1) => { const b = BOGEN[bogen]?.[n], im = Z2.bild.get(bogen); if (!b || !im) return; const w = b[4] * f * sx * s, h = b[5] * f * s; q.drawImage(im, b[0] * im.width, b[1] * im.height, b[2] * im.width, b[3] * im.height, px(x) - w / 2, -y * s - h, w, h); };
-    const welt2 = (n, hier) => {     // Boden bei y = 0, Himmel nach oben (negativ)
-      const W = weltVon(n), im = Z2.bild.get(`${W.id}-hinten`), h = L.fo * s; q.fillStyle = `rgb(${W.dunst.slice(0, 3).map((v) => Math.round(v * 200)).join(",")})`; q.fillRect(0, -h, L.W, h);
+    const cam = kameraX(), px = (x) => L.kx + x * s, F = state.flip, n = S.welt;
+    const teil2 = (bogen, name, x, y, f = 1, sx = 1) => { const b = BOGEN[bogen]?.[name], im = Z2.bild.get(bogen); if (!b || !im) return; const w = b[4] * f * sx * s, h = b[5] * f * s; q.drawImage(im, b[0] * im.width, b[1] * im.height, b[2] * im.width, b[3] * im.height, px(x) - w / 2, -y * s - h, w, h); };
+    const welt2 = (m, bau) => {     // Boden bei y = 0, Himmel nach oben (negativ)
+      const W = weltVon(m), im = Z2.bild.get(`${W.id}-hinten`), h = L.fo * s, b = `${W.id}-dinge`; q.fillStyle = `rgb(${W.dunst.slice(0, 3).map((v) => Math.round(v * 200)).join(",")})`; q.fillRect(0, -h, L.W, h);
       const im2 = Z2.bild.get(`${W.id}-hintenb`) || im;
-      if (im) { const { bh, halb } = ferneMass(im.width, im.height); let x = -ferneAb(n, cam, 2 * halb); for (let i = 0; x < L.breit; i += 1, x += halb) if (x + halb > 0) q.drawImage(i % 2 ? im2 : im, 8, 0, im.width - 16, im.height, x * s, -bh * s, halb * s + 1, bh * s); }
-      if (BOGEN[`${W.id}-ebene`]) ebene(W, n, cam, ZUG.mitte, 5.4, 3.1, (name, x, k) => teil2(`${W.id}-ebene`, name, x, -0.12, k * (L.hochkant ? 1.5 : 0.9)));
-      for (const h2 of S.dinge) { if ((hier ? kern.hierHat(S, h2) : !kern.hierHat(S, h2)) === false) continue; const x = kern.ort(h2, cam) - cam, m = h2.geht ? x : x + h2.w / 2, b = `${W.id}-dinge`; if (x > K.VORAUS + 3 || x + h2.w < -L.links - 3) continue; if (h2.art === "ende" || h2.art === "halde") { const l = h2.art === "ende" ? 12 : 4; for (let i = 0; i < l; i += 1) teil2(b, i % 2 ? "wand" : "breit", x + (l < 12 ? 1.2 + i * (h2.w - 2.4) / 3 : i * 1.4), 0, 1.1); } else if (h2.loch) teil2(b, "loch", m, -0.35, (h2.w + 0.4) / 2.1); else { const g = BOGEN[b]?.[h2.art], z = BOGEN[b]?.strang, [wo, dick] = h2.art === "haenger" ? ANSATZ[W.id] : [h2.art === "pendel" ? [0] : [], 1]; if (g && z) for (const o of wo) for (let y = (h2.art === "haenger" ? 0.74 : 0) + g[5] - 0.15; y < L.fo; y += z[5] * dick / 1.16) teil2(b, "strang", m + o * g[4], y, dick); teil2(b, h2.art, m, h2.art === "haenger" ? 0.74 : 0, 1, h2.art === "wand" ? h2.w : 1); } }
-      teil2("kurier", POSE[state.pose], 0, 0.1);
+      if (im) { const { bh, halb } = ferneMass(im.width, im.height); let x = -ferneAb(m, cam, 2 * halb); for (let i = 0; x < L.breit; i += 1, x += halb) if (x + halb > 0) q.drawImage(i % 2 ? im2 : im, 8, 0, im.width - 16, im.height, x * s, -bh * s, halb * s + 1, bh * s); }
+      if (bau && BOGEN[`${W.id}-ebene`]) ebene(W, m, cam, ZUG.mitte, 5.4, 3.1, (name, x, k) => teil2(`${W.id}-ebene`, name, x, -0.12, k * (L.hochkant ? 1.5 : 0.9)));
+      for (const g of S.dinge) {
+        if (g.welt !== m) continue; const x = kern.ort(g, fahrtX()) - cam, mx = x + g.w / 2; if (x > K.VORAUS + 3 || x + g.w < -L.links - 3) continue; const eins = (art, qx, w, y = 0) => { const t = BOGEN[b]?.[art]; if (t) teil2(b, art, qx, y, w / t[4]); };
+        if (g.art === "halde") for (let i = 0; i < 5; i += 1) eins(i % 2 ? "wand" : "breit", x + g.w * (i + 0.5) / 5, i % 2 ? 1.3 : 2.4); else if (g.art === "loch") teil2(b, "loch", mx, -0.35, 1, (g.w + 0.4) / 2.1); else if (g.art === "breit" && g.w > 3.9) { eins("breit", x + g.w * 0.25, g.w * 0.54); eins("breit", x + g.w * 0.75, g.w * 0.54); }
+        else { const t = BOGEN[b]?.[g.art], z = BOGEN[b]?.strang, hoch = g.art === "haenger" ? 0.5 : 0; if (t && z && (g.art === "haenger" || g.art === "pendel")) for (const o of g.art === "pendel" ? [0] : ANSATZ[W.id][0]) for (let y = hoch + t[5] * g.w * 1.1 / t[4] - 0.15; y < L.fo; y += z[5] / 1.16) teil2(b, "strang", mx + o * g.w * 1.1, y); eins(g.art, mx, g.w * 1.1, hoch); }
+      }
+      teil2("kurier", POSE[state.pose], state.vorn, 0.1);
     };
-    const beide = (hier) => {   // oben die eine, unten als Spiegelbild die andere
-      const n = S.welt; q.save(); q.beginPath(); q.rect(0, 0, L.W, L.boden); q.clip(); q.translate(0, L.boden); welt2(hier ? n : n + 1, hier); q.restore();
-      q.save(); q.beginPath(); q.rect(0, L.boden, L.W, L.H); q.clip(); q.translate(0, L.boden); q.scale(1, -1); welt2(hier ? n + 1 : n, !hier); q.restore(); q.fillStyle = "rgba(10,20,40,.22)"; q.fillRect(0, L.boden, L.W, L.H - L.boden);
+    const beide = (m, bau) => {   // oben die Welt, unten ihr Spiegelbild
+      q.save(); q.beginPath(); q.rect(0, 0, L.W, L.boden); q.clip(); q.translate(0, L.boden); welt2(m, bau); q.restore();
+      q.save(); q.beginPath(); q.rect(0, L.boden, L.W, L.H); q.clip(); q.translate(0, L.boden); q.scale(1, -1); welt2(m, bau); q.restore(); q.fillStyle = "rgba(10,20,40,.22)"; q.fillRect(0, L.boden, L.W, L.H - L.boden);
     };
-    q.setTransform(d, 0, 0, d, 0, 0); q.imageSmoothingQuality = "medium"; beide(true);
-    const form = (r, o, sp) => { const dx = r.bx - r.ax, dy = r.by - r.ay, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, p = []; for (const seite of [1, -1]) for (let i = 0; i <= 14; i += 1) { const t = seite > 0 ? i / 14 : 1 - i / 14, b = Math.sqrt(4 * t * (1 - t)) * r.b * o * (0.86 + 0.3 * streu(i * seite + r.nr)) * seite; p.push([px(r.ax + dx * t + nx * b - cam), L.boden - sp * (r.ay + dy * t + ny * b) * s]); } q.beginPath(); p.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.closePath(); };
-    for (const r of [S.riss, S.alt2]) { if (!r) continue; const o = kern.weite(r, S.tick - r.t0); if (o <= 0) continue; q.strokeStyle = "#fff4dc"; q.lineWidth = 6; for (const sp of [1, -1]) { form(r, o, sp); q.stroke(); } for (const sp of [1, -1]) { q.save(); form(r, o, sp); q.clip(); beide(false); q.restore(); } }
-    if (finger && finger.L > 0.1) { q.strokeStyle = "#fff"; q.lineWidth = 2; q.beginPath(); q.moveTo(px(finger.ax - cam), L.boden - finger.ay * s); q.lineTo(px(finger.bx - cam), L.boden - finger.by * s); q.stroke(); }
-    if (S.ladung >= 1) { q.strokeStyle = "#fff4dc"; q.lineWidth = 4 + 2 * Math.sin(state.zeit * 5); q.strokeRect(0, -9, L.W, L.H + 18); }
+    q.setTransform(d, 0, 0, d, 0, 0); q.imageSmoothingQuality = "medium"; beide(F ? n - 1 : n, true); const form = rissForm(S); if (!form) return;
+    const w = F ? F.wuchs : 0, a = form[0] - w, e = form[1] + w, mitte = RISS.mitte, oben = rissOben() * form[2] + w, unten = RISS.unten * form[2] + w, rand = Math.min((e - a) / 2.2, 1.2); if (e - a < 0.05) return;
+    const kante = (x, art) => { const t = clamp(Math.min(x - a, e - x) / rand, 0, 1), k = Math.sqrt(1 - (1 - t) ** 2); return L.boden - (mitte + (art ? oben : -unten) * k + (streu(Math.round(x / 0.27) + art * 77) - 0.5) * 0.35 * k * form[2]) * s; }, xs = [a]; for (let x = Math.ceil(a / 0.27) * 0.27; x < e; x += 0.27) xs.push(x); xs.push(e);
+    q.beginPath(); xs.forEach((x, i) => (i ? q.lineTo(px(x - cam), kante(x, 1)) : q.moveTo(px(x - cam), kante(x, 1)))); for (let i = xs.length - 1; i >= 0; i -= 1) q.lineTo(px(xs[i] - cam), kante(xs[i], 0)); q.closePath();
+    q.save(); q.strokeStyle = "#fff4dc"; q.lineWidth = 7; q.lineJoin = "round"; q.stroke(); q.clip(); beide(F ? n : n + 1, Boolean(F)); q.restore();
   }
 
   // ---------------------------------------------------------------------------
@@ -990,51 +899,47 @@ void main(){
   const ruck = (n) => { if (!ruhig() && !state.stumm) state.kick = Math.max(state.kick, n); };
   const zittern = (m) => { if (state.phase === "spiel" && !state.stumm) kids()?.vibrate?.(m); };
   function pose(n) { if (state.pose === n && n !== 1) return; state.poseVor = state.pose; state.pose = n; state.poseSeit = state.zeit; }
-  // Funken und Fetzen entlang der Kante eines Risses
-  function kantenFunken(r, n, licht, wild) {
-    const cam = kameraX(), dx = r.bx - r.ax, dy = r.by - r.ay, L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
+  // Funken und Fetzen am Rand des Risses: rundherum (vorn 0) oder an seiner Spitze
+  function kantenFunken(r, n, licht, wild, vorn = false) {
+    const cam = kameraX(), b = (r.e - r.hinten) / 2, mx = (r.e + r.hinten) / 2 - cam;
     for (let i = 0; i < n; i += 1) {
-      const t = Zf(), s = Zf() < 0.5 ? -1 : 1, b = Math.sqrt(4 * t * (1 - t)) * r.b * 0.8, x = r.ax + dx * t + nx * s * b - cam, y = r.ay + dy * t + ny * s * b, v = (1.2 + 3 * Zf()) * wild;
-      if (i % 3) neuTeil(2, KL.strich, x, y, nx * s * v + dx / L * 2, ny * s * v + 0.8, 0.3 + 0.3 * Zf(), 0.035 + 0.03 * Zf(), [1, 0.93, 0.8], 1, 5); else neuTeil(2, KL.punkt, x, y, nx * s * v * 0.4, ny * s * v * 0.4 + 0.4, 0.5 + 0.5 * Zf(), 0.05 + 0.06 * Zf(), licht, 1, 0);
+      const w = Zf() * TAU, x = vorn ? r.e - cam : mx + Math.cos(w) * b, y = vorn ? 0.1 + Zf() * 2.6 : RISS.mitte + Math.sin(w) * 1.9, v = (1.2 + 3 * Zf()) * wild, vx = vorn ? -0.4 + 1.6 * Zf() : Math.cos(w) * v, vy = vorn ? (Zf() - 0.35) * 2.4 * wild : Math.sin(w) * v; if (y < 0) continue;
+      if (i % 3) neuTeil(2, KL.strich, x, y, vx + 2, vy + 0.8, 0.3 + 0.3 * Zf(), 0.035 + 0.03 * Zf(), [1, 0.93, 0.8], 1, 5); else neuTeil(2, KL.punkt, x, y, vx * 0.4, vy * 0.4 + 0.4, 0.5 + 0.5 * Zf(), 0.05 + 0.06 * Zf(), licht, 1, 0);
     }
   }
-  const mitteVon = (h, S) => [kern.ort(h, S.x) + (h.geht ? 0 : h.w / 2) - S.x, h.loch ? 0.1 : Math.min(1.2, (h.u + Math.min(h.o, 2.4)) / 2)];
+  const GOLD = [1, 0.85, 0.5];
   function ereignisse(S) {
     const l = S.ereignis; if (!l.length) return; S.ereignis = []; const drueben = weltVon(S.welt + 1);
     for (const e of l) {
-      if (e.art === "riss") {
-        const L = e.r.L; pose(1); kantenFunken(e.r, ruhig() ? 6 : Math.round(10 + L * 5), drueben.licht, 1); ruck(0.35 + 0.05 * L); zittern(10);
-        ton("riss.schnitt", { laut: 0.75 + 0.04 * L, hoehe: clamp(1.22 - L * 0.055, 0.8, 1.25) }, 0);
-      } else if (e.art === "zu") { if (state.pose !== 3) pose(0); if (!S.riss) ton("riss.zu", { laut: 0.35 }, 60); }
-      else if (e.art === "hinein") ton("riss.hinein", { laut: 0.5 }, 120);
-      else if (e.art === "voll") { state.muerbeSeit = state.zeit + 0.35; ton("riss.voll", { laut: 0.7 }, 0); zittern([8, 30, 8]); }
+      if (e.art === "riss") { pose(1); kantenFunken(e.r, ruhig() ? 5 : 12, drueben.licht, 1); ruck(0.35); zittern(8); ton("riss.schnitt", { laut: 0.7 }, 0); }
+      else if (e.art === "fest") { if (S.riss) kantenFunken(e.r, ruhig() ? 4 : 10, [1, 0.9, 0.7], 1.2, true); ton("riss.knapp", { laut: 0.35, hoehe: 0.6 }, 0); }
+      else if (e.art === "zu") { pose(0); ton("riss.hinein", { laut: 0.25, hoehe: 0.8 }, 60); }
+      // Leise, aber genau dann, wenn der nächste aufgehen kann
+      else if (e.art === "heil") ton("riss.zu", { laut: 0.35 }, 60);
       else if (e.art === "durch") {
-        if (e.eng) { zahl(`+${K.BONUS_KNAPP}`, 0.5, 2.1, 0.62, 0.8); ton("riss.knapp", { laut: 0.55, hoehe: 1 + 0.03 * (S.knapp % 5) }, 0); zittern(14); ruck(0.4); for (let i = 0; i < 9; i += 1) neuTeil(2, KL.strich, 0.1, 0.3 + Zf(), -2 - 3 * Zf(), 1.5 * Zf(), 0.4, 0.045, drueben.licht, 1, 3); }
+        const viel = e.plus > 1; zahl(`+${e.p}`, state.vorn + 0.1, 1.95, viel ? 0.74 : 0.58, 0.85, viel ? GOLD : WEISS); if (viel) zittern(12);
       } else if (e.art === "kipp") kippBild(S, e);
       else if (e.art === "aus") schluss(S, e);
     }
   }
 
-  // Die ganze Welt kippt: Der Riss wächst über das Bild, und eine neue Welt
-  // steigt aus dem Spiegel. War sie ausgefranst, zerspringt alles, was im Weg
-  // stand; sonst bleibt das Bild ruhiger, denn drüben steht ja vielleicht etwas.
+  // Das Tor: Der Riss wächst über das ganze Bild, und sie ist in der nächsten
+  // Welt. Was dort herumsteht, taucht erst nach und nach auf.
   const KIPP_DAUER = 0.62;
   function kippBild(S, e) {
     const n = S.welt, neu = weltVon(n); state.weltAb.set(n + 1, S.x);
-    if (state.stumm) { state.spiegel = 1; state.flip = null; return; }
+    if (state.stumm) { state.flip = null; state.bauAb = null; return; }
     if (!weltDa(n + 1)) state.statt.set(n + 1, WELT.indexOf(weltVon(n - 1)));
     ladeWelt(n + 1).then(() => { if (!state.demo && lauf() === S) ladeWelt(S.welt + 2); });
-    state.flip = { r: { ...e.r, b: 0.6, nr: 500 + n }, t0: state.zeit, wuchs: 0 }; state.schau.clear(); planen(n, S.x);
-    kantenFunken({ ...e.r, b: 0.5 }, ruhig() ? 10 : e.reif ? 46 : 26, neu.licht, 1.8); pose(3); halt(0.09); ruck(e.reif ? 1.4 : 1); zittern(e.reif ? [20, 30, 45] : [16, 24, 28]);
-    for (const h of e.weg) { const [x, y] = mitteVon(h, S); if (x < -L.links - 1 || x > K.VORAUS + 1.5) continue; for (let i = 0; i < (ruhig() ? 4 : 12); i += 1) splitter(0, x + (Zf() - 0.5) * Math.min(h.w, 3), y + (Zf() - 0.4) * 1.6, (Zf() - 0.35) * 6, 1 + Zf() * 6, 0.16 + 0.24 * Zf(), 0.9); }
-    if (!ruhig()) for (let i = 0; i < (e.reif ? 26 : 12); i += 1) splitter(0, -L.links + Zf() * L.breit, e.reif ? -L.unten * 0.5 + Zf() * L.hoch * 0.95 : 1.6 + Zf() * L.oben, (Zf() - 0.5) * 7, 1.5 + Zf() * 5, 0.14 + (e.reif ? 0.30 : 0.18) * Zf(), e.reif ? 1.0 : 0.7);
-    ton("riss.kippen", { laut: e.reif ? 1 : 0.8 }, 0);
-    if (e.reif) zahl(`+${K.BONUS_KIPP}`, 1.6, 3, 1.15, 1.25); if (e.eng) { zahl(`+${K.BONUS_KNAPP}`, 0.5, 2.1, 0.62, 0.8); ton("riss.knapp", { laut: 0.55 }, 0); }
+    state.flip = { a: e.r.hinten, e: e.r.e, nr: e.r.nr, t0: state.zeit, wuchs: 0 }; state.bauAb = state.zeit + 0.15; state.schau.clear(); planen(n, S.x);
+    kantenFunken(e.r, ruhig() ? 10 : 34, neu.licht, 1.8); pose(3); halt(0.06); ruck(1.1); zittern([16, 24, 36]);
+    if (!ruhig()) for (let i = 0; i < 20; i += 1) splitter(0, -L.links + Zf() * L.breit, 0.4 + Zf() * L.oben, (Zf() - 0.5) * 7, 1.5 + Zf() * 5, 0.14 + 0.22 * Zf(), 0.8);
+    ton("riss.kippen", { laut: 0.8 }, 0);
   }
   const RUF = { eis: "riss.eis", dschungel: "riss.dschungel", meer: "riss.meer", salz: "riss.salz", neon: "riss.neon", morgen: "riss.morgen" };
   const LUFT = { eis: "riss.lufteis", dschungel: "riss.luftdschungel", meer: "riss.luftmeer", salz: "riss.luftsalz", neon: "riss.luftneon", morgen: "riss.luftmorgen" };
   // Was eine Welt unterwegs zu zeigen hat: das Schaustück
-  function planen(n, x) { state.plan = { n, schau: x + (n ? 3 : 16) }; }
+  function planen(n, x) { state.plan = { n, schau: x + (n ? 5 : 20) }; }
   function planTakt(S) {
     const P = state.plan; if (!P || state.demo && P.n !== S.welt) { planen(S.welt, S.x); return; } const cam = S.x, W = weltVon(P.n);
     if (P.schau && cam >= P.schau) { const g = L.hochkant ? 1.12 : 0.62; P.schau = 0; state.schau.set(P.n, { x: K.VORAUS + 3.5 * g + 0.3 + cam * 0.34, v: { eis: 0.75, meer: 0.55, neon: 0.7 }[W.id] || 0.28, t0: state.zeit }); ton(RUF[W.id], { laut: 0.6 }, 0); }
@@ -1042,11 +947,11 @@ void main(){
 
   // Zusammenstoss oder Sturz: Die Welt zerspringt und steht still.
   function schluss(S, e) {
-    if (state.demo) return; if (state.endet) return; state.endet = state.zeit || 1e-3; state.dauer = S.tick / HZ; state.grund = e.grund; finger = null; state.franse *= 0.3;
+    if (state.demo) return; if (state.endet) return; state.endet = state.zeit || 1e-3; state.dauer = S.tick / HZ; state.grund = e.grund; reissen(0);
     if (state.stumm) return;
     if (e.grund !== "zeit") {
-      const fall = e.grund === "loch"; pose(fall ? 5 : 4); halt(fall ? 0 : 0.08); ruck(fall ? 0.4 : 1.8); state.sturzZeit = 0; state.bruch = fall ? 0.42 : 0.13; state.bruchOrt = fall ? [0.5, -0.4] : [0.42, clamp(e.h?.u > 0.5 ? 1.0 : 0.7, 0.3, 1.2)];
-      if (!fall) for (let i = 0; i < 14; i += 1) neuTeil(2, KL.strich, 0.4, 0.4 + Zf() * 0.8, -3 - 4 * Zf(), (Zf() - 0.3) * 5, 0.4, 0.05, [1, 0.93, 0.8], 1, 6);
+      const fall = e.grund === "loch"; pose(fall ? 5 : 4); halt(fall ? 0 : 0.08); ruck(fall ? 0.4 : 1.8); state.sturzZeit = 0; state.bruch = fall ? 0.42 : 0.13; state.bruchOrt = fall ? [0.5 + state.vorn, -0.4] : [0.42 + state.vorn, 0.7];
+      if (!fall) for (let i = 0; i < 14; i += 1) neuTeil(2, KL.strich, 0.4 + state.vorn, 0.4 + Zf() * 0.8, -3 - 4 * Zf(), (Zf() - 0.3) * 5, 0.4, 0.05, [1, 0.93, 0.8], 1, 6);
       ton(fall ? "riss.sturz" : "riss.aufprall", { laut: 0.9 }, 0); zittern([40, 30, 80]);
     }
     if (state.phase === "zuschauen") return;
@@ -1054,114 +959,117 @@ void main(){
   }
 
   // --- Kulissen: Man hört, wo man ist – und durch den Riss, was drüben ist ---
-  let klBrett = null, klWelt = new Map();
-  function kulissenAn() { kulissenAus(); klBrett = klang()?.kulisse?.("riss.brett", { laut: 0.3 }) || null; }
-  function kulissenAus() { klBrett?.stop?.(); klBrett = null; for (const k of klWelt.values()) k.stop?.(); klWelt = new Map(); }
+  let klBrett = null, klReisst = null, klWelt = new Map();
+  function kulissenAn() { kulissenAus(); klBrett = klang()?.kulisse?.("riss.brett", { laut: 0.3 }) || null; klReisst = klang()?.kulisse?.("riss.reisst", { laut: 0 }) || null; }
+  // Solange gehalten wird, reisst es hörbar: Je länger, desto höher.
+  function reissen(k) { klReisst?.laut?.(k > 0 ? 1 : 0); if (k > 0) klReisst?.setze?.(k); }
+  function kulissenAus() { klBrett?.stop?.(); klReisst?.stop?.(); klBrett = klReisst = null; for (const k of klWelt.values()) k.stop?.(); klWelt = new Map(); }
   function weltKlang(id, laut) { let k = klWelt.get(id); if (!k) { if (laut <= 0) return; k = klang()?.kulisse?.(LUFT[id], { laut: 0 }); if (!k) return; klWelt.set(id, k); } k.laut?.(laut); }
   function kulissenTakt(S) {
-    if (!klBrett) return; let offen = 0; for (const r of [S.riss, S.alt2]) if (r) offen = Math.max(offen, kern.weite(r, S.tick - r.t0)); const still = state.endet ? 0.12 : 1, hier = weltVon(S.welt).id, dort = weltVon(S.welt + 1).id;
+    if (!klBrett) return; const offen = kern.offen(S) && !state.endet, r = S.riss; reissen(offen && r.haelt ? r.t / K.LANG + 0.01 : 0); const still = state.endet ? 0.12 : 1, hier = weltVon(S.welt).id, dort = weltVon(S.welt + 1).id;
     klBrett.laut?.(state.endet ? 0 : 0.26 + 0.02 * S.v);
-    const d = S.drin ? 1 : offen * 0.7; for (const w of WELT) weltKlang(w.id, (w.id === hier ? 0.62 * (1 - 0.65 * d) : w.id === dort ? 0.75 * d : 0) * still);
+    const d = offen ? 1 : 0; for (const w of WELT) weltKlang(w.id, (w.id === hier ? 0.62 * (1 - 0.65 * d) : w.id === dort ? 0.75 * d : 0) * still);
   }
 
   // ---------------------------------------------------------------------------
   // Handlungen und ihre Aufzeichnung
   // ---------------------------------------------------------------------------
   /*
-   * Aufgezeichnet werden die Schnitte, nicht die Finger. Ein Zug ist
-   *   a   der Schritt, in dem er wirkt
-   *   b   was: 0 Start, 1 Schluss, sonst der Strich (kern.packe, 36 Bit);
-   *       im Multiplayer dazu, 2^36-fach, wie viele Schritte vorher der
-   *       vorige Zug war – dort werden Züge, die innert 40 ms kommen, zu einem
-   *   c   die laufende Nummer (unter 4096), im Multiplayer dazu, 4096-fach,
-   *       der vorige Zug
+   * Aufgezeichnet wird, wann gedrückt und wann losgelassen wurde. Ein Zug ist
+   *   a   der Schritt, in dem er wirkt (120 je Sekunde)
+   *   b   was: 0 Start, 1 Drücken, 2 Loslassen, 3 Schluss; im Multiplayer
+   *       dazu, 4- und 262144-fach, wie viele Schritte (plus eins) die beiden
+   *       vorigen Züge zurückliegen – dort werden Züge, die innert 40 ms
+   *       kommen, zu einem, und einer kann verloren gehen
+   *   c   die laufende Nummer (unter 4096), im Multiplayer dazu, 4096- und
+   *       16384-fach, was die beiden vorigen waren
    */
-  const B36 = 2 ** 36; let liveMs = -9;
-  function meldeZug(art, p) {
+  let liveMs = -9;
+  function meldeZug(art) {
     if (state.phase !== "spiel" || state.stumm) return;
-    const T = state.S.tick, code = art === TU.STRICH ? p : art === TU.SCHLUSS ? 1 : 0, nr = Math.min(4095, state.zugNr), vor = state.zugVor; state.zugNr += 1; state.zugVor = { tick: T, code };
-    aufnahme?.zug(state.S.punkte, { a: T, b: code, c: nr });
+    const T = state.S.tick, nr = Math.min(4095, state.zugNr), [v1, v2] = state.zugVor; state.zugNr += 1; state.zugVor = [{ T, art }, v1];
+    aufnahme?.zug(state.S.punkte, { a: T, b: art, c: nr });
     const live = window.LernappLiveSpiel; if (!shell?.live || !live?.zug || !live.gestartet?.()) return;
-    const ort = { a: T, b: code + B36 * (vor ? Math.min(65535, T - vor.tick) : 0), c: nr + 4096 * (vor ? vor.code : 0) }, ms = performance.now(), punkte = state.S.punkte; if (ms - liveMs < 2) window.setTimeout(() => live.zug(punkte, ort), 3); else { liveMs = ms; live.zug(punkte, ort); }
+    const her = (v, von) => (v ? Math.min(65535, von - v.T + 1) : 0), ort = { a: T, b: art + 4 * (her(v1, T) + 65536 * (v2 ? her(v2, v1.T) : 0)), c: nr + 4096 * ((v1?.art || 0) + 4 * (v2?.art || 0)) }, ms = performance.now(), punkte = state.S.punkte;
+    if (ms - liveMs < 2) window.setTimeout(() => live.zug(punkte, ort), 3); else { liveMs = ms; live.zug(punkte, ort); }
   }
   function nachTat(S) { ereignisse(S); if (S.punkte !== state.punkte && !state.demo) { state.punkte = S.punkte; if (!state.stumm) shell.setCount(state.punkte); gegner?.takt(state.punkte); } }
-  function handle(art, p = 0) {
+  function handle(art) {
     if (state.phase !== "spiel" || state.endet || state.autopilot || !state.S) return false;
-    const ok = kern.tu(state.S, art, p); if (ok) meldeZug(art, p); nachTat(state.S); return ok;
+    const ok = kern.tu(state.S, art); if (ok) meldeZug(art); nachTat(state.S); return ok;
   }
 
   // ---------------------------------------------------------------------------
-  // Der Finger: ein Strich quer durchs Bild
+  // Drücken und Loslassen: Finger, Maus oder Leertaste, irgendwo im Bild
   // ---------------------------------------------------------------------------
-  // Der Anfang klebt an der Welt, das Ende am Finger. Beim Loslassen reisst
-  // es auf – oder von selbst, wenn der Finger ruht oder zu lange zieht.
-  let finger = null, fingerNr = 900;
-  function strichAn(id, sx, sy) { if (finger) strichAus(finger.id); const S = state.S, [x, y] = zuWelt(sx, sy); fingerNr += 1; finger = { id, ax: x + S.x, ay: y, bx: x + S.x, by: y, sx, sy, L: 0, t0: state.zeit, ruht: state.zeit, nr: fingerNr }; }
-  function strichZug(id, sx, sy) {
-    const F = finger; if (!F || F.id !== id || !state.S) return; if (Math.hypot(sx - F.sx, sy - F.sy) > 3) F.ruht = state.zeit; F.sx = sx; F.sy = sy; const [x, y] = zuWelt(sx, sy); F.bx = x + state.S.x; F.by = y; F.L = Math.hypot(F.bx - F.ax, F.by - F.ay);
-  }
-  function strichAus(id, abbruch = false) {
-    const F = finger; if (!F || F.id !== id) return; finger = null; if (abbruch || F.L < K.MIN) return;
-    handle(TU.STRICH, kern.packe(state.S, F.ax, F.ay, F.bx, F.by));
-  }
-  function fingerTakt() { const F = finger; if (!F) return; strichZug(F.id, F.sx, F.sy); if (F.L >= K.MIN && (state.zeit - F.ruht > 0.22 || state.zeit - F.t0 > 1.1)) { const { id } = F; strichAus(id); } }
+  // Es zählt, was zuletzt gedrückt hat: Wer mit zwei Daumen abwechselt, muss
+  // den ersten nicht vorher heben.
+  let haelt = null;
+  function druck(wer) { if (haelt !== null) handle(TU.AUS); haelt = wer; handle(TU.AN); }
+  function los(wer = haelt) { if (haelt === null || wer !== haelt) return; haelt = null; handle(TU.AUS); }
 
-  const ortIm = (event) => { const r = (feld || host).getBoundingClientRect(); return [event.clientX - r.left, event.clientY - r.top]; };
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input")) return;
     if (event.button > 0 || !canvas) return;
-    if (state.phase === "bereit") { if (!shell.live && bereit) { losGehts(); strichAn(event.pointerId, ...ortIm(event)); } return; }
+    if (state.phase === "bereit") { if (!shell.live && bereit) losGehts(); return; }
     if (state.phase !== "spiel" || state.endet) return;
     try { host.setPointerCapture?.(event.pointerId); } catch {}
-    strichAn(event.pointerId, ...ortIm(event));
+    druck(event.pointerId);
   });
-  window.addEventListener("pointermove", (event) => { if (finger && finger.id === event.pointerId && !state.endet) strichZug(event.pointerId, ...ortIm(event)); });
-  window.addEventListener("pointerup", (event) => { if (finger && finger.id === event.pointerId) { strichZug(event.pointerId, ...ortIm(event)); strichAus(event.pointerId); } });
-  window.addEventListener("pointercancel", (event) => strichAus(event.pointerId, true));
-  window.addEventListener("blur", () => { finger = null; });
+  window.addEventListener("pointerup", (event) => los(event.pointerId));
+  window.addEventListener("pointercancel", (event) => los(event.pointerId));
+  window.addEventListener("blur", () => los());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) los(); });
   host.addEventListener("contextmenu", (event) => { if (!event.target.closest("a, input")) event.preventDefault(); });
+  const TASTEN = new Set(["Space", "Enter", "ArrowUp", "ArrowDown", "ArrowRight", "KeyW"]);
   document.addEventListener("keydown", (event) => {
-    if ((event.code !== "Space" && event.code !== "Enter") || event.repeat) return; const tag = document.activeElement?.tagName; if (tag === "INPUT" || tag === "BUTTON" || tag === "TEXTAREA" || tag === "A") return;
-    if (state.phase === "bereit" && !shell.live && bereit) { event.preventDefault(); losGehts(); }
+    if (!TASTEN.has(event.code) || event.ctrlKey || event.metaKey || event.altKey) return; const tag = document.activeElement?.tagName; if (tag === "INPUT" || tag === "BUTTON" || tag === "TEXTAREA" || tag === "A") return;
+    if (state.phase === "spiel" && !state.endet) { event.preventDefault(); if (!event.repeat) druck(event.code); return; }
+    if (!event.repeat && (event.code === "Space" || event.code === "Enter") && state.phase === "bereit" && !shell.live && bereit) { event.preventDefault(); losGehts(); }
   });
+  document.addEventListener("keyup", (event) => los(event.code));
 
   // ---------------------------------------------------------------------------
   // Der Takt
   // ---------------------------------------------------------------------------
-  function schritte(S, P) { if (P) for (const e of kern.pilot(S, P)) { if (kern.tu(S, e.art, e.p) && !state.demo) meldeZug(e.art, e.p); nachTat(S); } kern.schritt(S); if (S.ereignis.length || S.punkte !== state.punkte) nachTat(S); }
+  function schritte(S, P) { if (P) for (const e of kern.pilot(S, P)) { if (kern.tu(S, e.art) && !state.demo) meldeZug(e.art); nachTat(S); } kern.schritt(S); if (S.ereignis.length || S.punkte !== state.punkte) nachTat(S); }
   function spielTakt(dt) {
-    const S = state.S; fingerTakt(); state.rest = Math.min(state.rest + dt * HZ, 8);
+    const S = state.S; state.rest = Math.min(state.rest + dt * HZ, 16);
     while (state.rest >= 1 && !S.aus) { state.rest -= 1; schritte(S, state.autopilot); }
     if (S.aus) state.rest = 0;
   }
-  // Vor dem Start führt sich das Spiel selbst vor.
+  // Vor dem Start führt sich das Spiel selbst vor und zeigt, wann es drückt.
   let demoSaat = 2;
   function demoNeu() {
-    demoSaat += 1; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))); state.demo = { S, P: kern.pilotNeu({ guete: "perfekt", saat: demoSaat, sieht: 0.5, kippt: 0.35 }), rest: 0 };
-    bildNeu(S); state.stumm = true; for (let i = 0; i < 70; i += 1) schritte(S, state.demo.P); state.stumm = false;
+    demoSaat += 1; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))); state.demo = { S, P: kern.pilotNeu({ guete: "perfekt", saat: demoSaat }), rest: 0, an: 0, aus: -9 };
+    bildNeu(S); state.stumm = true; for (let i = 0; i < 130; i += 1) schritte(S, state.demo.P); state.stumm = false;
   }
   function demoTakt(dt) {
-    if (!bereit) return; if (!state.demo || state.demo.S.aus || state.demo.S.x > 100) demoNeu();
-    const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 8); while (D.rest >= 1 && !D.S.aus) { D.rest -= 1; schritte(D.S, D.P); }
+    if (!bereit) return; if (!state.demo || state.demo.S.aus || state.demo.S.x > 190) demoNeu();
+    const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 16); while (D.rest >= 1 && !D.S.aus) { D.rest -= 1; const vor = D.S.an; schritte(D.S, D.P); if (D.S.an && !vor) { D.an = state.zeit; satzStellen(); } if (!D.S.an && vor) D.aus = state.zeit; }
+    const an = D.S.an, lang = (an ? state.zeit : D.aus) - D.an > 0.17; if (!druckEl) return; druckEl.classList.toggle("ist-an", an); druckEl.classList.toggle("ist-da", an || state.zeit - D.aus < 0.45); druckEl.lastChild.textContent = lang ? "halten" : "kurz";
   }
   // Alles, was nur zum Bild gehört, auf Anfang
   function bildNeu(S) {
-    Object.assign(state, { kick: 0, kickX: 0, kickY: 0, blitz: 0, spiegel: 1, flip: null, pose: 0, poseVor: 0, poseSeit: -9, halt: 0, franse: 0, sturzZeit: 0, bruch: 0, weltAb: new Map([[0, 0], [1, 0]]), schau: new Map(), plan: null, statt: new Map(), winkt: false });
-    if (state.scherben) { B.gl?.deleteTexture(state.scherben.t); state.scherben = null; } for (const p of TEILE) p.leben = 0; zahlen = []; finger = null; planen(S.welt, S.x);
+    Object.assign(state, { kick: 0, kickX: 0, kickY: 0, blitz: 0, flip: null, bauAb: null, pose: 0, poseVor: 0, poseSeit: -9, halt: 0, vorn: 0, sturzZeit: 0, bruch: 0, weltAb: new Map([[0, 0], [1, 0]]), schau: new Map(), plan: null, statt: new Map() });
+    if (state.scherben) { B.gl?.deleteTexture(state.scherben.t); state.scherben = null; } for (const p of TEILE) p.leben = 0; zahlen = []; haelt = null; planen(S.welt, S.x);
   }
 
   function nebenbei(dt) {
-    const S = lauf(); if (!S || !bereit) return; const n = S.welt;
+    const S = lauf(); if (!S || !bereit) return; const n = S.welt, innen = kern.offen(S);
     state.kick = Math.max(0, state.kick - dt * 5.5); const k = state.kick * state.kick * 0.055; state.kickX = Math.sin(state.zeit * 91) * k; state.kickY = Math.cos(state.zeit * 77) * k;
-    if (state.flip) { const F = state.flip, u = (state.zeit - F.t0) / KIPP_DAUER; F.wuchs = u <= 0 ? 0 : (0.25 * u + 0.75 * u * u * u) * (Math.max(L.breit, L.hoch) + 3); if (u >= 1) { state.flip = null; state.spiegel = 0; if (!state.demo) raeumen(n); } }
-    else if (state.spiegel < 1 && weltDa(n + 1)) state.spiegel = Math.min(1, state.spiegel + dt * 3);
-    if (state.flip) state.franse = 0; const soll = state.endet || state.flip ? 0 : S.ladung >= 1 ? 1.15 : Math.max(0, S.ladung - 0.25) * 0.85; state.franse += (soll - state.franse) * Math.min(1, dt * (S.ladung >= 1 ? 7 : 3));
+    if (state.flip) { const F = state.flip, u = (state.zeit - F.t0) / KIPP_DAUER; F.wuchs = u <= 0 ? 0 : (0.25 * u + 0.75 * u * u * u) * (Math.max(L.breit, L.hoch) + 3); if (u >= 1) { state.flip = null; if (!state.demo) raeumen(n); } }
     if (state.endet) { state.sturzZeit += dt; if (state.bruch && state.sturzZeit >= state.bruch && !state.scherben) state.bruchSoll = true; }
     else {
-      planTakt(S); if (state.pose === 3 && state.zeit - state.poseSeit > 0.85) pose(0); if (state.pose === 1 && state.zeit - state.poseSeit > 0.42) pose(S.riss && S.drin ? 2 : 0); if (state.pose === 2 && !S.drin) pose(0);
-      // Fahrtwind, und was aus dem offenen Riss herüberweht
-      if (Zf() < dt * 14) neuTeil(-2, KL.punkt, -0.7, 0.03, -S.v * 0.35, 0.3 + 0.4 * Zf(), 0.5, 0.07 + 0.07 * Zf(), weltVon(n).staub, 0.3, 0);
-      const r = S.riss; if (r && !ruhig() && kern.weite(r, S.tick - r.t0) > 0.6 && Zf() < dt * 26) { const t = 0.15 + 0.7 * Zf(), s = Zf() < 0.5 ? -1 : 1, dx = (r.bx - r.ax) / r.L, dy = (r.by - r.ay) / r.L; neuTeil(0, KL.punkt, r.ax + (r.bx - r.ax) * t - dy * s * r.b * 0.8 - S.x, r.ay + (r.by - r.ay) * t + dx * s * r.b * 0.8, -dy * s * 0.9 + (Zf() - 0.5), dx * s * 0.9 + 0.3, 0.7 + 0.5 * Zf(), 0.035 + 0.05 * Zf(), weltVon(n + 1).licht, 1, 0); }
+      state.vorn += ((innen ? 0.55 : 0) - state.vorn) * Math.min(1, dt * (innen ? 7 : 3.5));
+      planTakt(S); if (state.pose === 3 && state.zeit - state.poseSeit > 0.7) pose(0);
+      // Erst wenn der Arm zu sehen war, duckt sie sich.
+      if (state.pose === 1 && !S.riss?.haelt && state.zeit - state.poseSeit > 0.2) pose(2);
+      // Fahrtwind, Funken an der Spitze, solange es reisst, und was aus dem
+      // offenen Riss herüberweht
+      if (Zf() < dt * 14) neuTeil(-2, KL.punkt, state.vorn - 0.7, 0.03, -S.v * 0.35, 0.3 + 0.4 * Zf(), 0.5, 0.07 + 0.07 * Zf(), weltVon(n).staub, 0.3, 0);
+      const r = S.riss; if (innen && r.haelt && Zf() < dt * (ruhig() ? 12 : 55)) kantenFunken(r, 1 + Math.floor(Zf() * 2), weltVon(n + 1).licht, 1.1, true);
+      if (innen && !ruhig() && Zf() < dt * 26) { const x = lerp(r.hinten, r.e, 0.1 + 0.8 * Zf()); neuTeil(0, KL.punkt, x - kameraX(), RISS.mitte + rissOben() * 0.9, Zf() - 0.5, 0.5 + 0.6 * Zf(), 0.7 + 0.5 * Zf(), 0.035 + 0.05 * Zf(), weltVon(n + 1).licht, 1, 0); }
     }
     if (!state.scherben) teileTakt(dt); kulissenTakt(S);
   }
@@ -1190,16 +1098,17 @@ void main(){
   // Zuschauen
   // ---------------------------------------------------------------------------
   // Ein aufgezeichneter Lauf in seiner eigenen Welt: Der Zufall hält die Saat
-  // (geist.js, zuschauer), und aus denselben Strichen entsteht derselbe Lauf.
+  // (geist.js, zuschauer), und aus demselben Drücken entsteht derselbe Lauf.
   let zugListe = [], zugNaechster = 0, zugAnker = -1, zugErwartet = 0, gesehenBis = -Infinity;
   function zugAuspacken(z) {
-    const b = Math.max(0, Math.round(z.b || 0)), c = Math.max(0, Math.round(z.c || 0)), nr = c % 4096, code = b % B36, vor = Math.floor(c / 4096), dt = Math.floor(b / B36), l = [];
-    if (nr > zugErwartet && nr > 0 && dt > 0) l.push({ nr: nr - 1, code: vor, a: z.a - dt, t: z.t });
-    if (nr >= zugErwartet) { l.push({ nr, code, a: z.a, t: z.t }); zugErwartet = nr + 1; } return l;
+    const b = Math.max(0, Math.round(z.b || 0)), c = Math.max(0, Math.round(z.c || 0)), nr = c % 4096, alt = Math.floor(c / 4096), her = Math.floor(b / 4), d1 = her % 65536, d2 = Math.floor(her / 65536), l = [];
+    if (d1 && d2 && nr > zugErwartet + 1) l.push({ nr: nr - 2, art: Math.floor(alt / 4), a: z.a - d1 - d2 + 2, t: z.t });
+    if (d1 && nr > zugErwartet) l.push({ nr: nr - 1, art: alt % 4, a: z.a - d1 + 1, t: z.t });
+    if (nr >= zugErwartet) { l.push({ nr, art: b % 4, a: z.a, t: z.t }); zugErwartet = nr + 1; } return l;
   }
-  function zuegeAnwenden() { const S = state.S; while (zugNaechster < zugListe.length && zugListe[zugNaechster].a <= S.tick) { const e = zugListe[zugNaechster]; zugNaechster += 1; if (e.code === 1) kern.tu(S, TU.SCHLUSS, 0); else if (e.code) kern.tu(S, TU.STRICH, e.code); nachTat(S); } }
+  function zuegeAnwenden() { const S = state.S; while (zugNaechster < zugListe.length && zugListe[zugNaechster].a <= S.tick) { const e = zugListe[zugNaechster]; zugNaechster += 1; if (e.art) kern.tu(S, e.art); nachTat(S); } }
   function zuschauSchritt() { zuegeAnwenden(); if (!state.S.aus) kern.schritt(state.S); nachTat(state.S); }
-  function gerechnet() { state.stumm = false; state.flip = null; state.statt.clear(); raeumen(state.S.welt); state.spiegel = weltDa(state.S.welt + 1) ? 1 : 0; ladeWelt(state.S.welt); ladeWelt(state.S.welt + 1); planen(state.S.welt, state.S.x); state.punkte = state.S.punkte; shell.setCount(state.punkte); }
+  function gerechnet() { state.stumm = false; state.flip = null; state.bauAb = null; state.statt.clear(); raeumen(state.S.welt); ladeWelt(state.S.welt); ladeWelt(state.S.welt + 1); planen(state.S.welt, state.S.x); state.punkte = state.S.punkte; shell.setCount(state.punkte); }
   function neuAufbauen() { const bis = state.S.tick; state.stumm = true; state.S = kern.neuerLauf(state.S.W); state.endet = 0; zugNaechster = 0; bildNeu(state.S); while (state.S.tick < bis && !state.S.aus) zuschauSchritt(); gerechnet(); }
   function zuschauenTakt() {
     if (!zuschauer?.seit) return; const jetztMs = zuschauer.jetzt(); let spaet = false;
@@ -1208,10 +1117,10 @@ void main(){
     while (zugAnker + 1 < zugListe.length && zugListe[zugAnker + 1].t <= jetztMs) zugAnker += 1;
     // Live gut eine Sekunde hinterher: Kommt ein Zug spät oder geht er verloren, bringt ihn erst der nächste mit –
     // mit weniger Abstand müsste von vorn gerechnet werden, und das Bild spränge.
-    const anker = zugListe[zugAnker], verzug = zuschauer.live ? 66 : 2, ziel = Math.floor(anker ? anker.a + (jetztMs - anker.t) * (HZ / 1000) : jetztMs * (HZ / 1000)) - verzug;
+    const anker = zugListe[zugAnker], verzug = zuschauer.live ? HZ * 1.1 : 3, ziel = Math.floor(anker ? anker.a + (jetztMs - anker.t) * (HZ / 1000) : jetztMs * (HZ / 1000)) - verzug;
     // Vorgespult: Bis kurz davor wird ohne Bild und Ton gerechnet.
-    if (ziel - state.S.tick > 200) { state.stumm = true; for (let n = 0; n < 20000 && state.S.tick < ziel - 60 && !state.S.aus; n += 1) zuschauSchritt(); gerechnet(); }
-    for (let n = 0; n < 200 && state.S.tick < ziel && !state.S.aus; n += 1) zuschauSchritt();
+    if (ziel - state.S.tick > HZ * 3) { state.stumm = true; for (let n = 0; n < 60000 && state.S.tick < ziel - HZ && !state.S.aus; n += 1) zuschauSchritt(); gerechnet(); }
+    for (let n = 0; n < HZ * 3 && state.S.tick < ziel && !state.S.aus; n += 1) zuschauSchritt();
     if (!state.S.aus) zuegeAnwenden();
     if (zuschauer.weiter?.() === false && state.S.aus) kulissenAus();
   }
@@ -1251,15 +1160,16 @@ void main(){
   function losGehts() {
     if (state.phase !== "bereit") return;
     state.phase = "spiel"; state.demo = null; state.rest = 0; bildNeu(state.S); ladeWelt(0); ladeWelt(1); ladeWelt(2);
-    shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START, 0); kulissenAn(); zittern(8); ton("riss.hinein", { laut: 0.5 }, 0);
+    shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); zittern(8); ton("riss.hinein", { laut: 0.5 }, 0);
   }
   function startRun() {
     clearStep(); stopLoop(); kulissenAus(); shell.closeOverlay(); zufall.neu(); shell.setPhase("intro");
     state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
-    Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, zugNr: 0, zugVor: null, stumm: false }); if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {});
+    Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, zugNr: 0, zugVor: [], stumm: false }); if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {});
     bildNeu(state.S); shell.setCount(0); gegner?.runde(); shell.clear();
-    promptEl = shell.el("p", "cm-prompt ris-prompt", "Schlitze die Welt auf: Hinter dem Riss liegt eine andere. Ein Schnitt quer durchs ganze Bild kippt sie um.");
-    shell.play.append(promptEl, buildPlatz());
+    promptEl = shell.el("p", "cm-prompt ris-prompt", "Kurz drücken reisst ein kleines Loch auf, halten ein grosses. Erst wenn es zu ist, geht das nächste auf.");
+    druckEl = shell.el("p", "ris-druck"); druckEl.setAttribute("aria-hidden", "true"); druckEl.append(shell.el("i"), shell.el("span", "", "kurz"));
+    shell.play.append(promptEl, druckEl, buildPlatz());
     if (!bereit) { ladeEl = shell.el("div", "ris-laden"); ladeEl.append(shell.el("div", "ris-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = true; }
     messen(true); if (bereit) { ladeWelt(0); ladeWelt(1); demoNeu(); }
     last = performance.now(); frame = window.requestAnimationFrame(loop);
@@ -1273,8 +1183,7 @@ void main(){
   const vorholen = (n) => Promise.all(weltBilder(n).map((x) => datei(B.gross && !wieLaden(x).klein ? `${x}-g` : x).catch(() => null)));
   function geladen() {
     bereit = true; ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false; if (state.phase === "bereit") demoNeu();
-    // Der Rest im Hintergrund, eine Welt nach der anderen – die dritte braucht,
-    // wer gleich kippt, nach wenigen Sekunden. Von den späteren werden nur die
+    // Der Rest im Hintergrund, eine Welt nach der anderen. Von den späteren werden nur die
     // Dateien geholt; Speicher brauchen sie erst, wenn sie drankommen.
     if (!B.zwei) ladeWelt(2).then(() => vorholen(3)).then(() => vorholen(4)).then(() => vorholen(5)).then(() => { alles = true; }); else alles = true;
   }
@@ -1288,26 +1197,26 @@ void main(){
   }
   // Woran es lag, mit dem Namen des Dings in seiner Welt
   const NAME = {
-    eis: { wand: "in den Eisblock", breit: "in die eingefrorene Strassenbahn", loch: "ins Eisloch", niedrig: "in die Sperre", haenger: "ins Fallgitter", pendel: "in die Eiskugel", renner: "in den Schneepflug", halde: "in den Haufen" },
-    dschungel: { wand: "in den Baumgeist", breit: "in den Felsen", loch: "in den Wasserfall", niedrig: "in den Baumstamm", haenger: "in die Fangblüte", pendel: "in die Stachelfrucht", renner: "in den Käfer", halde: "in den Haufen" },
-    meer: { wand: "in die Säule", breit: "in den Marmorkopf", loch: "in den Tiefseegraben", niedrig: "in die Muschel", haenger: "in den Anker", pendel: "in die Mine", renner: "in den Krebs", halde: "in den Haufen" },
-    salz: { wand: "in den Schiffsbug", breit: "in die Container", loch: "ins Salzloch", niedrig: "in die Fässer", haenger: "in die Kiste am Haken", pendel: "in die Schiffsglocke", renner: "ins Segelboot auf Rädern", halde: "in den Haufen" },
-    neon: { wand: "in den Automaten", breit: "in den Imbisswagen", loch: "in den Schacht", niedrig: "in die Leitplanke", haenger: "in den Leuchtfisch", pendel: "in den Lampion", renner: "in den Putzroboter", halde: "in den Haufen" },
-    morgen: { wand: "in den Bus", breit: "in den steinernen Löwen", loch: "in den Brunnen", niedrig: "in den Säulenstumpf", haenger: "in die Ampel", pendel: "in den Reifen", renner: "ins Wildschwein", halde: "in den Haufen" },
+    eis: { wand: "in den Eisblock", breit: "in die eingefrorene Strassenbahn", loch: "ins Eisloch", haenger: "ins Fallgitter", pendel: "in die Eiskugel", renner: "in den Schneepflug", halde: "in den Haufen" },
+    dschungel: { wand: "in den Baumgeist", breit: "in den Felsen", loch: "in den Wasserfall", haenger: "in die Fangblüte", pendel: "in die Stachelfrucht", renner: "in den Käfer", halde: "in den Haufen" },
+    meer: { wand: "in die Säule", breit: "in den Marmorkopf", loch: "in den Tiefseegraben", haenger: "in den Anker", pendel: "in die Mine", renner: "in den Krebs", halde: "in den Haufen" },
+    salz: { wand: "in den Schiffsbug", breit: "in die Container", loch: "ins Salzloch", haenger: "in die Kiste am Haken", pendel: "in die Schiffsglocke", renner: "ins Segelboot auf Rädern", halde: "in den Haufen" },
+    neon: { wand: "in den Automaten", breit: "in den Imbisswagen", loch: "in den Schacht", haenger: "in den Leuchtfisch", pendel: "in den Lampion", renner: "in den Putzroboter", halde: "in den Haufen" },
+    morgen: { wand: "in den Bus", breit: "in den steinernen Löwen", loch: "in den Brunnen", haenger: "in die Ampel", pendel: "in den Reifen", renner: "ins Wildschwein", halde: "in den Haufen" },
   };
-  function grundText() { const S = state.S; if (!NAME.eis[state.grund] && state.grund !== "ende") return ""; if (state.grund === "ende") return "Ans Ende der Welt gefahren"; const id = weltVon(S.welt + (S.wo === "dort" ? 1 : 0)).id, wo = S.wo === "dort" ? "Drüben " : ""; const t = NAME[id][state.grund]; return `${wo}${wo ? t : t[0].toUpperCase() + t.slice(1)} ${state.grund === "loch" ? "gestürzt" : "gefahren"}`; }
+  const WARUM = { spaet: "zu spät gedrückt", kurz: "der Riss war zu kurz", zu: "der letzte Riss war noch nicht zu", weit: "der Riss reichte bis ins nächste Hindernis" };
+  function grundText() { const S = state.S, t = NAME[weltVon(S.welt).id][state.grund]; if (!t) return ""; return `${t[0].toUpperCase()}${t.slice(1)} ${state.grund === "loch" ? "gestürzt" : "gefahren"}: ${WARUM[S.warum] || WARUM.spaet}`; }
   function finish() {
     if (state.phase === "zuschauen") return;
     clearStep(); stopLoop(); kulissenAus(); if (state.phase === "ende") return;
     // Im Live-Modus endet die Runde auch, wenn die Zeit des Abends um ist.
-    if (state.phase === "spiel" && !state.S.aus) { if (kern.tu(state.S, TU.SCHLUSS, 0)) meldeZug(TU.SCHLUSS, 0); state.grund = "zeit"; state.dauer = state.S.tick / HZ; }
+    if (state.phase === "spiel" && !state.S.aus) { if (kern.tu(state.S, TU.SCHLUSS)) meldeZug(TU.SCHLUSS); state.grund = "zeit"; state.dauer = state.S.tick / HZ; }
     state.phase = "ende"; const S = state.S, punkte = S.punkte; state.punkte = punkte; shell.setCount(punkte);
     const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
-    const zeile = (n, eins, viele, p) => (n ? { was: n === 1 ? eins : `${n} ${viele}`, punkte: p } : null);
     shell.showResult({
       label: "Punkte", points: punkte,
-      rechnung: S.reif || S.knapp ? [{ was: "Strecke", punkte: S.strecke }, zeile(S.reif, "1 ausgefranste Welt gekippt", "ausgefranste Welten gekippt", S.reif * K.BONUS_KIPP), zeile(S.knapp, "1 Mal im letzten Augenblick", "Mal im letzten Augenblick", S.knapp * K.BONUS_KNAPP)].filter(Boolean) : null,
+      rechnung: S.bonus ? [{ was: S.durch === 1 ? "1 Hindernis" : `${S.durch} Hindernisse`, punkte: S.durch }, { was: "Knapp gerissen", punkte: S.bonus }] : null,
       detail: [grundText(), `${Math.round(state.dauer || S.tick / HZ)} s`].filter(Boolean).join(" · "),
       geist,
     });
@@ -1322,8 +1231,8 @@ void main(){
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "worldRift", fassung: "z2", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "worldRift", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "worldRift", fassung: "z3", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "worldRift", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z3", zufall }) || null; }
   startRun();
   ersteBilder = ladeErste().then(geladen);
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
@@ -1333,12 +1242,12 @@ void main(){
   window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
 
   // Die Welt als Text: die ersten Hindernisse – für die Prüfung «dieselbe Welt».
-  function kursText(n = 40) { const S = kern.neuerLauf(state.S.W), l = []; let x = 0; while (l.length < n && x < 2000) { for (const h of S.dinge) if (h.x > x && l.length < n) { l.push(`${h.art} ${h.bahn} ${h.x.toFixed(3)} ${h.w.toFixed(3)}`); x = h.x; } S.dinge = []; S.x = S.bis; S.ende = Infinity; kern.nachlegen(S); } return l.join("\n"); }
+  function kursText(n = 40) { const S = kern.neuerLauf(state.S.W), l = []; while (l.length < n) { for (const h of S.dinge) if (l.length < n) l.push(`${h.art} ${h.welt} ${h.x.toFixed(3)} ${h.w.toFixed(3)}`); S.dinge = []; S.x = S.bis; kern.nachlegen(S); } return l.join("\n"); }
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappRiss = {
-    K, kern, state, L, B, takt, zeichnen: malen, losGehts, kursText, messen, strichAn, strichZug, strichAus, handle,
-    bereit: () => bereit, alles: () => alles, ladeWelt, weltDa, bildVon: (n) => weltVon(n).id, welten: () => WELT.map((w) => w.id), finger: () => finger,
+    K, kern, state, L, B, takt, zeichnen: malen, losGehts, kursText, messen, druck, los, handle, kameraX,
+    bereit: () => bereit, alles: () => alles, ladeWelt, weltDa, bildVon: (n) => weltVon(n).id, welten: () => WELT.map((w) => w.id), haelt: () => haelt,
     // Ein Bildpunkt lesen erzwingt das Rastern (für Zeitmessungen).
     fertigMalen: () => { const gl = B.gl; if (!gl) return 0; const p = new Uint8Array(4); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); return p[0]; },
     // Der eingebaute Pilot spielt (true, ein Name aus kern.GUETE oder { … }) oder die Hand (false).
