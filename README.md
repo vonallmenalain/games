@@ -11879,29 +11879,42 @@ Kalb 1, Kuh 2, Pferd 3, das goldene Pferd 10. Ein Schaf allein ist 1 Punkt,
 fünf auf einmal sind 25 – der Reiz ist immer das eine Tier dort drüben, das
 man noch mitnehmen möchte.
 
-Zu Ende ist die Runde aus zwei Gründen. Ist ein **Stier** mit in der
-Schlinge, reisst er den Reiter aus dem Sattel und zieht ihn am Seil aus dem
-Bild. Und die **Sonne** ist die Uhr: Sie sinkt, immer etwas schneller, und
-jeder Fang hebt sie wieder, grosse Fänge mehr, mit der Zeit alle weniger. An
-ihr hängt das ganze Licht – der Himmel wird rot, die Schatten werden lang,
-am Schluss leuchten nur noch die Augen der Tiere.
+Verloren wird nur gegen die **Stiere**. Schliesst sich die Schlinge um einen
+einzigen, ist es sofort aus: Er reisst den Reiter aus dem Sattel und zieht
+ihn am Seil aus dem Bild. Eine zweite Chance gibt es nicht, auch nicht beim
+Loslassen – was sich nahe am Anfang schliesst (1,1 Einheiten, sonst 0,5 am
+Seil), schliesst sich um alle. Wer weiter offen loslässt, lässt das Seil
+fallen und fängt niemanden.
 
-Damit es gerecht bleibt: Loslassen ist immer sicher (um einen Stier schliesst
-sich die Schlinge nur, wenn man sie selbst zuzieht). Ein Tier zählt noch,
-wenn seine Mitte 0,3 Einheiten neben dem Seil liegt; ein Stier erst, wenn er
-0,32 Einheiten tief drin steht. Das Seil ist 21 Einheiten lang – wird es
+Es werden immer mehr, ohne Deckel (`stiereSoll`: der erste nach 9 s, vier
+nach einer Minute, sieben nach anderthalb, elf nach zwei), und jeder
+**sprintet** immer öfter los (`sprintPause`: alle 8 s nach 20 s, alle 3 s
+nach zwei Minuten). Vorher scharrt er, senkt den Kopf und schaut schon
+dorthin, wo es hingeht (`ansage`: 0,6 s, später 0,4 s); dann rennt er kurz
+und gerade, irgendwohin, je später, desto eher mitten in die Schlinge, die
+gerade entsteht (15 bis 65 %). Ab der 25. Sekunde schlägt er manchmal gleich
+noch einen Haken. Das Seil hält dabei – ob man es noch schliesst, entscheidet
+man selbst.
+
+Eine Uhr gibt es nicht, und dunkel wird es nie. Damit niemand nur zuschaut
+oder ewig auf den sicheren Fang wartet, nimmt der nächste Stier den Reiter
+aufs Korn, wenn eine Weile nichts gefangen wurde (`geduld`: gut 8 s, nach
+zwei Minuten 5): Er trabt vor ihn hin, scharrt, eine Trommel geht mit, und
+dann rennt er ihn um. Jeder Fang davor vertreibt ihn.
+
+Ein Tier zählt noch, wenn seine Mitte 0,3 Einheiten neben dem Seil liegt; ein
+Stier, sobald seine Mitte drin ist. Das Seil ist 21 Einheiten lang – wird es
 länger, rutscht sein Anfang nach. Wer langsam zieht, dem laufen die Tiere
 davon: Nach einer Viertelminute erschrecken sie vor dem Finger, je später,
 desto weiter weg, und immer geradeaus von ihm fort.
 
-Dazu kommen, der Reihe nach: der erste Stier (8 s), ein Staubwall, der alle
-21 s die Gegend wechselt, ein Hund, der ein paar Sekunden lang eine Herde eng
-beisammenhält (25 s), das goldene Pferd (33 s), Stiere, die beim Anblick des
-Seils scharren und es dann zerreissen (39 s), und die Stampede: Erst grollt
-und staubt es am Rand, dann rennen gut zehn Tiere durchs Bild, ein Stier oder
-zwei mittendrin (47 s). Die Gegenden: Prärie, Canyon (Felsen, um die alle
+Dazu kommen, der Reihe nach: ein Staubwall, der alle 21 s die Gegend
+wechselt, ein Hund, der ein paar Sekunden lang eine Herde eng beisammenhält
+(25 s), das goldene Pferd (33 s) und die Stampede: Erst grollt und staubt es
+am Rand, dann rennen gut zehn Tiere durchs Bild, ein Stier oder zwei
+mittendrin (47 s). Die Gegenden: Prärie, Canyon (Felsen, um die alle
 herumgehen), Furt (im Wasser ist alles langsam), Gewitter (Blitze jagen die
-Herden auseinander), Nacht am Lagerfeuer (der Mond statt der Sonne), dann von
+Herden auseinander), ein Lager am Morgen (in der Mitte das Feuer), dann von
 vorn.
 
 Der Kern steht zwischen `KERN-ANFANG` und `KERN-ENDE`: Er bekommt alle 33 ms
@@ -11913,11 +11926,14 @@ von oben und Umriss, und wird dann nur aufgelegt; ihr Schattenriss ist
 zugleich der Schatten. Die Gegenden malt `landMalen` in kleinen Stücken
 voraus, damit der Wechsel nicht stockt.
 
-Gemessen mit nachgebildeten Spielern (61 Runden je Güte, im Median): Neuling
-43 s und 623 Punkte, geübt 70 s und 1822, Könner 94 s und 3144, fehlerlos
-125 s und 4765. Ein Drittel bis die Hälfte endet am Stier, der Rest an der
-Dunkelheit. Ohne Eingabe ist es nach 18 s dunkel; blindes Kreisen oder
-Kritzeln bringt höchstens ein Drittel dessen, was ein Neuling holt.
+Gemessen mit nachgebildeten Spielern (80 Runden je Güte, im Median): Neuling
+38 s und 504 Punkte, geübt 51 s und 1416, Könner 79 s und 2454, fehlerlos
+185 s und 3988. Umgerannt wird fast nur, wer zögert (Neulinge in jeder
+siebten Runde); alle anderen enden am Stier in der Schlinge, die besten meist
+an einem Sprint. Ohne Eingabe ist es nach 15 s aus. Wer nur winzige, sichere
+Schlingen zieht, hält zwar gut zweieinhalb Minuten durch, holt darin aber
+weniger als ein Neuling in 38 s; blindes Kreisen oder Kritzeln bringt
+höchstens die Hälfte davon.
 
 ### Planetensuppe (Dezember 2026)
 

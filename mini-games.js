@@ -529,7 +529,7 @@
     // es vorher kreuzt, wirft ihn hinaus – freie Fahrt in alle Richtungen statt Felder.
     cantonClaim: 9,
     // Lasso: Mit dem Finger eine Schlinge um die Herde ziehen – je mehr Tiere auf einmal, desto mehr zählt
-    // jedes –, nie um den Stier, und bevor die Sonne weg ist; fünf Gegenden (Canvas 2D, alles von Hand gemalt).
+    // jedes –, nie um einen Stier, und es werden immer mehr; fünf Gegenden (Canvas 2D, alles von Hand gemalt).
     lassoLoop: 9,
     // Planetensuppe: ein Teller, eine Sonne, zwei gleiche verschmelzen – seit 31.12.2026 dabei
     planetSoup: 9,
@@ -924,7 +924,7 @@
     cantonClaim: { fassung: "h1", eingabe: "abc" },
     // Lasso: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // lasso.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
-    lassoLoop: { fassung: "h1", eingabe: "abc" },
+    lassoLoop: { fassung: "h2", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
