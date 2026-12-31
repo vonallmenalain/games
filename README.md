@@ -4540,7 +4540,7 @@ sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 
 ### Brio-Bahn (Dezember 2026, bis zum 30.12. «Stellwerk»)
 
-**Brio-Bahn** (`brio-bahn.js`, `signalBox`, Fassung `z5`) – eine Holzbahn auf
+**Brio-Bahn** (`brio-bahn.js`, `signalBox`, Fassung `z6`) – eine Holzbahn auf
 einer Wolldecke, von oben (2D-Canvas). Eine Regel: **Jeder Zug muss in das
 Haus seiner Farbe** (im Code: Bahnhof).
 Ein Tipp auf eine Weiche stellt sie um, sofort und immer; es zählt die
@@ -4559,16 +4559,44 @@ nur das Spielprinzip; einen Tag später, als es stimmte, kam das Bild. Der Kern
 (`kernBauen`) kennt kein Bild, das Gezeichnete steht in einem Teil («Das
 Bild»): An den Regeln hat sich dabei nichts geändert.
 
-**Die Holzbahn** (`bilder/brio-bahn/`, 16 WebP mit fester `?v=`-Nummer im
-Code). Ausgesucht aus sechs Entwürfen. Alle Teile sind aus einer Szene in
-Blender gerechnet – Buchenschienen mit zwei Rillen und Zapfen, Drehscheiben
-aus Nussbaum mit Pfeilen aus Ahorn, Klötzchenhäuser, Loks und Wagen mit
-Magneten –, damit Licht, Schatten und Blickwinkel überall gleich sind. Die
-Wolldecke ist mit Higgsfield gemacht. Der Blick geht 30° schräg von oben,
-gestreckt, bis der Boden unverzerrt ist: Ein Feld bleibt ein Quadrat, und was
-`h` hoch ist, ragt um 0,58 × `h` nach oben. Das Licht kommt von links oben,
-auch im Querformat; darum werden Teile nie einfach gedreht, jede Richtung hat
-ihr eigenes Bild (Lok und Wagen je 64).
+**Die Holzbahn** (`bilder/brio-bahn/`, 14 WebP mit fester `?v=`-Nummer im
+Code). Ausgesucht aus sechs Entwürfen; gewünscht war, dass das Spiel dem
+Entwurfsbild so ähnlich wird wie nur möglich. Darum sind Schienen,
+Drehscheiben, Tunnel, Häuser und Decke **aus dem Entwurf selbst geschnitten**
+(mit Higgsfield gemacht, ebenso je eine aufgeräumte Fassung ohne Züge, ein
+grosses Haus und die leere Decke). Der Entwurf liegt auf demselben Raster wie
+das Spiel, ein Feld ist dort 250 Punkte breit. Nur Loks und Wagen sind aus
+einer Szene in Blender gerechnet, weil es sie in 64 Richtungen braucht. Bis
+dahin war alles aus dieser Szene; das Holz sah glatter aus und die Schatten
+waren blasser.
+
+Der Blick geht schräg von oben, gestreckt, bis der Boden unverzerrt ist: Ein
+Feld bleibt ein Quadrat, was hoch ist, ragt nach oben. Das Licht kommt von
+links oben, auch im Querformat; darum werden Teile nie einfach gedreht, jede
+Richtung hat ihr eigenes Bild.
+
+* **Geraden** sind vier Felder am Stück und schliessen am Ende wieder an den
+  Anfang an. So läuft die Maserung über lange Strecken durch, und benachbarte
+  Bretter sind ungleich hell.
+* **Kurven** gibt es je Richtung drei. Aus dem Entwurf stammen nur ihre Fasern;
+  geschnitten passten sie nicht: Im Entwurf ist kein Bogen wie der andere, die
+  Rillen lagen bis zu 14 Bildpunkte neben denen der Geraden. Darum ist der
+  Querschnitt gerechnet: am einen Ende genau der der stehenden, am anderen
+  genau der der liegenden Geraden, dazwischen gleitend. Kanten, Rillen und Ton
+  treffen sich so auf einen halben Bildpunkt.
+* **Steckverbindungen** wie bei der echten Bahn: ein Zapfen mit rundem Kopf in
+  der gleich geformten Nut. Sie sind kein Bild, `fugenBild` zeichnet sie in der
+  Grösse des Schirms und darum immer scharf. Sie sitzen an den Enden der Kurven,
+  rund um die Drehscheiben und auf langen Geraden alle zwei Felder
+  (`fugenVon`); der Zapfen zeigt immer von der Scheibe weg, sonst läge er halb
+  darunter.
+* **Drehscheiben** haben drei Maserungen, der Pfeil liegt als helles Holz
+  darauf.
+* **Schatten.** Im Entwurf gemessen: am Holz fast schwarz, nach einem Fünftel
+  Feld verlaufen (`VERLAUF`). `gleisSchatten` baut das aus vielen Strichen auf,
+  jeder etwas weiter nach rechts unten. Haus, Tunnel und Scheibe haben ihren
+  Schatten als Bild; auf den eigenen Schienen liegt er schwächer (`schatten`),
+  weil sie höher sind als der Boden.
 
 **Die Wolldecke** besteht aus zwei Bildern, die `deckeMalen` übereinanderlegt:
 `falten` (Farbe und Falten, weich und klein) füllt das ganze Bild, `wolle` ist
@@ -4576,8 +4604,11 @@ das Gewebe als nahtlose Kachel auf Mittelgrau. So hat das Gewebe immer
 denselben Massstab zur Bahn (`WOLLE`, 250 Bildpunkte je Feld, wie im Entwurf)
 und ist überall gleich scharf. Vorher war es ein einziges Bild: oben und unten
 unscharf wie ein Foto, auf dem Handy zu nah und auf dem Tablet hochgezogen.
+Das Korn ist auf den Entwurf abgestimmt, vom feinsten Haar bis zur Flocke.
 
-**Zehn Farben aus einem Bild.** Haus und Zug gibt es zweimal: mit schwarzem
+**Zehn Farben.** Die Häuser stehen fertig lackiert in einem Blatt (`haeuser`),
+umgefärbt aus einem einzigen roten: Lack und Glanz sind getrennt, damit das
+Licht auf jeder Farbe gleich liegt. Die Züge gibt es zweimal: mit schwarzem
 Lack und als Unterschied zu weissem. `gefaerbt()` rechnet daraus jede Farbe
 (weisser Anteil × Farbe + schwarzes Bild, im Umriss `-form`); Räder, Magnete
 und Glanz bleiben, wie sie sind. Die Blätter der Züge entstehen einzeln, eines
@@ -4586,7 +4617,8 @@ je Bild, bevor die Farbe zum ersten Mal kommt (`vorbereiten`).
 **Hineinfahren.** Haus und Tunnel sind hohl. Gemalt wird in Schichten: Schatten
 und das Dunkel hinter dem Tor, dann die Züge, dann Wände und Dach. So
 verschwindet ein Zug von selbst durchs Tor, unter das Dach oder hinter das
-Haus. Der Kern vergisst ihn, sobald der Wagen im Feld ist; das Bild lässt ihn
+Haus. Im Tor wird er nach hinten dunkler (`tor`), und innen schimmert es in
+der Farbe des Hauses. Der Kern vergisst ihn, sobald der Wagen im Feld ist; das Bild lässt ihn
 in `state.einfahrt` noch ganz hineinfahren und hält ihn dort an, wo ihn
 niemand mehr sieht (`HINEIN`, je nach Richtung).
 
@@ -4602,20 +4634,20 @@ waren mehr Farben und mehr Weichen, die nach und nach dazukommen, und mehr
 Zeit zum Reagieren. Vorbild für das Prinzip: «Zügige Gedanken» von Lumosity.
 
 **Das Netz wächst.** Es beginnt mit zwei Weichen und drei Farben. Mit festen
-Zügen (`AB`: dem 7., 13., 20., 27., 35., 43. und 52., also nach rund 16, 33,
-51, 67, 85, 100 und 115 Sekunden) erscheint mitten auf einem Gleis eine neue
+Zügen (`AB`: dem 7., 13., 20., 27., 35., 43. und 52., also nach rund 18, 36,
+56, 74, 92, 110 und 127 Sekunden) erscheint mitten auf einem Gleis eine neue
 Weiche, daraus wächst ein Gleis zu einem neuen Bahnhof in einer neuen Farbe,
-bis neun Weichen und zehn Bahnhöfe da sind. Das geschieht `VORHER` (1,1 s),
+bis neun Weichen und zehn Bahnhöfe da sind. Das geschieht `VORHER` (1,2 s),
 bevor der erste Zug dorthin losfährt, mit einer Atempause davor (`PAUSE`).
 Eine neue Weiche steht immer so, wie das Gleis schon lief: Ein Zug, der
 unterwegs ist, wird nie abgelenkt.
 
-**Zeit zum Reagieren.** Alle Züge fahren gleich schnell (`tempoBei`: 0,9
-Felder je Sekunde, nach einer Minute 1,01, höchstens 1,25) – so fährt nie
+**Zeit zum Reagieren.** Alle Züge fahren gleich schnell (`tempoBei`: 0,83
+Felder je Sekunde, nach einer Minute 0,92, höchstens 1,15) – so fährt nie
 einer auf. Bis zur ersten Weiche liegen mindestens gut drei Felder Gleis, also
-fast vier Sekunden, und ein Zug kommt im Schnitt über mehrere Weichen,
+gut vier Sekunden, und ein Zug kommt im Schnitt über mehrere Weichen,
 verteilt über das ganze Netz. Schwer wird es, weil immer mehr Züge zugleich
-unterwegs sind: `abstandBei` sinkt stetig von 2,9 Sekunden auf 0,92. Ein Zug
+unterwegs sind: `abstandBei` sinkt stetig von 3,15 Sekunden auf 1. Ein Zug
 entscheidet sich `GNADE` (0,12 Felder) hinter dem Rand der Weiche; der Bogen
 weicht bis dort um keine zwei Hundertstel ab, und ein Tipp im letzten Moment
 zählt noch.
@@ -4624,7 +4656,10 @@ zählt noch.
 zu schnell zu schwierig: neue Abschnitte nach 10, 20, 29, 40 … Sekunden, nach
 einer Minute 1,49 Felder je Sekunde. `z4` war ruhiger (1,22), aber immer noch
 zu schnell. Mit `z5` kam das Tempo nochmals herunter, und statt des dritten
-beendet nun schon der erste falsche Zug die Runde (`LEBEN`).
+beendet nun schon der erste falsche Zug die Runde (`LEBEN`). `z6`
+(31.12.2026) ist noch ein kleines bisschen langsamer: Tempo, Abstände und
+Pausen alle um rund acht Prozent. Nur die Züge zu bremsen, hätte mehr davon
+zugleich auf die Schienen gebracht.
 
 **Eine Weiche zeigt nur in eine Richtung.** Gezeichnet wird allein das
 gestellte Gleis mit seinem Pfeil. Das andere lag anfangs dunkel darunter und
@@ -4636,8 +4671,10 @@ und Gelb, dann Grün, Schwarz und Orange, dann Violett, Rosa und Türkis;
 innerhalb einer Gruppe mischt der Fahrplan (`FARB_GRUPPEN`). Weiss kommt so
 gewünscht immer ganz am Schluss, mit der neunten Weiche.
 Mehr als zehn sind es bewusst nicht. Der Lack (`ton`) ist so gewählt, dass
-fertig beleuchtete Häuser und Züge aller Paare mindestens 25 auseinander liegen
-(CIEDE2000); eine elfte Farbe käme einer anderen deutlich näher.
+fertig beleuchtete Züge aller Paare mindestens 24 auseinander liegen
+(CIEDE2000) und jeder Zug aussieht wie sein Haus; eine elfte Farbe käme einer
+anderen deutlich näher. Die Töne stehen zweimal: in `FARBE` und fest in
+`haeuser`.
 
 **Die Netze** (`NETZE`) liegen auf 6 × 9 Feldern, im Querformat auf der Seite
 (Spalten und Zeilen vertauscht). Zwölf sind fest eingetragen, jede Runde
@@ -4656,10 +4693,10 @@ sie falsch, tippen sie (`griff`).
 
 | Spieler | Blick / Griff | Züge (Median) | Dauer | Weichen |
 |---|---|---|---|---|
-| Neuling | 420 / 500 ms | 9 | 38 s | 4 |
-| mittel | 300 / 360 ms | 19 | 61 s | 5 |
-| gut | 210 / 270 ms | 39 | 105 s | 8 |
-| Könner | 150 / 200 ms | 89 | 174 s | 9 |
+| Neuling | 420 / 500 ms | 9 | 41 s | 4 |
+| mittel | 300 / 360 ms | 18 | 67 s | 5 |
+| gut | 210 / 270 ms | 40 | 116 s | 8 |
+| Könner | 150 / 200 ms | 92 | 193 s | 9 |
 
 Die Zahlen taugen zum Vergleich vorher/nachher, nicht als Mass. Wer nichts
 tut, ist nach dem ersten Zug draussen. Die Schrauben: `AB`,

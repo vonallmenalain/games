@@ -181,13 +181,13 @@
     // Fest und vorhersehbar, nach der Zahl der Züge (k zählt ab 0).
     // AB[i]: Mit diesem Zug kommt Weiche i dazu.
     const AB = [0, 0, 6, 12, 19, 26, 34, 42, 51];
-    const VORHER = 1.1;         // so lange vor seinem ersten Zug erscheint ein Bahnhof (Sekunden)
-    const PAUSE = 0.9;          // die Atempause, wenn das Netz wächst (Sekunden mehr Abstand)
+    const VORHER = 1.2;         // so lange vor seinem ersten Zug erscheint ein Bahnhof (Sekunden)
+    const PAUSE = 1;            // die Atempause, wenn das Netz wächst (Sekunden mehr Abstand)
     // Das Tempo in Feldern je Sekunde, nach der Zeit: für alle Züge dasselbe.
-    const tempoBei = (sek) => Math.min(1.25, 0.9 + 0.0018 * sek);
+    const tempoBei = (sek) => Math.min(1.15, 0.83 + 0.0015 * sek);
     // Der Abstand von Zug zu Zug (Sekunden, im Mittel): Je Sekunde kommen
     // stetig mehr.
-    const abstandBei = (k) => Math.max(0.92, 1 / (1 / 2.9 + 0.0036 * k + 0.00004 * k * k));
+    const abstandBei = (k) => Math.max(1, 1 / (1 / 3.15 + 0.0033 * k + 0.000037 * k * k));
     const STREU = 0.22;         // so weit weicht ein Abstand vom Mittel ab
     const MIN_FELDER = 1.15;    // so weit liegen zwei Züge immer mindestens auseinander
 
@@ -395,16 +395,16 @@
   // einer elften (Braun neben Rot, Hellgrün neben Gelb) würde es eng. ton ist
   // der Lack; ausgesucht sind sie so, wie Häuser und Züge damit aussehen.
   const FARBE = [
-    { name: "rot", ton: "#c70a1b" },
-    { name: "blau", ton: "#137bd9" },
-    { name: "gelb", ton: "#ffd70d" },
-    { name: "grün", ton: "#096e1d" },
-    { name: "weiss", ton: "#faf6f0" },
-    { name: "schwarz", ton: "#1b1b1c" },
-    { name: "violett", ton: "#852dce" },
-    { name: "orange", ton: "#ed6c06" },
-    { name: "rosa", ton: "#fe8fbe" },
-    { name: "türkis", ton: "#18c7bd" },
+    { name: "rot", ton: "#c0121c" },
+    { name: "blau", ton: "#0670c4" },
+    { name: "gelb", ton: "#ffce14" },
+    { name: "grün", ton: "#288430" },
+    { name: "weiss", ton: "#fffaf3" },
+    { name: "schwarz", ton: "#0b0b0d" },
+    { name: "violett", ton: "#7a3896" },
+    { name: "orange", ton: "#f67006" },
+    { name: "rosa", ton: "#ff98c2" },
+    { name: "türkis", ton: "#1ac8c6" },
   ];
   // Die geläufigsten zuerst, Weiss immer ganz am Schluss; innerhalb einer
   // Gruppe mischt der Fahrplan.
@@ -732,26 +732,31 @@
   // Das Bild
   // ---------------------------------------------------------------------------
   /*
-   * Eine Holzbahn auf einer Wolldecke. Alle Teile – Schienen, Loks, Wagen,
-   * Häuser, Tunnel, Drehscheiben – sind Bilder aus einer 3D-Szene
-   * (bilder/brio-bahn/), gesehen von schräg oben. Der Boden bleibt dabei
-   * unverzerrt: Ein Feld ist ein Quadrat, und was h hoch ist, ragt um
-   * 0.58 × h nach oben. Jedes Teil hat seinen Fusspunkt auf dem Boden.
+   * Eine Holzbahn auf einer Wolldecke. Schienen, Drehscheiben, Tunnel, Häuser
+   * und Decke sind aus dem Entwurfsbild herausgelöst (bilder/brio-bahn/), die
+   * Züge kommen aus einer 3D-Szene mit demselben Licht: von links oben, mit
+   * weichen, dunklen Schatten nach rechts unten. Ein Feld ist ein Quadrat; was
+   * hoch ist, ragt nach oben. Jedes Teil hat seinen Fusspunkt auf dem Boden.
    *
-   *   gleise     4 × 7 Stücke, die Spalte ist die Richtung, aus der man
-   *              einfährt (N O S W): drei Reihen Geraden, dann abwechselnd
-   *              Kurven nach rechts und nach links
-   *   scheiben   4 × 3: geradeaus, nach rechts, nach links
+   *   gerade-s   4 Felder gerades Gleis am Stück, hinauf und hinunter; am Ende
+   *   gerade-w   geht es am Anfang nahtlos weiter. gerade-w: das liegende
+   *   kurven     4 × 3: die Bögen zwischen unten/rechts, oben/rechts,
+   *              unten/links und oben/links, je drei Bretter; an den Enden
+   *              genau der Querschnitt der Geraden, damit die Rillen treffen
+   *   scheiben   4 × 3: die Spalte ist die Richtung, aus der man einfährt
+   *              (N O S W), die Zeilen geradeaus, nach rechts, nach links
+   *   haeuser    5 × 2, in der Reihenfolge von FARBE; das Tor ist ein Loch
+   *   tunnel     2 × 1: mit grüner und mit roter Lampe
    *   zug        16 × 8: 64 Richtungen im Uhrzeigersinn ab rechts, zuerst die
-   *              Lok, dann der Wagen
-   *   zug, haus  oben mit schwarzem, unten der Anteil mit weissem Lack; daraus
-   *              mischt gefaerbt() jede Farbe. zug-form, haus-form: der Umriss
+   *              Lok, dann der Wagen; oben mit schwarzem, unten der Anteil mit
+   *              weissem Lack, daraus mischt gefaerbt() jede Farbe. zug-form:
+   *              der Umriss
    *
    * Fehlen die Bilder (schlechtes Netz), malt das Spiel einfache Formen.
    */
-  const ORT = "bilder/brio-bahn/", STAND = "?v=1";
-  const TEILE = ["falten", "wolle", "gleise", "zapfen", "scheiben", "scheibenschatten", "haus", "haus-form", "hausschatten", "tunnel", "tunnelschatten", "lampegruen", "lamperot", "zug", "zug-form", "zugschatten"];
-  const DECKE = "#89918e", BUCHE = "#e6c6a3", NUSS = "#6b4332", AHORN = "#f8e6c6", DUNKEL = "#1a120d", SCHRIFT = "#2b211a";
+  const ORT = "bilder/brio-bahn/", STAND = "?v=3";
+  const TEILE = ["falten", "wolle", "gerade-s", "gerade-w", "kurven", "scheiben", "scheibenschatten", "haeuser", "hausschatten", "tunnel", "tunnelschatten", "zug", "zug-form", "zugschatten"];
+  const DECKE = "#89918e", BUCHE = "#e6c6a3", NUSS = "#6b4332", AHORN = "#f8e6c6", SCHRIFT = "#2b211a";
   const ERSCHEINEN = 0.8;         // so lange dauert es, ein neues Gleis hinzulegen (Sekunden)
   const RICHTUNGEN = 64;
   const bilder = new Map();
@@ -844,29 +849,35 @@
   // im Bild liegt: Im Querformat sind Spalten und Zeilen vertauscht.
   const imBild = (r) => (view.quer ? 3 - r : r);
 
-  const hausBild = (f) => stueck(`haus${f}`, 0.96, 1.04, 0.48, 0.61, (q) => {
-    if (bilder.has("haus") && bilder.has("haus-form")) { gefaerbt(q, "haus", FARBE[f].ton, 0.96, 1.04); return; }
+  const hausBild = (f) => stueck(`haus${f}`, 0.98, 1.1, 0.49, 0.68, (q) => {
+    if (bilder.has("haeuser")) { kaestchen(q, bilder.get("haeuser"), 5, 2, f % 5, Math.floor(f / 5), 0.98, 1.1); return; }
     q.fillStyle = FARBE[f].ton;
     q.beginPath();
-    for (const [x, y] of [[0.08, 0.96], [0.08, 0.26], [0.48, 0.08], [0.88, 0.26], [0.88, 0.96], [0.65, 0.96], [0.65, 0.74], [0.31, 0.74], [0.31, 0.96]]) q.lineTo(x, y);
+    for (const [x, y] of [[0.09, 1.04], [0.06, 0.4], [0.5, 0.06], [0.91, 0.32], [0.86, 1.04], [0.63, 1.04], [0.67, 0.8], [0.39, 0.8], [0.35, 1.04]]) q.lineTo(x, y);
     q.fill();
   });
-  const tunnelBild = () => stueck("tunnel", 0.96, 1, 0.48, 0.62, (q) => {
-    if (bilder.has("tunnel")) { q.drawImage(bilder.get("tunnel"), 0, 0, 0.96, 1); return; }
-    q.fillStyle = "#5f6870";
-    eckig(q, 0.08, 0.12, 0.8, 0.62, 0.2);
+  const tunnelBild = (rot) => stueck(`tunnel${rot ? 1 : 0}`, 1.04, 0.92, 0.51, 0.56, (q) => {
+    if (bilder.has("tunnel")) { kaestchen(q, bilder.get("tunnel"), 2, 1, rot ? 1 : 0, 0, 1.04, 0.92); return; }
+    q.fillStyle = "#4c4e52";
+    eckig(q, 0.06, 0.06, 0.94, 0.54, 0.16);
     q.fill();
-    q.fillStyle = BUCHE;
-    q.fillRect(0.08, 0.7, 0.22, 0.25);
-    q.fillRect(0.66, 0.7, 0.22, 0.25);
-  });
-  const schatten = (name, w, h, ax, ay) => stueck(name, w, h, ax, ay, (q) => { if (bilder.has(name)) q.drawImage(bilder.get(name), 0, 0, w, h); });
-  const lampe = (name) => stueck(name, 0.2, 0.2, 0.1, 0.1, (q) => {
-    if (bilder.has(name)) { q.drawImage(bilder.get(name), 0, 0, 0.2, 0.2); return; }
-    q.fillStyle = name === "lamperot" ? "#ff4a36" : "#5dff8a";
+    q.fillRect(0.08, 0.5, 0.15, 0.32);
+    q.fillRect(0.78, 0.5, 0.2, 0.32);
+    q.fillStyle = rot ? "#ff4a36" : "#4dff7a";
     q.beginPath();
-    q.arc(0.1, 0.1, 0.07, 0, TAU);
+    q.arc(0.5, 0.32, 0.1, 0, TAU);
     q.fill();
+  });
+  // Ein Schatten auf der Decke. Auf den Gleisen des Teils selbst (gleise: die
+  // Richtungen im Bild) liegt er nur schwach: Sie sind höher als der Boden.
+  const schatten = (name, w, h, ax, ay, gleise = [], bleibt = 0.35) => stueck(`${name}${gleise}`, w, h, ax, ay, (q) => {
+    if (!bilder.has(name)) return;
+    q.drawImage(bilder.get(name), 0, 0, w, h);
+    q.globalCompositeOperation = "destination-out";
+    q.fillStyle = `rgba(0,0,0,${1 - bleibt})`;
+    if (gleise.includes(1)) q.fillRect(ax, ay - 0.205, w - ax, 0.37);
+    if (gleise.includes(2)) q.fillRect(ax - 0.175, ay + (gleise.includes(1) ? 0.165 : 0), 0.35, h);
+    q.globalCompositeOperation = "source-over";
   });
   const schein = (rot) => stueck(rot ? "scheinrot" : "scheingruen", 0.8, 0.8, 0.4, 0.4, (q) => {
     const v = q.createRadialGradient(0.4, 0.4, 0.03, 0.4, 0.4, 0.4);
@@ -897,23 +908,81 @@
     q.lineTo(T1.x + T1.dy * 0.15, T1.y - T1.dx * 0.15);
     q.fill();
   });
-  // Ein Stück Gleis durch ein Feld; holz wählt das Brett, aus dem es ist.
-  const gleisBild = (ein, aus, holz) => {
-    const wie = (aus - ein + 4) % 4;
-    const reihe = wie === 0 ? holz % 3 : (wie === 1 ? 3 : 4) + 2 * (holz % 2);
-    return stueck(`gleis${ein}-${reihe}`, 1.12, 1.12, 0.56, 0.58, (q) => {
-      if (bilder.has("gleise")) { kaestchen(q, bilder.get("gleise"), 4, 7, ein, reihe, 1.12, 1.12); return; }
-      q.lineCap = "butt";
-      for (const [farbe, breit, seite] of [[BUCHE, 0.35, 0], ["#c39a75", 0.04, 0.118], ["#c39a75", 0.04, -0.118]]) {
-        q.strokeStyle = farbe;
-        q.lineWidth = breit;
-        q.beginPath();
-        for (let n = 0; n <= 12; n += 1) { kern.ortIn(0.56, 0.54, ein, aus, ((aus === ein ? 1 : K.BOGEN) * n) / 12, T1); q.lineTo(T1.x - T1.dy * seite, T1.y + T1.dx * seite); }
-        q.stroke();
-      }
+  // Ein Stück Gleis durch ein Feld. nr wählt bei Geraden die Stelle des Bretts –
+  // benachbarte Felder schliessen nahtlos an –, bei Kurven eines von dreien.
+  const gleisBild = (ein, aus, nr) => {
+    const steht = ein % 2 === 0, name = steht ? "gerade-s" : "gerade-w";
+    if (ein === aus) {
+      return stueck(`${name}${nr % 4}`, steht ? 0.48 : 1.04, steht ? 1.04 : 0.48, steht ? 0.24 : 0.52, steht ? 0.52 : 0.24, (q) => {
+        const b = bilder.get(name), i = nr % 4;
+        if (!b) { einfachesGleis(q, steht ? 0.24 : 0.52, steht ? 0.52 : 0.24, ein, aus); return; }
+        const f = (steht ? b.naturalHeight : b.naturalWidth) / 4.08;
+        if (steht) q.drawImage(b, 0, f * (i + 0.02), b.naturalWidth, f * 1.04, 0, 0, 0.48, 1.04);
+        else q.drawImage(b, f * (i + 0.02), 0, f * 1.04, b.naturalHeight, 0, 0, 1.04, 0.48);
+      });
+    }
+    const zu = (ein + 2) % 4, unten = zu === 2 || aus === 2, rechts = zu === 1 || aus === 1;
+    const art = (rechts ? 0 : 2) + (unten ? 0 : 1);
+    return stueck(`kurve${art}${nr % 3}`, 1.08, 1.08, 0.54, 0.54, (q) => {
+      if (bilder.has("kurven")) kaestchen(q, bilder.get("kurven"), 4, 3, art, nr % 3, 1.08, 1.08);
+      else einfachesGleis(q, 0.54, 0.54, ein, aus);
     });
   };
-  const zapfenBild = (r) => stueck(`zapfen${r}`, 0.3, 0.3, 0.15, 0.19, (q) => { if (bilder.has("zapfen")) kaestchen(q, bilder.get("zapfen"), 4, 1, r, 0, 0.3, 0.3); });
+  function einfachesGleis(q, x, y, ein, aus) {
+    q.lineCap = "butt";
+    for (const [farbe, breit, seite] of [[BUCHE, 0.35, 0], ["#c39a75", 0.04, 0.118], ["#c39a75", 0.04, -0.118]]) {
+      q.strokeStyle = farbe;
+      q.lineWidth = breit;
+      q.beginPath();
+      for (let n = 0; n <= 12; n += 1) { kern.ortIn(x, y - 0.02, ein, aus, ((aus === ein ? 1 : K.BOGEN) * n) / 12, T1); q.lineTo(T1.x - T1.dy * seite, T1.y + T1.dx * seite); }
+      q.stroke();
+    }
+  }
+  // Die Steckverbindung: Am Ende des einen Teils sitzt ein Zapfen mit rundem
+  // Kopf, er steckt in der gleich geformten Nut des nächsten. r: wohin er im
+  // Bild zeigt. Die Mitte ist die Stossstelle auf der Achse des Gleises.
+  const KOPF = 0.05, HALS = 0.019, WEIT = 0.088;
+  const fugenBild = (r) => stueck(`fuge${r}`, 0.5, 0.5, 0.25, 0.25, (q) => {
+    const steht = r % 2 === 0;
+    // a: in Richtung des Zapfens, b: quer dazu, von links nach rechts oder von
+    // oben nach unten; mx, my: die Mitte der Oberseite (sie liegt höher als der Boden).
+    const mx = 0.25 - (steht ? 0.0145 : 0), my = 0.25 - (steht ? 0 : 0.038);
+    const vor = r === 0 || r === 3 ? -1 : 1;
+    const punkt = (a, b) => (steht ? [mx + b, my + vor * a] : [mx + vor * a, my + b]);
+    // Von Kante zu Kante, in der Mitte um den Zapfen herum.
+    const linie = [punkt(0, -0.158), punkt(0, -HALS - 0.006), punkt(0.004, -HALS)];
+    const knick = Math.asin(HALS / KOPF);
+    for (let i = 0; i <= 28; i += 1) {
+      const w = knick + ((TAU - 2 * knick) * i) / 28;
+      linie.push(punkt(WEIT - KOPF * Math.cos(w), -KOPF * Math.sin(w)));
+    }
+    linie.push(punkt(0.004, HALS), punkt(0, HALS + 0.006), punkt(0, 0.158));
+    const ziehen = (punkte, weg, breit, farbe) => {
+      q.strokeStyle = farbe;
+      q.lineWidth = Math.max(breit, 0.8 / view.s);
+      q.beginPath();
+      for (const [x, y] of punkte) q.lineTo(x + weg, y + weg);
+      q.stroke();
+    };
+    // Der Kopf ist rund gedreht: links oben Licht, rechts unten Schatten.
+    const [kx, ky] = punkt(WEIT, 0);
+    const v = q.createRadialGradient(kx - 0.02, ky - 0.022, 0.004, kx, ky, KOPF);
+    v.addColorStop(0, "rgba(255,244,224,0.34)");
+    v.addColorStop(0.55, "rgba(200,150,105,0.05)");
+    v.addColorStop(1, "rgba(112,62,28,0.26)");
+    q.fillStyle = v;
+    q.beginPath();
+    q.arc(kx, ky, KOPF, 0, TAU);
+    q.fill();
+    q.lineJoin = "round";
+    q.lineCap = "butt";
+    ziehen(linie, 0, 0.024, "rgba(96,54,26,0.18)");
+    ziehen(linie, 0.0065, 0.0065, "rgba(255,240,214,0.55)");
+    ziehen(linie, 0, 0.0095, "rgba(62,34,17,0.84)");
+    // An der Wand vorn läuft die Stossstelle weiter, schräg nach unten.
+    const [ex, ey] = punkt(0, 0.156);
+    ziehen([[ex, ey], [ex + 0.018, ey + 0.027]], 0, 0.0085, "rgba(40,21,10,0.7)");
+  });
 
   // Alle Ansichten von Lok und Wagen in einer Farbe, auf einem Blatt.
   const ZUG = 0.66;               // so gross ist ein Kästchen (Felder), der Fusspunkt liegt in (0.33, 0.42)
@@ -972,46 +1041,98 @@
       const anfang = j === 0, ende = j === b.strecke.length - 1;
       const aus = anfang ? (i === 0 ? netz.tunnel.r : f.aus[1]) : ende ? -1 : f.aus[0];
       const ein = anfang ? aus : f.ein;
-      return { x: f.x, y: f.y, ein, aus, halb: anfang ? 1 : ende ? -1 : 0, ab: anfang ? 0.5 : 0, lang: anfang || ende ? 0.5 : aus === ein ? 1 : K.BOGEN, holz: f.x * 7 + f.y * 5 + i };
+      return { x: f.x, y: f.y, ein, aus, halb: anfang ? 1 : ende ? -1 : 0, ab: anfang ? 0.5 : 0, lang: anfang || ende ? 0.5 : aus === ein ? 1 : K.BOGEN };
     });
   }
   // Ein Stück liegt bei (x, y); beim Hinlegen kommt es von oben (gross über 1).
   function legeGleis(q, t, gross = 1) {
     const ein = imBild(t.ein), aus = t.aus < 0 ? ein : imBild(t.aus);
     const px = PX(t.x, t.y), py = PY(t.x, t.y), s = view.s;
-    if (!t.halb) { auflegen(gleisBild(ein, aus, t.holz), px, py, gross, 0, q); return; }
+    const spalte = view.quer ? t.y : t.x, zeile = view.quer ? t.x : t.y;
+    const nr = ein !== aus ? spalte + 2 * zeile : ein % 2 ? spalte + 2 * zeile : zeile + 2 * spalte;
+    if (!t.halb) { auflegen(gleisBild(ein, aus, nr), px, py, gross, 0, q); return; }
     const dx = kern.DX[ein] * t.halb, dy = kern.DY[ein] * t.halb, w = 0.7 * s * gross;
     q.save();
     q.beginPath();
     q.rect(px + Math.min(0, dx) * w - (dx ? 0 : w), py + Math.min(0, dy) * w - (dy ? 0 : w), dx ? w : 2 * w, dy ? w : 2 * w);
     q.clip();
-    auflegen(gleisBild(ein, ein, t.holz), px, py, gross, 0, q);
+    auflegen(gleisBild(ein, ein, nr), px, py, gross, 0, q);
     q.restore();
   }
-  // Der Zapfen am Ende eines Stücks steckt in der Nut des nächsten.
-  function legeZapfen(q, t) {
-    if (t.aus < 0) return;
-    auflegen(zapfenBild(imBild(t.aus)), PX(t.x + kern.DX[t.aus] / 2, t.y + kern.DY[t.aus] / 2), PY(t.x + kern.DX[t.aus] / 2, t.y + kern.DY[t.aus] / 2), 1, 0, q);
+  // Wo zwei Teile zusammenstossen, steckt ein Zapfen in der Nut: an den Enden der
+  // Kurven, rund um eine Drehscheibe und auf langen Geraden alle zwei Felder.
+  // Je Ast eine Liste (jede Fuge gehört dem Ast, mit dem sie entsteht): [x, y]
+  // der Feldgrenze und wohin im Netz der Zapfen zeigt – mit der Fahrt, aber
+  // immer von einer Drehscheibe weg, auch von einer, die erst noch kommt: Sie
+  // würde ihn sonst verdecken.
+  const fugen = { netz: null, liste: [] };
+  function fugenVon(netz, i) {
+    if (fugen.netz !== netz) {
+      const schon = new Set();
+      const scheibe = (x, y) => netz.weichen.some((w) => w.x === x && w.y === y);
+      fugen.netz = netz;
+      fugen.liste = netz.bahnhoefe.map((_, j) => {
+        const neu = [];
+        const dazu = (f, r) => {
+          const x = f.x + kern.DX[r] / 2, y = f.y + kern.DY[r] / 2;
+          if (schon.has(`${x},${y}`)) return;
+          schon.add(`${x},${y}`);
+          neu.push([x, y, scheibe(f.x + kern.DX[r], f.y + kern.DY[r]) && !scheibe(f.x, f.y) ? (r + 2) % 4 : r]);
+        };
+        if (j > 0) {
+          const w = netz.weichen[j - 1];
+          for (const r of [(w.ein + 2) % 4, w.aus[0], w.aus[1]]) dazu(w, r);
+        }
+        const teile = astTeile(netz, j);
+        let seit = 0;
+        teile.forEach((e, k) => {
+          const d = teile[k + 1];
+          if (!d) return;
+          seit += 1;
+          const krumm = e.aus !== e.ein || (d.aus >= 0 && d.aus !== d.ein);
+          if (!krumm && seit < 2) return;
+          dazu(e, e.aus);
+          seit = 0;
+        });
+        return neu;
+      });
+    }
+    return fugen.liste[i];
   }
-  // Das Licht kommt von links oben: unter jedem Gleis ein weicher Schatten.
+  function legeFuge(q, [x, y, zeigt]) {
+    auflegen(fugenBild(imBild(zeigt)), PX(x, y), PY(x, y), 1, 0, q);
+  }
+  // Das Licht kommt von links oben. Der Schatten eines Gleises, vom Rand weg
+  // nach rechts unten, so wie im Entwurf gemessen: am Holz fast schwarz, nach
+  // einem Fünftel Feld verlaufen. Jeder Strich liegt etwas weiter weg als der
+  // letzte und trägt gerade so viel bei, dass die Summe stimmt.
+  const VERLAUF = [0.74, 0.71, 0.68, 0.64, 0.58, 0.5, 0.41, 0.32, 0.235, 0.165, 0.11, 0.065, 0.03, 0.01];
   function gleisSchatten(q, teile, stark = 1) {
     const s = view.s, punkte = wegPunkte(teile);
     q.lineCap = "butt";
     q.lineJoin = "round";
-    for (const [breit, weg, a] of [[0.45, 0.05, 0.07], [0.41, 0.045, 0.1], [0.37, 0.035, 0.16], [0.35, 0.02, 0.22]]) {
-      q.strokeStyle = `rgba(24,30,28,${a * stark})`;
+    const strich = (breit, weg, a) => {
+      q.strokeStyle = `rgba(22,22,17,${a * stark})`;
       q.lineWidth = breit * s;
       q.beginPath();
-      for (const [x, y] of punkte) q.lineTo(PX(x, y) + weg * s, PY(x, y) + weg * 0.7 * s);
+      for (const [x, y] of punkte) q.lineTo(PX(x, y) + weg * s, PY(x, y) + (weg * 0.8 - 0.015) * s);
       q.stroke();
-    }
+    };
+    // Auf grossen Schirmen mehr Striche, damit man keine Stufen sieht.
+    const zahl = clamp(Math.round(s * 0.11), 12, 34);
+    const dicht = (k) => {
+      const u = (k / zahl) * VERLAUF.length, i = Math.floor(u);
+      return i >= VERLAUF.length ? 0 : VERLAUF[i] + ((VERLAUF[i + 1] || 0) - VERLAUF[i]) * (u - i);
+    };
+    strich(0.39, 0, 0.07);
+    for (let k = zahl; k > 0; k -= 1) strich(0.34, (k * 0.22) / zahl, 1 - (1 - dicht(k - 1)) / (1 - dicht(k)));
   }
   const vonOben = (a, b) => PY(a.x, a.y) - PY(b.x, b.y);
   function astLegen(q, i) {
     const teile = astTeile(state.S.F.netz, i);
     gleisSchatten(q, teile);
     for (const t of [...teile].sort(vonOben)) legeGleis(q, t);
-    for (const t of teile) legeZapfen(q, t);
+    for (const f of fugenVon(state.S.F.netz, i)) legeFuge(q, f);
   }
 
   // Die Wolldecke: zuerst Farbe und Falten über das ganze Bild, darauf das
@@ -1080,7 +1201,7 @@
         legeGleis(g, e, faellt(e.k));
         g.globalAlpha = 1;
       }
-      for (const e of teile) if (e.k >= 1) legeZapfen(g, e);
+      if (teile.every((e) => e.k >= 1)) for (const f of fugenVon(S.F.netz, i + 1)) legeFuge(g, f);
     }
   }
 
@@ -1102,7 +1223,7 @@
       const da = clamp((state.zeit - state.daSeit[i]) / 0.22, 0, 1);
       const k = clamp((state.zeit - state.gestellt[i]) / 0.17, 0, 1);
       g.globalAlpha = da;
-      auflegen(schatten("scheibenschatten", 1.4, 1.4, 0.65, 0.67), px, py);
+      auflegen(schatten("scheibenschatten", 1.5, 1.5, 0.65, 0.65, [(w.ein + 2) % 4, ...w.aus].map(imBild).sort()), px, py);
       // Nur das gestellte Gleis, mit einem Pfeil am Ausgang. Das andere bleibt
       // weg: Auch dunkel gezeichnet verwirrte es beim Spielen. Nach einem Tipp
       // schwingt die Scheibe das letzte Stück in ihre neue Lage.
@@ -1124,6 +1245,8 @@
   // Beide sind hohl: zuerst der Schatten und das dunkle Tor, dann die Züge, dann
   // Wände und Dach. So fährt ein Zug wirklich hinein – vorn durchs Tor, von der
   // Seite unter das Dach, von hinten hinter das Haus.
+  const HAUSTOR = [[-0.185, 0.355], [-0.155, 0.11], [0.19, 0.11], [0.185, 0.355]];
+  const TUNNELTOR = [[-0.29, 0.262], [-0.29, 0], [0.275, 0], [0.275, 0.262]];
   function haeuser(vorn) {
     const S = state.S;
     const s = view.s;
@@ -1136,8 +1259,8 @@
       const auf = clamp(seit / 0.2, 0, 1);
       if (!vorn) {
         g.globalAlpha = auf * auf;
-        auflegen(schatten("hausschatten", 1.8, 1.6, 0.7, 0.68), px, py);
-        if (auf >= 1) tor(px, py + 0.35 * s, 0.18, 0.232);
+        auflegen(schatten("hausschatten", 2.1, 1.7, 0.7, 0.6, [(imBild(b.ein) + 2) % 4], 0.5), px, py);
+        if (auf >= 1 && imBild(b.ein) === 0) tor(HAUSTOR, px, py, LEER, INNEN[S.F.farben[i]]);
         g.globalAlpha = 1;
         continue;
       }
@@ -1145,7 +1268,9 @@
       // Kommt ein Zug an, wackelt das Haus ein wenig.
       const an = clamp((state.zeit - state.ankunft[i]) / 0.42, 0, 1);
       const wackelt = an < 1 && !ruhig() ? Math.sin(an * TAU * 1.5) * 0.045 * (1 - an) : 0;
-      auflegen(hausBild(S.F.farben[i]), px, py, faellt(auf) * (1 + 0.07 * Math.sin(an * Math.PI)), wackelt);
+      const gross = faellt(auf) * (1 + 0.06 * Math.sin(an * Math.PI));
+      if (auf >= 1) tor(HAUSTOR, px, py, imBild(b.ein) === 0 ? DRIN : ZU, INNEN[S.F.farben[i]], gross);
+      auflegen(hausBild(S.F.farben[i]), px, py, gross, wackelt);
       g.globalAlpha = 1;
       if (i > 0 && state.daSeit[i - 1] > 0 && seit < 1.8) { const k = (seit / 0.6) % 1; kreis(px, py - 0.06 * s, (0.5 + 0.35 * k) * s, `rgba(255,236,170,${0.9 * (1 - k)})`, 0.06 * s); }
       // Hierher hätte der falsche Zug gehört.
@@ -1153,38 +1278,52 @@
       if (g1 < 1.6) kreis(px, py - 0.06 * s, 0.57 * s, `rgba(226,52,34,${(0.65 + 0.35 * Math.sin(g1 * 14)) * Math.min(1, 1.6 - g1)})`, 0.075 * s);
     }
   }
-  // Das Dunkel hinter einem Tor: halb so breit wie b, h hoch, unten auf der Schwelle.
-  function tor(px, py, b, h) {
-    const s = view.s;
-    const v = g.createLinearGradient(0, py - h * s, 0, py);
-    v.addColorStop(0, DUNKEL);
-    v.addColorStop(0.55, "rgba(26,18,13,0.93)");
-    v.addColorStop(1, "rgba(26,18,13,0.5)");
+  // Das Dunkel hinter einem Tor, zwischen vier Ecken (Felder vom Fusspunkt aus).
+  // LEER: oben schwarz, auf der Schwelle sieht man noch das Gleis. DRIN legt
+  // sich über einen Zug, der im Tor steht: Er verschwindet im Dunkeln. ZU: Das
+  // Gleis kommt von der Seite oder von hinten, vorn ist nur ein schwarzes Loch.
+  // Innen ist es dunkel, aber noch vom Lack gefärbt.
+  const LEER = [0.97, 0.78, 0.05], DRIN = [0.9, 0.42, 0], ZU = [0.98, 0.95, 0.88];
+  const INNEN = FARBE.map(({ ton }) => [1, 3, 5].map((i) => Math.round(parseInt(ton.slice(i, i + 2), 16) * 0.2)).join());
+  function tor(ecken, px, py, [tief, halb, schwelle], ton = "15,14,15", gross = 1) {
+    const s = view.s * gross;
+    const v = g.createLinearGradient(0, py + ecken[1][1] * s, 0, py + ecken[0][1] * s);
+    v.addColorStop(0, `rgba(${ton},${tief})`);
+    v.addColorStop(0.5, `rgba(${ton},${halb})`);
+    v.addColorStop(1, `rgba(${ton},${schwelle})`);
     g.fillStyle = v;
-    g.fillRect(px - b * s, py - h * s, 2 * b * s, h * s);
+    g.beginPath();
+    for (const [x, y] of ecken) g.lineTo(px + x * s, py + y * s);
+    g.fill();
   }
   function tunnel(vorn) {
     const S = state.S;
     const s = view.s;
     const t = S.F.netz.tunnel;
     const px = PX(t.x, t.y), py = PY(t.x, t.y);
+    const nachVorn = imBild(t.r) === 2;
     if (!vorn) {
-      auflegen(schatten("tunnelschatten", 1.8, 1.6, 0.7, 0.68), px, py);
-      tor(px, py + 0.335 * s, 0.19, 0.235);
+      auflegen(schatten("tunnelschatten", 2.1, 1.5, 0.7, 0.6, [imBild(t.r)]), px, py);
+      if (!nachVorn) return;
+      // Neben den Schienen bleibt es bis zur Schwelle dunkel.
+      g.fillStyle = "rgba(15,14,15,0.8)";
+      g.fillRect(px - 0.29 * s, py, 0.115 * s, 0.262 * s);
+      g.fillRect(px + 0.175 * s, py, 0.1 * s, 0.262 * s);
+      tor(TUNNELTOR, px, py, LEER);
       return;
     }
-    auflegen(tunnelBild(), px, py);
-    // Die Lampe auf dem Dach: grün, solange die Runde läuft, rot am Ende.
+    tor(TUNNELTOR, px, py, nachVorn ? DRIN : ZU);
+    // Die Lampe vorn: grün, solange die Runde läuft, rot am Ende.
     const rot = S.fehler >= LEBEN;
-    const ly = py - 0.26 * s;
-    auflegen(lampe(rot ? "lamperot" : "lampegruen"), px, ly);
+    auflegen(tunnelBild(rot), px, py);
+    const lx = px - 0.013 * s, ly = py - 0.24 * s;
     g.globalCompositeOperation = "lighter";
-    g.globalAlpha = rot ? 0.8 + 0.2 * Math.sin(state.zeit * 9) : 0.75;
-    auflegen(schein(rot), px, ly);
+    g.globalAlpha = rot ? 0.7 + 0.3 * Math.sin(state.zeit * 9) : 0.4;
+    auflegen(schein(rot), lx, ly);
     g.globalAlpha = 1;
     g.globalCompositeOperation = "source-over";
     const aus = state.zeit - state.lampe[LEBEN - 1];
-    if (rot && aus < 1.2) kreis(px, ly, (0.1 + 0.5 * (aus / 1.2)) * s, `rgba(226,52,34,${1 - aus / 1.2})`, 0.06 * s);
+    if (rot && aus < 1.2) kreis(lx, ly, (0.1 + 0.5 * (aus / 1.2)) * s, `rgba(226,52,34,${1 - aus / 1.2})`, 0.06 * s);
   }
 
   // --- Die Züge ---------------------------------------------------------------------
@@ -1585,11 +1724,11 @@
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },
   });
   zuschauer = window.LernappGeist?.zuschauer?.({
-    host, spiel: "signalBox", fassung: "z5", zufall, zuege: true, einheit: "Züge", nochmal: zuschauenStarten,
+    host, spiel: "signalBox", fassung: "z6", zufall, zuege: true, einheit: "Züge", nochmal: zuschauenStarten,
   }) || null;
   if (!zuschauer) {
     gegner = window.LernappGeist?.fuer?.({ spiel: "signalBox", host, art: "ziel" }) || null;
-    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z5", zufall }) || null;
+    aufnahme = window.LernappGeist?.zuege?.({ fassung: "z6", zufall }) || null;
   }
 
   startRun();

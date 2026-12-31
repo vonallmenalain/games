@@ -18012,7 +18012,7 @@ try {
       `Brio-Bahn: Der Pilot macht im Spiel Fehler, oder derselbe Fahrplan gibt nicht denselben Lauf: ${JSON.stringify([...befund.genau, befund.nochmal].map((r) => ({ ...r, kurs: undefined })))}`);
     pruefe(befund.nichts.every((r) => r.aus && r.fehler === 1 && r.punkte === 0 && r.erster >= 3 && r.erster <= 12),
       `Brio-Bahn: Wer nichts tut, ist nicht mit dem ersten Zug draussen, oder der kommt zu früh an die Weiche: ${JSON.stringify(befund.nichts)}`);
-    pruefe(befund.plaene.every((p) => p.neu && p.offen && p.dreimal === 0 && p.alle === 10 && p.farben && p.frueh >= 2 && p.frueh <= 3.4 && p.spaet <= 1.4) && befund.kurve.stetig && befund.kurve.sprung <= 0.1
+    pruefe(befund.plaene.every((p) => p.neu && p.offen && p.dreimal === 0 && p.alle === 10 && p.farben && p.frueh >= 2 && p.frueh <= 3.7 && p.spaet <= 1.4) && befund.kurve.stetig && befund.kurve.sprung <= 0.1
       && befund.kurve.minute <= 1.2 && befund.ruhe.every(([erste, letzte]) => erste >= 13 && letzte >= 90),
       `Brio-Bahn: Das Netz wächst nicht mit den richtigen Zügen, zu früh, oder sie kommen nicht stetig dichter: ${JSON.stringify({ plaene: befund.plaene, ruhe: befund.ruhe, kurve: befund.kurve })}`);
     pruefe(Object.values(befund.weiche).every(Boolean) && befund.folge.join() === "true",
@@ -18114,7 +18114,7 @@ try {
       try { d = JSON.parse(geist?.bahn || "null"); } catch { d = null; }
       return { kennung, level: geist?.level, saat: d?.s ?? null, zuege: d?.z?.t?.length || 0, punkte: geist?.punkte || 0, kurs: window.LernappBrioBahn.kursText(12), runde: new Function(`return (${quelle})()`)() };
     }, runde.toString());
-    pruefe(gespielt.kennung && gespielt.level === "z5" && Number.isInteger(gespielt.saat) && gespielt.zuege >= 5
+    pruefe(gespielt.kennung && gespielt.level === "z6" && Number.isInteger(gespielt.saat) && gespielt.zuege >= 5
       && gespielt.punkte === gespielt.runde.punkte && gespielt.runde.punkte >= 2 && gespielt.runde.fehler === 1 && gespielt.runde.offen >= 3 && gespielt.runde.endTick > 0,
       `Brio-Bahn: Die Runde wird nicht mit Zügen und Saat hinterlegt: ${JSON.stringify(gespielt)}`);
     await seite.goto(`${BASIS}/brio-bahn?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
