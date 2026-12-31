@@ -783,6 +783,9 @@ async function wochenAdmin(anfang, mehr = {}) {
 async function neueSeite(viewport = { width: 420, height: 820 }, { handy = false, bewegung = "" } = {}) {
   const kontext = await browser.newContext({ viewport, serviceWorkers: "block", ...(handy ? { hasTouch: true, isMobile: true } : {}), ...(bewegung ? { reducedMotion: bewegung } : {}) });
   const seite = await kontext.newPage();
+  // Wie oft ein Spiel beim Zuschauen von vorn rechnen musste, weil ein Zug zu
+  // spät kam (zuschauenTakt): Jedes Mal springt das Bild.
+  await seite.addInitScript(() => { window.__zurueck = (kern) => { const neu = kern.neuerLauf; let n = 0; kern.neuerLauf = (...a) => { n += 1; return neu(...a); }; return () => n; }; });
   await seite.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
   // Das SDK von gstatic braucht hier niemand: cloud.js ist ersetzt. So läuft
   // die Prüfung auch ohne Netz – und ohne dass ein Ladefehler von aussen als
@@ -36812,13 +36815,14 @@ try {
       const spaeter = window.setTimeout; window.setTimeout = (f, ms, ...rest) => { if (ms !== 3) return spaeter(f, ms, ...rest); const u = window.__uhr; window.__uhr += 3; f(); window.__uhr = u; return 0; };
       H.autopilot({ guete: "koenner", saat: 3 }); window.__buehne.los(); takte(1e5); H.autopilot(false); window.setTimeout = spaeter;
       const gespielt = ende(), W = st.S.W, zuege = window.__zuege; let x = 12345, an = 0, kette = 0; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
-      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && n.t - z.t < 250 && kette < 3 && zz() < 0.5); kette = weg ? kette + 1 : 0; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
+      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && n.t - z.t < 250 && kette < 3 && zz() < 0.5); kette = weg ? kette + 1 : 0; an = Math.max(an, z.t + 60 + zz() * 640); return { ...z, an, weg }; }).filter((z) => !z.weg);
       for (let i = 0; i < 400; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); }
       H.kern.neueWelt = () => W; const t1 = window.__uhr;
       window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
-      const los = st.phase; takte(1e5); return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
+      const los = st.phase, zurueck = window.__zurueck(H.kern); takte(1e5); return { gespielt, gesehen: ende(), zurueck: zurueck(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
     });
     pruefe(mehr.los === "zuschauen" && mehr.zuege > 400 && mehr.verloren > 60 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Döner: Im Multiplayer entsteht beim Zuschauen ein anderer Abend (Kasse/Schritt/wer/Döner): ${JSON.stringify(mehr)}`);
+    pruefe(mehr.zurueck === 0, `Döner: Beim Zuschauen im Multiplayer springt das Bild, weil ein Zug zu spät kommt: ${JSON.stringify(mehr)}`);
     await kontext.close();
   }
 
@@ -37036,12 +37040,13 @@ try {
       const G = window.LernappGoliath, st = G.state, takte = (n) => { for (let i = 0; i < n && !st.endet; i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); } }, ende = () => [st.S.punkte, st.S.tick, st.S.nr, st.S.wurf, st.S.grund].join("/");
       G.halt(); window.__uhr = performance.now(); window.__t0 = window.__uhr; G.halte(11); G.autopilot({ guete: "fehlerlos", saat: 3 }); G.neu(); G.halt(); window.__buehne.los(); G.halt(); while (!st.endet && st.S.nr < 7) takte(60); st.autopilot = null; takte(1e5); G.autopilot(false);
       const gespielt = ende(), saat = st.saat, zuege = window.__zuege; let x = 12345, an = 0, vor = false; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
-      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && !vor && n.t - z.t < 250 && zz() < 0.5); vor = weg; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
+      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && !vor && n.t - z.t < 250 && zz() < 0.5); vor = weg; an = Math.max(an, z.t + 60 + zz() * 840); return { ...z, an, weg }; }).filter((z) => !z.weg);
       G.halte(11); const t1 = window.__uhr;
-      window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) }); G.halt(); const los = st.phase, gleicheSaat = st.saat === saat; takte(1e5);
-      return { gespielt, gesehen: ende(), los, gleicheSaat, zuege: zuege.length, verloren: zuege.length - post.length };
+      window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) }); G.halt(); const los = st.phase, zurueck = window.__zurueck(G.kern), gleicheSaat = st.saat === saat; takte(1e5);
+      return { gespielt, gesehen: ende(), zurueck: zurueck(), los, gleicheSaat, zuege: zuege.length, verloren: zuege.length - post.length };
     });
     pruefe(mehr.los === "zuschauen" && mehr.zuege > 60 && mehr.verloren > 8 && mehr.gespielt === mehr.gesehen, `Goliath: Im Multiplayer entsteht beim Zuschauen ein anderer Kampf (Punkte/Schritt/Koloss/Wurf/Grund): ${JSON.stringify(mehr)}`);
+    pruefe(mehr.zurueck === 0, `Goliath: Beim Zuschauen im Multiplayer springt das Bild, weil ein Zug zu spät kommt: ${JSON.stringify(mehr)}`);
     await kontext.close();
   }
   {
@@ -37274,9 +37279,10 @@ try {
       const gespielt = ende(), W = st.S.W, zuege = window.__zuege, z = G.kern.wuerfel(5); let an = 0, vorher = false; const post = zuege.map((q, i) => { const weg = !vorher && i > 0 && i < zuege.length - 1 && z() < 0.35; vorher = weg; an = Math.max(an, q.t + 60 + z() * 340); return { ...q, an, weg }; }).filter((q) => !q.weg);
       for (let i = 0; i < 400; i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); }
       const echt = G.kern.neueWelt; G.kern.neueWelt = () => W; const t1 = window.__uhr; window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((q) => q.t > von && q.t <= bis && q.an <= window.__uhr - t1) });
-      const los = st.phase, letzter = post[post.length - 1].an + 2000; for (let i = 0; i < 3e4 && !(st.endet && window.__uhr - t1 > letzter); i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); } G.kern.neueWelt = echt; return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length };
+      const los = st.phase, zurueck = window.__zurueck(G.kern), letzter = post[post.length - 1].an + 2000; for (let i = 0; i < 3e4 && !(st.endet && window.__uhr - t1 > letzter); i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); } G.kern.neueWelt = echt; return { gespielt, gesehen: ende(), zurueck: zurueck(), lange: zuege.filter((q, i) => i < zuege.length - 1 && !post.some((r) => r.t === q.t) && zuege[i + 1].t - q.t > 1000).length, los, zuege: zuege.length, verloren: zuege.length - post.length };
     });
     pruefe(mehr.los === "zuschauen" && mehr.zuege > 40 && mehr.verloren >= 8 && mehr.gespielt === mehr.gesehen, `Riss: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf (Punkte/Schritt/Grund/gekippt/Risse): ${JSON.stringify(mehr)}`);
+    pruefe(mehr.zurueck <= mehr.lange, `Riss: Beim Zuschauen im Multiplayer springt das Bild öfter, als Striche mit mehr als einer Sekunde Abstand verloren gingen, weil ein Zug zu spät kommt: ${JSON.stringify(mehr)}`);
     await kontext.close();
   }
   // Riss: Ende.
@@ -37548,9 +37554,10 @@ try {
       for (let i = 0; i < 300; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); }
       H.kern.neueWelt = () => W; const t1 = window.__uhr;
       window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
-      const los = st.phase; takte(1e5); return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
+      const los = st.phase, zurueck = window.__zurueck(H.kern); takte(1e5); return { gespielt, gesehen: ende(), zurueck: zurueck(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
     });
     pruefe(mehr.los === "zuschauen" && mehr.zuege > 50 && mehr.verloren > 8 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Schwarzes Loch: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf (Punkte/Schritt/Grund/Ort): ${JSON.stringify(mehr)}`);
+    pruefe(mehr.zurueck === 0, `Schwarzes Loch: Beim Zuschauen im Multiplayer springt das Bild, weil ein Zug zu spät kommt: ${JSON.stringify(mehr)}`);
     await kontext.close();
   }
   // Schwarzes Loch: Ende.
@@ -37839,9 +37846,10 @@ try {
       for (let i = 0; i < 300; i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); }
       G.kern.neueWelt = () => W; const t1 = window.__uhr;
       window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
-      const los = st.phase; takte(1e5); return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
+      const los = st.phase, zurueck = window.__zurueck(G.kern); takte(1e5); return { gespielt, gesehen: ende(), zurueck: zurueck(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
     });
     pruefe(mehr.los === "zuschauen" && mehr.zuege > 90 && mehr.verloren > 15 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Drehtür: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf (Gäste/Schritt/Grund/Stellung): ${JSON.stringify(mehr)}`);
+    pruefe(mehr.zurueck === 0, `Drehtür: Beim Zuschauen im Multiplayer springt das Bild, weil ein Zug zu spät kommt: ${JSON.stringify(mehr)}`);
     await kontext.close();
   }
   // Drehtür: Ende.
@@ -38106,9 +38114,10 @@ try {
       for (let i = 0; i < 300; i += 1) { window.__uhr += 1000 / 60; L.takt(1 / 60); }
       const neue = L.kern.neueWelt; L.kern.neueWelt = () => W; const t1 = window.__uhr;
       window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
-      const los = st.phase; takte(1e5); L.kern.neueWelt = neue; return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
+      const los = st.phase, zurueck = window.__zurueck(L.kern); takte(1e5); L.kern.neueWelt = neue; return { gespielt, gesehen: ende(), zurueck: zurueck(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
     });
     pruefe(mehr.los === "zuschauen" && mehr.zuege > 100 && mehr.verloren > 20 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Schlafwandler: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf (Meter/Schritt/Grund/Ort/Tipps): ${JSON.stringify(mehr)}`);
+    pruefe(mehr.zurueck === 0, `Schlafwandler: Beim Zuschauen im Multiplayer springt das Bild, weil ein Zug zu spät kommt: ${JSON.stringify(mehr)}`);
     await kontext.close();
   }
   // Schlafwandler: Ende.
@@ -38332,13 +38341,14 @@ try {
       const spaeter = window.setTimeout; window.setTimeout = (f, ms, ...rest) => { if (ms !== 3) return spaeter(f, ms, ...rest); const u = window.__uhr; window.__uhr += 3; f(); window.__uhr = u; return 0; };
       st.S = H.kern.neuerLauf(H.kern.neueWelt(H.kern.wuerfel(7 * 104729))); H.autopilot({ guete: "koenner", saat: 7 }); window.__buehne.los(); takte(1e5); H.autopilot(false); window.setTimeout = spaeter;
       const gespielt = ende(), W = st.S.W, zuege = window.__zuege, T = H.K.TU, letzte = zuege.slice(-2).map((z) => Math.floor((z.c % 256) / 16)).join() === [T.LOS, T.SCHLUSS].join(); let x = 12345, an = 0, kette = 0; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
-      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && ((n.t - z.t < 250 && kette < 3 && zz() < 0.5) || i === zuege.length - 2)); kette = weg ? kette + 1 : 0; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
+      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && ((n.t - z.t < 250 && kette < 3 && zz() < 0.5) || i === zuege.length - 2)); kette = weg ? kette + 1 : 0; an = Math.max(an, z.t + 60 + zz() * 640); return { ...z, an, weg }; }).filter((z) => !z.weg);
       for (let i = 0; i < 400; i += 1) { window.__uhr += 1000 / 60; H.takt(1 / 60); }
       H.kern.neueWelt = () => W; const t1 = window.__uhr;
       window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
-      const los = st.phase; takte(1e5); return { letzte, gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
+      const los = st.phase, zurueck = window.__zurueck(H.kern); takte(1e5); return { letzte, gespielt, gesehen: ende(), zurueck: zurueck(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
     });
     pruefe(mehr.letzte && mehr.los === "zuschauen" && mehr.zuege > 300 && mehr.verloren > 40 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Boxenstopp: Im Multiplayer entsteht beim Zuschauen ein anderer Lauf (Punkte/Schritt/wer/Wagen): ${JSON.stringify(mehr)}`);
+    pruefe(mehr.zurueck === 0, `Boxenstopp: Beim Zuschauen im Multiplayer springt das Bild, weil ein Zug zu spät kommt: ${JSON.stringify(mehr)}`);
     await kontext.close();
   }
   // Boxenstopp: Ende.
@@ -38561,13 +38571,14 @@ try {
       const spaeter = window.setTimeout; window.setTimeout = (f, ms, ...rest) => { if (ms !== 3) return spaeter(f, ms, ...rest); const u = window.__uhr; window.__uhr += 3; f(); window.__uhr = u; return 0; };
       G.autopilot({ guete: "perfekt", saat: 8 }); window.__buehne.los(); for (let i = 0; i < 1e5 && !st.endet; i += 1) { if (st.S.s > 1500) st.autopilot = null; takte(1); } G.autopilot(false); window.setTimeout = spaeter;
       const gespielt = ende(), W = st.S.W, zuege = window.__zuege; let x = 12345, an = 0, eben = false; const zz = () => (x = (x * 1103515245 + 12345) % 2147483648) / 2147483648;
-      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && n.t - z.t < 450 && !eben && zz() < 0.4); eben = weg; an = Math.max(an, z.t + 60 + zz() * 340); return { ...z, an, weg }; }).filter((z) => !z.weg);
+      const post = zuege.map((z, i) => { const n = zuege[i + 1], weg = Boolean(n && n.t - z.t < 450 && !eben && zz() < 0.4); eben = weg; an = Math.max(an, z.t + 60 + zz() * 840); return { ...z, an, weg }; }).filter((z) => !z.weg);
       for (let i = 0; i < 300; i += 1) { window.__uhr += 1000 / 60; G.takt(1 / 60); }
       const neue = G.kern.neueWelt; G.kern.neueWelt = () => W; const t1 = window.__uhr;
       window.__buehne.zuschauen({ live: true, lauf: {}, los() {}, weiter: () => true, jetzt: () => window.__uhr - t1 - 350, seit: (von, bis) => post.filter((z) => z.t > von && z.t <= bis && z.an <= window.__uhr - t1) });
-      const los = st.phase; takte(1e5); G.kern.neueWelt = neue; return { gespielt, gesehen: ende(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
+      const los = st.phase, zurueck = window.__zurueck(G.kern); takte(1e5); G.kern.neueWelt = neue; return { gespielt, gesehen: ende(), zurueck: zurueck(), los, zuege: zuege.length, verloren: zuege.length - post.length, gleicheZeit: zuege.filter((z, i) => i && z.t <= zuege[i - 1].t).length };
     });
     pruefe(mehr.los === "zuschauen" && mehr.zuege > 50 && mehr.verloren > 8 && mehr.gleicheZeit === 0 && mehr.gespielt === mehr.gesehen, `Tunnelflug 2: Im Multiplayer entsteht beim Zuschauen ein anderer Flug (Meter/Schritt/Grund/Höhe): ${JSON.stringify(mehr)}`);
+    pruefe(mehr.zurueck === 0, `Tunnelflug 2: Beim Zuschauen im Multiplayer springt das Bild, weil ein Zug zu spät kommt: ${JSON.stringify(mehr)}`);
     await kontext.close();
   }
   // Tunnelflug 2: Ende.
