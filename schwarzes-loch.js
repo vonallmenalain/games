@@ -1320,7 +1320,9 @@ void main() {
     // Kam ein Zug zu spät, wird der Lauf von vorn nachgerechnet.
     if (spaet) stummBis(() => { zugListe.sort((x, y) => x.nr - y.nr); const bis = state.S.tick; state.S = kern.neuerLauf(state.S.W); state.endet = 0; zugNaechster = 0; while (state.S.tick < bis && !state.S.aus) zuschauSchritt(); });
     while (zugAnker + 1 < zugListe.length && zugListe[zugAnker + 1].t <= jetztMs) zugAnker += 1;
-    const anker = zugListe[zugAnker], verzug = zuschauer.live ? 30 : 2, genau = (anker ? anker.a + (jetztMs - anker.t) * (HZ / 1000) : jetztMs * (HZ / 1000)) - verzug, ziel = Math.floor(genau);
+    // Live gut eine Sekunde hinterher: Kommt ein Zug spät oder geht er verloren, bringt ihn erst der nächste mit –
+    // mit weniger Abstand müsste von vorn gerechnet werden, und das Bild spränge.
+    const anker = zugListe[zugAnker], verzug = zuschauer.live ? 66 : 2, genau = (anker ? anker.a + (jetztMs - anker.t) * (HZ / 1000) : jetztMs * (HZ / 1000)) - verzug, ziel = Math.floor(genau);
     if (ziel - state.S.tick > 200) stummBis(() => { for (let n = 0; n < 40000 && state.S.tick < ziel - 60 && !state.S.aus; n += 1) zuschauSchritt(); });
     for (let n = 0; n < 200 && state.S.tick < ziel && !state.S.aus; n += 1) zuschauSchritt(); if (!state.S.aus) zuegeAnwenden();
     state.rest = clamp(genau - ziel, 0, 1); if (zuschauer.weiter?.() === false && state.S.aus) kulissenAus();
