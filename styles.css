@@ -4425,22 +4425,27 @@ h2 {
 .gol-laden { position: absolute; left: 50%; top: 50%; width: min(300px, 62%); height: 4px; transform: translate(-50%, -50%); background: rgba(255, 255, 255, 0.16); overflow: hidden; }
 .gol-balken { height: 100%; background: #ff8a4a; transform-origin: left; transform: scaleX(var(--k, 0)); transition: transform 0.2s; }
 .gol-fehler { position: absolute; left: 50%; top: 50%; width: min(26em, 84%); margin: 0; transform: translate(-50%, -50%); color: #fff; text-align: center; }
-.gol-name, .gol-rat, .gol-zahl, .gol-hin, .gol-tempo { color: #fff; pointer-events: none; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; }
+.gol-name, .gol-rat, .gol-zahl, .gol-tempo { color: #fff; pointer-events: none; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; }
 /* Der Name, wenn ein Koloss aufsteht: dünn unter der Leiste, neben oder über seinem Kopf, dann weg. */
 .gol-name { position: absolute; left: 0; right: 0; bottom: max(3.2%, calc(var(--safe-bottom, 0px) + 8px)); opacity: 0; text-align: center; text-transform: uppercase; font-weight: 300; font-size: min(5.6vh, calc(84vw / var(--n, 9) / 0.98)); line-height: 1; letter-spacing: 0.24em; text-indent: 0.24em; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55); }
 .gol-name small { display: block; margin-top: 0.7em; font-size: max(13px, 0.36em); font-weight: 500; letter-spacing: 0.08em; text-indent: 0; text-transform: none; }
 @media (min-aspect-ratio: 1/1) { .gol-name { left: 4.5vw; right: auto; bottom: 7%; text-align: left; text-indent: 0; font-size: min(9vh, 96px, calc(35vw / var(--n, 9) / 0.98)); } }
 .gol-name.gol-an { animation: gol-name 2.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes gol-name { 0% { opacity: 0; letter-spacing: 0.5em; } 22% { opacity: 1; letter-spacing: 0.26em; } 70% { opacity: 1; letter-spacing: 0.24em; } 100% { opacity: 0; letter-spacing: 0.22em; } }
-/* Was zu tun ist, solange er unten steht, und «Festhalten!», wenn der Koloss sich schüttelt */
+/* Was zu tun ist: am Anfang, und wenn der Koloss sich schüttelt */
 .gol-rat { position: absolute; left: 0; right: 0; bottom: max(3.4%, calc(var(--safe-bottom, 0px) + 10px)); opacity: 0; transform: translateY(8px); transition: opacity 0.18s ease-out, transform 0.18s ease-out; text-align: center; font-weight: 600; font-size: clamp(22px, 4.8vmin, 50px); line-height: 1.1; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.85), 0 0 4px rgba(0, 0, 0, 0.75); }
 .gol-rat.gol-an { opacity: 1; transform: none; }
 .gol-rat.gol-jetzt { transform: scale(1.14); }
-.gol-hin { position: absolute; left: 0; top: 0; opacity: 0; transition: opacity 0.2s ease-out; white-space: nowrap; font-weight: 600; font-size: clamp(17px, 3.4vmin, 32px); line-height: 1; text-shadow: 0 2px 12px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.8); }
-.gol-hin.gol-an { opacity: 1; }
 /* Auf niedrigen Schirmen rückt er unter die Leiste (--gol-frei: goliath.js). */
-.gol-stage { --gol-weg-oben: max(30%, calc(var(--gol-frei, 60px) + 62px)); }
-/* Rechts am Rand: der Weg bis zum Auge mit den Kernen, darüber die Punkte fürs Tempo, die schmelzen */
+.gol-stage { --gol-weg-oben: max(30%, calc(var(--gol-frei, 60px) + 84px)); }
+/* Am linken und rechten Rand: Dort draussen sitzt noch ein ganzer Kern, und so viel bringt er */
+.gol-dort { position: absolute; top: -0.5em; display: flex; align-items: center; gap: 7px; color: #ffd98a; pointer-events: none; font-family: "Avenir Next", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif; font-weight: 700; font-size: clamp(17px, 3vmin, 28px); line-height: 1; font-variant-numeric: tabular-nums; -webkit-text-stroke: 0.2em rgba(24, 12, 8, 0.85); paint-order: stroke fill; opacity: 0; transition: opacity 0.25s; }
+.gol-dort.gol-an { opacity: 1; }
+.gol-links { left: max(14px, calc(var(--safe-left, 0px) + 10px)); }
+.gol-rechts { right: calc(max(16px, calc(var(--safe-right, 0px) + 12px)) + 20px); flex-direction: row-reverse; }
+.gol-dort::before { content: ""; width: 0.6em; height: 0.6em; border: solid currentColor; border-width: 0 0 3px 3px; transform: rotate(45deg); filter: drop-shadow(0 0 1px rgb(24, 12, 8)) drop-shadow(0 0 2px rgb(24, 12, 8)); }
+.gol-rechts::before { border-width: 3px 3px 0 0; }
+/* Rechts am Rand: der Weg bis zum Auge mit den Kernen, darüber, wie viel das Tempo gerade alles zählen lässt */
 .gol-weg { position: absolute; right: max(16px, calc(var(--safe-right, 0px) + 12px)); top: var(--gol-weg-oben); bottom: 24%; width: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.34); box-shadow: 0 0 6px rgba(0, 0, 0, 0.45); opacity: 0; transition: opacity 0.3s; pointer-events: none; }
 .gol-weg.gol-an { opacity: 1; }
 .gol-weg i, .gol-weg b { position: absolute; left: 50%; width: 9px; height: 9px; margin: 0 0 -4.5px -4.5px; border-radius: 50%; background: #ffd98a; box-shadow: 0 0 5px rgba(0, 0, 0, 0.6); }
@@ -4449,12 +4454,16 @@ h2 {
 .gol-weg b { width: 15px; height: 15px; margin: 0 0 -7.5px -7.5px; background: #fff; box-shadow: 0 0 0 3px rgba(20, 16, 22, 0.55); }
 .gol-tempo { position: absolute; right: max(12px, calc(var(--safe-right, 0px) + 8px)); bottom: calc(100% - var(--gol-weg-oben) + 16px); display: flex; flex-direction: column; align-items: flex-end; opacity: 0; transition: opacity 0.3s; text-shadow: 0 1px 10px rgba(0, 0, 0, 0.85), 0 0 3px rgba(0, 0, 0, 0.7); }
 .gol-tempo.gol-an { opacity: 1; }
-.gol-tempo.gol-leer { opacity: 0.35; }
-.gol-tempo b { font-weight: 600; font-size: clamp(24px, 4.6vmin, 46px); line-height: 1; font-variant-numeric: tabular-nums; color: #ffd98a; }
+.gol-tempo b { font-weight: 600; font-size: clamp(30px, 5.8vmin, 58px); line-height: 1; font-variant-numeric: tabular-nums; color: #ffd98a; transform-origin: right bottom; }
+.gol-tempo.gol-mehr b { animation: gol-mehr 0.32s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes gol-mehr { 0% { transform: scale(1.42); } 100% { transform: scale(1); } }
+.gol-tempo i { width: clamp(52px, 9vmin, 92px); height: 5px; margin: 4px 0 2px; border-radius: 3px; background: linear-gradient(#ffd98a, #ffd98a) right / calc(var(--t, 0) * 100%) 100% no-repeat rgba(255, 255, 255, 0.3); box-shadow: 0 0 6px rgba(0, 0, 0, 0.5); }
 .gol-tempo span { margin-top: 3px; font-size: clamp(12px, 1.9vmin, 18px); font-weight: 600; line-height: 1; }
 .gol-zahl { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-weight: 600; font-size: clamp(20px, 3.4vmin, 44px); line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 12px rgba(0, 0, 0, 0.75), 0 0 2px rgba(0, 0, 0, 0.6); animation: gol-zahl 1.15s cubic-bezier(0.15, 0.8, 0.3, 1) both; }
 .gol-gross { font-size: clamp(30px, 6vmin, 78px); animation-duration: 1.7s; }
 .gol-gold { color: #ffd98a; }
+/* Was ein zerstörter Kern bringt, steht mitten im Feuer: gross, mit dunklem Rand, und es bleibt länger */
+.gol-lohn { font-size: clamp(46px, 11vmin, 104px); font-weight: 700; color: #ffe9b0; -webkit-text-stroke: 0.16em rgba(24, 12, 8, 0.92); paint-order: stroke fill; animation-duration: 2.3s; }
 @keyframes gol-zahl { 0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); } 14% { opacity: 1; transform: translate(-50%, -60%) scale(1.12); } 24% { transform: translate(-50%, -66%) scale(1); } 68% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -190%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .gol-name.gol-an, .gol-zahl { animation-timing-function: linear; } }
 /* === Goliath – Ende === */

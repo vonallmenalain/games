@@ -424,7 +424,7 @@
     dauer: 0,               // die Spielzeit dann (Sekunden)
     zeit: 0,                // die Bildzeit – läuft immer
     losMs: 0,               // wann die Runde begann (performance.now)
-    neuling: false,         // die ersten Runden: mehr Hinweise an den Weichen
+    hinweis: null,          // «Tippen» an einer Weiche, einmal je Runde: { i, k, da }
     gestellt: [],           // je Weiche: wann zuletzt umgestellt (Bildzeit)
     daSeit: [],             // je Weiche: wann sie erschien
     ankunft: [],            // je Bahnhof: wann zuletzt einer ankam
@@ -1426,17 +1426,27 @@
     }
   }
 
-  // Bis zum ersten Tipp – in den ersten Runden bis zum fünften Zug –: Steht
-  // eine Weiche falsch für den Zug, der gleich darüber fährt, zeigt ein Ring,
-  // wohin getippt wird.
+  // «Tippen» steht in einer Runde nur ein einziges Mal: an der ersten Weiche,
+  // die für den Zug davor falsch liegt. Ist sie gestellt oder der Zug vorbei,
+  // kommt der Hinweis nicht wieder – und gar nicht, wenn jemand schon getippt
+  // hat.
+  function hinweisSuchen(S) {
+    const falsch = (i) => { const n = kern.naechsterUeber(S, i); return n && n.stellung !== S.w[i].lage && n.k < S.naechster && n.wann <= 2.8 ? n : null; };
+    const H = state.hinweis;
+    if (H) { if (H.da) H.da = falsch(H.i)?.k === H.k; return; }
+    if (state.tipps > 0) return;
+    for (let i = 0; i < S.offen; i += 1) {
+      const n = falsch(i);
+      if (n && (!state.hinweis || n.wann < state.hinweis.wann)) state.hinweis = { i, k: n.k, wann: n.wann, da: true };
+    }
+  }
   function zeichneHinweis() {
     const S = state.S;
-    if (state.phase !== "spiel" || S.aus || !(state.neuling ? S.naechster <= 5 : state.tipps === 0 && S.naechster <= 2)) return;
-    const s = view.s;
-    for (let i = 0; i < S.offen; i += 1) {
-      const n = kern.naechsterUeber(S, i);
-      if (!n || n.stellung === S.w[i].lage || n.k >= S.naechster || n.wann > 2.8) continue;
-      const w = S.F.netz.weichen[i];
+    if (state.phase !== "spiel" || S.aus) return;
+    hinweisSuchen(S);
+    if (state.hinweis?.da) {
+      const s = view.s;
+      const w = S.F.netz.weichen[state.hinweis.i];
       const px = PX(w.x, w.y), py = PY(w.x, w.y);
       const k = (state.zeit * 1.4) % 1;
       kreis(px, py, (0.45 + 0.4 * k) * s, `rgba(255,255,255,${0.95 * (1 - k)})`, 0.07 * s);
@@ -1654,7 +1664,7 @@
     state.zugNr = 0;
     state.zugVerlauf = [];
     state.stumm = false;
-    state.neuling = !(Number(store.read()?.runs) >= 3);
+    state.hinweis = null;
     shell.setCount(0);
     gegner?.runde();
 
