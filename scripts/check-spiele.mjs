@@ -39360,16 +39360,17 @@ try {
 
   // --- 4g129. Lasso ----
   // Ein Seil mit dem Finger um die Herde ziehen: Kreuzt es sich, ist gefangen,
-  // wer drin ist (Wert aller mal ihre Zahl). Verloren wird nur gegen Stiere:
-  // Einer in der Schlinge ist sofort das Ende, und wer lange nichts fängt, den
-  // rennt einer um. Geprüft wird das Gemeinsame, dann jede Regel einzeln am
+  // wer drin ist (Wert aller mal ihre Zahl), und steigt in den Viehzug. Der
+  // fährt alle 21 s ab: Ist er dann nicht voll, ist es aus; ist er voll, zählt
+  // jedes weitere Tier doppelt. Ein Stier in der Schlinge ist sofort das Ende,
+  // und wer lange nichts fängt, den rennt einer um. Geprüft wird das Gemeinsame, dann jede Regel einzeln am
   // Kern, dann die echte Maus auf vier Bildschirmen.
   {
     const RUND = (S, x, y, r, w) => ({ a: Math.round((x + r * Math.cos(w)) * 16), b: Math.round((y + r * Math.sin(w)) * 16), c: 1 });
     const { kern } = await kernSpiel({
-      pfad: "lasso", name: "Lasso", id: "lassoLoop", global: "LernappLasso", vor: "las", art: "h", fassung: "h2",
-      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 38, 51, 79 und 185
-      kurve: { neuling: [25, 52], geuebt: [36, 78], koenner: [55, 120], perfekt: [110, 290] },
+      pfad: "lasso", name: "Lasso", id: "lassoLoop", global: "LernappLasso", vor: "las", art: "h", fassung: "h3",
+      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 36, 43, 72 und 135
+      kurve: { neuling: [25, 52], geuebt: [36, 78], koenner: [55, 120], perfekt: [95, 230] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
       blind: {
         nichts: () => () => ({ a: 0, b: 0, c: 0 }),
@@ -39404,6 +39405,25 @@ try {
       const tot = (S) => S.aus && S.grund === "stier" && S.punkte === 0;
       pruefe(tot(drin) && tot(knapp) && tot(los) && !rand.aus && rand.punkte === 1 && !weit.aus && weit.punkte === 0 && art(e, "fallen").length === 1 && weit.seil.length === 0, `Lasso: Der Stier in der Schlinge: ${JSON.stringify({ drin: [drin.aus, drin.grund, drin.punkte], knapp: [knapp.aus, knapp.punkte], los: [los.aus, los.punkte], rand: [rand.aus, rand.punkte], weit: [weit.aus, weit.punkte, e.map((x) => x.art)] })}`);
     }
+    // Der Viehzug zählt Tiere, nicht Punkte. Fährt er halb leer ab, ist es aus; ist er voll, kommt der nächste, und was
+    // über das Soll hinausgeht, zählt doppelt. Was im Staub gefangen wird, steigt schon in den nächsten. Die Uhr zählt herunter.
+    {
+      const fang = (hat, arten, soll = 5) => { const S = leer(); S.zug = { nr: 0, soll, hat }; arten.forEach((a, i) => setze(S, a, 5 + (i % 3 - 1) * 0.6, 5.5 + ((i / 3 | 0) - 0.5) * 0.7)); const e = art(zieh(S, 5, 5.5, 1.8), "fang")[0] || {}; return [S.zug.hat, S.punkte, e.ueber, e.voll, S.zahl.extra, S.zahl.ueber]; };
+      const reihe = [fang(1, ["schaf", "schaf", "schaf"]), fang(3, ["kuh", "schaf", "kalb", "schaf"]), fang(5, ["kuh", "kuh"]), fang(0, ["pferd"])];
+      const leerAb = leer(); leerAb.zug = { nr: 0, soll: 5, hat: 4 }; leerAb.wandAb = leerAb.tick + 4; const eA = zieh(leerAb, 5, 5, 1, { los: false, n: 8 });
+      const vollAb = leer(); vollAb.zug = { nr: 0, soll: 5, hat: 6 }; vollAb.wandAb = vollAb.tick + 4; const eB = zieh(vollAb, 5, 5, 1, { los: false, n: 8 }), danach = { ...vollAb.zug }; vollAb.seil = []; vollAb.lang = 0; vollAb.zieht = false; setze(vollAb, "schaf", 5, 5.5); const imStaub = Boolean(vollAb.wand); zieh(vollAb, 5, 5.5, 1.3);
+      const soll = [0, 1, 2, 3, 4].map(kern.zugSoll), uhr = [], U = leer(); U.tick = 0; U.wandAb = Math.round(K.GEGEND_S * kern.HZ); U.zug = { nr: 0, soll: 1, hat: 1 }; for (let i = 0; i < 1500; i += 1) { uhr.push(kern.zugRest(U)); kern.schritt(U, { a: 0, b: 0, c: 0 }); U.ereignis.length = 0; }
+      const rauf = uhr.map((x, i) => (i && x > uhr[i - 1] + 0.05 ? i : 0)).filter(Boolean);
+      pruefe(JSON.stringify(reihe) === JSON.stringify([[4, 9, 0, false, 0, 0], [7, 30, 2, true, 2, 10], [7, 16, 2, false, 2, 8], [1, 3, 0, false, 0, 0]]) && leerAb.aus && leerAb.grund === "zug" && art(eA, "ende")[0]?.fehlt === 1 && !vollAb.aus && art(eB, "abfahrt").length === 1 && danach.nr === 1 && danach.soll === soll[1] && danach.hat === 0 && imStaub && vollAb.zug.hat === 1
+        && soll.every((x, i) => !i || x > soll[i - 1]) && soll[0] === 15 && Math.abs(uhr[0] - 21) < 0.05 && rauf.length === 1 && Math.min(...uhr) < 0.05 && uhr.at(-1) < 22, `Lasso: Der Viehzug: ${JSON.stringify({ reihe, leerAb: [leerAb.aus, leerAb.grund, eA.map((x) => x.art)], vollAb: [vollAb.aus, eB.map((x) => x.art), danach, imStaub, vollAb.zug], soll, uhr: [uhr[0], Math.min(...uhr), uhr.at(-1)], rauf })}`);
+    }
+    // Abwarten ist nie eine gute Strategie: Wer aufhört, sobald der Zug voll ist, holt viel weniger, und wer nur in den
+    // letzten vier Sekunden Tiere stehen lässt, damit sie im nächsten zählen, gewinnt damit auch nichts.
+    {
+      const mittel = (warten, viele) => { let s = 0; for (let nr = 101; nr <= 100 + viele; nr += 1) { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 101))), P = kern.pilotNeu({ guete: "geuebt", saat: nr }), H = { a: 0, b: 0, c: 0 }; while (!S.aus && S.tick < 24000) { if (S.tick % 2 === 0) { if (!P.zug && S.zug.hat >= S.zug.soll && !S.wand && kern.zugRest(S) < warten) H.c = 0; else Object.assign(H, kern.pilot(S, P)); } kern.schritt(S, H); S.ereignis.length = 0; } s += S.punkte; } return Math.round(s / viele); };
+      const nie = mittel(0, 60), kurz = mittel(4, 60), immer = mittel(99, 20);
+      pruefe(immer < nie * 0.5 && kurz < nie * 1.03, `Lasso: Abwarten lohnt sich (Punkte ohne, mit 4 s Warten, mit Aufhören, sobald der Zug voll ist): ${JSON.stringify({ nie, kurz, immer })}`); if (process.env.LASSO_ZAHLEN) console.log({ nie, kurz, immer });
+    }
     // Loslassen nahe am Anfang schliesst auch, weit weg davon fällt das Seil hin. Ein Kringel vom Zittern ist keine Schlinge.
     {
       const nah = leer(); setze(nah, "schaf", 5, 5.5); zieh(nah, 5, 5.5, 1.5, { teil: 0.9 }); const weit = leer(); setze(weit, "schaf", 5, 5.5); zieh(weit, 5, 5.5, 1.5, { teil: 0.55 });
@@ -39416,7 +39436,7 @@ try {
       for (let y = 1; y < 10; y += 0.5) geh(0.5, y); for (let x = 0.5; x < 9.5; x += 0.5) geh(x, 10); for (let y = 10; y > 2; y -= 0.5) geh(9.5, y); const anfang = S.seil.slice(0, 2);
       pruefe(laengstes > K.SEIL - 0.5 && laengstes <= K.SEIL + 0.01 && anfang[1] > 4, `Lasso: Das Seil ist länger als erlaubt, oder sein Anfang rutscht nicht nach: ${JSON.stringify({ laengstes, anfang })}`);
     }
-    // Keine Uhr: Ohne Stier geht es ewig weiter. Aber wer lange nichts fängt, den nimmt einer aufs Korn: Er trabt vor den
+    // Ohne Stier und ohne Zug geht es ewig weiter. Aber wer lange nichts fängt, den nimmt einer aufs Korn: Er trabt vor den
     // Reiter, scharrt lange genug und rennt ihn um. Ein Fang vertreibt ihn, und später wartet er weniger lange.
     {
       const ruhe = leer(); for (let i = 0; i < 24000 && !ruhe.aus; i += 1) { kern.schritt(ruhe, { a: 0, b: 0, c: 0 }); ruhe.ereignis.length = 0; }
@@ -39463,15 +39483,26 @@ try {
           for (const e of S.ereignis) {
             da.add(e.art); if (e.art === "grollen") grollen = S.tick; if (e.art === "stampede") frist = Math.min(frist, (S.tick - grollen) * kern.DT);
             if (e.art !== "fang") continue; faenge += 1; const im = (q, m) => kern.innen(e.form, q.x, q.y - ART[q.art].mitte) || kern.abstand(e.form, q.x, q.y - ART[q.art].mitte) <= m;
-            if (!e.tiere.every((q) => im(q, K.GUETE + 1e-6)) || S.tiere.some((q) => q.art !== "stier" && q.modus !== "stoss" && kern.innen(e.form, q.x, q.y - ART[q.art].mitte) && kern.abstand(e.form, q.x, q.y - ART[q.art].mitte) > 0.2) || e.punkte !== e.n * e.tiere.reduce((n, q) => n + ART[q.art].wert, 0)) falsch.push([nr, S.tick]);
+            if (!e.tiere.every((q) => im(q, K.GUETE + 1e-6)) || S.tiere.some((q) => q.art !== "stier" && q.modus !== "stoss" && kern.innen(e.form, q.x, q.y - ART[q.art].mitte) && kern.abstand(e.form, q.x, q.y - ART[q.art].mitte) > 0.2) || e.punkte !== (e.n + e.ueber) * e.tiere.reduce((n, q) => n + ART[q.art].wert, 0)) falsch.push([nr, S.tick]);
           }
           S.ereignis.length = 0;
         }
       }
-      const fehlt = [...kern.GEGENDEN, "fang", "stier", "hund", "gold", "grollen", "stampede", "staub", "blitz", "schreck", "scharrt", "stoss", "haken"].filter((x) => !da.has(x));
+      const fehlt = [...kern.GEGENDEN, "fang", "stier", "hund", "gold", "grollen", "stampede", "staub", "blitz", "schreck", "scharrt", "stoss", "haken", "abfahrt"].filter((x) => !da.has(x));
       pruefe(faenge > 300 && !falsch.length && !fehlt.length && frist >= 1.5 && meisteStiere === 0, `Lasso: In ganzen Läufen stimmt etwas nicht: ${JSON.stringify({ faenge, falsch: falsch.slice(0, 4), fehlt, frist, meisteStiere })}`);
     }
-    // Die echte Maus, auf vier Bildschirmen: Der erste Griff beginnt die Runde und zieht schon das Seil. Die ganze Weide, der Reiter und der Platz vor ihm sind zu sehen, und der Satz davor verdeckt die erste Herde nicht.
+    // Schnell fertiggezogen und gleich losgelassen: Der letzte Ort des Fingers zählt noch, auch wenn seither kein Bild kam. Und
+    // wenn die Bilder stocken (hier nur zehn je Sekunde), folgt das Seil trotzdem dem ganzen Weg.
+    {
+      const { kontext, seite } = await neueSeite({ width: 390, height: 664 });
+      await seite.goto(`${BASIS}/lasso`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLasso?.bereit?.(), null, { timeout: 30000 });
+      const l = await seite.evaluate(() => [[1 / 30, 1], [0.1, 3]].map(([dt, je]) => {
+        const G = window.LernappLasso; G.stopLoop(); G.halte(5); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.losGehts(); G.stopLoop(); const T = G.state.S.tiere.filter((q) => q.x > 0 && q.x < 10 && q.art === "schaf").slice(0, 3), x = T.reduce((n, q) => n + q.x, 0) / 3, y = T.reduce((n, q) => n + q.y, 0) / 3 - 0.2, ort = (i) => { const w = i / 15 * Math.PI * 1.95; return G.zuBild(x + Math.cos(w) * 1.9, y + Math.sin(w) * 1.8); };
+        G.fingerAn(1, ...ort(0)); for (let i = 1; i <= 15; i += 1) { G.fingerZug(1, ...ort(i)); if (i === 15) G.fingerAus(1); if (i % je === 0) G.takt(dt); } for (let n = 0; n < 40; n += 1) G.takt(1 / 60); return G.state.punkte;
+      }));
+      pruefe(l.every((p) => p >= 9), `Lasso: Das Ende eines schnellen Zugs geht verloren (Punkte bei 30 und bei 10 Bildern je Sekunde): ${JSON.stringify(l)}`); await kontext.close();
+    }
+    // Die echte Maus, auf vier Bildschirmen: Der erste Griff beginnt die Runde und zieht schon das Seil. Die ganze Weide, der Reiter und der Platz vor ihm sind zu sehen, und der Satz davor verdeckt die erste Herde nicht. Zug, Uhr und Tafel haben ihren Platz.
     {
       const { kontext, seite } = await neueSeite({ width: 390, height: 664 }), stand = [];
       await seite.goto(`${BASIS}/lasso`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLasso?.bereit?.(), null, { timeout: 30000 });
@@ -39479,14 +39510,14 @@ try {
         await seite.setViewportSize({ width, height }); await seite.evaluate(() => { window.LernappLasso.halte(5); document.querySelector(".cm-bar-left .cm-icon-again")?.click(); }); await seite.waitForTimeout(250);
         const o = await seite.evaluate(() => {
           const G = window.LernappLasso, V = G.view, satz = document.querySelector(".las-prompt").getBoundingClientRect(), T = G.state.S.tiere.filter((q) => q.x > 0 && q.x < 10 && q.art === "schaf").slice(0, 3), [x, y] = G.zuBild(T.reduce((n, q) => n + q.x, 0) / 3, T.reduce((n, q) => n + q.y, 0) / 3 - 0.2), [l, o2] = G.zuBild(0, 0), [r, u] = G.zuBild(10, 11), feld = document.querySelector(".las-feld").getBoundingClientRect(), R = V.reiter, [vx, vy] = G.zuBild(G.K.VORN.x, G.K.VORN.y);
-          return { x: x + feld.left, y: y + feld.top, s: V.s, frei: satz.bottom <= y + feld.top - 1.4 * V.s || satz.left >= r + feld.left - 1.5 * V.s, zeilen: satz.height <= 70 || V.cssW > V.cssH, passt: l >= 0 && r <= V.cssW && o2 >= V.oben && u <= V.cssH + 1, reiter: (R.x - 0.4 * R.g) * V.s + V.ox >= -2 && (R.y - 2.2 * R.g) * V.s + V.oy < V.cssH - 20, vorn: vx > R.x * V.s + V.ox + V.s && vx < V.cssW - V.s && vy < V.cssH - V.s * 0.5 && vy > V.cssH * 0.5 };
+          return { x: x + feld.left, y: y + feld.top, s: V.s, frei: satz.top >= y + feld.top + 1.6 * V.s || satz.right <= l + feld.left + 1.5 * V.s, zug: V.oy - 1.6 * V.s >= V.frei - 2 && V.tafel.b > 90 && V.uhr.d >= 44 && (V.neben ? V.tafel.x - V.tafel.b / 2 >= r : V.tafel.y - V.tafel.h / 2 >= V.frei && V.uhr.y + V.uhr.d / 2 <= V.oy - V.s) && V.uhr.x + V.uhr.d / 2 <= V.cssW && V.tafel.x + V.tafel.b / 2 <= V.cssW, zeilen: satz.height <= 70 || V.cssW > V.cssH, passt: l >= 0 && r <= V.cssW && o2 >= V.oben && u <= V.cssH + 1, reiter: (R.x - 0.4 * R.g) * V.s + V.ox >= -2 && (R.y - 2.2 * R.g) * V.s + V.oy < V.cssH - 20, vorn: vx > R.x * V.s + V.ox + V.s && vx < V.cssW - V.s && vy < V.cssH - V.s * 0.5 && vy > V.cssH * 0.5 };
         });
         const r = 1.9 * o.s; await seite.mouse.move(o.x + r, o.y); await seite.mouse.down(); const los = await seite.evaluate(() => window.LernappLasso.state.phase);
         for (let i = 1; i <= 14; i += 1) { const w = i / 14 * Math.PI * 1.95; await seite.mouse.move(o.x + Math.cos(w) * r, o.y + Math.sin(w) * r * 0.95); await seite.waitForTimeout(12); }
         await seite.mouse.up(); await seite.waitForFunction(() => window.LernappLasso.state.punkte > 0, null, { timeout: 2500 }).catch(() => {});
-        stand.push({ width, los, frei: o.frei && o.zeilen, passt: o.passt, reiter: o.reiter, vorn: o.vorn, punkte: await seite.evaluate(() => window.LernappLasso.state.punkte) });
+        stand.push({ width, los, frei: o.frei && o.zeilen, passt: o.passt, zug: o.zug, reiter: o.reiter, vorn: o.vorn, punkte: await seite.evaluate(() => window.LernappLasso.state.punkte) });
       }
-      pruefe(stand.every((q) => q.los === "spiel" && q.frei && q.passt && q.reiter && q.vorn && q.punkte >= 9), `Lasso: Die Maus fängt die erste Herde nicht, oder auf einem Bildschirm fehlt etwas: ${JSON.stringify(stand)}`);
+      pruefe(stand.every((q) => q.los === "spiel" && q.frei && q.passt && q.zug && q.reiter && q.vorn && q.punkte >= 9), `Lasso: Die Maus fängt die erste Herde nicht, oder auf einem Bildschirm fehlt etwas: ${JSON.stringify(stand)}`);
       // Die Leertaste beginnt auch; ohne Finger liegt kein Seil da.
       await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again")?.click()); await seite.waitForTimeout(150); await seite.evaluate(() => document.activeElement?.blur()); await seite.keyboard.press("Space");
       const t = await seite.evaluate(() => ({ phase: window.LernappLasso.state.phase, seil: window.LernappLasso.state.S.seil.length })); pruefe(t.phase === "spiel" && t.seil === 0, `Lasso: Die Leertaste beginnt die Runde nicht: ${JSON.stringify(t)}`);
@@ -43259,7 +43290,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1283, `klang.js kennt nicht alle 1283 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1286, `klang.js kennt nicht alle 1286 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
