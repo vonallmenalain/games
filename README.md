@@ -15205,9 +15205,9 @@ Tage (`cloud.js`, `rundenAb`). Danach merkt sich das Gerät, was es hat
 (IndexedDB, `arcade-admin`; ohne sie localStorage, dort nur die 14 Tage), und
 je Eintrag, wie viele Runden er damals zählte. Ältere Runden – für Wochen,
 Monate und vergangene Turniere – liest es erst, wenn jemand sie sehen will,
-nur die, die ihm fehlen, und nur einmal (`aktivAelter`). Was seither dazukam, sind genau die Runden mit den Nummern danach –
-die werden einzeln gelesen (`rundenNach`), sind es mehr als 40 mit einer
-Abfrage ab dem letzten Mal; so auch nach «Neu laden», denn eine Runde wird
+nur die, die ihm fehlen, und nur einmal (`aktivAelter`). Was seither dazukam,
+sind genau die Runden mit den Nummern danach – die werden einzeln gelesen
+(`rundenNach`), sind es mehr als 40 mit einer Abfrage ab dem letzten Mal; so auch nach «Neu laden», denn eine Runde wird
 nie geändert. Gelöschte, umgezogene oder neu angelegte Einträge fallen dabei
 von selbst weg. Solange die Seite offen ist, kommt jede neue
 Runde als Strom dazu (`rundenHoeren`, ein Lesevorgang je Runde); jede Minute
