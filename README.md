@@ -10731,8 +10731,9 @@ reisst ihn hinüber, und die Kamera fährt mit: **Ein Druck auf einen Griff zieh
 ihn dorthin, hinauf bis zum Auge.** Ein Schlag ins Auge, und der Koloss bricht zusammen.
 Bis Ende Dezember stiess man hier Kugeln zurück (`fassung` bis `z3`); das war zu
 eintönig. In `z4` suchte das Spiel den Griff aus, und von unten kam Feuer nach; seit
-`z5` wählt der Finger, und statt einer Strafe fürs Trödeln gibt es Lohn fürs Tempo. Alte Bestwerte sind nicht vergleichbar, im Adminbereich lässt sich die
-Liste leeren.
+`z5` wählt der Finger, und statt einer Strafe fürs Trödeln gibt es Lohn fürs Tempo. Seit
+`z6` lohnt es sich auch, den Koloss zu zerstören. Alte Bestwerte sind nicht vergleichbar,
+im Adminbereich lässt sich die Liste leeren.
 
 **Der Handgriff.** Hell und mit feinem Ring stehen die Griffe da, die das Seil gerade
 erreicht (`reichbar`, `REICH`), auch daneben, zwei Reihen höher und darunter. Wohin es
@@ -10769,27 +10770,42 @@ wieder werfen; vorbei ist es erst in den Wolken (`GRUND`). Die Höhe zählt übe
 Kolosse zusammen (`wild`), in Weltpunkten; ein Koloss ist gut 3000 hoch. Der letzte
 Zug zum Auge bleibt frei (`amAuge`).
 
-**Punkte.** Für die Höhe, die Kerne und das Auge, und alles **mal Tempo**:
+**Punkte.** Es gibt zwei Wege, und am Titan bringen sie etwa gleich viel: **schnell
+hinaufklettern** oder **unterwegs alles zerstören**.
 
 | | Punkte |
 | --- | --- |
-| Höhe | 1 je 45 Weltpunkte, gut 60 je Koloss |
-| ein Kern unterwegs | 5 |
-| das Auge | 10 |
-| Tempo | alles zählt ×1 bis ×10 |
+| Höhe | 1 je 45 Weltpunkte, gut 60 je Koloss, mal Tempo |
+| das Auge | 10, mal Tempo |
+| Tempo | ×1 bis ×5 |
+| jeder zerstörte Kern | 30, unabhängig vom Tempo |
 
 Neue Höhe treibt das Tempo an (`ANTRIEB`), jede Sekunde nimmt etwas davon weg (`MATT`,
-`NACH`); beim Beben und zwischen den Kolossen steht es still. Rechts steht gross, wie viel
-gerade alles zählt. Der erste Koloss bringt so in 4 Sekunden rund 500 Punkte, in 7 rund 290,
-in 13 rund 165 und in 20 noch etwa 125. Wer das Tempo über mehrere Kolosse hält, macht je
-Koloss rund achtmal so viel wie jemand, der sich Zeit lässt. In der Abrechnung ist «Tempo»,
-was dadurch dazugekommen ist.
+`NACH`); an jedem Koloss beginnt es bei ×1. Nach einem Kern schüttelt sich der Koloss, und
+man muss sich festhalten: So lange steht das Tempo still, damit ein Kern nie ein Nachteil
+ist. Gemessen am Titan, ohne Gefahren (Pause: so lange hängt er an jedem Griff):
+
+| | Zeit | Punkte |
+| --- | --- | --- |
+| Speedrun ohne jede Pause, schafft kein Mensch | 4 s | 315 |
+| Speedrun, sehr schnell | 7 s | 245 |
+| schnell | 9 s | 200 |
+| langsam, ohne Kerne | 18 s | 85 |
+| langsam, alle vier Kerne | 30 bis 40 s | 200 |
+| schnell, alle vier Kerne | 24 s | 250 |
+
+Auch über ganze Läufe mit allen Gefahren liegen beide Wege nah beieinander. In der
+Abrechnung ist «Tempo», was dadurch dazugekommen ist.
+
+Was ein Kern gebracht hat, steht gross im Feuer (`gol-lohn`). Zwei Kerne sitzen weit
+aussen, auf dem Handy neben dem Bild: Dann zeigt am Rand ein Pfeil mit den Punkten hin
+(`dortTakt`).
 
 **Runden.** Die drei Kolosse kommen der Reihe nach: Titan, Leviathan, Kristallkönigin.
 Danach stehen sie unter einem anderen Himmel wieder auf (Polarlicht, rotes Meer,
 Sonnenfinsternis), alles kommt dichter (`drauf`) und zählt doppelt, in der dritten
 Runde dreifach. Fertig ist es, wenn dich etwas trifft. Vor jedem Koloss steht er
-wieder auf dem Felsen und wartet auf den Druck; so lange bleibt das Tempo stehen.
+wieder auf dem Felsen und wartet auf den Druck.
 
 **Die Figur** ist eine Puppe mit Gelenken (`puppeTakt`, `HALTUNG`, `beuge`): Hüfte, Brust, Kopf, Arme und Beine folgen Federn, Hände und Füsse
 suchen Haken und Wand, der Umhang ist ein Stück Tuch, das Seilende hängt nach.
@@ -10799,11 +10815,11 @@ Gemessen mit dem eingebauten Spieler (je 120 Läufe; Mitte):
 
 | wer spielt | hält durch | Punkte | Kolosse gestürzt |
 | --- | --- | --- | --- |
-| drückt blind | 15 s | 380 | 1 |
-| neu | 31 s | 570 | 2 |
-| geübt | 42 s | 1100 | 3 |
-| Könner | 90 s | 6200 | 7 |
-| fehlerlos | 151 s | 22000 | 11 |
+| drückt blind | 15 s | 270 | 1 |
+| neu | 31 s | 440 | 2 |
+| geübt | 42 s | 700 | 3 |
+| Könner | 90 s | 2700 | 7 |
+| fehlerlos | 151 s | 9200 | 11 |
 
 Ein Aufstieg dauert meist 8 bis 12 Sekunden, die besten brauchen 4. Bei den
 gestürzten Kolossen steht der Durchschnitt.
@@ -10840,9 +10856,10 @@ Finger lag; der Kern prüft, ob das Seil so weit reicht. Im Multiplayer trägt j
 mit (`meldeZug`, `zugAuspacken`). Der Kern zwischen `KERN-ANFANG` und `KERN-ENDE` kommt
 ohne Browser aus.
 
-**Zum Prüfen:** `LernappGoliath` hat `halte(saat)`, `autopilot({ guete, saat })`
-mit `neu`, `geuebt`, `koenner` und `fehlerlos`, `springe(nr)` zu einem späteren
-Koloss und `takt(1 / 60)` für einen Schritt von Hand.
+**Zum Prüfen:** `LernappGoliath` hat `halte(saat)`, `autopilot({ guete, saat, plan })`
+mit `neu`, `geuebt`, `koenner` und `fehlerlos` (`plan`: `tempo` lässt Kerne aus, `alles`
+zerstört alle), `springe(nr)` zu einem späteren Koloss und `takt(1 / 60)` für einen
+Schritt von Hand.
 
 ### Riss (Dezember 2026)
 

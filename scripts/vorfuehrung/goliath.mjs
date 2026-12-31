@@ -9,7 +9,7 @@ export default {
     G.halt();
     return true;
   },
-  stil: ".gol-name, .gol-zahl, .gol-rat, .gol-prompt, .gol-weg, .gol-tempo { display: none !important; }",
+  stil: ".gol-name, .gol-zahl, .gol-rat, .gol-prompt, .gol-weg, .gol-tempo, .gol-dort { display: none !important; }",
   spiele: async () => {
     const G = window.LernappGoliath, st = G.state;
     for (let n = 0; n < 400 && !G.alles(); n += 1) await new Promise((r) => setTimeout(r, 25));
