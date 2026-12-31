@@ -10722,97 +10722,78 @@ statt der Fahrt).
 
 ### Goliath (Dezember 2026)
 
-Ein winziger Wächter schwebt auf einem Felsen vor einem Koloss, dessen Kopf am
-oberen Bildrand anstösst. Der Koloss schleudert Kugeln, und du stösst sie mit
-blosser Kraft zurück: **Halten lädt auf, Wischen schiesst.** Trifft die Kugel
-einen seiner glühenden Kerne, reisst er auf oder zerspringt. Kommt eine Kugel
-durch, ist Schluss.
+Ein kleiner Kletterer steht auf einem Felsen vor einem Koloss, dessen Kopf am
+oberen Bildrand anstösst. Beim ersten Druck wirft er den Enterhaken, das Seil
+reisst ihn hinüber, und die Kamera fährt mit: **Links oder rechts halten zieht
+ihn hinauf, bis zum Auge.** Ein Schlag ins Auge, und der Koloss bricht zusammen.
+Bis Ende Dezember stiess man hier Kugeln zurück (`fassung` bis `z3`); das war zu
+eintönig. Alte Bestwerte sind nicht vergleichbar, im Adminbereich lässt sich die
+Liste leeren.
 
-**Der Handgriff.** Der Finger darf überall liegen. Ein Wisch schiesst in seine
-Richtung: links auf die linke Schulter, rechts auf die rechte, hinauf in die
-Mitte. Wer nur loslässt oder tippt, schickt die Kugel dorthin zurück, woher sie
-kam. Ein rascher Wisch gilt sofort, auch wenn der Finger liegen bleibt; bleibt
-er liegen, lädt er gleich wieder. Langsam ziehen heisst zielen, geschossen wird
-dann beim Loslassen. In den ersten 26 Würfen zeigt ein Faden aus Licht, welchen
-Kern der Wisch meint (`zielen`; die Toleranz `zielWinkel` schrumpft von 20° auf
-14°). Zeigt er auf keinen heilen Kern, fliegt die Kugel in die Landschaft.
+**Der Handgriff.** Druck links oder rechts schiesst den Haken an den nächsten
+Griff schräg darüber (`griffFuer`; ein weisser Ring zeigt, welcher es ist), und
+solange man hält, zieht das Seil. Am Griff hängt er, solange man hält oder bevor
+man weiterzieht. Loslassen kurz vor dem Griff schleudert ihn darüber hinaus
+(`NAH`, `SCHUSS`): Das ist schneller, aber er fliegt. Nach dem Loslassen am Griff
+hüpft er hoch. Es zählt, was zuletzt gedrückt wurde, also darf man mit zwei Daumen
+abwechseln, ohne den ersten zu heben. Mit Tasten: Pfeile oder A und D. Eine
+Sackgasse gibt es nicht: Von den äussersten Schultern reicht das Seil bis zum Auge.
 
-**Die Kraft** eines Stosses ist 1, dazu eins, wenn die Kugel im Augenblick des
-Stosses den Lichtbogen vor dem Wächter berührt (`BOGEN`, `ENG`), und eins, wenn
-die Ladung voll ist (`VOLL`, 1,1 s):
+**Was ihn aufhält.** Eine Berührung, und die Runde ist vorbei:
 
-| Kraft | was geschieht | Punkte |
+| Gefahr | ab Höhe | wie man sie kommen sieht |
 | --- | --- | --- |
-| 1 | der Kern reisst auf | 10 |
-| 2: genau oder voll | der Kern zerspringt | 20 |
-| 3: genau und voll, «Perfekt» | sie durchschlägt Arm und Blende, reisst Tentakel ab und springt weiter auf den nächsten Kern (+10) | 30 |
+| Brocken von oben | fast sofort | sie fallen durchs Bild; höchstens zwei der drei nächsten Gassen auf einmal |
+| Schlag mit der Hand | 850 | ihr Schatten wird kleiner und dunkler, dann fährt sie nieder |
+| Beben | nach einem Kern ab 900, sonst ab 3000 | er zittert, die Kamera fährt zurück, «Festhalten!» |
+| Geschosse aus den Kernen | 2200 | Licht strömt in den Kern |
+| Hand oder Tentakel fegt über die Wand | 2200 | er holt seitlich aus; darunter hängen bleiben |
+| Blitz (nur Leviathan) | 3400 | Funken in der Gasse |
 
-Ab der zweiten Runde hält ein Kern eins mehr aus (`HART`). Wer ins Leere stösst,
-muss sich erst fangen (`LEER`, gut eine halbe Sekunde).
+Von unten kommen Feuer, Meer oder Kristalle nach (`verfolger`), damit niemand
+hängen bleibt. Beim Beben hält nur, wer am Griff hängt. Die Höhe zählt über alle
+Kolosse zusammen (`wild`), in Weltpunkten; ein Koloss ist gut 3000 hoch. Der letzte
+Zug zum Auge bleibt frei (`amAuge`).
 
-**Der Wächter** hat Arme mit Gelenken (`HELD`, `heldTakt` und `heldMalen` in
-`goliath.js`): Beim Halten sammelt er die Kraft an der Hüfte, beim Stoss reisst
-er beide Arme in die Schussrichtung, nach einem Stoss ins Leere lässt er sie
-hängen. `held.webp` ist ein Blatt mit Körper, Oberarmen und Unterarmen; der
-Felsen darunter ist `fels.webp`.
+**Punkte.** Alles zusammen macht die Zahl oben:
 
-**Die drei Kolosse** kommen der Reihe nach und dann härter wieder:
+| | Punkte |
+| --- | --- |
+| Höhe | 1 je 45 Weltpunkte, gut 60 je Koloss |
+| ein Kern unterwegs | 5 |
+| das Auge | 10 |
+| Tempo | 100 je Koloss, davon schmelzen vom Haken an 5 je Sekunde; der Rest gehört dir beim Schlag ins Auge |
 
-| Koloss | eigen | zweite Runde |
-| --- | --- | --- |
-| Titan (Wolkenmeer) | später zwei Kugeln zugleich; der Arm schiebt sich vor einen Kern | Nacht mit Polarlichtern |
-| Leviathan (Gewitter auf See) | Tentakel schlagen die Kugel zurück, ein Ballwechsel, bis sie loslassen | rotes Meer mit Vulkan |
-| Kristallkönigin (Salzsee) | die Kugel bricht sich an einem Prisma und kommt schräg | Sonnenfinsternis im Sternenmeer |
+**Runden.** Die drei Kolosse kommen der Reihe nach: Titan, Leviathan, Kristallkönigin.
+Danach stehen sie unter einem anderen Himmel wieder auf (Polarlicht, rotes Meer,
+Sonnenfinsternis), alles kommt dichter (`drauf`) und zählt doppelt, in der dritten
+Runde dreifach. Fertig ist es, wenn dich etwas trifft. Vor jedem Koloss steht er
+wieder auf dem Felsen und wartet auf den Druck; so lange läuft kein Tempo.
 
-Ab der zweiten Runde schliessen Blenden die Kerne; offen sind sie nur beim
-Ausholen und kurz danach. Ab der dritten kommen auch drei Kugeln zugleich.
+**Die Figur** ist eine Puppe mit Gelenken (`puppeTakt`, `HALTUNG`, `beuge`): Hüfte, Brust, Kopf, Arme und Beine folgen Federn, Hände und Füsse
+suchen Haken und Wand, der Umhang ist ein Stück Tuch, das Seilende hängt nach.
+`glieder.webp` ist das Blatt mit den Körperteilen.
 
-**Der Strahl** ist der Höhepunkt jedes Kampfs: Sind die vier Kerne weg, brennt der letzte im
-Kopf selbst los. Nur sein eigener Dauerstrahl zerstört ihn: Halten fängt ihn mit den Händen auf,
-und die Kugel aus Licht wächst, bis sie voll ist. Dann muss sie weg, zurück ins Auge. Wer sofort
-loslässt, trifft perfekt; wer zu früh loslässt, verwundet das Auge nur und muss noch einmal
-halten; ein blosses Tippen verpufft. Fängt ihn niemand auf, stemmt sich der Lichtbogen dagegen und wird zurückgedrängt
-(`strahlWehr`), bis der Strahl den Wächter erreicht. Wie streng er ist, steht in `STRAHL`:
+Gemessen mit dem eingebauten Spieler (je 120 Läufe; Mitte):
 
-| Koloss | voll nach | der Bogen hält | volle Kugel halten |
+| wer spielt | hält durch | Punkte | Kolosse gestürzt |
 | --- | --- | --- | --- |
-| der erste | 1,3 s | 3,5 s | 2,5 s, dann fliegt sie von selbst zurück (Kraft 1) |
-| zweiter und dritter | 1,5 s | 1,7 s | 1,4 s, dann zerreisst sie ihn |
-| ab dem vierten | 1,7 s | 0,9 s | 0,8 s, dann zerreisst sie ihn |
+| drückt blind | 7 s | 48 | 0 |
+| neu | 55 s | 392 | 3 |
+| geübt | 77 s | 762 | 5 |
+| Könner | 95 s | 1300 | 6 |
+| fehlerlos | 167 s | 3367 | 11 |
 
-Halten statt wischen ist hier neu, und erraten kann man es nicht. Darum steht es da
-(`ratTakt`: «Drücken und halten!», «Weiter halten …», «Jetzt loslassen!»), bis man den Strahl
-zweimal voll zurückgeworfen hat. Wer an ihm scheitert, liest auf der Tafel, was gefehlt hat.
+Ein Aufstieg dauert meist 9 bis 12 Sekunden, die besten brauchen 6. Bei den
+gestürzten Kolossen steht der Durchschnitt.
 
-**Punkte.** 10, 20 oder 30 je Treffer nach seiner Kraft, 10 für jeden Kern dahinter,
-50 für einen gestürzten Koloss (je Runde 50 mehr).
+Geprüft ist auch, ob ein Treffer vermeidbar war: Aus der Lage eine Sekunde vorher
+kommt eine zufällige Handlungsfolge praktisch immer davon. Nur wer beim Beben schon
+in der Luft ist, fällt.
 
-**Wie schwer** ein Wurf ist, hängt an seiner Nummer (`schwer` für `flug`,
-`laden`, `breit`), nicht an der Uhr; beim Leviathan und der Königin zählt jeder
-Wurf doppelt. Auch ein Fehlschuss bringt den nächsten Wurf und macht ihn
-schneller. Beim zweiten Leviathan schlägt zuerst nur ein Tentakel zurück, und
-gemächlicher (`hieb`): Sonst ist dort für die meisten Schluss, weil Rückschlag
-und nächster Wurf zusammenfallen.
-
-**Blindes Drücken trägt nicht.** Jeder Stoss ins Leere und jede Kugel, die keinen
-Kern trifft, macht den Koloss wütender (`wut`): Ab der vierten Stufe lädt und fliegt
-es Stufe um Stufe rascher (`zorn`), dann kommen zwei und drei versetzt. Ein Treffer
-nimmt drei Viertel der Wut weg. Eine Anzeige gibt es nicht: Augen und Kerne glühen
-heller, er beugt sich vor, raucht und grollt tiefer (`grimm`).
-
-Gemessen mit dem eingebauten Spieler (je 32 Läufe; Mitte):
-
-| | Dauer | Punkte |
-| --- | --- | --- |
-| nichts tun, nur aufladen | 6 s | 0 |
-| blind tippen | 31 s | 80 |
-| blind wischen | 23 s | 70 |
-| Neuling | 39 s | 260 |
-| geübt | 97 s | 890 |
-| Könner | 170 s | 2100 |
-| fast fehlerlos | 337 s | 5760 |
-
-Der eingebaute Spieler weiss, dass er den Strahl halten muss. Ob ein Mensch das merkt, misst er nicht.
+**Die Kamera** (`blick`, `ausschnittBei`): weit weg der ganze Koloss, nah der Kletterer.
+Über ihm ist auf jedem Bildschirm ungefähr gleich viel zu sehen (`NAH_H`, `NAH_B`), denn
+der Kern weiss vom Bildschirm nichts: Was fällt, fällt überall gleich.
 
 **Der Übergang.** Fällt ein Koloss, hüllt Staub das Bild ein, und darin steht schon der
 Umriss des nächsten (`ahnen`): ein Grollen, ein Wetterleuchten hinter ihm, dann
@@ -10821,24 +10802,24 @@ wenn der Staub sich legt; die Königin setzt sich aus ihren Scherben zusammen.
 
 **Bilder.** `bilder/goliath/` enthält jeden Koloss heil und kaputt, pixelgleich,
 dazu eine Karte (`-n`) mit Normalen in Rot und Grün und der Tiefe in Blau. Daraus baut WebGL 2 ein
-Netz mit Gelenken (`KNOCHEN` in `goliath.js`, dieselbe Rechnung in `knochen`). Die
-Tiefe fällt an Kanten sanft ab, höchstens 0,006 je Einheit der Vorlage: Ein Sprung würde das Netz
-falten, sobald sich der Koloss vorbeugt, und das gibt Zacken. Der Koloss atmet, dreht den
-Kopf nach dir, holt aus und taumelt. Bricht ein Kern, blendet der Schatten
-die kaputte Fassung ein, und Scherben des heilen Bilds fliegen davon. Die Himmel
-liegen als eigene Ebenen dahinter, hoch und quer getrennt; `-g` sind die Fassungen für grosse
-Bildschirme. Die Wolken und das Wasser vor den Beinen sind dasselbe Himmelsbild
-noch einmal. Lahmt ein Gerät, sinkt die Auflösung von selbst (`guete`).
+Netz mit Gelenken. Die Tiefe fällt an Kanten sanft ab, höchstens 0,006 je Einheit der Vorlage:
+Ein Sprung würde das Netz falten, sobald sich der Koloss vorbeugt, und das gibt Zacken.
+Der Koloss atmet, dreht den Kopf nach dir, holt aus und taumelt. Bricht ein Kern, blendet
+der Schattierer die kaputte Fassung ein, und Scherben des heilen Bilds fliegen davon. Aus der
+Nähe legt er feine Körnung darüber (`uNah`), damit das vergrösserte Bild nicht weich wirkt.
+`hand-*` sind die Hände, die nach dir schlagen. Die Himmel liegen als eigene Ebenen dahinter,
+hoch und quer getrennt; `-g` sind die Fassungen für grosse Bildschirme. Die Wolken und das
+Wasser vor den Beinen sind dasselbe Himmelsbild noch einmal. Lahmt ein Gerät, sinkt die
+Auflösung von selbst (`guete`).
 
-**Aufgezeichnet** werden Züge, keine Fingerspur (`fassung: "z3"`): a ist Schritt × 4096
-+ Nummer, c die Art (Finger auf, Stoss, Finger weg) × 2048 + die Richtung in ganzen Grad
-(`packe`), b im Multiplayer der Zug davor. Der erste Zug nennt die Höhe des
-Wächters, denn hoch und quer stehen die Kerne anders. Der Kern zwischen `KERN-ANFANG` und
-`KERN-ENDE` kommt ohne Browser aus.
+**Aufgezeichnet** werden Züge (`fassung: "z4"`): a ist der Schritt (120 je Sekunde), b was
+(1 links, 2 rechts, 3 los), c die Nummer. Im Multiplayer trägt jeder Zug die beiden davor
+mit (`meldeZug`, `zugAuspacken`). Der Kern zwischen `KERN-ANFANG` und `KERN-ENDE` kommt
+ohne Browser aus.
 
 **Zum Prüfen:** `LernappGoliath` hat `halte(saat)`, `autopilot({ guete, saat })`
-mit `neuling`, `geuebt`, `koenner` und `fehlerlos`, `springe(nr, "kampf")` zu
-einem späteren Koloss und `takt(1 / 60)` für einen Schritt von Hand.
+mit `neu`, `geuebt`, `koenner` und `fehlerlos`, `springe(nr)` zu einem späteren
+Koloss und `takt(1 / 60)` für einen Schritt von Hand.
 
 ### Riss (Dezember 2026)
 

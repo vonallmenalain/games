@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-16";
+export const FASSUNG = "2026-12-31-17";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -761,8 +761,8 @@ export const SPIELE = [
   {
     seite: "goliath", spiel: "goliath", page: "goliath", js: "goliath.js",
     titel: "Goliath", buehne: { id: "gol-stage", klasse: "cm-stage gol-stage" }, gross: "bilder/goliath",
-    text: "Goliath: Ein Koloss, höher als die Berge, und davor nur du auf einem schwebenden Felsen – er schleudert glühende Kugeln, du hältst den Finger, lädst dich auf und schickst sie mit einem Wisch zurück in seine Kerne. Je genauer du den Augenblick triffst, desto härter schlägt sie ein. Jeder Treffer sprengt ein Stück von ihm weg, bis er zusammenbricht und hinter ihm der nächste aufsteht.",
-    baut: "die Kolosse und ihre Welten, die Kugeln und den kleinen Wächter davor, der sie mit beiden Händen zurückstösst",
+    text: "Goliath: Ein Koloss, höher als die Berge, und davor nur du mit einem Enterhaken – links oder rechts halten, und das Seil zieht dich an ihm hinauf. Brocken fallen dir entgegen, er schiesst, er schlägt nach dir, und wenn er sich schüttelt, hältst du dich besser fest. Ein Schlag ins Auge, und er bricht zusammen. Je schneller du oben bist, desto mehr zählt er, und hinter ihm steht schon der nächste auf.",
+    baut: "die Kolosse und ihre Welten, ihre Hände, Brocken und Geschosse und den kleinen Kletterer mit Seil und Umhang",
   },
   {
     seite: "riss", spiel: "worldRift", page: "riss", js: "riss.js",
