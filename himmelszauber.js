@@ -296,7 +296,7 @@
       laden(anteile) { knoepfe.forEach((k, i) => { const a = Math.round(anteile[i] * 100); if (k.dataset.a === String(a)) return; k.dataset.a = String(a); k.style.setProperty("--a", `${a}%`); k.classList.toggle("ist-leer", a < 100); }); },
       lernen(id) {
         if (!lernen(id)) return false;
-        const wort = { zauber: "Tipp auf eine Magie!", fels: "Vorsicht, fliegende Felsen!", gewitter: "Pass auf die Blitze auf!", meteor: "Weg von der leuchtenden Bahn!" }[id];
+        const wort = { zauber: "Tipp auf eine Magie!", fels: "Vorsicht, fliegende Felsen!", gewitter: "Pass auf die Blitze auf!" }[id];
         sage(wort, id === "zauber" ? 7000 : 3600); B.sprich(id);
         if (id === "zauber") { hand.className = "hmz-hand ist-da ist-tipp"; window.setTimeout(() => hand.classList.remove("ist-da"), 7000); }
         return true;
