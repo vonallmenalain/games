@@ -12174,15 +12174,24 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
   dem Nichts, und das wirkte beliebig.
 - **Punkte:** 50 für jede Verdopplung der Breite (die reine Breite wächst
   exponentiell und taugt darum nicht als Zahl), dazu 1 bis 10 je Bissen, je
-  knapper er hineinpasst.
+  knapper er hineinpasst. Das Ganze mal die **Stärke des Bebens**, ×1 bis ×5
+  (`KRAFT`): Jeder Bissen hebt sie um so viel, wie er das Loch verbreitert – ein
+  knapper um eine bis zwei Stufen –, und sie fällt dauernd, etwa alle drei
+  Sekunden um eine. Oben bleibt also nur, wer schnell wächst. Sie steht neben der
+  Uhr, der Balken darunter läuft leer, und der Seismograf schlägt höher aus.
+  Zuerst gab es sie nicht: Weil Dauer und Breite sich kaum unterscheiden, lagen
+  fast alle Runden zwischen 400 und 530 Punkten, ob ordentlich oder fast perfekt
+  gespielt.
 - **Lernkurve** (Median des Bots): stehen bleiben 20 s, planlos 51 s, ungeübt 59 s
-  und 160 Punkte, mit etwas Übung 75 s und 280, gut 95 s und gut 510.
+  und 250 Punkte, mit etwas Übung 75 s und 500, ordentlich 90 s und 1400,
+  gut 95 s und 1800 bis 2000.
 - **Die Welt** hängt nur vom Ort ab: Jeder Lauf beginnt an einer anderen Stelle
   derselben unendlichen Schweiz. Gerechnet wird in Schritten von 8,25 ms, was
   gleichzeitig hineinfällt, nach festem Schlüssel sortiert. Dieselbe Saat mit
   derselben Hand gibt darum denselben Lauf, hoch wie quer.
-- **Aufzeichnung** (`l1`): alle 33 ms die Hand (128 Richtungen oder keine), dazu
-  Ort und Breite zur Kontrolle. Beim Zuschauen entsteht der Lauf daraus neu;
+- **Aufzeichnung** (`l2`; `l1` zählte noch ohne Stärke, der Lauf selbst ist
+  derselbe und lässt sich weiter anschauen): alle 33 ms die Hand (128 Richtungen
+  oder keine), dazu Ort und Breite zur Kontrolle. Beim Zuschauen entsteht der Lauf daraus neu;
   `damals.geholt` zählt, wie oft etwas zurechtgerückt werden musste, und muss
   null sein.
 - **Das Bild** ist three.js mit eigenen Schattierern: Häuser brechen in Stücke,

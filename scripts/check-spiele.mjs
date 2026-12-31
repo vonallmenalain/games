@@ -3415,6 +3415,24 @@ try {
     await kontext.close();
   }
 
+  // Niedrig und schmal zugleich (320 × 568, hochkant) haben zwei Spalten nicht
+  // Platz: Dort waren vierstellige Punkte links abgeschnitten (Dezember 2026).
+  {
+    const { kontext, seite } = await neueSeite({ width: 320, height: 568 });
+    await seite.goto(`${BASIS}/turmbau`, { waitUntil: "load" });
+    await seite.waitForSelector(".cm-bar", { timeout: 8000 });
+    pruefe(await spieleTurmbauZuEnde(seite), "Die Runde für die Ergebnistafel auf 320 × 568 kam zu keinem Ergebnis.");
+    await seite.waitForTimeout(500);
+    const tafel = await seite.evaluate(() => {
+      const panel = document.querySelector(".cm-panel"), zahl = document.querySelector(".cm-result-score"); if (!panel || !zahl) return null;
+      zahl.textContent = "1828"; const p = panel.getBoundingClientRect(), w = document.createRange(); w.selectNodeContents(zahl); const z = w.getBoundingClientRect(), liste = panel.querySelector(".mini-ergebnis")?.getBoundingClientRect();
+      panel.scrollTop = 9999; const k = document.querySelector(".cm-actions").getBoundingClientRect();
+      return { zahlDrin: z.left >= p.left && z.right <= p.right, untereinander: !liste || liste.top >= z.bottom - 1, breit: panel.scrollWidth <= panel.clientWidth + 1, knoepfeDrin: k.top >= 0 && k.bottom <= innerHeight + 1 };
+    });
+    pruefe(tafel && Object.values(tafel).every(Boolean), `Auf 320 × 568 ist die Ergebnistafel abgeschnitten: ${JSON.stringify(tafel)}`);
+    await kontext.close();
+  }
+
   // --- 4. Die Leiste: nichts liegt übereinander, in keiner Lage ----------------
   // Was sich hier überdeckt, ist nicht unschön, sondern unerreichbar: ein
   // Knopf unter einem anderen lässt sich nicht drücken. Gemessen wird deshalb,
@@ -39706,15 +39724,16 @@ try {
   // --- 4g132. Loch: Es frisst sich gross, solange die Erde bebt ----
   // Was schmaler ist als das Loch, fällt hinein; jeder Bissen macht es breiter
   // und verlängert das Beben, die knappsten am meisten. Mit der Zeit gibt
-  // derselbe Bissen weniger, darum endet jede Runde. Gerechnet wird in festen
-  // Schritten: Dieselbe Saat mit derselben Hand gibt denselben Lauf, hoch wie
-  // quer, und beim Zuschauen noch einmal.
+  // derselbe Bissen weniger, darum endet jede Runde. Je rascher das Loch wächst,
+  // desto stärker bebt es, und so viel mal zählt alles (×1 bis ×5). Gerechnet
+  // wird in festen Schritten: Dieselbe Saat mit derselben Hand gibt denselben
+  // Lauf, hoch wie quer, und beim Zuschauen noch einmal.
   // Spielen ohne Bild. irr: so weit fährt die Hand daneben; null: niemand lenkt.
   const LOCH_LAUF = `window.__lauf = (saat, irr, sekunden = 300) => { const L = window.LernappLoch; L.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); const vorher = L.spiel.demo;
     let a = saat % 2147483646 + 1, uhr = 0, r = [0, -1]; const w = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, uhren = [];
     L.autopilot(true, (dt, selbst) => { const g = L.spiel; if (g.t >= uhren.length * 10) uhren.push(Math.round(g.zeit)); if (irr === null) return [0, 0]; const s = selbst(dt); if ((uhr -= dt) < 0) { uhr = 0.1 + 0.5 * irr * w(); const k = Math.atan2(s[1], s[0]) + (w() - 0.5) * irr * 1.6; r = [Math.cos(k), Math.sin(k)]; } return r; });
     L.losGehts(); const anfang = { demo: L.spiel.demo, ms: L.ms, d: L.spiel.d }; L.vor(sekunden); L.autopilot(false); const g = L.spiel;
-    return { phase: L.phase, punkte: L.punkte, s: Math.round(g.t * 1000) / 1000, breit: g.d, x: g.x, z: g.z, groesster: g.groesster, aus: g.aus, uhren, vorher, anfang }; };`;
+    return { phase: L.phase, punkte: L.punkte, roh: g.roh, s: Math.round(g.t * 1000) / 1000, breit: g.d, x: g.x, z: g.z, groesster: g.groesster, aus: g.aus, uhren, vorher, anfang }; };`;
   {
     const { kontext, seite } = await neueSeite({ width: 420, height: 760 }, { handy: true });
     await seite.goto(`${BASIS}/loch`, { waitUntil: "load" });
@@ -39723,16 +39742,19 @@ try {
       const f = document.querySelector(".loc-feld").getBoundingClientRect(), p = document.querySelector(".loc-prompt"), e = p.getBoundingClientRect(), L = window.LernappLoch;
       return { phase: L.phase, demo: L.spiel.demo, uhr: getComputedStyle(document.querySelector(".loc-uhr")).opacity, feld: [Math.round(f.top), Math.round(f.width), Math.round(f.height)], satz: p.textContent, sichtbar: e.height > 10 && e.bottom <= innerHeight && getComputedStyle(p).display !== "none", regel: document.querySelector(".loc-regel").textContent };
     });
-    pruefe(start.phase === "bereit" && start.feld.join() === "0,420,760" && start.sichtbar && /Finger ziehen lenkt/.test(start.satz) && /verlängert das Beben/.test(start.regel), `Loch: Das Startbild füllt den Bildschirm nicht oder sagt nicht, wie es geht: ${JSON.stringify(start)}`);
+    pruefe(start.phase === "bereit" && start.feld.join() === "0,420,760" && start.sichtbar && /Finger ziehen lenkt/.test(start.satz) && /verlängert das Beben/.test(start.regel) && /bis zu fünfmal/.test(start.regel), `Loch: Das Startbild füllt den Bildschirm nicht oder sagt nicht, wie es geht: ${JSON.stringify(start)}`);
     pruefe(start.demo && start.uhr === "0", `Loch: Vor dem Start ist nicht die Vorführung zu sehen: ${JSON.stringify(start)}`);
     await seite.evaluate(LOCH_LAUF);
     const befund = await seite.evaluate(() => {
-      const f = window.__lauf, L = window.LernappLoch, laeufe = [1, 2, 3, 4, 5].map((n) => f(n * 7919, 0.6)), nochmal = f(7919, 0.6), steht = [1, 2, 3].map((n) => f(n * 104729, null));
+      const f = window.__lauf, L = window.LernappLoch, laeufe = [1, 2, 3, 4, 5].map((n) => f(n * 7919, 0.6)), fahrig = [1, 2, 3, 4, 5].map((n) => f(n * 7919, 2)), nochmal = f(7919, 0.6), steht = [1, 2, 3].map((n) => f(n * 104729, null));
       const kurse = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => { L.halte(n * 611); document.querySelector(".cm-bar-left .cm-icon-again").click(); return L.kursText(); });
-      return { laeufe, nochmal, steht, kurse: new Set(kurse).size, gibt: [5, 15, 30, 50, 70, 90].map((t) => L.verlaengert(t, 0.8)), knapp: [0.2, 0.4, 0.6, 0.8, 1].map((q) => L.verlaengert(40, q)) };
+      return { laeufe, fahrig, nochmal, steht, kurse: new Set(kurse).size, gibt: [5, 15, 30, 50, 70, 90].map((t) => L.verlaengert(t, 0.8)), knapp: [0.2, 0.4, 0.6, 0.8, 1].map((q) => L.verlaengert(40, q)) };
     });
     pruefe(befund.laeufe.every((q) => q.phase === "ende" && q.aus && q.s > 45 && q.s < 150 && q.breit > 40), `Loch: Eine gewöhnliche Runde dauert nicht zwischen 45 und 150 Sekunden, oder das Loch bleibt klein: ${JSON.stringify(befund.laeufe)}`);
-    pruefe(befund.laeufe.every((q) => q.punkte > 150 && q.punkte < 1500), `Loch: Eine gewöhnliche Runde liegt nicht zwischen 150 und 1500 Punkten: ${befund.laeufe.map((q) => q.punkte).join(", ")}`);
+    pruefe(befund.laeufe.every((q) => q.punkte > 500 && q.punkte < 3000), `Loch: Eine gewöhnliche Runde liegt nicht zwischen 500 und 3000 Punkten: ${befund.laeufe.map((q) => q.punkte).join(", ")}`);
+    // Vorher gab fast jede Runde 400 bis 530 Punkte. Wer rasch wächst, muss es an den Punkten merken.
+    const summe = (l, k) => l.reduce((n, q) => n + q[k], 0), gut = summe(befund.laeufe, "punkte"), fahrig = summe(befund.fahrig, "punkte");
+    pruefe(gut > fahrig * 2 && gut / summe(befund.laeufe, "roh") > 1.25 * fahrig / summe(befund.fahrig, "roh"), `Loch: Rasches Wachsen lohnt sich nicht: ${JSON.stringify([befund.laeufe, befund.fahrig].map((l) => l.map((q) => [q.punkte, q.roh])))}`);
     pruefe(befund.laeufe.every((q) => q.uhren[1] >= 10 && q.uhren[2] >= 10), `Loch: In den ersten zwanzig Sekunden wird die Zeit schon knapp: ${JSON.stringify(befund.laeufe.map((q) => q.uhren))}`);
     pruefe(befund.steht.every((q) => q.phase === "ende" && q.s >= 19.9 && q.s < 24 && q.punkte < 20), `Loch: Wer stehen bleibt, hat nicht nach zwanzig Sekunden Schluss: ${JSON.stringify(befund.steht)}`);
     pruefe(befund.gibt.every((v, i) => !i || (i === 1 ? v === befund.gibt[0] : v < befund.gibt[i - 1])) && befund.gibt[5] < befund.gibt[0] / 3 && befund.knapp.every((v, i) => !i || v > befund.knapp[i - 1] * 1.4), `Loch: Derselbe Bissen gibt später nicht weniger Zeit, oder ein knapper nicht mehr: ${JSON.stringify([befund.gibt, befund.knapp])}`);
@@ -39772,10 +39794,17 @@ try {
       window.__lauf(7919, null, 5); const frueh = lies(); L.autopilot(true, () => [0, 0]); while (L.spiel.zeit > 3.2) L.vor(0.2); const spaet = lies(), da = getComputedStyle(e).display; L.vor(300); L.autopilot(false); return { frueh, spaet, da };
     });
     pruefe(uhr.frueh[0] === String(uhr.frueh[1]) && !uhr.frueh[2] && uhr.spaet[0] === String(uhr.spaet[1]) && uhr.spaet[2] && uhr.da !== "none", `Loch: Die Uhr zeigt nicht, wie lange es noch bebt: ${JSON.stringify(uhr)}`);
+    // Die Stärke: Bissen heben sie, ohne Bissen fällt sie, und angezeigt wird, womit gezählt wird.
+    const kraft = await seite.evaluate(async () => {
+      const L = window.LernappLoch, bild = () => new Promise((r) => setTimeout(r, 250)), zeigt = () => document.querySelector(".loc-mal").textContent; window.__lauf(7919, 0, 1); L.autopilot(true); let falsch = 0, hoch = 1, alt = L.spiel.punkte, roh = L.spiel.roh;
+      while (L.spiel.t < 45 && !L.spiel.aus) { L.vor(0.033); const g = L.spiel; if (g.roh > roh && (g.punkte - alt < g.roh - roh || g.punkte - alt > (g.roh - roh) * L.KRAFT.max)) falsch += 1; alt = g.punkte; roh = g.roh; hoch = Math.max(hoch, g.mal); if (g.mal >= 4) break; }
+      await bild(); const oben = [L.spiel.mal, zeigt()], breit = L.spiel.d; L.autopilot(true, () => [0, 0]); L.vor(0.5); let t = 0; while (L.spiel.mal > 1 && !L.spiel.aus && t < 30) { L.vor(0.25); t += 0.25; } await bild(); const unten = [L.spiel.mal, zeigt(), t]; L.vor(300); L.autopilot(false); return { falsch, hoch, oben, unten, breit };
+    });
+    pruefe(kraft.falsch === 0 && kraft.hoch >= 4 && kraft.unten[0] === 1 && kraft.unten[1] === "×1" && kraft.unten[2] > 4 && kraft.unten[2] < 18, `Loch: Die Stärke steigt nicht mit den Bissen, fällt nicht ohne, oder es zählt etwas anderes, als dasteht: ${JSON.stringify(kraft)}`);
     const letzte = await seite.evaluate(() => window.__lauf(7919, 0.6));
     await seite.waitForFunction((n) => document.querySelector(".cm-result-score")?.textContent === String(n), letzte.punkte, { timeout: 8000 }).catch(() => {});
     const tafel = await seite.evaluate(() => ({ zahl: document.querySelector(".cm-result-score")?.textContent, label: document.querySelector(".cm-result-label")?.textContent || "", text: (document.querySelector(".cm-result-detail")?.textContent || "").replace(/\u00a0/g, " ") }));
-    pruefe(tafel.zahl === String(letzte.punkte) && /Punkte/.test(tafel.label) && /^Beben vorbei nach \d+ s · Loch \d+ m breit · grösster Bissen: eine? \S+$/.test(tafel.text), `Loch: Die Tafel zeigt nicht Punkte, Dauer, Breite und grössten Bissen: ${JSON.stringify([tafel, letzte])}`);
+    pruefe(tafel.zahl === String(letzte.punkte) && /Punkte/.test(tafel.label) && /^Beben vorbei nach \d+ s · Loch \d+ m breit · im Schnitt ×[1-5],\d · grösster Bissen: eine? \S+$/.test(tafel.text), `Loch: Die Tafel zeigt nicht Punkte, Dauer, Breite, Stärke und grössten Bissen: ${JSON.stringify([tafel, letzte])}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `Loch: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
@@ -39793,20 +39822,28 @@ try {
       const geist = window.__miniGeister?.get(`sinkhole_${kennung}`) || null, e = window.LernappGeist.entpacke(geist?.bahn);
       return { kennung, level: geist?.level || "", lang: geist?.bahn?.length || 0, mitEingabe: Boolean(e?.a && e?.b && e?.c), saat: e?.s ?? null, punkte: lauf.punkte, breit: lauf.breit, x: lauf.x, z: lauf.z, groesster: lauf.groesster, ms: L.ms };
     });
-    pruefe(gespielt.kennung && gespielt.level === "l1" && gespielt.mitEingabe && Number.isInteger(gespielt.saat) && gespielt.lang <= 12000 && gespielt.punkte > 100, `Loch: Der Lauf wird nicht mit Saat und Hand hinterlegt: ${JSON.stringify(gespielt)}`);
+    pruefe(gespielt.kennung && gespielt.level === "l2" && gespielt.mitEingabe && Number.isInteger(gespielt.saat) && gespielt.lang <= 12000 && gespielt.punkte > 100, `Loch: Der Lauf wird nicht mit Saat und Hand hinterlegt: ${JSON.stringify(gespielt)}`);
     await schau.seite.goto(`${BASIS}/loch?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await schau.seite.waitForFunction(() => window.LernappLoch?.phase === "zuschauen", null, { timeout: 60000 }).catch(() => {});
     const ansehen = async () => {
       await schau.seite.evaluate((ms) => { const e = document.querySelector(".gz-balken"); e.value = String(ms); e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); }, Math.max(0, gespielt.ms - 5000));
       await schau.seite.waitForFunction(() => window.LernappLoch.spiel.aus && document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal"), null, { timeout: 60000 }).catch(() => {});
-      return schau.seite.evaluate(() => { const L = window.LernappLoch, g = L.spiel; return { phase: L.phase, punkte: L.punkte, breit: g.d, x: g.x, z: g.z, groesster: g.groesster, zeigt: document.querySelector(".cm-count")?.textContent.replace(/\D/g, "") || "", geholt: L.damals.geholt, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")) }; });
+      return schau.seite.evaluate(() => { const L = window.LernappLoch, g = L.spiel; return { phase: L.phase, punkte: L.punkte, breit: g.d, x: g.x, z: g.z, groesster: g.groesster, zeigt: document.querySelector(".cm-count")?.textContent.replace(/\D/g, "") || "", kraft: !document.querySelector(".loc-kraft").hidden, geholt: L.damals.geholt, tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")) }; });
     };
     const erstes = await ansehen();
     await schau.seite.click(".gz-nochmal").catch(() => {});
     await schau.seite.waitForFunction(() => window.LernappLoch.ms < 5000 && !window.LernappLoch.spiel.aus, null, { timeout: 8000 }).catch(() => {});
     const zweites = await ansehen();
-    [["ersten", erstes], ["zweiten", zweites]].forEach(([wie, a]) => pruefe(a.phase === "zuschauen" && a.tafel && a.geholt === 0 && a.zeigt === String(gespielt.punkte) && ["punkte", "breit", "x", "z", "groesster"].every((k) => a[k] === gespielt[k]), `Loch: Beim ${wie} Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify([gespielt, a])}`));
+    [["ersten", erstes], ["zweiten", zweites]].forEach(([wie, a]) => pruefe(a.phase === "zuschauen" && a.tafel && a.kraft && a.geholt === 0 && a.zeigt === String(gespielt.punkte) && ["punkte", "breit", "x", "z", "groesster"].every((k) => a[k] === gespielt[k]), `Loch: Beim ${wie} Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify([gespielt, a])}`));
+    // Aus der Zeit vor der Stärke (l1): Der Lauf ist derselbe und lässt sich anschauen, die Stärke steht nicht da.
+    const alt = await schau.seite.evaluate((k) => window.__miniGeister.get(`sinkhole_${k}`), gespielt.kennung), URS = "mini_ursursursursu";
     await schau.kontext.close();
+    const frueher = await neueSeite({ width: 420, height: 760 });
+    await frueher.seite.addInitScript((g) => { window.__miniGeisterAnfang = g; }, [[`sinkhole_${URS}`, { ...alt, spieler: URS, name: "Urs", level: "l1" }]]);
+    await frueher.seite.goto(`${BASIS}/loch?zuschauen=${URS}`, { waitUntil: "load" });
+    const laeuft = await frueher.seite.waitForFunction(() => window.LernappLoch?.phase === "zuschauen" && window.LernappLoch.spiel.t > 1, null, { timeout: 60000 }).then(() => frueher.seite.evaluate(() => document.querySelector(".loc-kraft").hidden)).catch(() => null);
+    pruefe(laeuft === true, `Loch: Ein Lauf aus der früheren Fassung lässt sich nicht anschauen, oder er zeigt eine Stärke, die es dort nicht gab: ${JSON.stringify(laeuft)}`);
+    await frueher.kontext.close();
   }
   {
     // Im Turnier: Zwei Spieler mit je zwei Versuchen. Versuch für Versuch beginnt es

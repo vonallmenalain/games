@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-24";
+export const FASSUNG = "2026-12-31-25";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -851,7 +851,7 @@ export const SPIELE = [
   {
     seite: "loch", spiel: "sinkhole", page: "loch", js: "loch.js",
     titel: "Loch", buehne: { id: "loc-stage", klasse: "cm-stage loc-stage" }, gross: "loch",
-    text: "Ein Loch im Boden, das alles verschluckt, was schmaler ist als es selbst – erst Milchkannen, Schafe und Autos, dann Ställe und Kirchen, zuletzt die Wolkenkratzer der Stadt. Zieh es unter alles, was hineinpasst: Mit jedem Bissen brechen die Ränder weiter ab, und je knapper etwas hineinpasst, desto mehr Punkte gibt es. Das geht nur so lange, wie die Erde bebt. Jeder Bissen verlängert das Beben, anfangs reichlich, später immer weniger: Am Schluss hält nur durch, wer sehr schnell wächst.",
+    text: "Ein Loch im Boden, das alles verschluckt, was schmaler ist als es selbst – erst Milchkannen, Schafe und Autos, dann Ställe und Kirchen, zuletzt die Wolkenkratzer der Stadt. Zieh es unter alles, was hineinpasst: Mit jedem Bissen brechen die Ränder weiter ab, und je knapper etwas hineinpasst, desto mehr Punkte gibt es. Wer rasch wächst, für den zählt alles bis zu fünfmal. Das geht nur so lange, wie die Erde bebt. Jeder Bissen verlängert das Beben, anfangs reichlich, später immer weniger: Am Schluss hält nur durch, wer sehr schnell wächst.",
     baut: "die Wiesen, Dörfer und Städte aus Zahlen, den Boden, der Scholle für Scholle abbricht, und alles, was hineinfällt; Bilder, Modelle, Klänge und three.js liegen in loch/",
   },
 ];

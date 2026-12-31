@@ -5031,8 +5031,18 @@ h2 {
 .loc-uhr { position: absolute; left: 50%; top: calc(var(--cm-oben) + 4px); display: flex; align-items: center; gap: 10px; transform: translateX(-50%); pointer-events: none; opacity: 0; transition: opacity 0.25s; }
 .loc-sek { min-width: 1.2em; font-size: 32px; line-height: 1; font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; }
 .loc-welle { width: 128px; height: 30px; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6)); }
-.loc-plus { position: absolute; left: calc(100% + 8px); font-size: 17px; font-weight: 700; white-space: nowrap; opacity: 0; animation: loc-dazu 0.9s ease-out; }
-@keyframes loc-dazu { 0% { opacity: 0; transform: translateX(-10px); } 15%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.loc-kraft { width: 44px; text-align: center; }
+.loc-kraft[hidden] { display: none; }
+.loc-mal { display: block; height: 28px; font-size: 24px; line-height: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.loc-kraft:not([data-mal="1"]) { color: #ffd54a; }
+.loc-kraft:not([data-mal="1"]) .loc-mal { animation: loc-stoss 0.35s ease-out; }
+.loc-kraft[data-mal="3"] .loc-mal { font-size: 27px; }
+.loc-kraft[data-mal="4"] .loc-mal { font-size: 30px; }
+.loc-kraft[data-mal="5"] .loc-mal { font-size: 34px; }
+@keyframes loc-stoss { from { transform: scale(1.7); } }
+.loc-rest { --voll: 0%; display: block; height: 5px; margin-top: 3px; border-radius: 3px; background: linear-gradient(to right, currentColor var(--voll), rgba(20, 14, 8, 0.55) var(--voll)); box-shadow: 0 0 0 1px rgba(20, 14, 8, 0.35); }
+.loc-plus { position: absolute; right: calc(100% + 6px); font-size: 17px; font-weight: 700; white-space: nowrap; opacity: 0; animation: loc-dazu 0.9s ease-out; }
+@keyframes loc-dazu { 0% { opacity: 0; transform: translateX(10px); } 15%, 60% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .loc-uhr.knapp .loc-sek { color: #ffb566; animation: loc-puls 0.5s ease-in-out infinite alternate; }
 @keyframes loc-puls { to { transform: scale(1.16); } }
 .loc-breite { position: absolute; left: 0; right: 0; top: calc(var(--cm-oben) + 40px); text-align: center; font-size: 15px; font-weight: 600; pointer-events: none; opacity: 0; transition: opacity 0.25s; }
@@ -5072,7 +5082,7 @@ h2 {
   .loc-start p { max-width: 24em; margin-top: 6px; font-size: 15px; }
   .loc-start .loc-prompt { margin-top: 10px; }
 }
-@media (prefers-reduced-motion: reduce) { .loc-zahlen b, .loc-plus { animation-name: loc-da; } .loc-uhr.knapp .loc-sek { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .loc-zahlen b, .loc-plus { animation-name: loc-da; } .loc-uhr.knapp .loc-sek, .loc-kraft .loc-mal { animation: none !important; } }
 @keyframes loc-da { 0%, 100% { opacity: 0; } 14%, 70% { opacity: 1; } }
 /* === Loch – Ende ================================================================ */
 
@@ -8373,6 +8383,14 @@ h2 {
   .cm-panel .mini-namensfeld input,
   .cm-panel .mini-namensfeld .mini-knopf { min-height: 38px; font-size: 0.9rem; }
   .cm-panel .mini-name-steht { font-size: 0.78rem; gap: 6px; }
+}
+/* Niedrig und schmal zugleich (320 × 568, hochkant): Zwei Spalten haben dort
+   nicht Platz, vierstellige Punkte waren links abgeschnitten. Also doch
+   untereinander wie auf jedem anderen Handy, und die Tafel rollt. */
+@media (max-height: 600px) and (max-width: 479px) {
+  .cm-panel { display: flex; overflow-y: auto; align-content: normal; }
+  .cm-panel > * { flex: none; }
+  .cm-panel .mini-ergebnis { width: 100%; max-height: none; overflow: visible; }
 }
 
 /* Wer weniger Bewegung eingestellt hat, bekommt keine – hier gibt es ohnehin

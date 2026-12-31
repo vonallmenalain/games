@@ -1796,7 +1796,7 @@
     if (!geist) return null;
     const lauf = mitZuegen ? zugAbspieler(geist.bahn) : abspieler(geist.bahn, { winkel: cIstWinkel(spiel) });
     if (!lauf || (!mitZuegen && !lauf.mitOrt) || (!fest && lauf.saat === null)) return null;
-    return { name: geist.name, punkte: geist.punkte, lauf };
+    return { name: geist.name, punkte: geist.punkte, level: geist.level, lauf };
   }
 
   // Der Lauf von eben (ebenAnsehen) – nur in diesem Spiel und in seiner
@@ -1876,7 +1876,7 @@
     // Die Uhr des Laufs: basis ms des Laufs, als die Wand anker zeigte
     // (performance.now) – von da an im Tempo tempo, oder angehalten. ab: wo
     // der nächste Start beginnt (Zurückspulen, springe).
-    const z = { lauf: null, name: "", punkte: 0, t0: 0, fertig: false, uhr: null, basis: 0, anker: 0, tempo: 1, halt: false, ab: null };
+    const z = { lauf: null, name: "", punkte: 0, level: "", t0: 0, fertig: false, uhr: null, basis: 0, anker: 0, tempo: 1, halt: false, ab: null };
     // Aus dem Adminbereich (?von=admin, admin.js ansehenKnopf) geht es dorthin
     // zurück – im Fenster über ihm, indem das Fenster zugeht.
     const ausAdmin = Boolean(mini()?.ausAdmin?.());
@@ -1937,6 +1937,7 @@
       z.lauf = g.lauf;
       z.name = g.name;
       z.punkte = g.punkte;
+      z.level = g.level || fassung;
       if (g.lauf.saat !== null) zufall?.halte?.(g.lauf.saat);
       titel.textContent = `${g.name} · ${g.punkte}${einheit ? ` ${einheit}` : ""}`;
       balken.max = String(Math.max(1, Math.round(g.lauf.dauer || 0)));
@@ -2126,6 +2127,7 @@
       laden,
       get lauf() { return z.lauf; },
       get name() { return z.name; },
+      get level() { return z.level; }, // die Fassung, aus der der Lauf stammt
       los() {
         z.t0 = performance.now();
         stelleUhr(z.ab ?? 0);
