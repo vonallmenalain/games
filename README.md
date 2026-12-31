@@ -11575,10 +11575,20 @@ Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 Dorffest, und ihr Rohr ist ihr einziger Antrieb. Wer tippt, schiesst dorthin und
 fliegt in die Gegenrichtung davon. Drei Schuss sind im Rohr, jeder Treffer füllt
 es ganz auf. Der Schuss geht durch alles hindurch: ein Ballon gibt 1 Punkt, zwei auf
-einer Linie 3, drei 6, vier 10. Bis zum ersten Schuss schwebt sie; danach steigt das
+einer Linie 3, drei 6, vier 10. **Je mehr auf einer Linie, desto stärker wirft er
+sie hinauf** (`stoss`, `K.HUB`): Ein Schuss ins Leere hebt sie um gut 3 Einheiten, ein
+Ballon um 5, zwei um 10, drei um 14, vier und mehr um 20, das ist mehr als ein ganzes
+Bild. Das gilt nur nach oben: quer und abwärts stösst jeder Schuss gleich, sonst wäre
+eine Reihe über ihr das Ende. Und wer steigt, den bremst kein Schuss nach unten oder zur
+Seite. Bis zum ersten Schuss schwebt sie; danach steigt das
 Bild mit und sinkt nie wieder, und wer unten hinausfällt, ist fertig.
 
-Alle 24 Einheiten beginnt eine neue Gegend (5 Punkte): Dorffest, über den Wolken
+Im grossen Flug (`schub`, ab zwei Treffern) kommen die Ballone von oben ins Bild, sonst
+von unten: So ist beim Scheitel wieder einer unter ihr, und dort hängt sie einen Augenblick
+lang in der Luft: Zeit zum Zielen. Solange sie so hinaufschiesst (es raucht hinter
+ihr), fegt sie Raben und Satelliten weg (2 Punkte, volles Rohr); Blitze bleiben tödlich.
+
+Alle 56 Einheiten beginnt eine neue Gegend (5 Punkte): Dorffest, über den Wolken
 (Wind), Rabenschlucht (Raben schauen erst am Rand herein, picken Ballone weg, geben
 abgeschossen 2 Punkte), Gewitter (Wolken laden gut eine Sekunde lang sichtbar auf,
 dann schlägt es senkrecht ein), Abendrot (auf Heissluftballonen kann man landen, das
@@ -11595,14 +11605,16 @@ der nächste bleiben). Vergrössert gelegt brauchte ein Bild gut dreimal so lang
 **Klänge** (`rueckstoss.*`, 21 Plätze): dreizehn erzeugte (`rks-*`), vier geteilte und
 vier Kulissen, die mit der Gegend wechseln (`kulissenTakt`).
 
-**Aufzeichnung** (Fassung `z1`): jeder Schuss als Zug, a der Schritt (60 je Sekunde),
+**Aufzeichnung** (Fassung `z2`): jeder Schuss als Zug, a der Schritt (60 je Sekunde),
 b die Richtung in 4096steln eines Kreises, c Nummer und Art. Ein Tipp mit leerem
 Rohr steht nicht darin.
 
 **Prüfung** (Block 4g123): die Lernkurve in vier Güten und sechs blinde Muster, jede Regel
-einzeln am Kern, nie lange ohne Ballon in Reichweite, kein Rabe aus dem Nichts, echte
-Finger, Maus und Leertaste auf vier Bildschirmen, alle Gegenden gemalt, jedes Ende
-mit Grund und Rechnung auf der Tafel, derselbe Lauf überall und beim Zuschauen.
+einzeln am Kern (auch wie hoch 0 bis 5 Treffer tragen, dass eine Reihe über ihr sie
+nicht stärker hinabwirft und dass sie im Bild bleibt), nie lange ohne Ballon in
+Reichweite, kein Rabe aus dem Nichts, echte Finger, Maus und Leertaste auf vier
+Bildschirmen, alle Gegenden gemalt, jedes Ende mit Grund und Rechnung auf der Tafel,
+derselbe Lauf überall und beim Zuschauen.
 
 ### Lavaflucht (Dezember 2026)
 
