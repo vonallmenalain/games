@@ -578,6 +578,7 @@
     { name: "Tiefer Fels", dazu: "Untergrabene Brocken fallen", erde: [82, 74, 80], fleck: [64, 58, 64], wand: [32, 28, 34], fels: [128, 122, 130], hell: 0.66 },
   ];
   const HARTFARBE = { [Z.STEIN]: [66, 58, 64], [Z.KNOCHEN]: [238, 226, 198], [Z.KRISTALL]: [176, 120, 236], [Z.RAND]: [40, 34, 38] };
+  const HARTSTOFF = { [Z.KNOCHEN]: "knochen", [Z.KRISTALL]: "kristall" };
   // Zwei Rauschfelder, 128 × 128, nahtlos: grosse Flecken und feines Korn
   const NG = 128, FLECK = new Float32Array(NG * NG), KORN = new Float32Array(NG * NG);
   (() => {
@@ -587,65 +588,118 @@
   const NM = NG - 1;
 
   // ---------------------------------------------------------------------------
+  // Bilder (bilder/lavaflucht/). Zu jedem gibt es eine gezeichnete Fassung: Sie gilt,
+  // bis das Bild da ist, und bleibt, wenn es nicht kommt.
+  // ---------------------------------------------------------------------------
+  const ORT = "bilder/lavaflucht/", STAND = "?v=1"; // STAND erhöhen, wenn eine Datei unter gleichem Namen neu ist
+  const STOFFE = ["erde0", "erde1", "erde2", "erde3", "erde4", "erde5", "erde6", "erde7", "fels", "knochen", "kristall"], BILD = {}, STOFF = {}, wartend = []; let ausstehend = 0;
+  function holeBild(name, mal = 0) {
+    const b = new Image(); b.decoding = "async"; b.onload = () => { const da = () => { BILD[name] = b; wartend.push(name); }; if (b.decode) b.decode().then(da, da); else da(); };
+    // Bei schlechtem Netz noch dreimal, mit längeren Pausen
+    b.onerror = () => { if (mal < 3) window.setTimeout(() => holeBild(name, mal + 1), 500 * (mal + 1) ** 2); else ausstehend -= 1; }; b.src = `${ORT}${name}.webp${STAND}`;
+  }
+  function bilderHolen() { const alle = ["maul", "dinge", ...STOFFE, "lava", "himmel", "vulkan"]; ausstehend = alle.length; for (const n of alle) holeBild(n); }
+  // Eingebaut wird höchstens eines je Bild auf dem Schirm, damit nichts stockt.
+  function bilderTakt() {
+    const name = wartend.shift(); if (!name) return; ausstehend -= 1; if (!view.cssW) return;
+    if (STOFFE.includes(name)) { stoffMachen(name); neuMalen(name); } else if (name === "lava") lavaMachen(); else if (name === "himmel" || name === "vulkan") himmelMalen(); else if (name === "dinge") dingeMalen(); else if (name === "maul") maulMachen();
+    if (name === "fels") seitenMalen();
+  }
+  // Ein Stoff liegt als Punkte im Speicher, so fein wie die Kacheln, und wiederholt sich alle 48 Zellen.
+  function stoffMachen(name) { const b = BILD[name]; if (!b) return; const c = leinwand(SN, SN), q = c.getContext("2d", { willReadFrequently: true }); q.imageSmoothingQuality = "high"; q.drawImage(b, 0, 0, SN, SN); STOFF[name] = q.getImageData(0, 0, SN, SN).data; }
+  // Neu gemalt wird nur, was den Stoff braucht.
+  function neuMalen(name) { const S = lauf(), art = /^erde(\d)$/.exec(name); if (!S || !art) { gemalt.fill(-1); return; } for (let i = 0; i < gemalt.length; i += 1) { if (gemalt[i] < 0) continue; const y = Math.floor(gemalt[i] / 65536) * 4; if (schichtBei(S, y - 5).art === Number(art[1]) || schichtBei(S, y + 8).art === Number(art[1])) gemalt[i] = -1; } }
+
+  // ---------------------------------------------------------------------------
   // Die Erde: ein Ring aus 256 Zeilen, in Bildpunkten des Geräts, damit er ohne
   // Vergrössern aufs Bild kommt. Neu gemalt werden nur Kacheln (4 × 4 Zellen, je
-  // Zelle 6 × 6 Punkte), in denen sich etwas geändert hat. Zwei Ringe: vorn die Erde
-  // mit weichen Rändern, dahinter die Rückwand der Gänge; dazwischen fliessen Lava
+  // Zelle Q × Q Punkte), in denen sich etwas geändert hat. Zwei Ringe: vorn die Erde
+  // mit ihren Rändern, dahinter die Rückwand der Gänge; dazwischen fliessen Lava
   // und Wasser. Wie dunkel eine Schicht ist, steckt schon in den Farben.
   // ---------------------------------------------------------------------------
-  const Q = 6, RZ = 256, KR = RZ / 4, KA = 4 * Q + 2, WQ = 3, WA = 4 * WQ + 2, gemalt = new Float64Array(18 * KR), loch = new Uint8Array(18 * KR);
+  const RZ = 256, KR = RZ / 4, gemalt = new Float64Array(18 * KR), loch = new Uint8Array(18 * KR); let Q = 0, KA = 0, WQ = 0, WA = 0, SN = 0;
   let vorn = null, hinten = null, vornG = null, hintenG = null, kachel = null, kachelG = null, kachelBild = null, wand = null, wandG = null, wandBild = null, ZS = 1, RH = 1;
   function bodenAnlegen() {
-    if (!kachel) { kachel = leinwand(KA, KA); kachelG = kachel.getContext("2d"); kachelBild = kachelG.createImageData(KA, KA); wand = leinwand(WA, WA); wandG = wand.getContext("2d"); wandBild = wandG.createImageData(WA, WA); }
-    ZS = view.s * view.dpr; RH = Math.ceil(4 * ZS) + 1; vorn = leinwand(B * ZS, KR * RH); vornG = vorn.getContext("2d"); hinten = leinwand(B * ZS, KR * RH); hintenG = hinten.getContext("2d");
+    ZS = view.s * view.dpr; const q = ZS <= 12.6 ? 12 : ZS <= 17.6 ? 16 : 20;
+    if (q !== Q) { Q = q; KA = 4 * Q + 2; WQ = Q / 2; WA = 4 * WQ + 2; SN = 48 * Q; kachel = leinwand(KA, KA); kachelG = kachel.getContext("2d"); kachelBild = kachelG.createImageData(KA, KA); wand = leinwand(WA, WA); wandG = wand.getContext("2d"); wandBild = wandG.createImageData(WA, WA); for (const n of STOFFE) stoffMachen(n); }
+    RH = Math.ceil(4 * ZS) + 1; vorn = leinwand(B * ZS, KR * RH); vornG = vorn.getContext("2d"); hinten = leinwand(B * ZS, KR * RH); hintenG = hinten.getContext("2d");
   }
   const kante4 = (n) => Math.round(n * 4 * ZS);
   // Eine fertige Kachel in ihren Platz im Ring; ein Punkt Rand ringsum hält die Fugen unsichtbar.
   function legen(G, bild, q, tx, ty) { const x = kante4(tx), w = kante4(tx + 1) - x, y = (ty & (KR - 1)) * RH, h = kante4(ty + 1) - kante4(ty), p = ZS / q; G.save(); G.beginPath(); G.rect(x, y, w, h); G.clip(); G.clearRect(x, y, w, h); G.drawImage(bild, x - p, y - p, w + 2 * p, h + 2 * p); G.restore(); }
   // Wie hell eine Zeile ist; an der Grenze gleitet es über.
   function helle(S, y) { const a = schichtBei(S, y), b = schichtBei(S, y + 12); let h = SCHICHT[a.art].hell; if (a !== b) h = lerp(h, SCHICHT[b.art].hell, (y + 12 - b.y) / 12); return y < 20 ? 1 : y < 60 ? lerp(1, h, (y - 20) / 40) : h; }
-  const T10 = new Uint8Array(100), F8 = new Float32Array(64), H8 = new Float32Array(64);
+  // F8: wie fest es ringsum ist, H8: wie viel harter Stein. FX, FY, HX, HY: wohin beides zunimmt, je Zelle – daraus wird Licht und Rundung.
+  // RUHIG: Hier ist ringsum nur Erde, es braucht weder Rand noch Rundung.
+  const T10 = new Uint8Array(100), F8 = new Float32Array(64), H8 = new Float32Array(64), RUHIG = new Uint8Array(64), C4 = new Uint8Array(4), W4 = new Float32Array(4), [FX, FY, HX, HY] = [0, 1, 2, 3].map(() => new Float32Array(36));
+  const steigung = (A, X, Y) => { for (let j = 0; j < 6; j += 1) for (let i = 0; i < 6; i += 1) { const k = (j + 1) * 8 + i + 1; X[j * 6 + i] = (A[k + 1] - A[k - 1]) * 0.25 + (A[k - 7] - A[k - 9] + A[k + 9] - A[k + 7]) * 0.125; Y[j * 6 + i] = (A[k + 8] - A[k - 8]) * 0.25 + (A[k + 7] - A[k - 9] + A[k + 9] - A[k - 7]) * 0.125; } };
   const schichtBei = (S, y) => { let i = S.lagen.length - 1; while (i > 0 && S.lagen[i].y > y) i -= 1; return S.lagen[i]; };
+  const istHart = (t) => t === Z.FELS || t === Z.KNOCHEN || t === Z.KRISTALL || t === Z.STEIN;
+  // Die Grenze zweier Schichten ist gewellt.
+  const grenze = (L, x) => L.y - 2.2 * Math.sin(x * 0.17 + L.nr) - 1.1 * Math.sin(x * 0.43);
   function malKachel(S, tx, ty) {
-    const x0 = tx * 4 - 3, y0 = ty * 4 - 3, d = kachelBild.data;
-    for (let j = 0; j < 10; j += 1) for (let i = 0; i < 10; i += 1) T10[j * 10 + i] = zelle(S, x0 + i, y0 + j);
-    const fest = (k) => (FEST[T10[k]] && T10[k] !== Z.BROCKEN ? 1 : 0), hart = (k) => { const t = T10[k]; return t === Z.FELS || t === Z.KNOCHEN || t === Z.KRISTALL || t === Z.STEIN ? 1 : 0; };
-    for (let j = 0; j < 8; j += 1) for (let i = 0; i < 8; i += 1) { const k = (j + 1) * 10 + i + 1; for (const [f, a] of [[fest, F8], [hart, H8]]) a[j * 8 + i] = (f(k) * 4 + (f(k - 1) + f(k + 1) + f(k - 10) + f(k + 10)) * 2 + f(k - 11) + f(k - 9) + f(k + 9) + f(k + 11)) / 16; }
-    const L0 = schichtBei(S, ty * 4 - 5), L1 = schichtBei(S, ty * 4 + 8), garten = ty * 4 < 22; let offen = 0;
-    for (let py = 0; py < KA; py += 1) { const hz = helle(S, ty * 4 + (py - 1) / Q); for (let px = 0; px < KA; px += 1) {
-      const wx = tx * 4 * Q + px - 1, wy = ty * 4 * Q + py - 1, fl = FLECK[(wy & NM) * NG + (wx & NM)], ko = KORN[((wy * 1) & NM) * NG + ((wx * 1) & NM)], o = (py * KA + px) * 4;
-      const u = (px - 0.5) / Q + 1.5 + fl * 0.32, v = (py - 0.5) / Q + 1.5 + FLECK[((wy + 61) & NM) * NG + ((wx + 37) & NM)] * 0.32, i = Math.min(6, Math.floor(u)), j = Math.min(6, Math.floor(v)), a = u - i, b = v - j, k = j * 8 + i;
-      const f00 = F8[k], f10 = F8[k + 1], f01 = F8[k + 8], f11 = F8[k + 9], F = (f00 * (1 - a) + f10 * a) * (1 - b) + (f01 * (1 - a) + f11 * a) * b, gx = (f10 - f00) * (1 - b) + (f11 - f01) * b, gy = (f01 - f00) * (1 - a) + (f11 - f10) * a;
-      const t = clamp((F - 0.5) * 5 + 0.5, 0, 1); d[o + 3] = 255 * t; if (t < 1) offen = 1; if (t === 0) continue; let r = 0, gr = 0, bl = 0;
-      const yy = wy / Q - 0.5, xx = wx / Q - 0.5; let L = L0; if (L1 !== L0 && yy + 2.2 * Math.sin(xx * 0.17 + L1.nr) + 1.1 * Math.sin(xx * 0.43) + ko * 0.5 >= L1.y) L = L1;
-      const P = SCHICHT[L.art];
-      {
-        const h00 = H8[k], h10 = H8[k + 1], h01 = H8[k + 8], h11 = H8[k + 9], H = (h00 * (1 - a) + h10 * a) * (1 - b) + (h01 * (1 - a) + h11 * a) * b; let c, hell, R, G, U;
-        if (H > 0.5) {
-          let ty2 = T10[(Math.round(v) + 1) * 10 + Math.round(u) + 1]; if (!hart((Math.round(v) + 1) * 10 + Math.round(u) + 1)) { const m = (Math.floor(v + 0.5) + 1) * 10 + Math.floor(u + 0.5) + 1; for (const q of [-1, 1, -10, 10, -11, 11, -9, 9]) if (m + q >= 0 && m + q < 100 && hart(m + q)) { ty2 = T10[m + q]; break; } }
-          c = HARTFARBE[ty2] || P.fels; const hx = (h10 - h00) * (1 - b) + (h11 - h01) * b, hy = (h01 - h00) * (1 - a) + (h11 - h10) * a, rand = clamp((0.95 - H) * 2.4, 0, 1);
-          hell = 1 + fl * 0.16 + ko * 0.07 + rand * (hy * 1.5 + hx * 0.7); if (H < 0.6) hell *= 0.62; if (ty2 === Z.STEIN) hell *= 0.9 + ko * 0.25; if (ty2 === Z.KRISTALL) hell += 0.22 * Math.sin(xx * 2.1 + yy * 0.5) + 0.1; if (ty2 === Z.FELS || ty2 === Z.STEIN) hell += Math.abs(fl) < 0.025 ? -0.18 : 0;
-          R = c[0] * hell; G = c[1] * hell; U = c[2] * hell;
-        } else {
-          const m = clamp(fl * 1.5 + 0.45 + 0.35 * Math.sin((yy + fl * 5) * 0.62), 0, 1), e = P.erde, s2 = P.fleck; hell = 1 + ko * 0.11; if (ko > 0.62) hell += 0.16; else if (ko < -0.66) hell -= 0.14; if (H > 0.3) hell *= 0.82;
-          // Oben liegt Licht auf der Kante, unter ihr Schatten
-          const kante = clamp((0.98 - F) * 2.2, 0, 1); hell += kante * (gy * 1.1 + gx * 0.35); if (F < 0.62) hell *= 0.74;
-          R = lerp(s2[0], e[0], m) * hell; G = lerp(s2[1], e[1], m) * hell; U = lerp(s2[2], e[2], m) * hell;
-          if (garten) { const q = yy - rasen(clamp(Math.round(xx), 0, B - 1)) + 0.5; if (q < 1.9 + ko * 0.9 && F > 0.42) { const k2 = 1 + ko * 0.25 + (q < 0.7 ? 0.2 : 0); R = 92 * k2; G = 142 * k2; U = 58 * k2; } }
+    const x0 = tx * 4 - 3, y0 = ty * 4 - 3, d = kachelBild.data, garten = ty * 4 < 22; let voll = true, hartes = false;
+    for (let j = 0; j < 10; j += 1) for (let i = 0; i < 10; i += 1) { const t = T10[j * 10 + i] = zelle(S, garten ? clamp(x0 + i, 0, B - 1) : x0 + i, y0 + j); if (i > 0 && i < 9 && j > 0 && j < 9) { if (!FEST[t] || t === Z.BROCKEN) voll = false; if (istHart(t)) hartes = true; } }
+    for (let j = 0; j < 8; j += 1) for (let i = 0; i < 8; i += 1) {
+      const k = (j + 1) * 10 + i + 1; let f = 0, h = 0; if (!voll || hartes) for (let b = -1; b < 2; b += 1) for (let a = -1; a < 2; a += 1) { const t = T10[k + b * 10 + a], g3 = (a ? 1 : 2) * (b ? 1 : 2); if (FEST[t] && t !== Z.BROCKEN) f += g3; if (istHart(t)) h += g3; } else f = 16; F8[j * 8 + i] = f / 16; H8[j * 8 + i] = h / 16;
+    }
+    if (hartes) steigung(H8, HX, HY); if (!voll) steigung(F8, FX, FY);
+    if (!voll || hartes) for (let j = 0; j < 7; j += 1) for (let i = 0; i < 7; i += 1) { let r = 1; for (let b = Math.max(0, j - 1); b <= Math.min(7, j + 2) && r; b += 1) for (let a = Math.max(0, i - 1); a <= Math.min(7, i + 2); a += 1) if (F8[b * 8 + a] < 1 || H8[b * 8 + a] > 0) { r = 0; break; } RUHIG[j * 8 + i] = r; }
+    const L0 = schichtBei(S, ty * 4 - 5), L1 = schichtBei(S, ty * 4 + 8), zwei = L0 !== L1, qx = tx * 4 * Q - 1, qy = ty * 4 * Q - 1, scharf = Q * 0.75, r6 = 6 / Q; let offen = 0;
+    const A0 = STOFF[`erde${L0.art}`], A1 = STOFF[`erde${L1.art}`], FE = STOFF.fels;
+    for (let py = 0; py < KA; py += 1) {
+      const hz = helle(S, ty * 4 + (py - 1) / Q), wy = qy + py, ny = ((wy * r6) & NM) * NG, ny2 = (((wy * r6) + 61) & NM) * NG, sy = ((wy + SN) % SN) * SN, yy = wy / Q - 0.5;
+      for (let px = 0; px < KA; px += 1) {
+        const wx = qx + px, nx = wx * r6, fl = FLECK[ny + (nx & NM)], o = (py * KA + px) * 4, xx = wx / Q - 0.5; let L = L0, T = A0; if (zwei && yy + FLECK[ny2 + (nx & NM)] * 0.8 >= grenze(L1, xx)) { L = L1; T = A1; }
+        const P = SCHICHT[L.art], e = P.erde, si = (sy + (wx + SN) % SN) * 4; let R, G, U, hell = 1 + fl * 0.13, F = 1;
+        if (T) { R = T[si]; G = T[si + 1]; U = T[si + 2]; } else { const m = clamp(fl * 1.5 + 0.5, 0, 1), s2 = P.fleck, ko = 1 + KORN[ny + (nx & NM)] * 0.12; R = lerp(s2[0], e[0], m) * ko; G = lerp(s2[1], e[1], m) * ko; U = lerp(s2[2], e[2], m) * ko; }
+        if (!voll || hartes) {
+          const u = (px - 0.5) / Q + 1.5 + fl * 0.32, v = (py - 0.5) / Q + 1.5 + FLECK[ny2 + ((nx + 37) & NM)] * 0.32, i = u >= 7 ? 6 : u | 0, j = v >= 7 ? 6 : v | 0, a = u - i, b = v - j, k = j * 8 + i; if (RUHIG[k] && !garten) { d[o] = R * hell * hz + 8 * (1 - hz); d[o + 1] = G * hell * hz + 5 * (1 - hz); d[o + 2] = U * hell * hz + 16 * (1 - hz); d[o + 3] = 255; continue; }
+          const korn = T ? (R + G + U) / (e[0] + e[1] + e[2]) - 1 : KORN[ny + (nx & NM)] * 0.3;
+          const k6 = Math.min(4, Math.max(0, j - 1)) * 6 + Math.min(4, Math.max(0, i - 1)), g00 = (1 - a) * (1 - b), g10 = a * (1 - b), g01 = (1 - a) * b, g11 = a * b; F = F8[k] * g00 + F8[k + 1] * g10 + F8[k + 8] * g01 + F8[k + 9] * g11 + (voll ? 0 : clamp(korn, -0.5, 0.6) * 0.14);
+          const t = voll ? 1 : clamp((F - 0.5) * scharf + 0.5, 0, 1); d[o + 3] = 255 * t; if (t < 1) offen = 1;
+          if (t === 0) { if (!garten) continue; }
+          else {
+            let mh = 0;
+            if (hartes) {
+              const H = H8[k] * g00 + H8[k + 1] * g10 + H8[k + 8] * g01 + H8[k + 9] * g11, hx = HX[k6] * g00 + HX[k6 + 1] * g10 + HX[k6 + 6] * g01 + HX[k6 + 7] * g11, hy = HY[k6] * g00 + HY[k6 + 1] * g10 + HY[k6 + 6] * g01 + HY[k6 + 7] * g11; mh = clamp((H - 0.5) * scharf + 0.5, 0, 1);
+              if (mh > 0) {
+                // Welcher Stein es ist, entscheiden die vier Zellen ringsum: So ist auch die Grenze zwischen zweien rund.
+                const m = (Math.floor(v + 0.5) + 1) * 10 + Math.floor(u + 0.5) + 1, e4 = (j + 1) * 10 + i + 1; let t2 = T10[m]; if (T10[e4] !== T10[e4 + 1] || T10[e4] !== T10[e4 + 10] || T10[e4] !== T10[e4 + 11]) { C4[0] = T10[e4]; C4[1] = T10[e4 + 1]; C4[2] = T10[e4 + 10]; C4[3] = T10[e4 + 11]; W4[0] = g00; W4[1] = g10; W4[2] = g01; W4[3] = g11; let mehr = 0; for (let q = 0; q < 4; q += 1) if (istHart(C4[q])) { let s = 0; for (let p = 0; p < 4; p += 1) if (C4[p] === C4[q]) s += W4[p]; if (s > mehr) { mehr = s; t2 = C4[q]; } } }
+                if (!istHart(t2)) for (const q of [-1, 1, -10, 10, -11, 11, -9, 9]) if (m + q >= 0 && m + q < 100 && istHart(T10[m + q])) { t2 = T10[m + q]; break; }
+                // Die Rundung: von oben links beleuchtet, unten im Schatten, oben eine helle Kante
+                const rand = clamp((0.96 - H) * 2, 0, 1); let lh = 1.02 + fl * 0.14 + hy * 1.7 + hx * 0.8 + rand * (hy * 1.1 + hx * 0.5); lh *= 1 - clamp((0.66 - H) * 4, 0, 1) * clamp(0.32 - hy * 1.6, 0, 0.5); lh = Math.max(0.3, lh);
+                const eigen = HARTSTOFF[t2] && STOFF[HARTSTOFF[t2]], c = HARTFARBE[t2] || P.fels; let r2, g2, b3; if (eigen) { r2 = eigen[si]; g2 = eigen[si + 1]; b3 = eigen[si + 2]; if (t2 === Z.KRISTALL) lh += 0.12; } else if (FE) { r2 = FE[si] * c[0] / 150; g2 = FE[si + 1] * c[1] / 146; b3 = FE[si + 2] * c[2] / 146; } else { r2 = c[0]; g2 = c[1]; b3 = c[2]; }
+                r2 *= lh; g2 *= lh; b3 *= lh; if (mh >= 1) { d[o] = r2 * hz + 8 * (1 - hz); d[o + 1] = g2 * hz + 5 * (1 - hz); d[o + 2] = b3 * hz + 16 * (1 - hz); continue; }
+                R = lerp(R * 0.5, r2, mh); G = lerp(G * 0.5, g2, mh); U = lerp(U * 0.5, b3, mh); hell = lerp(hell, 1, mh);
+              } else if (H > 0.02) hell *= 1 - H * (hy < 0 ? 1.15 : 0.5);
+            }
+            // Oben liegt Licht auf der Kante, unter ihr Schatten
+            if (!voll && mh === 0) { const gx = FX[k6] * g00 + FX[k6 + 1] * g10 + FX[k6 + 6] * g01 + FX[k6 + 7] * g11, gy = FY[k6] * g00 + FY[k6 + 1] * g10 + FY[k6 + 6] * g01 + FY[k6 + 7] * g11, kante = clamp((0.98 - F) * 2.2, 0, 1); hell += kante * (gy * 1.35 + gx * 0.5) + clamp((0.66 - F) * 8, 0, 1) * clamp(gy * 3 - 0.3, -0.3, 0.2); if (hell < 0.35) hell = 0.35; }
+          }
+        } else d[o + 3] = 255;
+        if (garten) {
+          // Der Rasen: Halme, die über die Kante ragen
+          const q = yy - rasen(clamp(Math.round(xx), 0, B - 1)) + 0.5, zack = Math.abs(((xx * 2.6 + fl * 1.4) % 1 + 1) % 1 - 0.5) * 2, lang = 0.5 + 0.9 * zack + KORN[(nx & NM) + 512] * 0.7;
+          if (q > -1.4 * lang && q < 1.1 + lang && (F > 0.3 || (q < 0.2 && zelle(S, Math.round(xx), Math.round(rasen(clamp(Math.round(xx), 0, B - 1)))) !== Z.LUFT))) { const k2 = clamp(1.32 - (q + 1.4) * 0.2 + KORN[ny + (nx & NM)] * 0.16 + (zack - 0.5) * 0.22, 0.4, 1.6); R = 96 * k2; G = 148 * k2; U = 52 * k2; hell = 1; d[o + 3] = 255; if (F < 0.98) offen = 1; } else if (d[o + 3] === 0) continue;
         }
-        r = R; gr = G; bl = U;
+        d[o] = R * hell * hz + 8 * (1 - hz); d[o + 1] = G * hell * hz + 5 * (1 - hz); d[o + 2] = U * hell * hz + 16 * (1 - hz);
       }
-      d[o] = r * hz + 8 * (1 - hz); d[o + 1] = gr * hz + 5 * (1 - hz); d[o + 2] = bl * hz + 16 * (1 - hz);
-    } }
+    }
     kachelG.putImageData(kachelBild, 0, 0); legen(vornG, kachel, Q, tx, ty); loch[(ty & (KR - 1)) * 18 + tx] = offen; if (!offen) return;
-    // Die Rückwand: dunkel, unter der Decke am dunkelsten; über dem Rasen ist Himmel
+    // Die Rückwand: derselbe Boden, dunkel; unter der Decke und an den Rändern liegt Schatten. Über dem Rasen ist Himmel.
     const e = wandBild.data;
-    for (let py = 0; py < WA; py += 1) { const hz = helle(S, ty * 4 + (py - 1) / WQ); for (let px = 0; px < WA; px += 1) {
-      const u = (px - 0.5) / WQ + 1.5, v = (py - 0.5) / WQ + 1.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * 8 + i, f00 = F8[k], f10 = F8[k + 1], f01 = F8[k + 8], f11 = F8[k + 9], F = (f00 * (1 - a) + f10 * a) * (1 - b) + (f01 * (1 - a) + f11 * a) * b, gy = (f01 - f00) * (1 - a) + (f11 - f10) * a;
-      const wx = (tx * 4 * WQ + px - 1) * 2, wy = (ty * 4 * WQ + py - 1) * 2, fl = FLECK[(wy & NM) * NG + (wx & NM)], ko = KORN[(wy & NM) * NG + (wx & NM)], yy = wy / Q - 0.4, xx = wx / Q - 0.4, o = (py * WA + px) * 4; let L = L0; if (L1 !== L0 && yy + 2.2 * Math.sin(xx * 0.17 + L1.nr) + 1.1 * Math.sin(xx * 0.43) >= L1.y) L = L1;
-      if (garten && yy < rasen(clamp(Math.round(xx), 0, B - 1)) - 0.4 + fl * 0.5) { e[o + 3] = 0; continue; }
-      const P = SCHICHT[L.art].wand, w = (1.02 + fl * 0.22 + ko * 0.1) * (1 - F * 0.72) * (gy < 0 ? 1 + gy * 0.9 : 1) * hz; e[o] = P[0] * w; e[o + 1] = P[1] * w; e[o + 2] = P[2] * w; e[o + 3] = 255;
-    } }
+    for (let py = 0; py < WA; py += 1) {
+      const hz = helle(S, ty * 4 + (py - 1) / WQ), wy = (ty * 4 * WQ + py - 1) * 2, ny = ((wy * r6) & NM) * NG, sy = ((wy + SN) % SN) * SN, yy = wy / Q - 0.4;
+      for (let px = 0; px < WA; px += 1) {
+        const u = (px - 0.5) / WQ + 1.5, v = (py - 0.5) / WQ + 1.5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * 8 + i, f00 = F8[k], f10 = F8[k + 1], f01 = F8[k + 8], f11 = F8[k + 9], F = (f00 * (1 - a) + f10 * a) * (1 - b) + (f01 * (1 - a) + f11 * a) * b;
+        const v3 = Math.max(0, v - 1.15), u3 = Math.max(0, u - 0.35), i3 = Math.floor(u3), j3 = Math.floor(v3), a3 = u3 - i3, b3 = v3 - j3, k3 = j3 * 8 + i3, W = (F8[k3] * (1 - a3) + F8[k3 + 1] * a3) * (1 - b3) + (F8[k3 + 8] * (1 - a3) + F8[k3 + 9] * a3) * b3;
+        const wx = (tx * 4 * WQ + px - 1) * 2, nx = wx * r6, fl = FLECK[ny + (nx & NM)], xx = wx / Q - 0.4, o = (py * WA + px) * 4; let L = L0, T = A0; if (zwei && yy >= grenze(L1, xx)) { L = L1; T = A1; }
+        if (garten && yy < rasen(clamp(Math.round(xx), 0, B - 1)) - 0.4 + fl * 0.5) { e[o + 3] = 0; continue; }
+        const P = SCHICHT[L.art], q = P.wand, w = (1.12 + fl * 0.22) * (1 - F * 0.5) * (1 - W * 0.5) * hz, si = (sy + (wx + SN) % SN) * 4;
+        if (T) { const p = P.erde; e[o] = T[si] * q[0] / p[0] * w; e[o + 1] = T[si + 1] * q[1] / p[1] * w; e[o + 2] = T[si + 2] * q[2] / p[2] * w; } else { e[o] = q[0] * w; e[o + 1] = q[1] * w; e[o + 2] = q[2] * w; } e[o + 3] = 255;
+      }
+    }
     wandG.putImageData(wandBild, 0, 0); legen(hintenG, wand, WQ, tx, ty);
   }
   function bodenTakt(S) {
@@ -653,7 +707,7 @@
     for (let ty = Math.max(0, von); ty <= bis + 2; ty += 1) for (let tx = 0; tx < 18; tx += 1) {
       const i = (ty & (KR - 1)) * 18 + tx, stand = ty * 65536 + S.kachel[(ty & 127) * 18 + tx]; if (gemalt[i] === stand) continue;
       // Was erst noch ins Bild kommt, verteilt sich auf mehrere Bilder.
-      if (ty > bis) { if (frei <= 0) continue; frei -= 12; } gemalt[i] = stand; malKachel(S, tx, ty);
+      if (ty > bis) { if (frei <= 0) continue; frei -= Q > 12 ? 20 : 12; } gemalt[i] = stand; malKachel(S, tx, ty);
     }
   }
   // Den Ring aufs Bild, Kachelreihe um Kachelreihe; von der Rückwand nur, wo ein Loch ist
@@ -677,15 +731,18 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Lava, Wasser, Gas und Feuer: jedes Bild neu, je Zelle 3 × 3 Punkte
+  // Lava, Wasser, Gas und Feuer: jedes Bild neu, je Zelle 4 × 4 Punkte
   // ---------------------------------------------------------------------------
-  const FQ = 3; let fluss = null, flussG = null, flussBild = null, F32 = null;
-  const GLUT = new Uint32Array(64), HITZE = new Uint32Array(64);
-  (() => { const stufen = [[0, 96, 16, 10], [0.28, 190, 44, 10], [0.55, 246, 104, 14], [0.8, 255, 176, 40], [1, 255, 238, 150]]; for (let i = 0; i < 64; i += 1) { const t = i / 63; let k = 1; while (stufen[k][0] < t) k += 1; const a = stufen[k - 1], b = stufen[k], f = (t - a[0]) / (b[0] - a[0]), c = [1, 2, 3].map((q) => Math.round(lerp(a[q], b[q], f))); GLUT[i] = (c[2] << 16) | (c[1] << 8) | c[0]; HITZE[i] = (Math.round(lerp(60, 230, t)) << 16) | (Math.round(lerp(160, 255, t)) << 8) | 255; } })();
+  const FQ = 4; let fluss = null, flussG = null, flussBild = null, F32 = null;
+  const GLUT = new Uint32Array(64), HITZE = new Uint32Array(64), GLUTFARBE = [];
+  (() => { const stufen = [[0, 62, 12, 12], [0.18, 122, 22, 10], [0.38, 206, 52, 10], [0.6, 248, 112, 16], [0.82, 255, 184, 48], [1, 255, 240, 160]]; for (let i = 0; i < 64; i += 1) { const t = i / 63; let k = 1; while (stufen[k][0] < t) k += 1; const a = stufen[k - 1], b = stufen[k], f = (t - a[0]) / (b[0] - a[0]), c = GLUTFARBE[i] = [1, 2, 3].map((q) => Math.round(lerp(a[q], b[q], f))); GLUT[i] = (c[2] << 16) | (c[1] << 8) | c[0]; HITZE[i] = (Math.round(lerp(60, 230, t)) << 16) | (Math.round(lerp(160, 255, t)) << 8) | 255; } })();
+  // Wie heiss die Lava an einer Stelle ist: dunkle Schollen, dazwischen helle Adern (lava.webp)
+  const LAVA = new Float32Array(NG * NG); for (let i = 0; i < LAVA.length; i += 1) LAVA[i] = clamp(0.45 + FLECK[i] * 0.8, 0, 1);
+  function lavaMachen() { const b = BILD.lava; if (b) { const c = leinwand(NG, NG), q = c.getContext("2d", { willReadFrequently: true }); q.imageSmoothingQuality = "high"; q.drawImage(b, 0, 0, NG, NG); const d = q.getImageData(0, 0, NG, NG).data; for (let i = 0; i < LAVA.length; i += 1) LAVA[i] = d[i * 4] / 255; } glutbandMalen(); }
   // Damit die Ränder nicht zacken, wird je Stoff (Lava, Wasser, Gas und Feuer) erst
   // weich gerechnet, wie voll jede Zelle und ihre Nachbarn sind. Feste Erde zählt
   // als voll: Der Stoff läuft unter ihren weichen Rand hinein, ohne Fuge.
-  let VOLL = null, WEICH = null; const GRUPPE = [0, 0, 0, 1, 2, 0, 0, 3, 3, 0, 0, 0];
+  let VOLL = null, WEICH = null; const GRUPPE = [0, 0, 0, 1, 2, 0, 0, 3, 3, 0, 0, 0], ZEILE = Array.from({ length: FQ }, () => ({ a: 0, b: 0, f: 0, c: 0, d: 0, h: 0, w: 0, u: 0, v: 0 }));
   function maleFluss(S) {
     const weg = S.aus && S.grund === "gas"; // Die Explosion hat das Gas ringsum verbraucht.
     const z0 = Math.max(0, Math.floor(kamera.y - view.vor)), n = view.reihen + 1, t = state.zeit, W = B * FQ, w = S.w, N = (n + 4) * B; F32.fill(0); baenderLeeren();
@@ -696,24 +753,34 @@
       for (let j = 0; j < n + 4; j += 1) { const y = z0 - 2 + j; if (y < S.oben || y < 0) continue; const o = (y & 511) * B, i = j * B; for (let x = 0; x < B; x += 1) { const v = w[o + x]; if (FEST[v]) V[i + x] = 1; else if (GRUPPE[v] === g3 && !(weg && g3 === 3 && Math.hypot(x - S.x, y - S.y) < 16)) V[i + x] = 1; } }
       for (let j = 1; j < n + 3; j += 1) for (let x = 0; x < B; x += 1) { const i = j * B + x, l = x > 0 ? i - 1 : i, r = x < B - 1 ? i + 1 : i, m = l - i, p = r - i; F[i] = (V[i] * 4 + (V[l] + V[r] + V[i - B] + V[i + B]) * 2 + V[i - B + m] + V[i - B + p] + V[i + B + m] + V[i + B + p]) * 0.0625; }
     }
-    const hin = Math.floor(t * 9), ab = Math.floor(t * 22);
+    // Zwei Lagen Glut: Die Schollen ziehen träge, die hellen Adern darüber schneller.
+    const traege = t * 11, schnell = t * 27, hin = Math.floor(t * 12), ab = Math.floor(t * 29);
     for (let j = 0; j < n; j += 1) {
       const y = z0 + j; if (y < S.oben || !(S.fl[y & 511] || S.na[y & 511] || S.fl[(y - 1) & 511] || S.fl[(y + 1) & 511] || S.na[(y - 1) & 511] || S.na[(y + 1) & 511])) continue;
       const o = (y & 511) * B, a = ((y - 1) & 511) * B, u = ((y + 1) & 511) * B, zeile = j * FQ * W;
+      for (let q = 0; q < FQ; q += 1) {
+        const Z2 = ZEILE[q], Y = y * FQ + q, p1 = Y - traege, p2 = Y - schnell, i1 = Math.floor(p1), i2 = Math.floor(p2); Z2.a = (i1 & NM) * NG; Z2.b = ((i1 + 1) & NM) * NG; Z2.f = p1 - i1; Z2.c = (i2 & NM) * NG; Z2.d = ((i2 + 1) & NM) * NG; Z2.h = p2 - i2; Z2.w = Math.round(3 * Math.sin(Y * 0.06 + t * 0.8) + 1.6 * Math.sin(Y * 0.17 - t * 1.3)) + 256;
+        Z2.u = Math.floor(11 * Math.sin(t * 0.9 + Y * 0.045)); Z2.v = Y * 0.75;
+      }
       for (let x = 0; x < B; x += 1) {
         const l = x > 0 ? x - 1 : x, r = x < B - 1 ? x + 1 : x; let T = w[o + x], G = GRUPPE[T]; if (!G) { for (const v of [w[a + x], w[u + x], w[o + l], w[o + r], w[a + l], w[a + r], w[u + l], w[u + r]]) if (GRUPPE[v]) { T = v; G = GRUPPE[v]; break; } if (!G) continue; }
-        const F = WEICH[G], V = VOLL[G], i0 = (j + 2) * B + x, dl = l - x, dr = r - x, tropfen = GRUPPE[w[o + x]] === G && V[i0] ? 1 : 0; band(j, x);
-        for (let q = 0; q < 3; q += 1) for (let p = 0; p < 3; p += 1) {
-          const A = p === 1 ? 0 : 1 / 3, C = q === 1 ? 0 : B, dx = p === 0 ? dl : dr, dy = q === 0 ? -C : C, c = C ? 1 / 3 : 0; let f0 = (1 - A) * ((1 - c) * F[i0] + c * F[i0 + dy]) + A * ((1 - c) * F[i0 + dx] + c * F[i0 + dy + dx]); if (tropfen && p === 1 && q === 1 && f0 < 0.5) f0 = 0.5;
-          let al = (f0 - 0.34) * 6; if (al <= 0) continue; if (al > 1) al = 1; const rand = f0 < 0.8 ? 0.8 - f0 : 0, X = x * 3 + p, Y = y * 3 + q, i = zeile + q * W + X;
-          if (T === 3) { const f = FLECK[((Y - ab) & NM) * NG + ((X * 2 + hin) & NM)] * 0.6 + FLECK[((Y * 2 + hin) & NM) * NG + ((X * 3 - hin * 2) & NM)] * 0.4, k = 0.52 + f * 0.75 + rand * 0.8; F32[i] = ((al * 255) << 24) | GLUT[k <= 0 ? 0 : k >= 1 ? 63 : (k * 63) | 0]; }
-          else if (T === 4) { const f = FLECK[((Y + hin) & NM) * NG + ((X * 2 + hin * 2) & NM)], k = rand * 200 + f * 34; F32[i] = ((al * 200) << 24) | (clamp(190 + k, 0, 255) << 16) | (clamp(138 + k, 0, 255) << 8) | clamp(50 + k, 0, 255); }
-          else if (T === 7) {
-            // Gas ist keine Flüssigkeit: weiche Ränder, durchscheinende Schwaden, die ziehen
-            const zug = Math.floor(9 * Math.sin(t * 0.9 + Y * 0.06)), f = FLECK[((Y - hin) & NM) * NG + ((X + zug) & NM)] * 0.65 + FLECK[((Y * 2 - hin * 2) & NM) * NG + ((X * 2 - zug) & NM)] * 0.35, d = clamp((f0 - 0.3) * 1.7, 0, 1), h = 0.35 + f * 1.3;
-            F32[i] = (clamp(Math.round(d * (128 + f * 150)), 0, 240) << 24) | (clamp(Math.round(56 + h * 60), 0, 255) << 16) | (clamp(Math.round(186 + h * 66), 0, 255) << 8) | clamp(Math.round(138 + h * 96), 0, 255);
+        const F = WEICH[G], V = VOLL[G], i0 = (j + 2) * B + x, dl = l - x, dr = r - x, tropfen = GRUPPE[w[o + x]] === G && V[i0] ? 1 : 0, spiegel = T === 4 && w[a + x] === 1; band(j, x);
+        for (let q = 0; q < FQ; q += 1) {
+          const Z2 = ZEILE[q], Y = y * FQ + q, dy = q < 2 ? -B : B, c = q === 0 || q === 3 ? 0.375 : 0.125;
+          for (let p = 0; p < FQ; p += 1) {
+            const A = p === 0 || p === 3 ? 0.375 : 0.125, dx = p < 2 ? dl : dr; let f0 = (1 - A) * ((1 - c) * F[i0] + c * F[i0 + dy]) + A * ((1 - c) * F[i0 + dx] + c * F[i0 + dy + dx]); if (tropfen && f0 < 0.55) f0 = Math.max(f0, A < 0.2 && c < 0.2 ? 0.55 : A < 0.2 || c < 0.2 ? 0.41 : 0);
+            let al = (f0 - 0.34) * 6.5; if (al <= 0) continue; if (al > 1) al = 1; const rand = f0 < 0.8 ? 0.8 - f0 : 0, X = x * FQ + p, i = zeile + q * W + X;
+            if (T === 3) {
+              const x1 = (X + Z2.w) & NM, x2 = (300 - X + Z2.w) & NM, h1 = LAVA[Z2.a + x1] * (1 - Z2.f) + LAVA[Z2.b + x1] * Z2.f, h2 = LAVA[Z2.c + x2] * (1 - Z2.h) + LAVA[Z2.d + x2] * Z2.h, k = 0.27 + h1 * 0.52 + h2 * 0.26 + rand * 0.95; F32[i] = ((al * 255) << 24) | GLUT[k >= 1 ? 63 : (k * 63) | 0];
+            } else if (T === 4) {
+              // Wasser: Lichtnetze, die ineinander ziehen, und oben ein heller Saum
+              const f = FLECK[((Z2.v + hin) & NM) * NG + ((X * 0.75 + hin) & NM)] + FLECK[((Z2.v * 1.3 - hin) & NM) * NG + ((X + 41 - hin) & NM)], netz = f < 0 ? 1 + f * 2.6 : 1 - f * 2.6, k = rand * 170 + (netz > 0 ? netz * netz * netz * 30 : 0) + f * 9 + (spiegel && q === 0 ? 95 : spiegel && q === 1 ? 40 : 0); F32[i] = ((al * 205) << 24) | (clamp(186 + k, 0, 255) << 16) | (clamp(132 + k, 0, 255) << 8) | clamp(40 + k, 0, 255);
+            } else if (T === 7) {
+              // Gas ist keine Flüssigkeit: weiche Ränder, durchscheinende Schwaden, die ziehen
+              const f = FLECK[((Z2.v - hin) & NM) * NG + ((X * 0.75 + Z2.u) & NM)] * 0.62 + FLECK[((Z2.v * 2 - hin * 2) & NM) * NG + ((X * 1.5 - Z2.u) & NM)] * 0.38, d = clamp((f0 - 0.3) * 1.7, 0, 1), h = 0.35 + f * 1.5;
+              F32[i] = (clamp(Math.round(d * (134 + f * 170)), 0, 240) << 24) | (clamp(Math.round(48 + h * 62), 0, 255) << 16) | (clamp(Math.round(184 + h * 70), 0, 255) << 8) | clamp(Math.round(128 + h * 104), 0, 255);
+            } else { const f = KORN[((Y - ab * 3) & NM) * NG + ((X + ab) & NM)]; F32[i] = ((al * 255) << 24) | HITZE[clamp(Math.round((0.6 + f * 0.6) * 63), 0, 63)]; }
           }
-          else { const f = KORN[((Y - ab * 3) & NM) * NG + ((X + ab) & NM)]; F32[i] = ((al * 255) << 24) | HITZE[clamp(Math.round((0.6 + f * 0.6) * 63), 0, 63)]; }
         }
       }
     }
@@ -754,7 +821,7 @@
   // ---------------------------------------------------------------------------
   // Vorgemaltes: Dinge, der Himmel über dem Garten, der Fels neben der Welt
   // ---------------------------------------------------------------------------
-  // Alles in Zellen gezeichnet; später können Bilder an ihre Stelle treten.
+  // Alles in Zellen: aus dem Bogen dinge.webp; bis er da ist, gezeichnet.
   const DING = {}; let himmel = null, seiten = null;
   function ding(name, w, h, mal) { const k = view.s * view.dpr, c = leinwand(w * k, h * k), q = c.getContext("2d"); q.scale(k, k); q.translate(w / 2, h / 2); q.lineJoin = q.lineCap = "round"; mal(q); DING[name] = { c, w, h }; }
   function setzDing(name, x, y, w = 0, gr = 1, deck = 1) { const D = DING[name]; if (!D) return; const [a, b] = zuBild(x, y), s = view.s * gr; if (deck < 1) g.globalAlpha = deck; if (w) { g.save(); g.translate(a, b); g.rotate(w); g.drawImage(D.c, -D.w * s / 2, -D.h * s / 2, D.w * s, D.h * s); g.restore(); } else g.drawImage(D.c, a - D.w * s / 2, b - D.h * s / 2, D.w * s, D.h * s); if (deck < 1) g.globalAlpha = 1; }
@@ -762,7 +829,19 @@
   const kreis = (q, x, y, r, f) => { q.beginPath(); q.arc(x, y, r, 0, TAU); q.fillStyle = f; q.fill(); };
   const oval = (q, x, y, a, b, f, w = 0) => { q.beginPath(); q.ellipse(x, y, a, b, w, 0, TAU); q.fillStyle = f; q.fill(); };
   const linie = (q, p, b, f) => { q.beginPath(); p.forEach(([x, y], i) => (i ? q.lineTo(x, y) : q.moveTo(x, y))); q.lineWidth = b; q.strokeStyle = f; q.stroke(); };
+  // Woher im Bogen (dinge.webp) und wie gross, in Zellen: x, y, Breite, Höhe, Zellen breit, Zellen hoch, Schein
+  const BOGEN = {
+    gold: [676, 478, 150, 136, 6, 5.44, "rgba(255,190,50,.6)"], edel: [830, 478, 150, 126, 6, 5.04, "rgba(90,235,255,.75)"], brocken: [224, 264, 210, 209, 7.7, 7.7, "rgba(12,6,8,.95)"], knochen: [328, 652, 220, 89, 8.8, 3.6], wurm: [442, 478, 230, 155, 8.6, 5.8], topf: [94, 478, 170, 168, 6.4, 6.3],
+    warnung: [266, 0, 165, 240, 8.2, 11.9], krug: [702, 264, 137, 190, 6.2, 8.6], ammonit: [0, 264, 220, 210, 9, 8.6], fisch: [499, 0, 340, 211, 14, 8.7], fischli: [174, 652, 150, 113, 4.8, 3.6], balken: [435, 0, 60, 240, 2.3, 9.2], sturz: [552, 652, 260, 72, 10.6, 2.4], lore: [438, 264, 260, 200, 13, 10],
+    lampe: [0, 478, 90, 170, 3.8, 7.2, "rgba(255,196,90,.8)"], zwerg: [0, 0, 151, 260, 6.8, 11.7], blume: [843, 264, 102, 170, 4.4, 7.3], helm: [0, 652, 170, 121, 6.2, 4.4], rauch: [268, 478, 170, 162, 6, 5.7], leiter0: [156, 58, 104, 22, 3.8, 1], leiter1: [156, 80, 104, 22, 3.8, 1],
+  };
+  const ausBogen = (q, n, x, y, w, h) => { const b = BOGEN[n]; q.imageSmoothingQuality = "high"; q.drawImage(BILD.dinge, b[0], b[1], b[2], b[3], x, y, w, h); };
   function dingeMalen() {
+    if (!BILD.dinge) { dingeZeichnen(); return; }
+    for (const [n, [, , , , w, h, schein]] of Object.entries(BOGEN)) { const r = schein ? 1.6 : 0; ding(n, w + 2 * r, h + 2 * r, (q) => { if (schein) { q.shadowColor = schein; q.shadowBlur = view.s * view.dpr * 1.4; } ausBogen(q, n, -w / 2, -h / 2, w, h); }); }
+  }
+  function helmMalen(q) { if (BILD.dinge) ausBogen(q, "helm", -3.1, -2.5, 6.2, 4.4); else helmZeichnen(q); }
+  function dingeZeichnen() {
     ding("gold", 7.6, 7.2, (q) => {
       q.shadowColor = "rgba(255,190,40,.55)"; q.shadowBlur = view.s * view.dpr * 1.2; vieleck(q, [[-2.7, 0.3], [-2, -1.6], [-0.4, -2.4], [1.6, -1.9], [2.7, -0.2], [2.1, 1.7], [0.2, 2.3], [-1.8, 1.8]], "#e8a417"); q.shadowBlur = 0;
       vieleck(q, [[-2, -1.6], [-0.4, -2.4], [0.4, -0.7], [-1.1, -0.1]], "#ffe588"); vieleck(q, [[-0.4, -2.4], [1.6, -1.9], [1.5, -0.4], [0.4, -0.7]], "#ffd14a"); vieleck(q, [[1.6, -1.9], [2.7, -0.2], [1.5, -0.4]], "#f3b426"); vieleck(q, [[-2.7, 0.3], [-1.1, -0.1], [-0.6, 1.4], [-1.8, 1.8]], "#ffd14a"); vieleck(q, [[0.4, -0.7], [1.5, -0.4], [2.1, 1.7], [0.2, 2.3], [-0.6, 1.4], [-1.1, -0.1]], "#f0ae22"); vieleck(q, [[0.2, 2.3], [2.1, 1.7], [0.9, 1]], "#b87508"); linie(q, [[-1.7, -1.3], [-0.6, -1.9]], 0.34, "#fff8d8");
@@ -788,33 +867,41 @@
     ding("lampe", 5, 8, (q) => { linie(q, [[0, -4], [0, -1.6]], 0.22, "#20242c"); vieleck(q, [[-1.2, -1.4], [1.2, -1.4], [0.8, -2.2], [-0.8, -2.2]], "#20242c"); q.shadowColor = "rgba(255,200,90,.9)"; q.shadowBlur = view.s * view.dpr * 2; q.fillStyle = "#ffdc83"; q.fillRect(-0.85, -1.4, 1.7, 2.2); q.shadowBlur = 0; q.fillStyle = "#20242c"; q.fillRect(-1.1, 0.8, 2.2, 0.5); });
     ding("zwerg", 9, 13, (q) => { vieleck(q, [[-2.3, 5.6], [-1.9, 0.4], [1.9, 0.4], [2.3, 5.6]], "#3f6fb0"); q.fillStyle = "#4a2f1c"; q.fillRect(-2.2, 3, 4.4, 0.8); oval(q, 0, -0.4, 1.7, 1.6, "#f0b48e"); vieleck(q, [[-1.8, -0.2], [1.8, -0.2], [0, 3.6]], "#f4f0e6"); vieleck(q, [[-2.1, -1.2], [2.1, -1.2], [0.5, -5.8]], "#d2382c"); kreis(q, 0, 0, 0.5, "#e58a68"); kreis(q, -0.7, -0.6, 0.2, "#1d1a18"); kreis(q, 0.7, -0.6, 0.2, "#1d1a18"); linie(q, [[3.2, 5.6], [3.2, -2]], 0.3, "#7a5230"); });
     ding("blume", 5, 8, (q) => { linie(q, [[0, 4], [0.2, -1]], 0.36, "#4c8a3a"); for (let i = 0; i < 6; i += 1) { const w = i * TAU / 6; kreis(q, 0.2 + Math.cos(w) * 1, -1.6 + Math.sin(w) * 1, 0.66, "#fff"); } kreis(q, 0.2, -1.6, 0.7, "#f6c133"); });
-    ding("helm", 7, 5, helmMalen);
+    ding("helm", 7, 5, helmZeichnen);
   }
-  function helmMalen(q) { oval(q, 0, 1.1, 2.8, 0.7, "#8a5a08"); q.beginPath(); q.arc(0, 1, 2.2, Math.PI, 0); q.closePath(); q.fillStyle = "#ffc928"; q.fill(); q.beginPath(); q.arc(-0.4, 0.9, 1.6, Math.PI * 1.02, Math.PI * 1.5); q.lineWidth = 0.4; q.strokeStyle = "#ffe98f"; q.stroke(); q.fillStyle = "#e0a512"; q.fillRect(-2.7, 0.75, 5.4, 0.6); kreis(q, 0.9, -0.2, 0.8, "#4a4f5c"); kreis(q, 1, -0.2, 0.52, "#fffbe0"); }
+  function helmZeichnen(q) { oval(q, 0, 1.1, 2.8, 0.7, "#8a5a08"); q.beginPath(); q.arc(0, 1, 2.2, Math.PI, 0); q.closePath(); q.fillStyle = "#ffc928"; q.fill(); q.beginPath(); q.arc(-0.4, 0.9, 1.6, Math.PI * 1.02, Math.PI * 1.5); q.lineWidth = 0.4; q.strokeStyle = "#ffe98f"; q.stroke(); q.fillStyle = "#e0a512"; q.fillRect(-2.7, 0.75, 5.4, 0.6); kreis(q, 0.9, -0.2, 0.8, "#4a4f5c"); kreis(q, 1, -0.2, 0.52, "#fffbe0"); }
 
   function himmelMalen() {
     // Von der obersten Zeile des Starts bis zum Rasen, über die ganze Breite
-    const k = view.dpr, h = Math.ceil((view.oben + (HIMMEL_Y + 22) * view.s) * k); himmel = leinwand(canvas.width, h); const q = himmel.getContext("2d"), v = q.createLinearGradient(0, 0, 0, h);
+    const k = view.dpr, h = Math.ceil((view.oben + (HIMMEL_Y + 22) * view.s) * k); himmel = leinwand(canvas.width, h); const q = himmel.getContext("2d"), v = q.createLinearGradient(0, 0, 0, h), bild = BILD.himmel, berg = BILD.vulkan; q.imageSmoothingQuality = "high";
     v.addColorStop(0, "#27264f"); v.addColorStop(0.42, "#7a3f63"); v.addColorStop(0.72, "#e07a4a"); v.addColorStop(1, "#ffc26a"); q.fillStyle = v; q.fillRect(0, 0, himmel.width, h);
+    // Das Bild reicht bis hinter den Rasen und füllt die Breite.
+    if (bild) { const hh = (view.oben + (HIMMEL_Y + 17.5) * view.s) * k, m = Math.max(himmel.width / bild.width, hh / bild.height); q.fillStyle = "#3a2b4a"; q.fillRect(0, hh - 1, himmel.width, h); q.drawImage(bild, (himmel.width - bild.width * m) / 2, hh - bild.height * m, bild.width * m, bild.height * m); }
     // Weltkoordinaten: Zeile 0 liegt so hoch, dass der Start passt.
     q.scale(k, k); q.translate(view.ox, view.oben + HIMMEL_Y * view.s); q.scale(view.s, view.s); const l = -view.ox / view.s - 2, r = B + view.ox / view.s + 2;
-    for (let i = 0; i < 26; i += 1) { const x = l + ((i * 37.7) % 100) / 100 * (r - l), y = -34 + ((i * 53.3) % 100) / 100 * 26; kreis(q, x, y, 0.12 + (i % 3) * 0.05, "rgba(255,240,220,.6)"); }
-    const kette = (y, a, f, n) => { q.beginPath(); q.moveTo(l, 24); for (let x = l; x <= r + 1; x += 1.5) q.lineTo(x, y - a * (Math.abs(Math.sin(x * 0.071 + n)) * 0.7 + Math.abs(Math.sin(x * 0.163 + n * 2)) * 0.3)); q.lineTo(r, 24); q.fillStyle = f; q.fill(); };
-    kette(9, 7, "#8c4a5e", 1); kette(12, 5, "#6d3a50", 3);
-    // Der Vulkan
+    if (!bild) {
+      for (let i = 0; i < 26; i += 1) { const x = l + ((i * 37.7) % 100) / 100 * (r - l), y = -34 + ((i * 53.3) % 100) / 100 * 26; kreis(q, x, y, 0.12 + (i % 3) * 0.05, "rgba(255,240,220,.6)"); }
+      const kette = (y, a, f, n) => { q.beginPath(); q.moveTo(l, 24); for (let x = l; x <= r + 1; x += 1.5) q.lineTo(x, y - a * (Math.abs(Math.sin(x * 0.071 + n)) * 0.7 + Math.abs(Math.sin(x * 0.163 + n * 2)) * 0.3)); q.lineTo(r, 24); q.fillStyle = f; q.fill(); };
+      kette(9, 7, "#8c4a5e", 1); kette(12, 5, "#6d3a50", 3);
+    }
+    // Der Vulkan: Die Mitte des Kraters liegt genau dort, wo es ausbricht.
+    if (berg) { const w = 86, hh = 26; q.drawImage(berg, VULKAN.x - 0.506 * w, VULKAN.y - 0.054 * hh, w, hh); return; }
     q.beginPath(); q.moveTo(30, 16); q.bezierCurveTo(44, 11, 52, 0, VULKAN.x - 3.4, VULKAN.y); q.lineTo(VULKAN.x + 3.4, VULKAN.y + 0.3); q.bezierCurveTo(68, 0, 78, 9, 98, 16); q.closePath(); const w = q.createLinearGradient(40, 0, 86, 0); w.addColorStop(0, "#5d3246"); w.addColorStop(0.45, "#4a2739"); w.addColorStop(1, "#2f1a2b"); q.fillStyle = w; q.fill();
     vieleck(q, [[VULKAN.x - 3.4, VULKAN.y], [VULKAN.x + 3.4, VULKAN.y + 0.3], [VULKAN.x + 5.4, VULKAN.y + 5], [VULKAN.x + 2.4, VULKAN.y + 3.4], [VULKAN.x + 0.4, VULKAN.y + 6], [VULKAN.x - 2, VULKAN.y + 3.6], [VULKAN.x - 4.6, VULKAN.y + 5]], "rgba(255,220,196,.32)");
   }
   const HIMMEL_Y = 25, VULKAN = { x: 60, y: -7 };
-  // Fels links und rechts der Welt, für breite Schirme
+  // Fels links und rechts der Welt, für breite Schirme; obenauf derselbe Rasen wie im Garten
+  let rasenband = null;
+  function rasenMalen(w, s) { rasenband = leinwand(w, 3.6 * s); const q = rasenband.getContext("2d"), z = kern.wuerfel(9), n = Math.ceil(w / s / 0.2); for (let r = 0; r < 3; r += 1) for (let i = 0; i < n; i += 1) { const x = (i + z()) * 0.2 * s, h = (0.8 + z() * 1.1 - r * 0.25) * s, y = (1.7 + r * 0.5) * s, k = 1.2 - r * 0.2 + (z() - 0.5) * 0.4; q.fillStyle = `rgb(${Math.round(96 * k)},${Math.round(148 * k)},${Math.round(52 * k)})`; q.beginPath(); q.moveTo(x - 0.17 * s, y + 0.7 * s); q.lineTo(x + (z() - 0.5) * 0.4 * s, y - h); q.lineTo(x + 0.17 * s, y + 0.7 * s); q.fill(); } }
   function seitenMalen() {
-    seiten = null; if (view.ox < 1) return; const k = view.dpr, w = view.ox * k, h = 128 * view.s * k, c = leinwand(w, h), q = c.getContext("2d"), z = kern.wuerfel(5); q.fillStyle = "#1d1719"; q.fillRect(0, 0, w, h);
-    const s = view.s * k, n = Math.ceil(w / s / 9) + 1; for (let i = -1; i < 15; i += 1) for (let j = 0; j < n; j += 1) { const ii = (i + 14) % 14, zz = kern.wuerfel(ii * 97 + j * 31 + 7), cx = w - (j * 9 + (ii % 2) * 4.5 + zz() * 2) * s, cy = (i * 128 / 14 + 4 + zz() * 2) * s, hell = 34 + zz() * 16 - j * 2, p = []; for (let a = 0; a < 7; a += 1) { const u = a / 7 * TAU + zz() * 0.5, rr = (4.4 + zz() * 1.4) * s; p.push([cx + Math.cos(u) * rr * 1.15, cy + Math.sin(u) * rr]); } vieleck(q, p, `rgb(${hell + 6},${hell - 2},${hell})`); q.lineWidth = s * 0.35; q.strokeStyle = "rgba(10,6,8,.7)"; q.stroke(); linie(q, [p[4], p[5]], s * 0.4, "rgba(255,235,220,.09)"); }
-    z(); const v = q.createLinearGradient(0, 0, w, 0); v.addColorStop(0, "rgba(6,4,7,.75)"); v.addColorStop(0.7, "rgba(6,4,7,.25)"); v.addColorStop(1, "rgba(6,4,7,0)"); q.fillStyle = v; q.fillRect(0, 0, w, h); const re = leinwand(w, h), p = re.getContext("2d"); p.scale(-1, 1); p.drawImage(c, -re.width, 0); seiten = [c, re];
+    seiten = null; if (view.ox < 1) return; const k = view.dpr, w = view.ox * k, s = view.s * k; rasenMalen(w, s); const bild = BILD.fels, h = (bild ? 96 : 128) * s, c = leinwand(w, h), q = c.getContext("2d"), v = q.createLinearGradient(0, 0, w, 0); q.fillStyle = "#1d1719"; q.fillRect(0, 0, w, h);
+    if (bild) { q.imageSmoothingQuality = "high"; for (let x = w; x > 0; x -= 48 * s) for (const y of [0, c.height / 2]) q.drawImage(bild, x - 48 * s, y, 48 * s + 0.5, c.height / 2 + 0.5); q.fillStyle = "rgba(20,12,18,.7)"; q.fillRect(0, 0, w, h); }
+    else { const n = Math.ceil(w / s / 9) + 1; for (let i = -1; i < 15; i += 1) for (let j = 0; j < n; j += 1) { const ii = (i + 14) % 14, zz = kern.wuerfel(ii * 97 + j * 31 + 7), cx = w - (j * 9 + (ii % 2) * 4.5 + zz() * 2) * s, cy = (i * 128 / 14 + 4 + zz() * 2) * s, hell = 34 + zz() * 16 - j * 2, p = []; for (let a = 0; a < 7; a += 1) { const u = a / 7 * TAU + zz() * 0.5, rr = (4.4 + zz() * 1.4) * s; p.push([cx + Math.cos(u) * rr * 1.15, cy + Math.sin(u) * rr]); } vieleck(q, p, `rgb(${hell + 6},${hell - 2},${hell})`); q.lineWidth = s * 0.35; q.strokeStyle = "rgba(10,6,8,.7)"; q.stroke(); linie(q, [p[4], p[5]], s * 0.4, "rgba(255,235,220,.09)"); } }
+    v.addColorStop(0, "rgba(6,4,7,.75)"); v.addColorStop(0.7, "rgba(6,4,7,.25)"); v.addColorStop(1, "rgba(6,4,7,0)"); q.fillStyle = v; q.fillRect(0, 0, w, h); const re = leinwand(w, h), p = re.getContext("2d"); p.scale(-1, 1); p.drawImage(c, -re.width, 0); seiten = [c, re];
   }
   function vormalen() {
     bodenAnlegen(); gemalt.fill(-1); grundMalen(); fluss = leinwand(B * FQ, (view.reihen + 1) * FQ); flussG = fluss.getContext("2d"); flussBild = flussG.createImageData(fluss.width, fluss.height); F32 = new Uint32Array(flussBild.data.buffer);
-    nacht = leinwand(B, view.reihen + 1); nachtG = nacht.getContext("2d"); nachtBild = nachtG.createImageData(B, view.reihen + 1); LI = new Float32Array(B * (view.reihen + 1 + LV)); dingeMalen(); himmelMalen(); seitenMalen();
+    nacht = leinwand(B, view.reihen + 1); nachtG = nacht.getContext("2d"); nachtBild = nachtG.createImageData(B, view.reihen + 1); LI = new Float32Array(B * (view.reihen + 1 + LV)); dingeMalen(); himmelMalen(); seitenMalen(); maulMachen(); schachtPlanen();
   }
 
   // ---------------------------------------------------------------------------
@@ -823,7 +910,7 @@
   const TEILE = [], TEIL_MAX = 260; for (let i = 0; i < TEIL_MAX; i += 1) TEILE.push({ leben: 0 }); let teilZ = 0;
   function teil(x, y, vx, vy, leben, r, farbe, o = {}) {
     if (state.stumm) return; const p = TEILE[teilZ]; teilZ = (teilZ + 1) % TEIL_MAX;
-    p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.leben = leben; p.r = r; p.f = farbe; p.fall = o.fall || 0; p.bremse = o.bremse ?? 1.5; p.eckig = Boolean(o.eckig); p.w = o.w || 0; p.wd = o.wd || 0;
+    p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.leben = leben; p.r = r; p.f = farbe; p.fall = o.fall || 0; p.bremse = o.bremse ?? 1.5; p.eckig = Boolean(o.eckig); p.krume = Boolean(o.krume); p.w = o.w || 0; p.wd = o.wd || 0;
   }
   function funken(x, y, n, tempo, farbe, o = {}) { const m = ruhig() ? n * 0.4 : n; for (let i = 0; i < m; i += 1) { const w = Math.random() * TAU, t = tempo * (0.3 + Math.random()); teil(x, y, Math.cos(w) * t, Math.sin(w) * t, (o.leben || 0.6) * zufallig(0.5, 1.2), (o.r || 0.08) * zufallig(0.6, 1.3), farbe, o); } }
   const ZAHLEN = [];
@@ -838,10 +925,11 @@
     for (let i = ZAHLEN.length - 1; i >= 0; i -= 1) { ZAHLEN[i].t += dt; if (ZAHLEN[i].t > 0.9) ZAHLEN.splice(i, 1); }
     state.ruck = Math.max(0, state.ruck - dt * 2.8); state.blitz = Math.max(0, state.blitz - dt * 3.4);
   }
-  function maleTeile() {
-    for (const p of TEILE) if (p.leben > 0) {
+  // Krumen fliegen hinter dem Maulwurf vorbei, alles andere davor.
+  function maleTeile(krumen) {
+    for (const p of TEILE) if (p.leben > 0 && p.krume === krumen) {
       const [x, y] = zuBild(p.x, p.y), r = Math.max(0.5, p.r * view.s * Math.min(1, p.leben / p.max * 1.6)); g.globalAlpha = Math.min(1, p.leben / p.max * 2); g.fillStyle = p.f;
-      if (p.eckig) { g.save(); g.translate(x, y); g.rotate(p.w); g.fillRect(-r, -r * 0.6, 2 * r, 1.2 * r); g.restore(); } else { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+      if (p.eckig) { g.save(); g.translate(x, y); g.rotate(p.w); g.beginPath(); g.moveTo(-r, -0.2 * r); g.lineTo(-0.3 * r, -0.8 * r); g.lineTo(0.8 * r, -0.6 * r); g.lineTo(r, 0.3 * r); g.lineTo(-0.1 * r, 0.8 * r); g.closePath(); g.fill(); g.restore(); } else { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
     }
     g.globalAlpha = 1;
   }
@@ -858,7 +946,7 @@
   // ---------------------------------------------------------------------------
   // Gemalt wird zwischen den beiden letzten Schritten (f), damit es auf jedem
   // Bildschirm gleitet.
-  const maul = { x: 36, y: 20, w: Math.PI / 2, seite: 1, weg: 0, angst: 0, zuletztX: 36, zuletztY: 20 };
+  const maul = { x: 36, y: 20, w: Math.PI / 2, seite: 1, roll: 1, weg: 0, angst: 0, zuletztX: 36, zuletztY: 20 };
   function maulLage(S, f) { maul.x = lerp(S.px, S.x, f); maul.y = lerp(S.py, S.y, f); maul.w = S.pw + kern.dreh(S.w0, S.pw) * f; const c = Math.cos(maul.w); if (c > 0.2) maul.seite = 1; else if (c < -0.2) maul.seite = -1; }
   const bruch = (S) => (S.aus ? 1 : clamp(state.demo ? state.demo.rest : state.rest, 0, 1));
   // Die Kamera bleibt zuerst beim Vulkan und fährt dann hinterher.
@@ -872,17 +960,17 @@
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.fillStyle = "#0b080b"; g.fillRect(0, 0, canvas.width, canvas.height);
     // Die Kamera steht auf ganzen Bildpunkten: So kommt die Erde unverändert aufs Bild.
     const wackel = state.ruck > 0 ? state.ruck * state.ruck * 8 * view.dpr : 0, genau = kamera.y; kamera.y = Math.round(genau * ZS) / ZS; view.wx = Math.round(Math.sin(state.zeit * 71) * wackel); view.wy = Math.round(Math.cos(state.zeit * 57) * wackel); g.setTransform(view.dpr, 0, 0, view.dpr, view.wx, view.wy);
-    maulLage(S, f); maleWelt(S, f); maleTeile(); maleZahlen(); maleSchild();
+    maulLage(S, f); maleWelt(S, f); maleTeile(false); maleZahlen(); maleSchild();
     if (state.blitz > 0) { g.globalAlpha = Math.min(0.75, state.blitz); g.fillStyle = "#fff3c4"; g.fillRect(-20, -20, view.cssW + 40, view.cssH + 40); g.globalAlpha = 1; }
     maleDaumen(); kamera.y = genau;
   }
   function maleWelt(S, f) {
     const oben = kamera.y - view.vor;
-    if (oben < 17) maleHimmel(S); maleSeiten(S); bodenTakt(S); maleRing(hinten, true); g.save(); g.beginPath(); g.rect(view.ox, -30, B * view.s, view.cssH + 60); g.clip(); maleDeko(S, true); maleFluss(S); maleRing(vorn, false); maleDeko(S, false); g.restore();
+    if (oben < 17) maleHimmel(S); maleSeiten(S); bodenTakt(S); maleRing(hinten, true); g.save(); g.beginPath(); g.rect(view.ox, -30, B * view.s, view.cssH + 60); g.clip(); maleDeko(S, true); maleFluss(S); maleRing(vorn, false); maleDeko(S, false); g.restore(); maleWeite(S);
     for (const q of S.brocken) if (q.y > oben - 5 && q.y < oben + view.reihen + 5 && q !== S.opfer) maleBrocken(q, f);
     maleLicht(S, maul.x, maul.y, maul.w); maleKrusten(S);
     for (const n of S.schaetze) if (n.y > oben - 4 && n.y < oben + view.reihen + 4) maleSchatz(n);
-    const tot = state.endet && !state.demo ? state.zeit - state.endet : -1;
+    const tot = state.endet && !state.demo ? state.zeit - state.endet : -1; maleTeile(true);
     for (const d of S.deko) if (d.was === "lore" && !zerfallen.has(d) && d.y > oben - 8 && d.y < oben + view.reihen + 8) { if (zelle(S, d.x, d.y - 3) === Z.LAVA) zerfallen.add(d); else setzDing("lore", d.x, d.y - 3, 0, 0.74); }
     if (tot >= 0 && S.grund === "lava") { maleMaul(S, -1); toteLava(tot); } else if (tot >= 0 && S.grund === "brocken") toterBrocken(S, tot); else if (tot >= 0 && S.grund === "gas") { maleMaul(S, tot); toteGas(tot); } else { maleKegel(); maleMaul(S, -1); }
   }
@@ -891,11 +979,13 @@
     const t = S.t - K.AUSBRUCH, [vx, vy] = zuBild(VULKAN.x, VULKAN.y), z = state.zeit; const glut = t < 0 ? 0.35 + 0.15 * Math.sin(z * 3) : 1;
     const v = g.createRadialGradient(vx, vy, 0, vx, vy, s * (7 + 9 * Math.min(1, Math.max(0, t) * 4))); v.addColorStop(0, `rgba(255,190,80,${0.8 * glut})`); v.addColorStop(1, "rgba(255,90,20,0)"); g.fillStyle = v; g.fillRect(vx - 17 * s, vy - 17 * s, 34 * s, 34 * s);
     // Rauch: vorher ein Fähnchen, dann eine Säule
-    for (let i = 0; i < (t < 0 ? 4 : 11); i += 1) { const a = (z * (t < 0 ? 0.25 : 0.6) + i / 11) % 1, r = (t < 0 ? 0.8 + a * 1.8 : 1.6 + a * 5.5) * s; g.globalAlpha = (1 - a) * (t < 0 ? 0.3 : 0.62); g.fillStyle = i % 2 ? "#3b2735" : "#54364a"; g.beginPath(); g.arc(vx + (Math.sin(i * 2.4 + z) * a * 3 + a * a * 5) * s, vy - (0.5 + a * (t < 0 ? 7 : 15)) * s, r, 0, TAU); g.fill(); } g.globalAlpha = 1;
+    for (let i = 0; i < (t < 0 ? 4 : 11); i += 1) { const a = (z * (t < 0 ? 0.25 : 0.6) + i / 11) % 1; let r = (t < 0 ? 0.8 + a * 1.8 : 1.6 + a * 5.5) * s; g.globalAlpha = (1 - a) * (t < 0 ? 0.3 : 0.62); const rx = vx + (Math.sin(i * 2.4 + z) * a * 3 + a * a * 5) * s, ry = vy - (0.5 + a * (t < 0 ? 7 : 15)) * s; if (DING.rauch) { r *= 1.25; g.drawImage(DING.rauch.c, rx - r, ry - r, 2 * r, 2 * r); continue; } g.fillStyle = i % 2 ? "#3b2735" : "#54364a"; g.beginPath(); g.arc(rx, ry, r, 0, TAU); g.fill(); } g.globalAlpha = 1;
     if (t < 0) return;
     // Lavabomben und der Strom, der den Hang herunterkommt
     for (let i = 0; i < 16; i += 1) { const a = (t * 0.9 + i * 0.137) % 1, w = -Math.PI / 2 + Math.sin(i * 12.9) * 0.75, l = (9 + 6 * Math.abs(Math.sin(i * 5.1))) * a, x = vx + Math.cos(w) * l * s, y2 = vy + (Math.sin(w) * l + 15 * a * a) * s; if (t < i * 0.03) continue; g.fillStyle = i % 3 ? "#ff8a2a" : "#ffd36b"; g.beginPath(); g.arc(x, y2, (0.55 - 0.3 * a) * s, 0, TAU); g.fill(); }
-    const weit = clamp(t / 0.75, 0, 1), P = [[60, -7], [61.5, -2.5], [60.8, 1], [64, 4], [70.5, 6.4]]; g.lineCap = "round"; g.lineJoin = "round"; for (const [b, c] of [[2.6, "#c8370e"], [1.6, "#ff8420"], [0.7, "#ffe08a"]]) { g.beginPath(); const n = weit * (P.length - 1); for (let i = 0; i <= n; i += 0.25) { const j = Math.min(P.length - 2, Math.floor(i)), q = i - j, [a1, b1] = zuBild(lerp(P[j][0], P[j + 1][0], q), lerp(P[j][1], P[j + 1][1], q)); if (i) g.lineTo(a1, b1); else g.moveTo(a1, b1); } g.lineWidth = b * s; g.strokeStyle = c; g.stroke(); }
+    const weit = clamp(t / 0.75, 0, 1), P = [[60, -7.2], [60.9, -5], [61, -2.6], [60.4, -0.4], [61.6, 1.8], [64.4, 3.6], [67.4, 5.2], [71.6, 6.6]], n = Math.floor(weit * 96), ort = (u) => { const k = Math.min(P.length - 2, Math.floor(u)), f = u - k, a = P[Math.max(0, k - 1)], b = P[k], c = P[k + 1], d = P[Math.min(P.length - 1, k + 2)]; return [0, 1].map((q) => 0.5 * (2 * b[q] + (c[q] - a[q]) * f + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * f * f + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * f * f * f)); };
+    // Er quillt: jede Stelle anders breit, aussen dunkel, innen hell und in Bewegung.
+    for (const [b, c, q] of [[3.4, "rgba(255,110,24,.006)", 0], [2.4, "rgba(255,110,24,.01)", 0], [1.6, "rgba(255,110,24,.016)", 0], [0.95, "#8f2a0e", 0.4], [0.8, "#d8480e", 0.4], [0.62, "#ff8a22", 0.25], [0.28, "#ffd873", 0.2]]) { g.fillStyle = c; for (let i = 0; i <= n; i += 1) { const [a1, b1] = zuBild(...ort(i / 96 * (P.length - 1))), r = (b + q * Math.sin(i * 0.17 - z * 3) * Math.sin(i * 0.071 + 1) + (b > 0.5 ? i / 96 * 0.55 : i / 96 * 0.15)) * s; g.beginPath(); g.arc(a1 + (b < 0.7 ? Math.sin(i * 0.21 - z * 3) * 0.3 * s : 0), b1, Math.max(0.4, r), 0, TAU); g.fill(); } }
   }
   function maleSeiten(S) {
     if (!seiten) return; const s = view.s, hoch = (x) => view.oy + (rasen(x) - kamera.y) * s, yl = hoch(0), yr = hoch(B - 1), w = view.ox + 1, h = seiten[0].height, bw = seiten[0].width, px = Math.round((kamera.y - view.vor) * ZS);
@@ -904,22 +994,22 @@
     for (const [bild, x, hy] of [[seiten[0], 0, yl], [seiten[1], canvas.width - bw, yr]]) { const y0 = Math.max(0, Math.round(hy * view.dpr)); for (let y = Math.round((view.oy - view.vor * s) * view.dpr) - ((px % h) + h) % h; y < canvas.height; y += h) { const o = Math.max(0, y0 - y), n = Math.min(h - o, canvas.height - y - o); if (n > 0) g.drawImage(bild, 0, o, bw, n, x, y + o, bw, n); } } g.restore();
     // Ein Hauch der Farbe, die die Schicht nebenan hat
     for (let i = S.lagen.length - 1; i >= 0; i -= 1) { const l = S.lagen[i], von = Math.max(-20, view.oy + (l.y - kamera.y) * s), bis = Math.min(view.cssH + 20, view.oy + (l.y + l.h - kamera.y) * s); if (bis <= von) continue; g.fillStyle = `rgba(${SCHICHT[l.art].erde.join(",")},.26)`; const u = Math.max(von, yl), o = Math.max(von, yr); g.fillRect(-20, u, w + 20, Math.max(0, bis - u)); g.fillRect(view.cssW - w, o, w + 20, Math.max(0, bis - o)); }
-    g.fillStyle = "#4d7a35"; if (yl > -20) g.fillRect(-20, yl - s * 0.6, w + 20, 1.5 * s); if (yr > -20) g.fillRect(view.cssW - w, yr - s * 0.6, w + 20, 1.5 * s);
+    const rw = rasenband.width / view.dpr, rh = rasenband.height / view.dpr; for (const [x, y] of [[0, yl], [view.cssW - rw, yr]]) if (y > -20) g.drawImage(rasenband, x, y - s * 2, rw, rh);
   }
   // Gibt es im Bild überhaupt Gas? Nur dann wird danach gesucht.
   const lagenGas = (S) => { for (let y = Math.floor(kamera.y); y < kamera.y + view.reihen; y += 5) if (y >= S.oben && S.na[y & 511]) return true; return false; };
   // Was in der Erde steckt oder in den Stollen steht. Wo gegraben wird, zerfällt es.
   const zerfallen = new WeakSet();
-  const HINTEN = new Set(["balken", "leiter", "schiene", "lampe", "fischli"]);
+  const HINTEN = new Set(["balken", "leiter", "schiene", "lampe"]);
   function maleDeko(S, hinten) {
     const s = view.s, oben = kamera.y - view.vor - 6, unten = oben + view.reihen + 12;
     if (oben < 18 && !hinten) { for (const [n, x] of [["blume", 6], ["zwerg", 13], ["blume", 20], ["blume", 24], ["blume", 48]]) if (zelle(S, x, rasen(x) - 1) === Z.LUFT) setzDing(n, x, rasen(x) - (n === "zwerg" ? 4.6 : 2.8), Math.sin(state.zeit * 1.3 + x) * (n === "zwerg" ? 0 : 0.06), n === "zwerg" ? 0.8 : 0.9); }
     for (const d of S.deko) {
       const x = d.x, y = d.y; if (y > unten || y + (d.l || 6) < oben || zerfallen.has(d) || HINTEN.has(d.was) !== hinten || d.was === "lore") continue;
-      if (d.was === "wurzel") { const [a, b] = zuBild(x, y), l = d.l * s, k = Math.sin(state.zeit * 0.8 + d.s * 9) * s * 0.5; g.lineCap = "round"; for (const [br, fa, dx] of [[1.5, "#3b2416", 0], [0.8, "#7a5434", 0]]) { g.strokeStyle = fa; for (let i = 0; i < 4; i += 1) { const r = (i - 1.5) * 4.2 * s, q = l * (1 - 0.22 * Math.abs(i - 1.2)); g.lineWidth = br * s * (1 - i * 0.12); g.beginPath(); g.moveTo(a + dx, b); g.bezierCurveTo(a + r * 0.2, b + q * 0.4, a + r * 1.3, b + q * 0.5, a + r + k, b + q); g.stroke(); } } continue; }
+      if (d.was === "wurzel") { const [a, b] = zuBild(x, y), l = d.l * s, k = Math.sin(state.zeit * 0.8 + d.s * 9) * s * 0.5; g.lineCap = "round"; for (const [br, fa, dx] of [[1.5, "#2e1b11", 0], [1.05, "#6b4629", 0], [0.4, "#a27a4c", -0.2 * s]]) { g.strokeStyle = fa; for (let i = 0; i < 4; i += 1) { const r = (i - 1.5) * 4.2 * s, q = l * (1 - 0.22 * Math.abs(i - 1.2)); g.lineWidth = br * s * (1 - i * 0.12); g.beginPath(); g.moveTo(a + dx, b); g.bezierCurveTo(a + r * 0.2 + dx, b + q * 0.4, a + r * 1.3 + dx, b + q * 0.5, a + r + k + dx, b + q); g.stroke(); } } continue; }
       if (d.was === "balken") { if (zelle(S, x, y + 4) === Z.LAVA) { zerfallen.add(d); funken(x, y + 3, 8, 5, "#ffb347"); continue; } setzDing("balken", x, y + 3.6, 0, 0.94); setzDing("sturz", x, y + 0.1, 0, 0.94); continue; }
       if (d.was === "schiene") { g.lineCap = "butt"; for (let i = 0; i < d.l; i += 1) if (FEST[zelle(S, x + i, y + 1)]) { const [a, b] = zuBild(x + i, y + 0.35); if (i % 3 === 0) { g.fillStyle = "#4a2f1c"; g.fillRect(a - s * 0.6, b, s * 1.3, s * 0.7); } g.fillStyle = "#99a3b2"; g.fillRect(a - s * 0.52, b - s * 0.42, s * 1.06, s * 0.36); } continue; }
-      if (d.was === "leiter") { g.fillStyle = "#7a5230"; for (let i = 0; i < d.l; i += 1) if (zelle(S, x, y + i) === Z.LUFT && zelle(S, x - 2, y + i) === Z.LUFT) { const [a, b] = zuBild(x, y + i); g.fillRect(a - s * 1.9, b - s * 0.55, s * 0.5, s * 1.1); g.fillRect(a + s * 1.4, b - s * 0.55, s * 0.5, s * 1.1); if (i % 3 === 0) g.fillRect(a - s * 1.9, b - s * 0.25, s * 3.6, s * 0.5); } continue; }
+      if (d.was === "leiter") { g.fillStyle = "#7a5230"; for (let i = 0; i < d.l; i += 1) if (zelle(S, x, y + i) === Z.LUFT && zelle(S, x - 2, y + i) === Z.LUFT) { const [a, b] = zuBild(x, y + i); if (DING.leiter0) { const D = DING[i % 2 ? "leiter1" : "leiter0"]; g.drawImage(D.c, a - s * 1.9, b - s * 0.5, s * 3.8, s * 1.06); continue; } g.fillRect(a - s * 1.9, b - s * 0.55, s * 0.5, s * 1.1); g.fillRect(a + s * 1.4, b - s * 0.55, s * 0.5, s * 1.1); if (i % 3 === 0) g.fillRect(a - s * 1.9, b - s * 0.25, s * 3.6, s * 0.5); } continue; }
       if (d.was === "lampe") { if (zelle(S, Math.round(x), y + 2) !== Z.LUFT) zerfallen.add(d); else setzDing("lampe", x, y + 3.2, Math.sin(state.zeit * 2.1 + d.s * 7) * 0.1, 0.8); continue; }
       if (d.was === "fischli") { const u = state.zeit * 0.6 + d.s * 20, fx = clamp(x + Math.sin(u) * 6, 3, B - 4), fy = y + Math.sin(u * 2.3); if (zelle(S, Math.round(fx), Math.round(fy)) === Z.WASSER) { const [a, b] = zuBild(fx, fy), D = DING.fischli; g.save(); g.translate(a, b); g.scale(Math.cos(u) < 0 ? -1 : 1, 1); g.drawImage(D.c, -D.w * s / 2, -D.h * s / 2, D.w * s, D.h * s); g.restore(); } continue; }
       if (zelle(S, Math.round(x), Math.round(y)) !== Z.ERDE) { if (y > S.oben + 4) { zerfallen.add(d); funken(x, y, 7, 6, "#efe0c0", { eckig: true, fall: 20, r: 0.4 }); } continue; } setzDing(d.was, x, y, (d.s - 0.5) * (d.was === "warnung" ? 0.3 : 1.2), 0.95);
@@ -931,11 +1021,38 @@
     const s = view.s; for (const k of S.krusten) { if (!imBild(k.y)) continue; const p = clamp(k.t / k.h, 0, 1); k.z.forEach((l, i) => { const y = k.y + 3 - i; for (const x of l) if (zelle(S, x, y) === Z.STEIN) { const f = FLECK[((y * 7) & NM) * NG + ((x * 11) & NM)], a = clamp(p * 1.5 - i * 0.16 - f * 0.45, 0, 0.9); if (a <= 0.02) continue; const [u, v] = zuBild(x, y); g.globalAlpha = a; g.fillStyle = a > 0.6 ? "#ffa53c" : "#ff5a16"; g.fillRect(u - s * 0.52, v - s * 0.52, s * 1.04, s * 1.04); } }); } g.globalAlpha = 1;
   }
   function maleSchatz(n) { const t = state.zeit + n.nr * 1.7, k = 1 + 0.05 * Math.sin(t * 3); setzDing(n.edel ? "edel" : "gold", n.x, n.y, n.edel ? Math.sin(t) * 0.12 : (n.nr % 5) * 0.5 - 1, k); const p = (t * 0.7) % 1.6; if (p < 0.5) { const [a, b] = zuBild(n.x - 0.9, n.y - 1.1), r = Math.sin(p * TAU) * 1.7 * view.s; g.fillStyle = "#fff"; g.beginPath(); for (let i = 0; i < 8; i += 1) { const w = i * TAU / 8, q = i % 2 ? r * 0.2 : r; g.lineTo(a + Math.cos(w) * q, b + Math.sin(w) * q); } g.closePath(); g.fill(); } }
-  // Der Lichtkegel der Helmlampe
-  function maleKegel() { const [x, y] = zuBild(maul.x, maul.y), s = view.s; g.save(); g.translate(x, y); g.rotate(maul.w); const v = g.createRadialGradient(0, 0, 3 * s, 0, 0, 34 * s); v.addColorStop(0, "rgba(255,240,190,.26)"); v.addColorStop(1, "rgba(255,240,190,0)"); g.fillStyle = v; g.beginPath(); g.moveTo(2 * s, -s); g.lineTo(34 * s, -13 * s); g.lineTo(34 * s, 13 * s); g.lineTo(2 * s, s); g.closePath(); g.fill(); g.restore(); }
+  // Der Lichtkegel der Helmlampe: einmal gemalt, weich an den Rändern
+  let kegel = null;
+  function kegelMalen() { const w = 72, h = 64; kegel = leinwand(w, h); const q = kegel.getContext("2d"), b = q.createImageData(w, h), d = b.data; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const a = (x + 0.5) / 2, c = (y + 0.5 - h / 2) / 2, e = Math.hypot(a, c), breit = 1.1 + a * 0.4, i = (y * w + x) * 4; d[i] = 255; d[i + 1] = 240; d[i + 2] = 196; d[i + 3] = 255 * 0.34 * weich(1 - e / 36) * weich((1 - Math.abs(c) / breit) * 1.7) * Math.min(1, a / 2); } q.putImageData(b, 0, 0); }
+  function maleKegel() { if (!kegel) kegelMalen(); const [x, y] = zuBild(maul.x, maul.y), s = view.s; g.save(); g.translate(x, y); g.rotate(maul.w); if (MAUL) g.translate(2.8 * s, -2.8 * maul.roll * s); g.imageSmoothingEnabled = true; g.drawImage(kegel, 0, -16 * s, 36 * s, 32 * s); g.restore(); }
 
-  // Der Maulwurf, nach rechts gezeichnet. tot: Sekunden seit der Gasexplosion (verrusst), sonst −1
+  // Der Maulwurf: 19 Bilder eines Schaufelzugs links und rechts (maul.webp, je 300 × 202 Punkte, 23 Punkte je Zelle),
+  // darunter verrusst und platt. Hier liegen sie so gross, wie das Gerät sie zeigt, mit einem dunklen Hauch ringsum.
+  let MAUL = null; const MB = { n: 19, spalten: 5, w: 300, h: 202, zelle: 23, mx: 140, my: 101, russ: [0, 810, 300, 211], platt: [308, 810, 420, 114], brille: [[0, 0], [0, 1], [0, 1], [0, 3], [0, 3], [0, 3], [0, 2], [0, 1], [-1, 0], [-1, 0], [-1, 0], [-1, 1], [-1, 2], [0, 3], [0, 3], [0, 3], [0, 2], [0, 1], [0, 0]] };
+  function maulMachen() {
+    const b = BILD.maul; if (!b) return; const k = ZS / MB.zelle, r = Math.ceil(1.1 * ZS), w = Math.ceil(MB.w * k) + 2 * r, h = Math.ceil(MB.h * k) + 2 * r, c = leinwand(w * MB.spalten, h * Math.ceil(MB.n / MB.spalten)), q = c.getContext("2d"); q.imageSmoothingQuality = "high"; q.shadowColor = "rgba(10,5,10,.7)"; q.shadowBlur = 0.8 * ZS;
+    for (let i = 0; i < MB.n; i += 1) { const x = i % MB.spalten, y = Math.floor(i / MB.spalten); q.drawImage(b, x * MB.w, y * MB.h, MB.w, MB.h, x * w + r, y * h + r, MB.w * k, MB.h * k); }
+    MAUL = { c, w, h, r, k };
+  }
+  const maulPose = (p, x, y, w, h) => { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; g.drawImage(BILD.maul, ...MB[p], x, y, w, h); };
   function maleMaul(S, tot) {
+    if (!MAUL) { zeichneMaul(S, tot); return; } const [x, y] = zuBild(maul.x, maul.y), s = view.s; g.save(); g.translate(x, y);
+    if (tot >= 0) {
+      // Verrusst steht er da, zittert noch und blinzelt zweimal.
+      g.translate(Math.sin(tot * 46) * Math.max(0, 0.6 - tot) * 0.7 * s, 0); g.scale(s * maul.seite, s); maulPose("russ", -6.5, -4.7, 13, 9.14); if ((tot > 0.75 && tot < 0.88) || (tot > 1.1 && tot < 1.23)) { oval(g, 2.6, -2.19, 0.62, 0.65, "#1b181a"); oval(g, 3.9, -2.32, 0.28, 0.46, "#1b181a"); } g.restore(); return;
+    }
+    // Ein ganzer Zug (links und rechts) auf gut zehn Zellen Weg; im harten Stein scharrt er auf der Stelle.
+    const ph = maul.weg / 10.4, i = Math.floor(((ph % 1) + 1) % 1 * MB.n), a = maul.angst, dk = view.dpr, roll = Math.abs(maul.roll) < 0.3 ? (maul.roll < 0 ? -0.3 : 0.3) : maul.roll;
+    g.rotate(maul.w + 0.035 * Math.sin(ph * TAU)); if (S.hart > 0.3 && !S.aus) g.translate(Math.sin(state.zeit * 74) * 0.16 * s, 0); g.scale(1, roll); g.imageSmoothingEnabled = true;
+    g.drawImage(MAUL.c, (i % MB.spalten) * MAUL.w, Math.floor(i / MB.spalten) * MAUL.h, MAUL.w, MAUL.h, -(MB.mx * MAUL.k + MAUL.r) / dk, -(MB.my * MAUL.k + MAUL.r) / dk, MAUL.w / dk, MAUL.h / dk);
+    // Das Auge in der Brille: Er blinzelt ab und zu, und vor Angst wird es gross und schaut zurück.
+    const [bx, by] = MB.brille[i], ex = (204.8 + bx - MB.mx) / MB.zelle * s, ey = (48.5 + by - MB.my) / MB.zelle * s, e = s * (1 + 0.42 * a), zu = a < 0.4 && (state.zeit * 0.31 + maul.weg * 0.002) % 1 < 0.035;
+    if (a > 0.04) oval(g, ex, ey, 0.55 * e, 0.52 * e, "#f4f1ee"); oval(g, ex, ey, 0.44 * e, 0.41 * e, zu ? "#39415a" : "#3a3f4e"); if (!zu) { oval(g, ex, ey, 0.4 * e, 0.37 * e, "#fdfbf6"); const px = ex + lerp(0.13, -0.17, a) * s, pr = lerp(0.225, 0.17, a) * s; kreis(g, px, ey + 0.03 * s, pr, "#6b3517"); kreis(g, px, ey + 0.03 * s, pr * 0.66, "#140d10"); kreis(g, px + 0.07 * s, ey - 0.07 * s, pr * 0.34, "#fff"); }
+    g.restore();
+  }
+
+  // Solange die Bilder fehlen: der Maulwurf, nach rechts gezeichnet. tot: Sekunden seit der Gasexplosion (verrusst), sonst −1
+  function zeichneMaul(S, tot) {
     const [x, y] = zuBild(maul.x, maul.y), s = view.s, russ = tot >= 0, ph = maul.weg * 0.62, angst = russ ? 0 : maul.angst; g.save(); g.translate(x, y); if (russ) g.translate(0, Math.sin(tot * 40) * Math.max(0, 0.5 - tot) * s); g.rotate(maul.w); g.scale(s * 1.12, s * 1.12 * maul.seite); g.lineJoin = g.lineCap = "round";
     const fell = russ ? "#17151a" : "#434761", hell = russ ? "#26232a" : "#5f6584", bauch = russ ? "#201d23" : "#7d83a0", haut = russ ? "#3a3236" : "#f2a59a", hautD = russ ? "#241e22" : "#c9746d", a = Math.sin(ph), b = Math.sin(ph + Math.PI);
     linie(g, [[-3.2, 0.1], [-4.6, -0.5 + a * 0.3]], 0.5, hautD);
@@ -958,7 +1075,7 @@
   // --- Das Ende: Die Welt steht, nur das Unglück läuft noch ab ---------------
   function toteLava(t) {
     const [x, y] = zuBild(maul.x, maul.y), s = view.s, k = weich(t / 0.28), z = state.zeit; const blob = (r, f, n) => { g.beginPath(); for (let i = 0; i < 22; i += 1) { const w = i * TAU / 22, q = r * (1 + 0.09 * Math.sin(w * 3 + z * 3 + n) + 0.06 * Math.sin(w * 5 - z * 4)) * k * s; g.lineTo(x + Math.cos(w) * q, y + Math.sin(w) * q); } g.closePath(); g.fillStyle = f; g.fill(); };
-    blob(4.6, "#d23c0c", 0); blob(3.9, "#ff7a18", 1); blob(2.6, "#ffac38", 2);
+    blob(4.6, "#b52f0c", 0); blob(3.9, "#ff7a18", 1); g.save(); g.clip(); const hb = 16 * s, zug = (z * 5 * s) % hb; for (let q = y - 5 * s - hb + zug; q < y + 5 * s; q += hb) g.drawImage(glutband, x - 5 * s, q, 10 * s, hb + 1); g.restore();
     // Der Helm schwimmt obenauf, die Lampe flackert und geht aus.
     const auf = weich((t - 0.2) / 0.35), hy = y + (lerp(1.5, -1.9, auf) + Math.sin(z * 4) * 0.25) * s; if (t > 0.15) { g.save(); g.translate(x, hy); g.rotate(Math.sin(z * 2.6) * 0.16); g.scale(s * 1.25, s * 1.25); helmMalen(g); const aus = t > 1.05 || (t > 0.6 && Math.sin(t * 60) > 0); if (aus) kreis(g, 1, -0.2, 0.54, "#5a5648"); g.restore(); g.fillStyle = "#ff8a22"; g.beginPath(); g.ellipse(x, hy + 2.2 * s, 3.8 * s, 0.95 * s, 0, 0, TAU); g.fill(); g.fillStyle = "#ffc45a"; g.beginPath(); g.ellipse(x - s, hy + 1.95 * s, 1.5 * s, 0.35 * s, 0, 0, TAU); g.fill(); }
     if (t > 1.05 && t < 1.25) teil(maul.x + 1, maul.y - 3.4, 0.4, -4, 1, 0.7, "rgba(210,200,200,.6)", { fall: -3 });
@@ -966,22 +1083,65 @@
   // Die Stichflamme: ein Feuerball, der zu Rauch wird; dann steht er da, schwarz wie Kohle.
   function toteGas(t) {
     const [x, y] = zuBild(maul.x, maul.y), s = view.s, auf = weich(t / 0.16), ab = clamp((t - 0.2) / 0.35, 0, 1);
-    for (let i = 0; i < 9; i += 1) { const w = i * 2.4, a = clamp((t - 0.18 - i * 0.03) / 1.5, 0, 1); if (a <= 0) continue; g.globalAlpha = (1 - a) * 0.5; g.fillStyle = i % 2 ? "#2a2428" : "#463b40"; g.beginPath(); g.arc(x + Math.cos(w) * (3 + 7 * a) * s, y + (Math.sin(w) * (3 + 5 * a) - 9 * a) * s, (1.6 + 3.4 * a) * s, 0, TAU); g.fill(); }
+    for (let i = 0; i < 9; i += 1) { const w = i * 2.4, a = clamp((t - 0.18 - i * 0.03) / 1.5, 0, 1); if (a <= 0) continue; g.globalAlpha = (1 - a) * 0.5; if (DING.rauch) { const r = (2 + 4 * a) * s; g.drawImage(DING.rauch.c, x + Math.cos(w) * (3 + 7 * a) * s - r, y + (Math.sin(w) * (3 + 5 * a) - 9 * a) * s - r, 2 * r, 2 * r); continue; } g.fillStyle = i % 2 ? "#2a2428" : "#463b40"; g.beginPath(); g.arc(x + Math.cos(w) * (3 + 7 * a) * s, y + (Math.sin(w) * (3 + 5 * a) - 9 * a) * s, (1.6 + 3.4 * a) * s, 0, TAU); g.fill(); }
     if (ab < 1) for (const [r, f, n] of [[12, "#d8460e", 0], [9, "#ff8b1e", 2], [5.5, "#ffe28a", 4]]) { g.globalAlpha = 1 - ab; g.beginPath(); for (let i = 0; i < 26; i += 1) { const w = i * TAU / 26, q = r * auf * (1 + 0.14 * Math.sin(w * 5 + n + t * 20) + 0.1 * Math.sin(w * 8 - t * 31)) * (1 - ab * 0.3) * s; g.lineTo(x + Math.cos(w) * q, y + Math.sin(w) * q); } g.closePath(); g.fillStyle = f; g.fill(); } g.globalAlpha = 1;
   }
   function toterBrocken(S, t) {
-    const [x, y] = zuBild(maul.x, maul.y + 1.6), s = view.s, zuck = t < 1 ? Math.sin(t * 34) * (1 - t) : 0; g.save(); g.translate(x, y); g.scale(s, s); g.lineCap = "round"; oval(g, 0, 0.6, 4.6, 1.15, "#1c1b27"); oval(g, 0, 0.5, 4.2, 0.9, "#434761");
-    for (const k of [-1, 1]) { g.save(); g.scale(k, 1); g.translate(4.2, 0.2); g.rotate(zuck * 0.5); oval(g, 0.4, 0, 1.4, 0.85, "#c9746d"); oval(g, 0.35, -0.05, 1.2, 0.7, "#f2a59a"); for (let i = -1; i <= 1; i += 1) linie(g, [[1.2, i * 0.45], [2, i * 0.62]], 0.3, "#fff3e2"); g.restore(); } g.restore();
+    const [x, y] = zuBild(maul.x, maul.y + 1.6), s = view.s, zuck = t < 1 ? Math.sin(t * 34) * (1 - t) : 0;
+    if (BILD.maul) { g.save(); g.translate(x, y + 0.2 * s); g.scale(s * (1 + 0.03 * zuck), s * (1 - 0.08 * zuck)); maulPose("platt", -7.6, -1.75, 15.2, 3.5); g.restore(); }
+    else { g.save(); g.translate(x, y); g.scale(s, s); g.lineCap = "round"; oval(g, 0, 0.6, 4.6, 1.15, "#1c1b27"); oval(g, 0, 0.5, 4.2, 0.9, "#434761");
+    for (const k of [-1, 1]) { g.save(); g.scale(k, 1); g.translate(4.2, 0.2); g.rotate(zuck * 0.5); oval(g, 0.4, 0, 1.4, 0.85, "#c9746d"); oval(g, 0.35, -0.05, 1.2, 0.7, "#f2a59a"); for (let i = -1; i <= 1; i += 1) linie(g, [[1.2, i * 0.45], [2, i * 0.62]], 0.3, "#fff3e2"); g.restore(); } g.restore(); }
     // Der Helm kullert davon.
-    const w = weich(t / 0.9); setzDing("helm", maul.x + 6.6 * w, maul.y + 1.6 - Math.abs(Math.sin(w * 7)) * (1 - w) * 2, w * 6.3 + 0.3);
+    const w = weich(t / 0.9); setzDing("helm", maul.x + (BILD.maul ? 9.4 : 6.6) * w, maul.y + 1.6 - Math.abs(Math.sin(w * 7)) * (1 - w) * 2, w * 6.3 + 0.3);
     const o = S.opfer || { x: maul.x, y: maul.y - 6, nr: 1, roll: 0, lage: 0, glut: 0 }, k = clamp(t / 0.11, 0, 1), nach = t > 0.11 ? Math.sin(Math.min(1, (t - 0.11) / 0.16) * Math.PI) * 0.7 : 0, bx = lerp(o.x, maul.x, k), by = lerp(o.y, maul.y - 2.2, k * k) - nach; maleBrocken({ ...o, px: bx, x: bx, py: by, y: by, proll: o.roll, lage: 0 }, 1);
     // Unter dem Stein hervor: das weisse Fähnchen
     const auf = weich((t - 0.75) / 0.35); if (auf > 0) { const [a, b] = zuBild(maul.x - 4.6, maul.y + 1.4); g.save(); g.translate(a, b); g.rotate(-0.12 + Math.sin(t * 9) * 0.16); g.scale(s, s); linie(g, [[0, 0], [0, -6.4 * auf]], 0.4, "#c79a62"); g.translate(0, -6.4 * auf); vieleck(g, [[0, 0], [3.4, 0.5 + Math.sin(t * 12) * 0.3], [3.2, 2.5 + Math.sin(t * 12 + 1) * 0.3], [0, 2.2]], "#fffdf6"); g.restore(); }
   }
 
+  // ---------------------------------------------------------------------------
+  // Wie weit die Lava noch weg ist: ein Schacht am linken Rand. Unten sitzt der
+  // Maulwurf, von oben kommt die Lava herunter; dazwischen ist, was noch frei ist,
+  // und an der Lava steht der Weg in Metern. Nur fürs Bild, der Kern weiss nichts davon.
+  // ---------------------------------------------------------------------------
+  const WEIT = 640, weite = { soll: WEIT, ist: WEIT, uhr: 0 }, GESEHEN = new Uint32Array(B * 512), SCHLANGE = new Int32Array(B * 512); let suche = 0;
+  // Der kürzeste Weg durch alles, was offen ist – der, den die Lava nehmen kann, auch durch alte Gänge und
+  // Stollen. Bevor sie fliesst, zählt der Rand, über den sie kommen wird. Vom Maulwurf aus Ring um Ring,
+  // abwechselnd mit und ohne Ecken: So stimmt es auch schräg.
+  function lavaWeg(S) {
+    const w = S.w, ab = Math.max(0, S.oben), vorher = S.t < K.FLIESST; let n = 0, m = 0, weit = 0; suche += 1; const x0 = clamp(Math.round(S.x), 0, B - 1), y0 = Math.round(S.y); SCHLANGE[m] = y0 * B + x0; m += 1; GESEHEN[(y0 & 511) * B + x0] = suche;
+    while (n < m) {
+      const ende = m, ecken = weit % 2; weit += 1;
+      for (; n < ende; n += 1) {
+        const q = SCHLANGE[n], x = q % B, y = (q - x) / B; if (y === ab && S.oben && S.vorn < 0) return weit + Math.max(0, S.ein - (S.fern - S.spurAb)) * 2;
+        for (let b = -1; b < 2; b += 1) for (let a = -1; a < 2; a += 1) {
+          if (!(a || b) || (a && b && !ecken)) continue; const u = x + a, v = y + b; if (u < 0 || u >= B || v < ab || v >= S.bis) continue; const i = (v & 511) * B + u; if (GESEHEN[i] === suche) continue; GESEHEN[i] = suche; const t = w[i]; if (t === Z.LAVA || (vorher && u >= B - 3)) return weit; if (FEST[t]) continue; SCHLANGE[m] = v * B + u; m += 1;
+        }
+      }
+    }
+    return S.abstand; // Ein Pfropfen aus Stein dazwischen: Dann zählt sein eigener Gang.
+  }
+  function weiteTakt(S, dt) { weite.uhr -= dt; if (weite.uhr <= 0) { weite.uhr = 0.1; weite.soll = Math.min(WEIT, lavaWeg(S)); } weite.ist += (weite.soll - weite.ist) * (1 - Math.exp(-6 * dt)); }
+  // Ein Streifen Glut, der durch den Schacht herunterläuft
+  let glutband = null; function glutbandMalen() { glutband = leinwand(32, NG); const q = glutband.getContext("2d"), b = q.createImageData(32, NG); for (let y = 0; y < NG; y += 1) for (let x = 0; x < 32; x += 1) { const c = GLUTFARBE[clamp(Math.round((0.36 + LAVA[y * NG + x + 48] * 0.66) * 63), 0, 63)], i = (y * 32 + x) * 4; b.data[i] = c[0]; b.data[i + 1] = c[1]; b.data[i + 2] = c[2]; b.data[i + 3] = 255; } q.putImageData(b, 0, 0); }
+  const schacht = { b: 14, x: 14, y0: 100, y1: 300 };
+  function schachtPlanen() { const b = schacht.b = Math.round(clamp(view.s * 2.3, 11, 22)); schacht.x = view.ox > 4 * b ? view.ox - 1.9 * b : Math.max(0, view.ox) + b * 1.02 + 5; schacht.y0 = view.frei + 10; schacht.y1 = schacht.y0 + clamp((view.cssH - schacht.y0) * 0.46, 96, 420); }
+  function maleWeite(S) {
+    if (state.endet && !state.demo) return; const { b, x, y0, y1 } = schacht, l = x - b / 2, kr = b * 1.02, unten = y1 - kr * 0.7, d = weite.ist, nah = clamp(1 - d / 90, 0, 1), puls = nah * (0.5 + 0.5 * Math.sin(state.zeit * (7 + 9 * nah))), front = lerp(unten, y0 + b * 0.6, Math.sqrt(clamp(d / WEIT, 0, 1))), z = state.zeit;
+    const form = (r) => { g.beginPath(); g.moveTo(l - r, y1); g.lineTo(l - r, y0 + b / 2); g.arc(x, y0 + b / 2, b / 2 + r, Math.PI, 0); g.lineTo(l + b + r, y1); g.closePath(); };
+    g.save(); g.globalAlpha = 1; form(2.5); g.fillStyle = "rgba(12,7,10,.72)"; g.fill(); if (puls > 0.02) { g.strokeStyle = `rgba(255,120,40,${0.9 * puls})`; g.lineWidth = 2.5; g.stroke(); } form(0); g.save(); g.clip(); const v = g.createLinearGradient(l, 0, l + b, 0); v.addColorStop(0, "#251a1c"); v.addColorStop(0.5, "#3c2c2c"); v.addColorStop(1, "#1f1518"); g.fillStyle = v; g.fillRect(l, y0, b, y1 - y0);
+    // Die Lava, mit gewellter Front; staut sie sich hinter einer Kruste, ist diese dunkel
+    const welle = (u) => front + Math.sin(u * 6 + z * 5) * b * 0.07 + (0.25 - (u - 0.5) * (u - 0.5)) * b * 0.9; const lauf2 = () => { g.beginPath(); g.moveTo(l, y0 - 2); for (let i = 0; i <= 8; i += 1) g.lineTo(l + b * i / 8, welle(i / 8)); g.lineTo(l + b, y0 - 2); g.closePath(); };
+    const schein = g.createLinearGradient(0, front, 0, front + b * 1.8); schein.addColorStop(0, `rgba(255,120,30,${0.5 + 0.3 * nah})`); schein.addColorStop(1, "rgba(255,90,20,0)"); g.fillStyle = schein; g.fillRect(l, front, b, b * 1.8); g.save(); lauf2(); g.clip(); const hb = b * 4, zug = (z * b * (S.sperre > 0 ? 0.25 : 1.4)) % hb; if (glutband) for (let y = y0 - hb + zug; y < front + b; y += hb) g.drawImage(glutband, l, y, b, hb + 0.5); g.restore();
+    g.beginPath(); for (let i = 0; i <= 8; i += 1) g.lineTo(l + b * i / 8, welle(i / 8) - 1); g.lineWidth = S.sperre > 0 ? b * 0.42 : 2; g.strokeStyle = S.sperre > 0 ? "#33262a" : "#ffe08a"; g.stroke(); if (S.sperre > 0) { g.lineWidth = 1.2; g.strokeStyle = "#ff8a2a"; g.stroke(); } g.restore();
+    // Er selbst, unten
+    kreis(g, x, y1, kr + 2.5, "rgba(12,7,10,.82)"); kreis(g, x, y1, kr, "#5b4334"); g.save(); g.beginPath(); g.arc(x, y1, kr, 0, TAU); g.clip(); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high"; if (BILD.maul) g.drawImage(BILD.maul, 138, 0, 140, 104, x - kr * 1.08, y1 - kr * 0.9, kr * 2.3, kr * 1.71); else { g.translate(x, y1); g.scale(kr / 3, kr / 3); kreis(g, 0, 1.4, 2.2, "#434761"); kreis(g, 1.6, 1.9, 0.7, "#f2a59a"); kreis(g, 0.4, 1, 0.8, "#fff"); kreis(g, 0.6, 1, 0.36, "#15131c"); g.translate(0, -0.6); helmMalen(g); } g.restore(); g.beginPath(); g.arc(x, y1, kr, 0, TAU); g.lineWidth = 1.5; g.strokeStyle = nah > 0.02 ? `rgba(255,${Math.round(210 - 100 * nah)},${Math.round(160 - 110 * nah)},${0.55 + 0.45 * puls})` : "rgba(255,226,190,.45)"; g.stroke();
+    // Wie weit noch
+    const gr = clamp(b * 1.02, 13, 19) * (1 + 0.12 * puls); g.font = `800 ${gr.toFixed(1)}px ${schriftArt()}`; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = gr * 0.26; g.strokeStyle = "rgba(16,9,12,.85)"; const text = `${d > WEIT - 6 ? "> " : ""}${Math.round(d / K.METER)} m`, ty = Math.min(front + b * 0.1, y1 - kr * 1.5), rechts = view.ox <= 4 * b; g.textAlign = rechts ? "left" : "right"; const tx = rechts ? l + b + 7 : l - 7; g.strokeText(text, tx, ty); g.fillStyle = nah > 0.55 ? "#ff8a4c" : nah > 0 ? "#ffc27a" : "#ffe9c4"; g.fillText(text, tx, ty); g.restore();
+  }
+
   // Der Name der Schicht, kurz eingeblendet
   const schild = { text: "", dazu: "", t: 9 };
-  function maleSchild() { const bis = schild.dazu ? 4 : 2.4; if (schild.t > bis || state.demo || state.endet) return; const a = clamp(schild.t * 5, 0, 1) * clamp((bis - schild.t) * 2.5, 0, 1), gr = clamp(view.cssW * 0.05, 17, 26), x = Math.max(view.ox, 0) + 16, y = view.frei + gr * 1.3; g.globalAlpha = a; g.textAlign = "left"; g.textBaseline = "middle"; g.lineJoin = "round"; g.font = `800 ${Math.round(gr)}px ${schriftArt()}`; g.lineWidth = gr * 0.2; g.strokeStyle = "rgba(16,10,12,.75)"; g.strokeText(schild.text, x, y); g.fillStyle = "#ffe9c4"; g.fillText(schild.text, x, y); if (schild.dazu) { g.font = `700 ${Math.round(gr * 0.74)}px ${schriftArt()}`; g.lineWidth = gr * 0.17; g.strokeText(schild.dazu, x, y + gr * 1.12); g.fillText(schild.dazu, x, y + gr * 1.12); } g.globalAlpha = 1; }
+  function maleSchild() { const bis = schild.dazu ? 4 : 2.4; if (schild.t > bis || state.demo || state.endet) return; const a = clamp(schild.t * 5, 0, 1) * clamp((bis - schild.t) * 2.5, 0, 1), gr = clamp(view.cssW * 0.05, 17, 26), x = Math.max(view.ox + 16, schacht.x + schacht.b * 4.6), y = view.frei + gr * 1.3; g.globalAlpha = a; g.textAlign = "left"; g.textBaseline = "middle"; g.lineJoin = "round"; g.font = `800 ${Math.round(gr)}px ${schriftArt()}`; g.lineWidth = gr * 0.2; g.strokeStyle = "rgba(16,10,12,.75)"; g.strokeText(schild.text, x, y); g.fillStyle = "#ffe9c4"; g.fillText(schild.text, x, y); if (schild.dazu) { g.font = `700 ${Math.round(gr * 0.74)}px ${schriftArt()}`; g.lineWidth = gr * 0.17; g.strokeText(schild.dazu, x, y + gr * 1.12); g.fillText(schild.dazu, x, y + gr * 1.12); } g.globalAlpha = 1; }
   // Wo der Daumen liegt und wohin er zieht: zwei leise Kreise, nur am Anfang
   function maleDaumen() { if (state.phase !== "spiel" || state.endet || !state.neuling || finger.id === null || finger.maus || state.S.t > 14) return; g.globalAlpha = 0.28; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(finger.ankerX, finger.ankerY, 34, 0, TAU); g.stroke(); g.fillStyle = "#fff"; g.beginPath(); g.arc(finger.x, finger.y, 15, 0, TAU); g.fill(); g.globalAlpha = 1; }
 
@@ -1012,13 +1172,14 @@
   }
   // Krumen, Funken am Stein, Blasen im Wasser: nur fürs Bild
   function grabTakt(S, dt) {
-    const d = Math.hypot(maul.x - maul.zuletztX, maul.y - maul.zuletztY); maul.zuletztX = maul.x; maul.zuletztY = maul.y; if (S.aus) return; maul.weg += Math.min(d, 3) + (S.hart > 0.3 ? dt * 22 : 0);
+    const d = Math.hypot(maul.x - maul.zuletztX, maul.y - maul.zuletztY); maul.zuletztX = maul.x; maul.zuletztY = maul.y; if (S.aus) return; maul.weg += Math.min(d, 3) + (S.hart > 0.3 ? dt * 22 : 0); maul.roll += (maul.seite - maul.roll) * (1 - Math.exp(-16 * dt));
     maul.angst += (clamp((34 - S.abstand) / 18, 0, 1) - maul.angst) * (1 - Math.exp(-8 * dt)); const cx = Math.cos(maul.w), cy = Math.sin(maul.w), nase = zelle(S, Math.round(S.x + cx * 4.6), Math.round(S.y + cy * 4.6));
-    if (FEST[nase] && Math.random() < dt * 55) { const q = zufallig(-2.6, 2.6), L = SCHICHT[schichtBei(S, S.y).art].erde, h = zufallig(0.75, 1.25), stein = S.hart > 0.25; teil(maul.x + cx * 3.2 - cy * q, maul.y + cy * 3.2 + cx * q, -cx * zufallig(4, 14) + zufallig(-5, 5), -cy * zufallig(4, 14) + zufallig(-5, 5), zufallig(0.25, 0.6), zufallig(0.25, 0.6), stein ? (Math.random() < 0.55 ? "#ffd98a" : "#bdb6ba") : `rgb(${L.map((c) => Math.round(c * h)).join(",")})`, { eckig: !stein, fall: 34, w: Math.random() * 6, wd: zufallig(-9, 9) }); }
+    if (FEST[nase] && Math.random() < dt * 55) { const q = zufallig(-2.6, 2.6), L = SCHICHT[schichtBei(S, S.y).art].erde, h = zufallig(0.75, 1.25), stein = S.hart > 0.25; teil(maul.x + cx * 3.2 - cy * q, maul.y + cy * 3.2 + cx * q, -cx * zufallig(4, 14) + zufallig(-5, 5), -cy * zufallig(4, 14) + zufallig(-5, 5), zufallig(0.25, 0.6), zufallig(0.25, 0.6), stein ? (Math.random() < 0.55 ? "#ffd98a" : "#bdb6ba") : `rgb(${L.map((c) => Math.round(c * h)).join(",")})`, { eckig: !stein, krume: true, fall: 34, w: Math.random() * 6, wd: zufallig(-9, 9) }); }
     if (S.imWasser && Math.random() < dt * 12) teil(maul.x + zufallig(-2, 2), maul.y - 2, zufallig(-1, 1), zufallig(-7, -4), 0.7, zufallig(0.25, 0.5), "rgba(220,244,255,.8)", { fall: -6 });
     // Aus dem Gas steigen Bläschen: Es ist kein Moos und kein Wasser.
     if (lagenGas(S)) for (let n = Math.random() < dt * 60 ? 7 : 0; n > 0; n -= 1) { const x = Math.floor(Math.random() * B), z = Math.floor(kamera.y + Math.random() * view.reihen); if (zelle(S, x, z) === Z.GAS) teil(x, z, zufallig(-0.8, 0.8), zufallig(-4.5, -2), zufallig(0.7, 1.3), zufallig(0.35, 0.8), "rgba(226,255,150,.6)", { bremse: 0.6 }); }
     if (S.abstand < 70 && Math.random() < dt * 5) for (let y = 0; y < 3; y += 1) { const x = Math.floor(Math.random() * B), z = Math.floor(kamera.y + Math.random() * SICHT); if (zelle(S, x, z) === Z.LAVA && zelle(S, x, z - 1) === Z.LUFT) { teil(x, z - 0.6, zufallig(-3, 3), zufallig(-14, -6), 0.6, 0.3, "#ffc04a", { fall: 26 }); break; } }
+    if (maul.angst > 0.5 && Math.random() < dt * 9) teil(maul.x + cx * 3 + cy * maul.seite * 2.4, maul.y + cy * 3 - cx * maul.seite * 2.4, -cx * 9 + zufallig(-5, 5), -cy * 9 + zufallig(-5, 5), 0.5, zufallig(0.22, 0.4), "rgba(196,232,255,.9)", { fall: 20 });
     if (S.hart > 0.4 && !ruhig() && !state.stumm) state.ruck = Math.max(state.ruck, 0.26);
   }
   // Der Lauf ist aus: Die Welt steht still, nur das Unglück läuft noch ab.
@@ -1114,7 +1275,7 @@
     while (D.rest >= 1 && !D.S.aus) { D.rest -= 1; demoSchritt(D); ereignisse(D.S); }
   }
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
-  function anfang(S) { for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; schild.t = 9; if (!S) return; gemalt.fill(-1); maul.angst = 0; kameraTakt(S, 1); if (S.t >= 3) kamera.y = maul.y - VOR * SICHT - 3; maul.zuletztX = maul.x; maul.zuletztY = maul.y; }
+  function anfang(S) { for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; schild.t = 9; if (!S) return; gemalt.fill(-1); maul.angst = 0; weite.uhr = 0; weiteTakt(S, 9); kameraTakt(S, 1); maul.roll = maul.seite; if (S.t >= 3) kamera.y = maul.y - VOR * SICHT - 3; maul.zuletztX = maul.x; maul.zuletztY = maul.y; }
   function takt(dt) {
     state.zeit += dt;
     if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt);
@@ -1122,10 +1283,10 @@
     // Nach dem Ende läuft die Uhr der Aufzeichnung weiter: So sieht man das
     // Unglück beim Zuschauen so lange wie damals.
     else if (state.phase === "spiel") { state.ms += dt * 1000; meldeHand(true); }
-    const S = lauf(); if (S && !state.stumm) { if (!S.aus) kameraTakt(S, dt); grabTakt(S, dt); } schild.t += dt;
+    const S = lauf(); if (S && !state.stumm) { if (!S.aus) kameraTakt(S, dt); grabTakt(S, dt); if (!S.aus) weiteTakt(S, dt); } schild.t += dt;
     teileTakt(dt); if (!state.demo) kulissenTakt(state.S);
   }
-  function loop(now) { frame = window.requestAnimationFrame(loop); const dt = clamp((now - last) / 1000, 0, 0.1); last = now; messen(); takt(dt); zeichnen(); }
+  function loop(now) { frame = window.requestAnimationFrame(loop); const dt = clamp((now - last) / 1000, 0, 0.1); last = now; messen(); bilderTakt(); takt(dt); zeichnen(); }
 
   // ---------------------------------------------------------------------------
   // Zuschauen
@@ -1208,7 +1369,7 @@
   });
   zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "lavaEscape", fassung: "h2", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
   if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "lavaEscape", host, art: "tempo", fassung: "h2", zufall, uhr: () => state.ms }) || null;
-  startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
+  glutbandMalen(); bilderHolen(); startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });
 
@@ -1217,7 +1378,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappLavaflucht = {
-    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, richtung, kamera, maul, zuBild, zuWelt, anfang, schluss,
+    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, richtung, kamera, maul, zuBild, zuWelt, anfang, schluss, weite, lavaWeg, schacht, bilderTakt, bilderDa: () => ausstehend <= 0 && !wartend.length,
     bereit: () => Boolean(g && view.cssW > 0),
     // Der eingebaute Pilot spielt ({ guete, saat }) oder die Hände (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },

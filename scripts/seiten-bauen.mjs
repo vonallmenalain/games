@@ -808,7 +808,7 @@ export const SPIELE = [
   },
   {
     seite: "lavaflucht", spiel: "lavaEscape", page: "lavaflucht", js: "lavaflucht.js",
-    titel: "Lavaflucht", buehne: { id: "lvf-stage", klasse: "cm-stage lvf-stage" },
+    titel: "Lavaflucht", buehne: { id: "lvf-stage", klasse: "cm-stage lvf-stage" }, gross: "bilder/lavaflucht",
     text: "Lavaflucht: Du bist ein Maulwurf, und über dir ist der Vulkan ausgebrochen – die Lava fliesst durch genau die Gänge, die du gräbst. Grab nach unten, bieg um die Ecken, stau sie in Becken, lösch sie mit Wasser, und lass dich vom Gold nicht zu weit verlocken.",
     baut: "das Erdreich mit seinen Schichten, den Maulwurf und die Lava, die durch seine Gänge fliesst",
   },
