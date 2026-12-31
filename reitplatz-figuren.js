@@ -15,7 +15,7 @@
 
   /* Fünf Mädchen, fünf Magien. «kopf» ist die Frisur, mit der sie kommen. */
   const KINDER = [
-    { id: "regenbogen", name: "Mira", pferd: "Prisma", kopf: 1, haar: "#d99a3e", str: "#ff7eb6", haut: null, fell: "#ffffff", mane: ["regenbogen"], farbe: "#ff6fa8", farben: ["#f0564f", "#f79a3c", "#f8d648", "#6cc76a", "#4aa6e0", "#9a6ad0"], zeichen: "z-regenbogen" },
+    { id: "regenbogen", name: "Malvina", pferd: "Gina", kopf: 1, haar: "#d99a3e", str: "#ff7eb6", haut: null, fell: "#ffffff", mane: ["regenbogen"], farbe: "#ff6fa8", farben: ["#f0564f", "#f79a3c", "#f8d648", "#6cc76a", "#4aa6e0", "#9a6ad0"], zeichen: "z-regenbogen" },
     { id: "gewitter", name: "Juna", pferd: "Donnerli", kopf: 3, haar: "#3a2b52", str: "#ffd23e", haut: null, fell: "#e6def6", mane: ["#5b3f9c", "#ffd23e"], farbe: "#8a63d8", farben: ["#ffe15a", "#fff6c2", "#b28bff", "#7a55d0"], zeichen: "z-gewitter" },
     { id: "eis", name: "Svea", pferd: "Flöckli", kopf: 6, haar: "#f1dfae", str: "#7fd4f2", haut: null, fell: "#f2fbff", mane: ["#a9dcf2", "#4aa9dc"], farbe: "#58b9e6", farben: ["#e8fbff", "#a5e4fb", "#5cc0ee", "#ffffff"], zeichen: "z-eis" },
     { id: "pflanzen", name: "Amaya", pferd: "Moosli", kopf: 4, haar: "#33211c", str: "#7fd06a", haut: "#c99a80", fell: "#fff3dc", mane: ["#5aa648", "#f29ac0"], farbe: "#66b34c", farben: ["#9ad36a", "#5aa648", "#ffb3d1", "#ffd76a"], zeichen: "z-pflanzen" },
@@ -66,6 +66,18 @@
     if (mane[0] === "regenbogen") B.bogen(name, BOGEN, quer);
     else { B.haare(mane[0], mane[1]); B.roh(name); }
     B.keineHaare();
+  }
+
+  /* Zaumzeug: rote Lederriemen um Maul, Backe und Stirn, goldene Ringe, Zügel */
+  function zaumzeug(B, gehalten) {
+    const riemen = (pt, b = 17) => { B.ton("#8f1f2c"); B.band(pt.map((v, i) => (i % 2 ? v + 4 : v)), b); B.ton("#d63a45"); B.band(pt, b - 3); B.ton("#ffb3a8", 0.5); B.band(pt.map((v, i) => (i % 2 ? v - 4 : v)), 2.5); };
+    riemen([700, 200, 712, 262, 748, 326, 800, 372, 838, 396]); // Backe
+    riemen([700, 206, 752, 214, 806, 212, 838, 200], 15); // Stirn
+    riemen([904, 340, 888, 362, 862, 388, 838, 402, 824, 432]); // Maul
+    const zuegel = gehalten ? [838, 402, 790, 470, 720, 486, 650, 440, 612, 404] : [838, 402, 780, 500, 690, 540, 590, 500, 520, 452];
+    riemen(zuegel, 12);
+    for (const [x, y, g] of [[838, 400, 40], [702, 204, 26], [904, 342, 20]]) { B.ton("#b8791e"); B.bild("~ring", x, y + 2, g, 0.5, 0.5); B.ton("#ffd34e"); B.bild("~ring", x, y, g, 0.5, 0.5); }
+    B.ton(null);
   }
 
   /* Das Einhorn. o: { dir, gang (Schrittphase), tempo 0..2, luft 0..1, flug 0..1, horn 0..1, beuge 0..1, zeit, reiterin, … } */
@@ -119,6 +131,8 @@
     bein(B, "h", 313, 566, wh(0), kh(0));
     bein(B, "v", 612, 612, wv(0), kv(0));
     B.keineHaare();
+    if (f.sattel) { B.ton(null); B.bild("sattel", 440, 452, 300, 0.5, 0.14, -1, -0.02); }
+    if (f.zaum) zaumzeug(B, Boolean(o.reiterin));
     if (o.reiterin && !o.reiterinHinten) reiterin(B, o.reiterin, o, zeit, g, t);
     // naher Flügel
     if (fluegel > 0.02) {
@@ -154,6 +168,22 @@
   const KOPF = { 1: [0.633, 0.735, 0.976, 0.62, 0.05], 2: [0.555, 0.965, 0.97, 0.47, 0.11], 3: [0.562, 0.965, 1.046, 0.52, 0.06], 4: [0.54, 0.97, 1.01, 0.5, 0.08], 5: [0.55, 0.86, 1.01, 0.54, 0.05], 6: [0.567, 0.975, 1.16, 0.64, 0.22] };
   /* Wo die Augen sind – zum Blinzeln und Schlafen */
   const AUGEN = { 1: [248, 180, 344, 170, 388, 437], 2: [288, 192, 373, 183, 496, 338], 3: [212, 178, 302, 168, 373, 326], 4: [234, 222, 325, 212, 431, 370], 5: [242, 184, 336, 174, 429, 383], 6: [206, 240, 296, 230, 347, 392] };
+  /* Je Maske: Mitte zwischen den Augenlöchern und ihr Abstand (Anteile des Bildes) */
+  const MASKEN = { 1: [0.5, 0.60, 0.40], 2: [0.505, 0.77, 0.43], 3: null, 4: [0.5, 0.55, 0.32], 5: [0.5, 0.59, 0.40], 6: [0.5, 0.52, 0.33], 7: [0.495, 0.58, 0.41], 8: [0.485, 0.56, 0.35] };
+  R.MASKEN = Object.keys(MASKEN).map(Number);
+  /* Eine gebastelte Maske: hellgraues Papier, das die gewählte Farbe annimmt */
+  R.maske = (B, a, x, y, breite, w = 0, spiegel = 1) => {
+    const n = `maske-${a.nr}`, q = B.mass(n);
+    if (!q) return;
+    B.merk(); B.schieb(x, y); if (w) B.dreh(w); const f = breite / q.w; B.gross(f * spiegel, f);
+    const c = MASKEN[a.nr] || [0.5, 0.5, 0];
+    B.schieb(-c[0] * q.w, -c[1] * q.h);
+    if (a.f === "regenbogen") B.bogen(n, BOGEN, true); else { if (a.f && a.f !== "#ffffff") B.haare(a.f, a.f); B.roh(n); }
+    B.keineHaare();
+    if (a.stern) for (let i = 0; i < 9; i++) { const u = 0.14 + 0.72 * ((i * 0.618) % 1), v = 0.2 + 0.62 * ((i * 0.377 + 0.2) % 1); B.ton(["#fff6c2", "#ffd23e", "#ffffff"][i % 3]); B.bild(i % 2 ? "~stern" : "~funke", u * q.w, v * q.h, 30 + (i % 3) * 8, 0.5, 0.5, 1, i); }
+    B.ton(null);
+    B.zurueck();
+  };
   /* gr = Vergrösserung gegenüber dem Bogenbild (1 = so gross wie gezeichnet) */
   function kopf(B, m, x, y, gr, w, blick) {
     const n = `kopf-${m.kopf}`;
@@ -169,6 +199,11 @@
     B.roh(n);
     B.keineHaare();
     if (m.schlaeft || (B.zeit + m.kopf * 0.7) % 4.4 < 0.13) { const [ax, ay, bx, by, b, h] = AUGEN[m.kopf]; const u = q.w / b, v = q.h / h; B.bild("~lid", ax * u, ay * v, 66 * v, 0.5, 0.5, 1.04, -0.1); B.bild("~lid", bx * u, by * v, 58 * v, 0.5, 0.5, 0.7, -0.1); }
+    if (m.maske) {
+      const [ax, ay, bx, by, b, h] = AUGEN[m.kopf]; const u = q.w / b, v = q.h / h; const c = MASKEN[m.maske.nr];
+      const w0 = Math.atan2((by - ay) * v, (bx - ax) * u);
+      if (c) R.maske(B, m.maske, ((ax + bx) / 2) * u, ((ay + by) / 2) * v, ((bx - ax) * u) / c[2], w0); else R.maske(B, m.maske, ax * u - 30, ay * v - 118, 190, -0.35);
+    }
     if (m.krone) { const k = B.mass("krone"); B.merk(); B.schieb(q.w * kx, q.h * ky); B.dreh(-0.08); B.gross(150 / aus / k.w); B.schieb(-k.w / 2, -k.h * 0.86); B.roh("krone"); B.zurueck(); }
     B.zurueck();
   }
@@ -181,14 +216,14 @@
     const wipp = sin(g * 2) * 5 * Math.min(1, t * 1.5);
     B.merk();
     // Sitzpunkt im Bild ungefähr (28 %, 66 %); Rock und Mantel sitzen etwas höher
-    const sitz = { 1: [0.30, 0.66], 2: [0.32, 0.60], 3: [0.36, 0.58], 4: [0.42, 0.62], 5: [0.36, 0.52], 6: [0.30, 0.64] }[k];
+    const sitz = { 1: [0.30, 0.66], 2: [0.32, 0.60], 3: [0.36, 0.58], 4: [0.42, 0.62], 5: [0.36, 0.52], 6: [0.30, 0.64], 7: [0.42, 0.56], 8: [0.42, 0.62], 9: [0.24, 0.54], 10: [0.42, 0.62], 11: [0.46, 0.56], 12: [0.44, 0.60] }[k];
     B.schieb(425, 478 - wipp);
     B.dreh(-0.02 + t * 0.03 + (o.luft || 0) * 0.08);
     const f = 0.62 / 0.6; // Bogenbild ist auf 60 % verkleinert
     B.gross(f);
     B.schieb(-sitz[0] * q.w, -sitz[1] * q.h);
     B.roh(n);
-    const hals = { 1: 0.32, 2: 0.37, 3: 0.33, 4: 0.42, 5: 0.31, 6: 0.30 }[k];
+    const hals = { 1: 0.32, 2: 0.37, 3: 0.33, 4: 0.42, 5: 0.31, 6: 0.30, 7: 0.40, 8: 0.45, 9: 0.30, 10: 0.49, 11: 0.45, 12: 0.44 }[k];
     kopf(B, m, hals * q.w, 0.05 * q.h, 0.56 / f, sin(g * 2 + 1) * 0.03 * t + (o.schau || 0));
     B.zurueck();
   }
@@ -213,7 +248,7 @@
     B.roh(`steh-${k}`);
     if (o.waffe) { B.merk(); B.schieb(q.w * 0.86, q.h * (k === 5 ? 0.42 : 0.52)); B.dreh(o.schwung || 0); const w = B.mass(o.waffe); const wf = o.waffe === "schwert" ? 1.25 : 0.7; B.gross(wf); if (o.waffe === "schwert") { B.dreh(-0.2); B.schieb(-w.w * 0.12, -w.h * 0.9); } else B.schieb(-w.w * 0.5, -w.h * 0.5); B.roh(o.waffe); B.zurueck(); }
     B.zurueck();
-    kopf(B, m, [0, -4, -5, 5, -2, 0, 5][k], -q.h * f + 22, 0.56, sin(g + 0.6) * -0.05 * t + sin((o.zeit || 0) * 1.1) * 0.02);
+    kopf(B, m, [0, -4, -5, 5, -2, 0, 5, -2, -2, -4, 0, -4, 0][k], -q.h * f + 22, 0.56, sin(g + 0.6) * -0.05 * t + sin((o.zeit || 0) * 1.1) * 0.02);
     B.zurueck();
   }
 
