@@ -184,7 +184,8 @@
       f.folgt = max(f.folgt || 0, 45); f.schuss = rnd(1, 1.9);
     }
     P.stoss(h.a.x, h.a.y, 200, GOLD, 16, 200);
-    if (A.kap && A.kap.glocke) A.kap.glocke();
+    if (A.hilfe) A.hilfeKommt();
+    else if (A.kap && A.kap.glocke) A.kap.glocke();
     else if (A.ereignis && A.ereignis.glocke) A.ereignis.glocke();
     else sprich("glocke-1");
   };
@@ -666,12 +667,15 @@
       ziel: () => (W.land.id === "hof" ? O.fest : W.land.dinge.find((d) => d.tor === "hof")), start() { sprich("fest-0"); },
       tick(k) { if (k.da || W.land.id !== "hof" || !nahe(O.fest, 240)) return; k.da = 1; if (A.ereignis) A.beende(false); sprich("fest-3"); klang("fanfare"); A.feier(O.fest.x, O.fest.y, 20); A.fest.dann = () => { weiter(); }; },
     },
-    frei: { ziel: () => null, start() { if (!st().fertig.geschichte) sprich("frei-1"); st().fertig.geschichte = 1; } },
+    frei: { ziel: () => null, start() { if (!st().fertig.alles) sprich("frei-1"); st().fertig.geschichte = st().fertig.alles = 1; } },
   };
-  const REIHE = ["springen", "teich", "zaubern", "moosloch", "regen", "krone", "rennen", "waffe", "grummoria", "fest", "frei"];
+  // Die zweite Hälfte (ab «berge») steht in reitplatz-weite.js
+  const REIHE = ["springen", "teich", "zaubern", "moosloch", "regen", "krone", "rennen", "waffe", "grummoria", "fest", "berge", "meer", "insel", "raeuber", "nacht", "pokal", "duester", "fest2", "frei"];
   A.REIHE = REIHE;
   function weiter() { st().kapitel = min(REIHE.length - 1, st().kapitel + 1); R.sichern(); kapitel(); }
   A.weiter = weiter;
+  // Aus den Stuben: «suppe» gekocht, «schicksal» geändert
+  A.melde = (was, x) => { if (A.kap && A.kap.melde) A.kap.melde(was, x); };
   function kapitel() { const id = REIHE[st().kapitel]; A.kap = { ...K[id], id }; A.wunsch = null; R.hudNeu(); A.kap.start(A.kap); }
   A.kapitel = kapitel;
 
@@ -720,6 +724,7 @@
   }
   A.hausFrei = (d) => {
     if (d.id === "burg") return;
+    if (d.id && d.id.startsWith("dhaus")) { A.duesterHaus(d); return; }
     if (d.id && !st().haus.includes(d.id)) st().haus.push(d.id);
     R.sichern();
     const n = st().haus.length;
@@ -828,7 +833,7 @@
   A.betrete = (id, x, y) => {
     if (A.ereignis) A.beende(false);
     if (A.rennen) rennenWeg();
-    A.fest = null; A.welt = null; A.uhr.length = 0; W.sperre = 0; W.zoomZiel = 1; W.wegweiser = null; R.zaehler(0, 0); R.wahlZu();
+    A.fest = null; A.welt = null; A.hilfe = null; A.nacht = null; A.abend = false; A.uhr.length = 0; W.sperre = 0; W.zoomZiel = 1; W.wegweiser = null; R.zaehler(0, 0); R.wahlZu();
     const l = R.baueLand(id);
     const raus = l.dinge.find((d) => d.tor === "hof");
     if (x === undefined) { if (raus) { x = raus.x + 90; y = raus.y + 120; } else { x = O.start.x; y = O.start.y; } }
@@ -837,7 +842,7 @@
     W.helden.forEach((h) => { h.horn = st().horn ? 1 : 0; h.fluegel = h.horn; h.hornZ = h.horn; h.flZ = h.fluegel; });
     A.freundeHolen();
     if (id !== "hof") W.freunde.forEach((f, i) => { f.fort = true; f.p.x = 200; f.p.y = 1000; f.ki = ((alt) => (h, dt) => (h.folgt > 0 || h.renn ? alt(h, dt) : [0, 0]))(f.ki); });
-    for (const t of W.tueren) if (t.tor && TOR[t.tor]) { t.preis = () => (st().tore[t.tor] ? 0 : TOR[t.tor]); t.aus = () => st().kapitel < 5; } else if (t.tor === "grummoria") t.aus = () => st().kapitel < 8; else if (t.stube) t.aus = () => st().kapitel < 4;
+    for (const t of W.tueren) if (t.tor && TOR[t.tor]) { t.preis = () => (st().tore[t.tor] ? 0 : TOR[t.tor]); t.aus = () => st().kapitel < 5; } else if (t.tor === "grummoria") t.aus = () => st().kapitel < 8; else if (t.tor === "duester") t.aus = () => !st().ring; else if (t.stube === "dhaus") t.aus = () => Boolean(t.ding.befreit); else if (t.stube) t.aus = () => st().kapitel < 4;
     if (id === "hof") {
       stange(1240, 1960, 1); stange(1500, 2070, 2); stange(1760, 1960, 3);
       stange(1250, 2590, 2); stange(1660, 2590, 1); stange(1800, 3385, 3);
@@ -845,14 +850,16 @@
       const n = st().fertig.koenig ? 4 : 2;
       for (let i = 0; i < n; i++) wildes(i, O.wild.x + cos(i * 2) * 260, O.wild.y + 120 + sin(i * 2) * 140);
     } else if (id === "grummoria") { grummoriaStart(); A.welt = { tick: grummoriaTick }; } else if (id === "wolken") A.welt = wolkenStart(); else if (id === "eis") A.welt = eisStart(); else if (id === "grau") A.welt = grauStart();
+    A.betreteMehr(id);
     if (id !== "grau") hufeisen();
-    R.musik(id === "hof" ? "hof" : id === "grummoria" ? (st().fertig.koenig ? "hof" : "finster") : "wunder");
+    R.musik(id === "hof" ? "hof" : id === "duester" ? (st().fertig.schatten ? "hof" : "finster") : id === "grummoria" ? (st().fertig.koenig ? "hof" : "finster") : "wunder");
     A.naechstes = 30;
   };
 
   /* ---- Krone: Wetter und Jahreszeit ---- */
   A.wetter = (was) => {
     const h = held().a;
+    if (was === "sonne" && W.nacht) { A.nachtEnde(); return; }
     if (was === "sonne") {
       W.regenZiel = 0; W.windZiel = 0.3; W.blitzlicht = 0.4; klang("sonne");
       P.stoss(h.x, h.y, 240, ["#ffd23e", "#fff3b8"], 40, 420);
@@ -869,12 +876,12 @@
     const s = st();
     const l = [];
     const hof = W.land.id === "hof";
-    if (!hof) { l.push({ id: "zurueck", bild: "h-hof", ort: () => { const d = W.land.dinge.find((q) => q.tor === "hof"); return { x: d.x, y: d.y + d.ry + 16 }; } }); if (W.land.id === "grummoria" && !s.fertig.koenig) l.unshift({ id: "weiter", bild: "~stern", geschichte: 1 }); return l; }
+    if (!hof) { l.push({ id: "zurueck", bild: "h-hof", ort: () => { const d = W.land.dinge.find((q) => q.tor === "hof"); return { x: d.x, y: d.y + d.ry + 16 }; } }); if ((W.land.id === "grummoria" && !s.fertig.koenig) || (W.land.id === "duester" && REIHE[s.kapitel] === "duester")) l.unshift({ id: "weiter", bild: "~stern", geschichte: 1 }); return l; }
     if (REIHE[s.kapitel] !== "frei") l.push({ id: "weiter", bild: "~stern", geschichte: 1 });
     l.push({ id: "springen", bild: "stange-1", ort: () => O.reitplatz });
     if (s.kapitel >= 6) l.push({ id: "rennen", bild: "pokal", ort: () => O.rennen, tu: () => A.rennenStart(s.pokal > 0) });
     l.push({ id: "hufeisen", bild: "hufeisen", ort: () => { const h = held().a; const q = W.sachen.filter((x) => x.hufeisen).sort((a, b) => hypot(a.x - h.x, a.y - h.y) - hypot(b.x - h.x, b.y - h.y))[0]; if (q) q.gezeigt = 1; return q || null; }, gibt: () => W.sachen.some((x) => x.hufeisen) });
-    l.push({ id: "boese", bild: "ritter", ort: () => null, tu: () => { const a = wahl(["edel", "kette", "fest", "gommeli", "sauger"]); if (A.ereignis) A.beende(false); A.starte(a); } });
+    l.push({ id: "boese", bild: "ritter-b", ort: () => null, tu: () => { const a = wahl(["edel", "kette", "fest", "gommeli", "sauger"]); if (A.ereignis) A.beende(false); A.starte(a); } });
     l.push({ id: "wild", bild: "i-statue", ort: () => O.wild });
     l.push({ id: "teich", bild: "fee", ort: () => O.teich });
     l.push({ id: "tunnel", bild: "t-wolken", ort: () => ({ x: O.insel.x, y: O.insel.y + 40 }) });
@@ -882,6 +889,7 @@
     if (s.pokal) l.push({ id: "waffe", bild: "schwert", ort: () => O.altar, tu: () => altarWaffen(null) });
     l.push({ id: "zimmer", bild: "z-bett", ort: () => W.tueren.find((t) => t.stube === "zimmer") }, { id: "stall", bild: "h-stall", ort: () => O.stall }, { id: "kamera", bild: "z-kamera", ort: () => W.tueren.find((t) => t.stube === "kamera") }, { id: "malen", bild: "z-pinsel", ort: () => W.tueren.find((t) => t.stube === "malen") }, { id: "baeckerei", bild: "h-baecker", ort: () => W.tueren.find((t) => t.stube === "baeckerei") }, { id: "stern", bild: "h-stern", ort: () => W.tueren.find((t) => t.stube === "stern") }, { id: "feen", bild: "h-feen", ort: () => W.tueren.find((t) => t.stube === "feen") });
     if (s.fertig.koenig) l.push({ id: "fest", bild: "festbaum", ort: () => O.fest, tu: () => { A.feier(O.fest.x, O.fest.y, 18); sprich("fest-3"); } });
+    A.vorschlaegeMehr(l);
     return l.filter((v) => !v.gibt || v.gibt());
   };
   A.waehle = (v) => { if (v.geschichte) { A.wunsch = null; const z = A.kap.ziel(); if (z) W.wegweiser = { x: z.x, y: z.y }; sprich(`will-${v.id}`); return; } const o = v.ort(); if (!o) { if (v.tu) v.tu(); return; } A.wunsch = { x: o.x, y: o.y, tu: v.tu, id: v.id }; sprich(`will-${v.id}`); };
@@ -889,29 +897,36 @@
   /* ---------------------------------------------------------------- *
    *  Takt
    * ---------------------------------------------------------------- */
+  A.innen = { sache, nahe, echte, kante, schwer, wildes, flirrfee, held, K, E };
   A.tick = (dt) => {
     for (let i = A.uhr.length - 1; i >= 0; i--) if (W.zeit >= A.uhr[i].t) { const u = A.uhr.splice(i, 1)[0]; u.tu(); }
     if (A.kap && A.kap.tick && (W.land.id === "hof" || A.kap.id === "fest")) A.kap.tick(A.kap, dt);
     if (A.welt && A.welt.tick) A.welt.tick(dt);
+    A.tickMehr(dt);
     tickRennen(dt); tickFeier(dt);
     const e = A.ereignis;
     if (e) {
       e.t += dt;
-      if (e.def.tick(e, dt)) { const war = e.art; A.beende(true); if (A.kap && A.kap.id === "krone" && war === "edel" && !A.kap.fertig) { A.kap.fertig = 1; A.kap.gut(); } } else if (e.t > 100) A.beende(false);
-    } else if (W.land.id === "hof" && st().kapitel >= 6 && !A.rennen && !A.fest && W.zeit > W.sperre && !R.redet()) {
+      if (e.def.tick(e, dt)) { const war = e.art; A.beende(!e.schade); if (A.kap && A.kap.id === "krone" && war === "edel" && !A.kap.fertig) { A.kap.fertig = 1; A.kap.gut(); } } else if (e.t > 100) A.beende(false);
+    } else if (W.land.id === "hof" && st().kapitel >= 6 && !A.rennen && !A.fest && !A.nacht && !A.abend && !A.hilfe && !(A.kap && A.kap.still) && W.zeit > W.sperre && !R.redet()) {
       A.naechstes -= dt;
       if (A.naechstes < 0) {
-        if (!A.beutel.length) A.beutel = ["edel", "kette", "ball", "selbst", "fest", "sauger", "graben", "gommeli", "regen", "moosloch"].sort(() => Math.random() - 0.5);
-        const a = A.beutel.pop();
+        if (!A.beutel.length) A.beutel = ["edel", "kette", "ball", "selbst", "fest", "sauger", "graben", "gommeli", "regen", "moosloch", ...(st().kapitel >= 9 ? ["horde", "blitze"] : []), ...(st().kapitel > REIHE.indexOf("raeuber") ? ["raeuber"] : []), ...(st().kapitel > REIHE.indexOf("nacht") ? ["abend"] : [])].sort(() => Math.random() - 0.5);
+        // Hinter den Bergen kommt nur, was überall geschehen kann
+        const fern = held().a.x > 5300;
+        const nr = fern ? A.beutel.findIndex((q) => E[q].hier) : A.beutel.length - 1;
+        const a = nr < 0 ? null : A.beutel.splice(nr, 1)[0];
+        if (!a) A.beutel.length = 0;
         if (!A.starte(a)) A.naechstes = 4;
       }
     }
     // Schmetterlinge: Ereignis vor Wunsch vor Geschichte
     let z = null;
     if (e && e.def.ziel && e.def.ziel(e)) z = e.def.ziel(e);
-    else if (e && !e.def.hier && !e.def.still && e.t > 0.5) { const f = e.feinde.find((q) => !q.tot); z = hypot(held().a.x - e.x, held().a.y - e.y) > 420 ? e : f || null; if (e.art === "graben" && !e.h) z = e; } else if (A.wunsch) z = A.wunsch;
+    else if (e && !e.def.hier && !e.def.still && e.t > 0.5) { const f = e.feinde.find((q) => !q.tot); z = hypot(held().a.x - e.x, held().a.y - e.y) > 420 ? e : f || null; if (e.art === "graben" && !e.h) z = e; } else if (A.futterZiel()) z = A.futterZiel(); else if (A.wunsch) z = A.wunsch;
+    else if (A.nacht) z = A.nachtZiel();
     else if (A.welt && A.welt.ziel) z = A.welt.ziel();
-    else if (A.kap && !A.rennen && !A.fest && !(e && e.def.hier) && (W.land.id === "hof" || A.kap.id === "grummoria" || A.kap.id === "fest")) z = A.kap.ziel();
+    else if (A.kap && !A.rennen && !A.fest && !(e && e.def.hier) && (W.land.id === "hof" || A.kap.id === "grummoria" || A.kap.id === "duester" || A.kap.id.startsWith("fest"))) z = A.kap.ziel();
     if (A.wunsch && z === A.wunsch && nahe(A.wunsch, 130)) { const w = A.wunsch; A.wunsch = null; if (w.tu) w.tu(); }
     if (!z || W.helden.some((h) => h.imLoch) || (nahe(z, 120))) W.wegweiser = null;
     else if (!W.wegweiser || W.wegweiser.x !== z.x || W.wegweiser.y !== z.y) W.wegweiser = { x: z.x, y: z.y, neu: 0 };

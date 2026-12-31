@@ -246,8 +246,15 @@ for (const s of SPIELE) {
   for (const [id, satz] of Object.entries(SAETZE)) pruefe(`Reitplatzferien: ${id} ist ein ganzer Satz (ein einzelnes Wort nuschelt die Stimme)`, text(satz).trim().split(/\s+/).length >= 3);
   for (const [, id] of quellen.matchAll(/sprich\("([\w-]+)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
   for (const [, id] of quellen.matchAll(/return "((?:schlaf|kette|sauger|graben|gommeli|selbst|ball|edel|fest|regen|moosloch|rennen|waffe|krone)-\d)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  for (const [, innen] of quellen.matchAll(/(?:sprich|einmal)\(([^()]*)\)/g)) for (const [, id] of innen.matchAll(/"([a-z]\w*-\w+)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  for (const [, id] of quellen.matchAll(/"((?:lehr|nacht|schleich|sattel|horde|raeuber|blitze|duester|dhaus|thron)-\d[a-d]?)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  // Jedes Kapitel der Reihe gibt es, jede Stube hat ihr Bild, jeder Töggel redet.
+  const reihe = JSON.parse(quellen.match(/const REIHE = (\[[^\]]+\])/)[1]);
+  for (const id of reihe) pruefe(`Reitplatzferien: das Kapitel «${id}» ist geschrieben`, new RegExp(`\\bK\\.${id} = |^ {4}${id}: \\{`, "m").test(quellen));
+  for (const [, id] of quellen.matchAll(/\bRAUM\.(\w+) = \{/g)) if (id !== "film" && id !== "malen") pruefe(`Reitplatzferien: das Bild der Stube «${id}» liegt da`, da.has(id === "stall" ? "s-box.webp" : `s-${id}.webp`));
+  for (const [, id] of quellen.match(/const TOEGGEL = \[([\s\S]*?)\n {2}\];/)[1].matchAll(/\["([\w-]+)"/g)) pruefe(`Reitplatzferien: der Töggel «${id}» redet`, `toeg-${id}` in SAETZE);
   // Was der Feldstecher vorschlägt, wird vorgelesen: Kein Kind muss lesen.
-  for (const id of ["springen", "rennen", "zimmer", "stall", "malen", "feen", "tunnel"]) pruefe(`Reitplatzferien: der Vorschlag «${id}» wird vorgelesen`, `will-${id}` in SAETZE);
+  for (const id of ["springen", "rennen", "zimmer", "stall", "malen", "feen", "tunnel", "basteln", "bank", "futter", "nacht", "landschaft", "kochen", "meer", "palast", "toeggel", "dornen", "wild2", "duester"]) pruefe(`Reitplatzferien: der Vorschlag «${id}» wird vorgelesen`, `will-${id}` in SAETZE);
   const fenster = {};
   new Function("window", lies("reitplatz-atlas.js"))(fenster);
   const atlas = fenster.ReitplatzAtlas;
