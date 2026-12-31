@@ -11542,7 +11542,76 @@ Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 
 ### Loch in der Wand (Dezember 2026)
 
-**Loch in der Wand** (`loch-in-der-wand.js`, `wallPose`) PLATZHALTER
+**Loch in der Wand** (`loch-in-der-wand.js`, `wallPose`) ist eine Fernsehshow: Eine
+Wand rollt heran, darin ein Loch in Menschenform. Man tippt an, wo Hände und Füsse
+hinmüssen. Stimmt die Haltung, schiesst die Wand sofort heran, und die nächste
+kommt. Stimmt sie nicht, bis die Wand da ist, klebt der Kandidat daran, rutscht
+ins Becken, und es ist aus. Was nicht passte, bleibt an der Wand kleben und steht
+auch auf der Tafel.
+
+**Der Handgriff:** Arme haben fünf Stellungen, Beine drei (`K.ARM`, `K.BEIN`). Der
+nächste Ort, an den eine Hand oder ein Fuss dieser Seite kommt, sagt, welches Glied
+gemeint ist (`naechstesGlied`); wer den Finger liegen lässt und zieht, behält es,
+und jeder Finger hat sein eigenes (`greif`). Ein Tipp, während man durchs Loch
+fliegt, gilt für die nächste Wand (`nachholen`). Am Computer geht es mit der Maus
+oder mit Q/A und E/D für die Arme, Y und C für die Beine; zu zweit hat die rechte
+Figur U/J, O/L, M und den Punkt. Links im Bild ist immer links, auch kopfüber.
+
+**Ob es passt, sagt der Schatten:** Er liegt auf der Wand, wo die Glieder jetzt
+sind. Was stimmt, liegt im Loch und verschwindet darin; was falsch steht, liegt
+dunkel daneben. Farbige Rahmen braucht es dafür nicht. Den ersten zwei Wänden
+hilft in den ersten drei Runden ein blasses Glied (`maleHilfe`).
+
+**Punkte:** je Wand 5, je Runde 2 mehr, dazu bis zu 10, je früher es passt (`durch`).
+
+**Runden** (`RUNDEN`, `neueRunde`): fünf Wände, dann fällt der Vorhang, dahinter
+wechselt die Kulisse, und die nächste Regel wird angesagt.
+
+| Runde | Regel | Kulisse |
+|---|---|---|
+| 1 Aufwärmen | keine | Abendshow |
+| 2 Kippwände | kommen schief und drehen sich erst unterwegs gerade | Jahrmarkt |
+| 3 Klappwände | klappen einmal um, dann gilt ein anderes Loch; wer vorher passt, ist durch | Western |
+| 4 Kopfüber | der Kandidat hängt am Seil, das Loch auch | Zirkus |
+| 5 Schwarzlicht | nur Umriss, Handschuhe, Schuhe und Helm leuchten | Disco |
+| 6 Zu zweit | zwei Löcher, zwei Figuren, beide stellen | Alpen |
+| 7 Finale | kippen und klappen durcheinander | Glitzer |
+| ab 8 Zugabe | gewürfelt: kopfüber, Schwarzlicht, zu zweit oder pur, dazu kippen und klappen | je nachdem |
+
+Wie lange eine Wand braucht, steht in `dauer(n)`: 6,2 Sekunden für die erste, 3,3
+für die zehnte, 1,9 für die dreissigste, 1,3 für die sechzigste. Auch danach wird
+es immer noch schneller. Die erste Wand mit einer neuen Regel lässt etwas mehr Zeit.
+Die Wände hängen nur an der Saat, nicht daran, wie gespielt wird (`vorschau`).
+
+| Pilot | Punkte (unteres Viertel, Mitte, oberes Viertel) | Zeit (Mitte) |
+|---|---|---|
+| Neuling | 129 / 154 / 180 | 39 s |
+| geübt | 393 / 496 / 551 | 68 s |
+| Könner | 959 / 1185 / 1390 | 98 s |
+| fast fehlerlos | 3289 / 3789 / 4578 | 171 s |
+
+Nichts tun und Hin-und-her bringen 0 Punkte, blind alle Stellungen durchzählen 14.
+
+**Das Bild** ist Canvas 2D in echter Perspektive: `zuBild(x, y, d)` stellt ein Ding
+in die Tiefe d (1 ist bei der Figur, `D0` dort, wo die Wände herkommen). Je Kulisse
+wird einmal gemalt (`malKulisse`, `HINTEN`, `THEMEN`), auch die Platten der Wände
+(`malTafel`) und der Vorhang; je Bild kommen Licht, Wand, Figuren und Wasser dazu.
+Jedes Ding hat eine eigene Funktion (`maleFigur`, `maleKopf`, `maleModerator`,
+`maleWand` …), an deren Stelle später Bilder treten können. Der Kandidat schaut
+der Wand entgegen, man sieht ihn von hinten; vor dem Vorhang dreht er sich um.
+
+**Klänge** (`lochwand.*`): elf selbst gebaute (Stoff, Riegel, Trommel, Samt, Tusch
+und der Aufprall), dazu ein Platsch, ein Raunen, Applaus und das Murmeln der Ränge.
+Die Trommel schlägt nur, solange die Haltung nicht stimmt, und immer dichter.
+
+**Aufzeichnung** (Fassung `z1`): Züge, a der Schritt (60 je Sekunde), b Figur × 32 +
+Glied × 8 + Stellung, c Nummer und Art (`meldeZug`).
+
+**Prüfung** (Block 4g125): je Runde genau die angesagte Regel, nie zweimal dieselbe
+Haltung, immer schneller; Punkte früh und spät, das Umklappen, der Name des Glieds;
+im Browser jeder Ort von Hand und Fuss mit echten Zeigern, aufrecht, kopfüber und
+zu zweit, Ziehen, zwei Finger, Tasten, der Tipp während des Durchflugs, und dass auf
+vier Bildschirmen Loch, Schalter und Wasser Platz haben.
 
 ### Nicht blinzeln (Dezember 2026)
 

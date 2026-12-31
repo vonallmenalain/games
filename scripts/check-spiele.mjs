@@ -38596,15 +38596,107 @@ try {
   // Lavaflucht: Ende.
 
   // --- 4g125. Loch in der Wand ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Eine Wand mit einem Loch in Menschenform rollt heran; Arme und Beine
+  // stellen, dann ist man durch. Geprüft: die Wände (je Runde genau die
+  // angesagte Regel, nie dieselbe Haltung zweimal, immer schneller), Punkte für
+  // früh und spät, das Umklappen, der Name des Glieds, das nicht passte; im
+  // Browser jeder Ort von Hand und Fuss mit echten Zeigern – aufrecht, kopfüber
+  // und zu zweit –, Ziehen, zwei Finger, Tasten, ein Tipp während des
+  // Durchflugs, und dass Loch, Schalter und Wasser auf kleinen Schirmen Platz haben.
   {
-    await kernSpiel({
+    const eins = (f, i, p) => [{ art: 1, p: f * 32 + i * 8 + p }];
+    const { kern, rein } = await kernSpiel({
       pfad: "loch-in-der-wand", name: "Loch in der Wand", id: "wallPose", global: "LernappLochWand", vor: "liw", art: "z", fassung: "z1",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      kurve: { neuling: [20, 58], geuebt: [45, 95], koenner: [68, 140] }, steigt: 1.6,
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => [] }, blindAnteil: 1,
+      blind: {
+        nichts: () => () => [],
+        zufall: (nr, k) => { const z = k.wuerfel(nr * 31 + 7); return (S) => { if (S.tick % 8) return []; const i = Math.floor(z() * 4); return eins(S.wand.figuren > 1 ? Math.floor(z() * 2) : 0, i, Math.floor(z() * k.K.MAX[i])); }; },
+        durchzaehlen: () => { let n = 0; return (S) => { if (S.tick % 5) return []; n += 1; return [n % 5, Math.floor(n / 5) % 5, Math.floor(n / 25) % 3, Math.floor(n / 75) % 3].flatMap((p, i) => eins(0, i, p)); }; },
+        hinUndHer: (nr, k) => { let n = 0; return (S) => (S.tick % 20 ? [] : (n += 1, [0, 1, 2, 3].flatMap((i) => eins(0, i, n % 2 ? 0 : k.K.MAX[i] - 1)))); },
+      }, blindAnteil: 0.5,
     });
+    // Die Wände: Sie hängen nur an der Saat.
+    const fehler = [], kurz = Array(12).fill(0);
+    for (let nr = 1; nr <= 60; nr += 1) {
+      const V = kern.vorschau(kern.neueWelt(kern.wuerfel(nr * 97)), 120); let vor = [1, 1, 0, 0, 1, 1, 0, 0];
+      V.forEach((w, n) => {
+        const l = w.figuren * 4, anders = (a, b) => a.slice(0, l).filter((p, i) => p !== b[i]).length, neu = anders(w.z, w.figuren > 1 && !(n && V[n - 1].figuren > 1) ? [...vor.slice(0, 4), 1, 1, 0, 0] : vor), r = w.runde, R = w.R;
+        if (neu < 1 || (n < 1 && neu !== 1) || (n < 5 && neu > 2) || (w.zwei && anders(w.zwei, w.z) < 1)) fehler.push(`Saat ${nr}, Wand ${n}: ${neu} Glieder anders`);
+        if (w.z.some((p, i) => p < 0 || p >= kern.K.MAX[i % 4])) fehler.push(`Saat ${nr}, Wand ${n}: unmögliche Stellung`);
+        if (r !== Math.floor(n / 5) + 1 || (r === 1 && (w.kipp || w.klapp || R.kopf || R.dunkel || w.figuren > 1)) || (r === 2 && (!w.kipp || w.klapp)) || (r === 3 && (!w.klapp || w.kipp)) || (r === 4 && (!R.kopf || w.kipp || w.klapp)) || (r === 5 && (!R.dunkel || w.klapp)) || (r === 6 && (w.figuren !== 2 || w.kipp || w.klapp)) || (r === 7 && (R.kopf || R.dunkel || R.duo))) fehler.push(`Saat ${nr}, Wand ${n}: falsche Regel in Runde ${r}`);
+        if (w.klapp && (w.dauer - w.klapp) < 0.55 * w.dauer) fehler.push(`Saat ${nr}, Wand ${n}: Sie klappt zu spät um`);
+        if (n % 10 === 9) kurz[Math.floor(n / 10)] += V.slice(n - 9, n + 1).reduce((a, x) => a + x.dauer, 0) / 600;
+        vor = w.zwei || w.z;
+      });
+    }
+    pruefe(fehler.length === 0 && kurz.every((s, i) => !i || s < kurz[i - 1]), `Loch in der Wand: Die Wände stimmen nicht: ${fehler.slice(0, 4).join("; ")} · Sekunden je zehn Wände: ${kurz.map((s) => (s / 60).toFixed(1)).join(", ")}`);
+    // Früh passen zählt mehr als spät, nicht passen ist das Ende – und der Grund ist das Glied, das an der Wand klebt.
+    const setze = (S, z, ohne = -1) => z.forEach((p, i) => { if (i < S.wand.figuren * 4 && i !== ohne) kern.tu(S, 1, i * 8 + p); });
+    const bisPasst = (warte) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(5))); for (let i = 0; i < warte; i += 1) kern.schritt(S); setze(S, S.wand.z); kern.schritt(S); const passt = S.wand.passt > 0, gesperrt = !kern.tu(S, 1, (S.pose[0] + 1) % 5); let n = 0; while (S.n < 1 && n < 200) { kern.schritt(S); n += 1; } return { passt, gesperrt, punkte: S.punkte, flug: n }; };
+    const frueh = bisPasst(0), spaet = bisPasst(330); pruefe([frueh, spaet].every((x) => x.passt && x.gesperrt && x.flug < 30) && frueh.punkte === 15 && spaet.punkte >= 5 && spaet.punkte <= 7, `Loch in der Wand: Früh oder spät passen gibt die falschen Punkte, oder die Wand schiesst nicht heran: ${JSON.stringify({ frueh, spaet })}`);
+    const daneben = [0, 1, 2, 3].map((i) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(9))); setze(S, S.wand.z); S.pose[i] = (S.wand.z[i] + 1) % kern.K.MAX[i]; while (!S.aus && S.tick < 2000) kern.schritt(S); return [S.grund, S.falsch, S.punkte]; });
+    pruefe(daneben.every(([g, m, p], i) => g === "wand" && m === 1 << i && p === 0), `Loch in der Wand: Wer nicht passt, bleibt nicht am richtigen Glied hängen: ${JSON.stringify(daneben)}`);
+    // Klappwände: Vorher gilt das erste Loch, nachher das zweite, und während des Umklappens keines.
+    const klapp = [0, 1, 2].map((wann) => { const P = kern.pilotNeu({ guete: "perfekt", saat: 3, fehler: 0 }), S = rein(11, (L) => (L.runde === 3 && !L.pause ? (L.aus = true, []) : kern.pilot(L, P))), w = S.wand; S.aus = false; if (wann) while (w.t < w.klapp - (wann > 1 ? -20 : 4)) kern.schritt(S); setze(S, wann === 2 ? w.zwei : w.z); kern.schritt(S); return { klapp: w.klapp, passt: w.passt > 0, seite: w.seite }; });
+    pruefe(klapp.every((x) => x.klapp > 0) && klapp[0].passt && klapp[0].seite === 0 && !klapp[1].passt && klapp[2].passt && klapp[2].seite === 1, `Loch in der Wand: Eine Klappwand lässt im falschen Augenblick durch: ${JSON.stringify(klapp)}`);
+
+    const { kontext, seite } = await neueSeite({ width: 320, height: 568 });
+    await seite.goto(`${BASIS}/loch-in-der-wand`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappLochWand?.bereit?.(), null, { timeout: 30000 });
+    // Bis zur Wand n spielt der Pilot, dann steht die Zeit, und die Hände sind dran.
+    const zurWand = (n) => seite.evaluate((ziel) => {
+      const G = window.LernappLochWand, st = G.state; G.stopLoop(); G.halte(21); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "perfekt", saat: 3 }); st.autopilot.fehler = 0; G.losGehts();
+      for (let i = 0; i < 60000 && !(st.S.n === ziel && !st.S.pause && st.S.wand.t > 2) && !st.endet; i += 1) G.takt(1 / 60); st.autopilot = null; G.zeichnen(); return { n: st.S.n, runde: st.S.runde, figuren: st.S.wand.figuren };
+    }, n);
+    const orte = () => seite.evaluate(() => { const G = window.LernappLochWand, S = G.state.S, r = document.querySelector(".liw-feld").getBoundingClientRect(), l = []; for (let f = 0; f < S.wand.figuren; f += 1) for (let i = 0; i < 4; i += 1) for (let p = 0; p < G.K.MAX[i]; p += 1) { const [x, y] = G.zuBild(...G.ortVon(S, f, i, p)); l.push([f * 4 + i, p, r.left + x, r.top + y]); } return l; });
+    const pose = (i) => seite.evaluate((k) => window.LernappLochWand.state.S.pose[k], i);
+    const daneb = [], platz = [];
+    for (const [width, height] of [[320, 568], [390, 664], [844, 390], [1440, 900]]) {
+      await seite.setViewportSize({ width, height }); await seite.waitForTimeout(60);
+      for (const n of [0, 16, 26]) {
+        const wo = await zurWand(n); if (wo.n !== n) { daneb.push({ width, n, wo }); continue; }
+        const l = await orte();
+        // Auf dem kleinsten Schirm jeder Ort, auf den anderen eine Auswahl
+        for (const [i, p, x, y] of l.filter((_, k) => width === 320 || k % 5 === n % 5)) {
+          await seite.evaluate(([k, soll]) => { const S = window.LernappLochWand.state.S; S.pose[k] = (soll + 1) % window.LernappLochWand.K.MAX[k % 4]; S.wand.passt = 0; }, [i, p]);
+          await seite.mouse.move(x, y); await seite.mouse.down(); await seite.mouse.up(); const da = await pose(i); if (da !== p) daneb.push([width, n, i, p, da]);
+        }
+        platz.push(await seite.evaluate(() => {
+          const G = window.LernappLochWand, S = G.state.S, zwei = S.wand.figuren > 1, H = window.innerHeight, chips = [...document.querySelectorAll(".gs-chip")].map((c) => c.getBoundingClientRect()).filter((r) => r.width), l = [];
+          for (let f = 0; f < S.wand.figuren; f += 1) for (let i = 0; i < 4; i += 1) for (let p = 0; p < G.K.MAX[i]; p += 1) l.push(G.zuBild(...G.ortVon(S, f, i, p)));
+          const [, armA] = G.zuBild(...G.ortVon(S, 0, 0, 2)), [, armB] = G.zuBild(...G.ortVon(S, 0, 0, 3)), oben = G.zuBild(0, -100, G.tiefe(0))[1], kopf = [zwei ? -88 : 0, zwei ? 88 : 0].map((x) => G.zuBild(x, -76, G.tiefe(0)));
+          return { w: window.innerWidth, zwei, abstand: Math.round(Math.abs(armA - armB)), rand: Math.round(Math.min(...l.map(([x]) => Math.min(x, window.innerWidth - x)))), unten: Math.round(H - Math.max(...l.map(([, y]) => y))), oben: Math.round(oben - G.view.oben), becken: Math.round(H - G.wasserLinie()), verdeckt: chips.some((r) => kopf.some(([x, y]) => x > r.left - 4 && x < r.right + 4 && y > r.top - 4 && y < r.bottom + 4)) };
+        }));
+      }
+    }
+    pruefe(daneb.length === 0, `Loch in der Wand: Ein Tipp dorthin, wo die Hand oder der Fuss hinmuss, stellt etwas anderes: ${JSON.stringify(daneb.slice(0, 6))}`);
+    pruefe(platz.length === 12 && platz.every((p) => p.abstand >= (p.zwei ? 26 : 34) && p.rand >= 6 && p.unten >= 30 && p.oben >= 0 && p.becken >= 14 && !p.verdeckt), `Loch in der Wand: Auf einem Schirm ist etwas zu klein, am Rand oder verdeckt: ${JSON.stringify(platz.filter((p) => p.abstand < (p.zwei ? 26 : 34) || p.rand < 6 || p.unten < 30 || p.oben < 0 || p.becken < 14 || p.verdeckt))}`);
+
+    // Ziehen behält das Glied, auch über die Mitte; zwei Finger führen zwei Glieder; kopfüber und zu zweit gilt, was man sieht.
+    await seite.setViewportSize({ width: 390, height: 664 }); await seite.waitForTimeout(60); await zurWand(0);
+    const griffe = await seite.evaluate(() => {
+      const G = window.LernappLochWand, S = G.state.S, feld = document.querySelector(".liw-feld"), r = feld.getBoundingClientRect(), wo = (f, i, p) => { const [x, y] = G.zuBild(...G.ortVon(S, f, i, p)); return { clientX: r.left + x, clientY: r.top + y }; }, z = (art, id, o) => feld.dispatchEvent(new PointerEvent(art, { pointerId: id, pointerType: "touch", bubbles: true, cancelable: true, isPrimary: id === 1, ...o })), aus = {};
+      S.pose = [1, 1, 0, 0, 1, 1, 0, 0]; S.wand.passt = 0; z("pointerdown", 1, wo(0, 0, 1)); for (const p of [2, 3, 4]) z("pointermove", 1, wo(0, 0, p)); aus.hoch = S.pose.slice(0, 4).join(""); S.wand.passt = 0; z("pointermove", 1, wo(0, 1, 4)); aus.drueben = S.pose.slice(0, 4).join("");
+      S.wand.passt = 0; z("pointerdown", 2, wo(0, 3, 2)); z("pointermove", 1, wo(0, 0, 0)); S.wand.passt = 0; z("pointermove", 2, wo(0, 3, 1)); aus.zwei = S.pose.slice(0, 4).join(""); z("pointerup", 1, wo(0, 0, 0)); z("pointerup", 2, wo(0, 3, 1)); S.wand.passt = 0; z("pointermove", 1, wo(0, 0, 4)); aus.los = S.pose.slice(0, 4).join(""); return aus;
+    });
+    pruefe(griffe.hoch === "4100" && /^[34]100$/.test(griffe.drueben) && griffe.zwei === "0101" && griffe.los === "0101", `Loch in der Wand: Ziehen verliert das Glied, oder zwei Finger stören sich: ${JSON.stringify(griffe)}`);
+    // Tasten: links im Bild ist links, hoch ist hoch, auch kopfüber
+    const tasten = {}; for (const [name, n] of [["aufrecht", 0], ["kopfueber", 16], ["zweit", 26]]) {
+      await zurWand(n); await seite.evaluate(() => { const S = window.LernappLochWand.state.S; S.pose = [2, 2, 0, 0, 2, 2, 0, 0]; S.wand.z = S.wand.z.map((p, i) => (i < 2 ? 0 : p)); S.wand.zwei = null; });
+      for (const t of ["KeyQ", "KeyD", "KeyZ", "KeyC", "KeyC", ...(n === 26 ? ["KeyU", "KeyL", "Period"] : [])]) await seite.keyboard.press(t); tasten[name] = (await seite.evaluate(() => window.LernappLochWand.state.S.pose.join("")));
+    }
+    pruefe(tasten.aufrecht.startsWith("3112") && tasten.kopfueber.startsWith("3121") && tasten.zweit === "31123101", `Loch in der Wand: Die Tasten stellen etwas anderes: ${JSON.stringify(tasten)}`);
+    // Ein Tipp während des Durchflugs geht nicht verloren: Er gilt bei der nächsten Wand.
+    await zurWand(0); const spaeter = await seite.evaluate(() => {
+      const G = window.LernappLochWand, st = G.state, S = st.S, z = S.wand.z; z.forEach((p, i) => { if (i < 4) { const [x, y] = G.zuBild(...G.ortVon(S, 0, i, p)); G.fingerAn(9, x, y); G.fingerAus(9); } }); G.takt(1 / 60); G.takt(1 / 60); const fliegt = S.wand.passt > 0, ziel = (z[2] + 1) % 3, [x, y] = G.zuBild(...G.ortVon(S, 0, 2, ziel)); G.fingerAn(9, x, y); G.fingerAus(9); const eben = S.pose[2] === z[2]; for (let i = 0; i < 60 && S.n < 1; i += 1) G.takt(1 / 60); return { fliegt, eben, n: S.n, da: S.pose[2] === ziel };
+    });
+    pruefe(spaeter.fliegt && spaeter.eben && spaeter.n === 1 && spaeter.da, `Loch in der Wand: Ein Tipp während des Durchflugs geht verloren: ${JSON.stringify(spaeter)}`);
+    // Das Loch ist hell, die Wand daneben nicht – in jeder Runde.
+    const farben = []; for (const n of [1, 6, 11, 16, 21, 26, 31]) { await zurWand(n); farben.push(await seite.evaluate(() => { const G = window.LernappLochWand, st = G.state, S = st.S; S.wand.kipp = 0; while (S.wand.u < 0.3 && !S.aus) G.takt(1 / 60); G.zeichnen(); const c = document.querySelector(".liw-canvas"), q = c.getContext("2d"), hell = (x, y) => { const [a, b] = G.zuBild(x, y, G.tiefe(S.wand.u)), d = q.getImageData(Math.round(a * G.view.dpr), Math.round(b * G.view.dpr), 1, 1).data; return Math.round((d[0] + d[1] + d[2]) / 3); }; const x = S.wand.figuren > 1 ? -88 : 0, k = S.R.kopf ? -1 : 1; return { runde: S.runde, loch: hell(x + 4, S.R.kopf ? -6 - 20 : 0), wand: hell(S.wand.figuren > 1 ? 0 : 96, -11 + 60 * k) }; })); }
+    pruefe(farben.length === 7 && farben.every((f) => (f.runde === 5 ? f.loch > f.wand + 25 : f.loch > 225 && f.wand < 205)), `Loch in der Wand: Das Loch hebt sich nicht von der Wand ab: ${JSON.stringify(farben)}`);
+    await kontext.close();
   }
   // Loch in der Wand: Ende.
 

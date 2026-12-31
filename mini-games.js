@@ -514,7 +514,8 @@
     recoil: 9,
     // Lavaflucht: PLATZHALTER lavaEscape
     lavaEscape: 9,
-    // Loch in der Wand: PLATZHALTER wallPose
+    // Loch in der Wand: Eine Wand mit einem Loch in Menschenform rollt heran; antippen, wo Hände und Füsse hinmüssen.
+    // Sieben Runden mit je einer neuen Regel (kippen, klappen, kopfüber, Schwarzlicht, zu zweit), dann Zugaben.
     wallPose: 9,
     // Nicht blinzeln: PLATZHALTER dontBlink
     dontBlink: 9,

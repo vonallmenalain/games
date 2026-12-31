@@ -4766,6 +4766,14 @@ h2 {
 .liw-stage:not([data-phase="intro"]) .liw-prompt { opacity: 0; }
 .liw-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
 .liw-feld { width: 100%; background: #3b1f5c; }
+/* Hochformat: Die Wand kommt in der Mitte aus der Tiefe – Platz 1 und die
+   Bestmarke stehen darum links und rechts davon. */
+@media (orientation: portrait) {
+  .liw-stage .gs-leiste { justify-content: space-between; }
+}
+@media (orientation: landscape) and (min-height: 500px) {
+  .liw-stage .gs-leiste { gap: 40vh; }
+}
 .liw-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 /* === Loch in der Wand – Ende === */
 

@@ -1352,7 +1352,23 @@
     "lavaflucht.ende": { s: "lvf-ende" },
     // === Lavaflucht: Klangplätze – Ende ===
     // === Loch in der Wand: Klangplätze – Anfang ===
-    "lochwand.ende": { s: "liw-ende" },
+    // Eine Fernsehshow: Stoff, Holz, Trommel, Wasser und ein Publikum. Je Handgriff
+    // ein dumpfer Tupf (voller, wenn das Glied stimmt), das Einrasten ist tief.
+    "lochwand.glied": { s: "liw-glied" },
+    "lochwand.passt": { s: "liw-passt" },
+    "lochwand.durch": { s: "liw-durch" },
+    "lochwand.klapp": { s: "liw-klapp" },
+    "lochwand.trommel": { s: "liw-trommel" },
+    "lochwand.rollen": { s: "liw-rollen" },
+    "lochwand.vorhang": { s: "liw-vorhang" },
+    "lochwand.tusch": { s: "liw-tusch" },
+    "lochwand.applaus": { s: "pri-applaus" },
+    "lochwand.aufprall": { s: "liw-aufprall" },
+    "lochwand.raunen": { d: "drehtuer-ooh" },
+    "lochwand.rutsch": { s: "liw-rutsch" },
+    "lochwand.platsch": { d: "platsch" },
+    "lochwand.prusten": { s: "liw-prusten" },
+    "lochwand.raenge": { s: "a-publikum", schleife: true },
     // === Loch in der Wand: Klangplätze – Ende ===
     // === Nicht blinzeln: Klangplätze – Anfang ===
     "nichtblinzeln.ende": { s: "nbl-ende" },
@@ -3054,7 +3070,28 @@
     "lvf-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
     // === Lavaflucht: erzeugte Klänge – Ende ===
     // === Loch in der Wand: erzeugte Klänge – Anfang ===
-    "liw-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Ein Ärmel schlägt an: Stoff und ein dumpfer Tupf. hoehe: Arme höher als Beine.
+    "liw-glied": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.97 + Math.random() * 0.06); ton(176 * h, t, { f2: 104 * h, gleit: 0.05, a: 0.002, r: 0.075, laut: 0.5 }); rausch(t, { dauer: 0.05, f: 900 * h, f2: 420 * h, q: 0.8, a: 0.003, r: 0.04, laut: 0.3 }); },
+    // Es passt: Ein Riegel fällt, und die Wand nimmt Anlauf.
+    "liw-passt": (t, o) => { const h = Number(o?.hoehe) || 1; ton(118 * h, t, { f2: 62 * h, gleit: 0.09, a: 0.002, r: 0.2, laut: 0.62 }); ton(294 * h, t + 0.004, { typ: "triangle", f2: 262 * h, gleit: 0.05, a: 0.002, r: 0.1, laut: 0.2 }); rausch(t, { dauer: 0.03, f: 1300 * h, q: 1.4, a: 0.001, r: 0.026, laut: 0.4 }); rausch(t + 0.05, { dauer: 0.26, typ: "lowpass", f: 240, f2: 900, q: 0.7, a: 0.14, r: 0.08, laut: 0.24 }); },
+    // Durch: Die Wand saust links und rechts vorbei.
+    "liw-durch": (t) => { rausch(t, { dauer: 0.3, f: 1250, f2: 240, q: 0.8, a: 0.018, r: 0.22, laut: 0.55 }); ton(150, t, { f2: 58, gleit: 0.2, a: 0.01, r: 0.18, laut: 0.3 }); },
+    // Die Wand klappt um: Scharnier, Schwung, Anschlag.
+    "liw-klapp": (t) => { for (let i = 0; i < 4; i += 1) ton(190 + i * 26, t + i * 0.022, { typ: "sawtooth", a: 0.001, r: 0.018, laut: 0.16, tief: 1100 }); rausch(t + 0.04, { dauer: 0.22, f: 320, f2: 980, q: 0.8, a: 0.1, r: 0.08, laut: 0.4 }); ton(132, t + 0.27, { f2: 70, gleit: 0.07, a: 0.002, r: 0.14, laut: 0.6 }); rausch(t + 0.27, { dauer: 0.04, f: 780, q: 1, a: 0.001, r: 0.035, laut: 0.5 }); },
+    // Ein Schlag auf die tiefe Trommel
+    "liw-trommel": (t, o) => { const h = Number(o?.hoehe) || 1; ton(104 * h, t, { f2: 60 * h, gleit: 0.08, a: 0.002, r: 0.17, laut: 0.7 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 620, a: 0.001, r: 0.028, laut: 0.3 }); },
+    // Der Wagen rollt an.
+    "liw-rollen": (t) => { rausch(t, { dauer: 0.5, typ: "lowpass", f: 190, f2: 330, q: 0.8, a: 0.12, r: 0.26, laut: 0.6 }); for (let i = 0; i < 5; i += 1) ton(92 + i * 5, t + 0.05 + i * (0.09 - i * 0.008), { f2: 58, gleit: 0.03, a: 0.002, r: 0.04, laut: 0.24 }); },
+    // Schwerer Samt läuft über die Stange.
+    "liw-vorhang": (t) => { rausch(t + 0.08, { dauer: 0.42, f: 520, f2: 1500, q: 0.6, a: 0.12, r: 0.18, laut: 0.4 }); for (let i = 0; i < 9; i += 1) rausch(t + 0.1 + i * 0.03, { dauer: 0.012, f: 1500 + i * 60, q: 2.2, a: 0.0008, r: 0.01, laut: 0.12 }); ton(96, t + 0.44, { f2: 60, gleit: 0.06, a: 0.003, r: 0.12, laut: 0.4 }); },
+    // Ein kurzer Tusch der Studiokapelle: Posaunen und Pauke
+    "liw-tusch": (t) => { [[0, [98, 147, 196], 0.12], [0.17, [98, 147, 196], 0.1], [0.34, [131, 165, 196, 262], 0.42]].forEach(([s, l, lang]) => { l.forEach((f) => ton(f, t + s, { typ: "sawtooth", a: 0.018, h: lang * 0.55, r: lang * 0.5, laut: 0.1, tief: 900, vib: lang > 0.3 ? 5 : 0 })); ton(l[0] / 2 * 1.02, t + s, { f2: l[0] / 2, gleit: 0.06, a: 0.002, r: 0.2, laut: 0.34 }); }); },
+    // Platt an der Wand: Körper, Brett und ein Knacks
+    "liw-aufprall": (t) => { ton(126, t, { f2: 40, gleit: 0.14, a: 0.0015, r: 0.34, laut: 0.9 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 1500, f2: 260, q: 0.7, a: 0.001, r: 0.13, laut: 0.7 }); [310, 236, 402].forEach((f, i) => ton(f, t + 0.006 + i * 0.02, { typ: "triangle", f2: f * 0.8, gleit: 0.05, a: 0.001, r: 0.07, laut: 0.2 })); rausch(t + 0.11, { dauer: 0.05, f: 900, q: 1.6, a: 0.001, r: 0.045, laut: 0.24 }); },
+    // Er rutscht am Brett hinunter: Gummi auf Lack, immer tiefer.
+    "liw-rutsch": (t) => { ton(330, t, { typ: "sawtooth", f2: 150, gleit: 0.42, a: 0.03, h: 0.28, r: 0.12, laut: 0.12, tief: 1000, vib: 21 }); rausch(t, { dauer: 0.44, f: 640, f2: 330, q: 1.8, a: 0.04, r: 0.12, laut: 0.28 }); },
+    // Er taucht auf und prustet.
+    "liw-prusten": (t) => { for (let i = 0; i < 7; i += 1) rausch(t + i * 0.034, { dauer: 0.03, f: 700 + Math.random() * 500, q: 1.1, a: 0.004, r: 0.022, laut: 0.4 - i * 0.03 }); ton(150, t, { typ: "sawtooth", f2: 118, gleit: 0.2, a: 0.02, h: 0.12, r: 0.1, laut: 0.1, tief: 620, vib: 24 }); },
     // === Loch in der Wand: erzeugte Klänge – Ende ===
     // === Nicht blinzeln: erzeugte Klänge – Anfang ===
     "nbl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
@@ -3210,7 +3247,7 @@
     "lvf-ende": 3,
     // Lavaflucht: Pegel – Ende
     // Loch in der Wand: Pegel – Anfang
-    "liw-ende": 3,
+    "liw-glied": 5, "liw-passt": 1, "liw-durch": 4, "liw-klapp": 2, "liw-trommel": 1, "liw-rollen": 3, "liw-vorhang": 6, "liw-tusch": 2, "liw-aufprall": -4, "liw-rutsch": 5, "liw-prusten": 5,
     // Loch in der Wand: Pegel – Ende
     // Nicht blinzeln: Pegel – Anfang
     "nbl-ende": 3,
