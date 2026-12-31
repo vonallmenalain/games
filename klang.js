@@ -1346,7 +1346,27 @@
     "rakete.crash": { d: "rakete-crash" },
     // === Boxenstopp: Klangplätze – Ende ===
     // === Rückstoss: Klangplätze – Anfang ===
+    "rueckstoss.schuss": { s: "rks-schuss" },
+    "rueckstoss.platz": { s: "rks-platz" },
+    "rueckstoss.reihe": { s: "rks-reihe" },
+    "rueckstoss.leer": { s: "rks-leer" },
+    "rueckstoss.rabe": { s: "rks-rabe" },
+    "rueckstoss.federn": { s: "rks-federn" },
+    "rueckstoss.fluegel": { s: "flatter" },
+    "rueckstoss.funk": { s: "rks-funk" },
+    "rueckstoss.blech": { s: "rks-blech" },
+    "rueckstoss.rand": { s: "rks-rand" },
+    "rueckstoss.boee": { s: "boee" },
+    "rueckstoss.laden": { s: "rks-laden" },
+    "rueckstoss.blitz": { s: "donner" },
+    "rueckstoss.landung": { s: "whomp-weich" },
+    "rueckstoss.gegend": { s: "rks-gegend" },
+    "rueckstoss.fall": { s: "rks-fall" },
     "rueckstoss.ende": { s: "rks-ende" },
+    "rueckstoss.wind": { s: "a-wind", schleife: true },
+    "rueckstoss.fest": { s: "a-publikum", schleife: true },
+    "rueckstoss.regen": { s: "a-regen", schleife: true },
+    "rueckstoss.all": { s: "a-weltraum", schleife: true },
     // === Rückstoss: Klangplätze – Ende ===
     // === Lavaflucht: Klangplätze – Anfang ===
     "lavaflucht.ende": { s: "lvf-ende" },
@@ -3136,7 +3156,32 @@
     },
     // === Boxenstopp: erzeugte Klänge – Ende ===
     // === Rückstoss: erzeugte Klänge – Anfang ===
-    "rks-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Der Schuss: ein kurzer Bauchschlag, die Luft hinterher. Er kommt zweimal je Sekunde.
+    "rks-schuss": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.97 + Math.random() * 0.06); ton(168 * h, t, { f2: 46 * h, gleit: 0.09, a: 0.001, r: 0.15, laut: 0.62 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 2600 * h, f2: 900, a: 0.0006, r: 0.026, laut: 0.5 }); rausch(t + 0.015, { dauer: 0.17, typ: "lowpass", f: 760 * h, f2: 170, q: 0.7, a: 0.004, r: 0.13, laut: 0.4 }); },
+    // Ballone platzen, o.n nacheinander: trocken, mit einem Stück Gummi darin.
+    "rks-platz": (t, o) => { const h = Number(o?.hoehe) || 1, n = Math.min(5, Math.max(1, Number(o?.n) || 1)); for (let i = 0; i < n; i += 1) { const s = t + i * 0.042, k = h * (1 - i * 0.05), l = 1 / Math.sqrt(1 + i * 0.6); rausch(s, { dauer: 0.035, f: 1500 * k, f2: 700 * k, q: 0.7, a: 0.0006, r: 0.03, laut: 0.62 * l }); ton(390 * k, s, { f2: 150 * k, gleit: 0.045, a: 0.0008, r: 0.06, laut: 0.4 * l }); } },
+    // Mehrere auf einmal: zwei Hörner, mit jedem Ballon ein Schritt höher.
+    "rks-reihe": (t, o) => { const m = 48 + [0, 0, 2, 5, 7, 9, 12, 14][Math.min(7, Math.max(1, Number(o?.n) || 2))]; [[0, 0], [7, 0.075], [12, 0.15]].slice(0, (Number(o?.n) || 2) > 2 ? 3 : 2).forEach(([d, s]) => { ton(note(m + d), t + s, { typ: "sawtooth", a: 0.012, h: 0.05, r: 0.17, laut: 0.17, tief: 900 }); ton(note(m + d), t + s, { typ: "triangle", a: 0.008, h: 0.05, r: 0.2, laut: 0.24 }); }); },
+    // Nichts mehr drin: Der Hahn schlägt auf Blech.
+    "rks-leer": (t) => { ton(330, t, { typ: "square", f2: 210, gleit: 0.02, a: 0.0006, r: 0.03, laut: 0.16, tief: 1300 }); rausch(t, { dauer: 0.016, f: 1700, q: 2, a: 0.0006, r: 0.013, laut: 0.4 }); ton(240, t + 0.06, { typ: "square", f2: 170, gleit: 0.02, a: 0.0006, r: 0.035, laut: 0.12, tief: 1000 }); rausch(t + 0.06, { dauer: 0.014, f: 1200, q: 2, a: 0.0006, r: 0.012, laut: 0.28 }); },
+    // Ein Rabe ruft, zweimal und heiser.
+    "rks-rabe": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.2].forEach((s, i) => { ton((345 - i * 20) * h, t + s, { typ: "sawtooth", f2: 238 * h, gleit: 0.13, a: 0.012, h: 0.05, r: 0.075, laut: 0.3, tief: 1500 * h, vib: 38 }); rausch(t + s, { dauer: 0.15, f: 980 * h, f2: 700 * h, q: 1.8, a: 0.015, r: 0.07, laut: 0.3 }); }); },
+    // Getroffen: Federn stieben, ein dumpfer Schlag.
+    "rks-federn": (t) => { ton(190, t, { f2: 80, gleit: 0.07, a: 0.001, r: 0.1, laut: 0.45 }); for (let i = 0; i < 6; i += 1) rausch(t + 0.02 + i * 0.038, { dauer: 0.032, f: 1150 - i * 90, q: 1.1, a: 0.004, r: 0.026, laut: 0.34 * (1 - i / 8) }); },
+    // Ein Satellit funkt: zwei tiefe Töne wie aus einem alten Radio.
+    "rks-funk": (t, o) => { const h = Number(o?.hoehe) || 1; [[293, 0], [392, 0.09], [293, 0.18]].forEach(([f, s]) => ton(f * h, t + s, { typ: "square", a: 0.004, h: 0.045, r: 0.03, laut: 0.13, tief: 900 })); rausch(t, { dauer: 0.26, f: 1500, q: 0.6, a: 0.01, r: 0.05, laut: 0.05 }); },
+    // Blech zerknautscht.
+    "rks-blech": (t) => { [[212, 0.2], [317, 0.16], [498, 0.1], [731, 0.06]].forEach(([f, l], i) => ton(f, t + i * 0.004, { typ: "triangle", f2: f * 0.86, gleit: 0.16, a: 0.0008, r: 0.26 - i * 0.04, laut: l })); rausch(t, { dauer: 0.12, f: 1300, f2: 520, q: 0.8, a: 0.0008, r: 0.1, laut: 0.42 }); },
+    // In die Wolkenwand: weich zurückgeworfen.
+    "rks-rand": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.16, typ: "lowpass", f: 620 * h, f2: 210, a: 0.006, r: 0.12, laut: 0.5 }); ton(150 * h, t, { f2: 96 * h, gleit: 0.08, a: 0.003, r: 0.1, laut: 0.3 }); },
+    // Eine Wolke lädt sich auf, 1,1 Sekunden lang bis zum Blitz.
+    "rks-laden": (t) => { ton(62, t, { typ: "sawtooth", f2: 148, gleit: 1.08, a: 0.5, h: 0.5, r: 0.08, laut: 0.24, tief: 620, vib: 17 }); for (let i = 0; i < 11; i += 1) rausch(t + 1.08 * Math.sqrt(i / 11), { dauer: 0.018, f: 1500 + 500 * Math.random(), q: 1.5, a: 0.0006, r: 0.015, laut: 0.12 + i * 0.025 }); },
+    // Eine neue Gegend: drei Hornstösse.
+    "rks-gegend": (t) => [[55, 0, 0.07], [60, 0.13, 0.07], [64, 0.26, 0.26]].forEach(([m, s, h]) => { ton(note(m), t + s, { typ: "sawtooth", a: 0.02, h, r: 0.2, laut: 0.15, tief: 1000 }); ton(note(m - 12), t + s, { typ: "triangle", a: 0.02, h, r: 0.24, laut: 0.24 }); }),
+    // Sie fällt aus dem Bild: ein Pfeifen, das in die Tiefe geht.
+    "rks-fall": (t) => { ton(560, t, { f2: 150, gleit: 0.32, a: 0.01, h: 0.2, r: 0.12, laut: 0.3 }); rausch(t, { dauer: 0.34, f: 700, f2: 260, q: 0.8, a: 0.05, r: 0.1, laut: 0.2 }); },
+    // Aufgeschlagen: Es rumst, und Blech scheppert nach.
+    "rks-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(118 * h, t, { f2: 38 * h, gleit: 0.14, a: 0.001, r: 0.3, laut: 0.62 }); rausch(t, { dauer: 0.24, typ: "lowpass", f: 1100 * h, f2: 160, a: 0.001, r: 0.2, laut: 0.5 }); [0.17, 0.3, 0.39].forEach((s, i) => { ton((410 - i * 40) * h, t + s, { typ: "triangle", f2: 300 * h, gleit: 0.05, a: 0.0008, r: 0.08, laut: 0.16 / (1 + i * 0.5) }); rausch(t + s, { dauer: 0.03, f: 1250 * h, q: 1.4, a: 0.0006, r: 0.026, laut: 0.24 / (1 + i * 0.6) }); }); },
     // === Rückstoss: erzeugte Klänge – Ende ===
     // === Lavaflucht: erzeugte Klänge – Anfang ===
     "lvf-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
@@ -3448,7 +3493,8 @@
     "bxs-gummi": 5, "bxs-wisch": 5.8, "bxs-platzt": 6.5,
     // Boxenstopp: Pegel – Ende
     // Rückstoss: Pegel – Anfang
-    "rks-ende": 3,
+    "rks-schuss": 3.5, "rks-platz": 6.5, "rks-reihe": -4.5, "rks-leer": 7, "rks-rabe": -3, "rks-federn": 9, "rks-funk": -4,
+    "rks-blech": 9, "rks-rand": 6, "rks-laden": -4, "rks-gegend": -3.5, "rks-fall": -7, "rks-ende": 3,
     // Rückstoss: Pegel – Ende
     // Lavaflucht: Pegel – Anfang
     "lvf-ende": 3,

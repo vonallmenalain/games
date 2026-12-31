@@ -38570,15 +38570,142 @@ try {
   // Tunnelflug 2: Ende.
 
   // --- 4g123. Rückstoss ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Der Schuss ist der einzige Antrieb: Wer tippt, schiesst dorthin und fliegt
+  // davon weg. Drei Schuss im Rohr, jeder Treffer füllt es auf, und wer mehrere
+  // Ballone auf einer Linie trifft, bekommt viel mehr. Geprüft wird jede Regel
+  // einzeln am Kern (Rückstoss, Rohr, Reihen, Rand, Wind, Raben, Blitz, Landung,
+  // Weltraum), dass immer ein Ballon in Reichweite kommt, und im Browser echte
+  // Finger, Maus und Leertaste auf mehreren Bildschirmen.
   {
+    const RKS_T = (p) => [{ art: 1, p }];
     await kernSpiel({
       pfad: "rueckstoss", name: "Rückstoss", id: "recoil", global: "LernappRueckstoss", vor: "rks", art: "z", fassung: "z1",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
-      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => [] }, blindAnteil: 1,
+      kurve: { neuling: [18, 42], geuebt: [36, 75], koenner: [65, 160], perfekt: [180, 400] },
+      // Ohne Plan: immer nach unten, erst wenn sie fällt, irgendwohin, hin und her, im Fächer
+      blind: {
+        nichts: () => () => [], runter30: () => (S) => (S.tick % 30 === 5 ? RKS_T(3072) : []), runterFall: () => (S) => (S.tick > 20 && (!S.los || S.vy < -4) && S.tick % 6 === 0 ? RKS_T(3072) : []),
+        zufall40: (nr, kern) => { const z = kern.wuerfel(nr); return (S) => (S.tick % 40 === 5 ? RKS_T(Math.floor(z() * 4096)) : []); }, hinher: () => (S) => (S.tick % 36 === 5 ? RKS_T(3072 + (Math.floor(S.tick / 36) % 2 ? 340 : -340)) : []),
+        faecher: () => (S) => (S.tick % 32 === 5 ? RKS_T(3072 + [-500, -250, 0, 250, 500, 250, 0, -250][Math.floor(S.tick / 32) % 8]) : []),
+      }, blindAnteil: 0.3,
     });
+
+    const quelle = readFileSync(path.join(WURZEL, "rueckstoss.js"), "utf8"), kern = new Function(`${quelle.slice(quelle.indexOf("// KERN-ANFANG"), quelle.indexOf("// KERN-ENDE"))}; return kern;`)(), { K, TU, ORT } = kern;
+    // Ein Lauf, in dem nichts von selbst geschieht: Nur was die Prüfung hinstellt, ist da.
+    const leer = (gegend = 0) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(5))); S.bal = []; S.los = true; S.gegend = gegend; S.cam = S.pcam = gegend * K.GEGEND + 1; S.y = S.py = S.cam + 8; S.neuBal = S.neuFeind = S.neuWolke = S.neuHeiss = S.windBis = 1e9; S.leerSeit = -1e9; return S; };
+    const geht = (S, n) => { for (let i = 0; i < n && !S.aus; i += 1) kern.schritt(S); return S; }, hat = (S, art) => S.ereignis.some((e) => e.art === art);
+    const regeln = (() => {
+      const r = {};
+      // Rückstoss: genau in die Gegenrichtung, immer gleich stark, auch mitten im Fall
+      r.gegen = [0, 512, 1024, 1536, 2048, 2560, 3072, 3584].every((p) => { const S = leer(), w = p / 4096 * Math.PI * 2; kern.tu(S, TU.TIPP, p); return Math.abs(S.vx + Math.cos(w) * K.STOSS) < 0.01 && Math.abs(S.vy + Math.sin(w) * K.STOSS) < 0.01; });
+      { const S = leer(); S.vy = -K.FALL; kern.tu(S, TU.TIPP, 3072); r.auchImFall = S.vy > K.STOSS * 0.9; }
+      // Drei Schuss, dann ist Schluss; ein Treffer füllt das Rohr ganz auf
+      { const S = leer(), a = [1, 2, 3, 4].map(() => kern.tu(S, TU.TIPP, 0)); r.dreiSchuss = a.join() === "true,true,true,false" && S.mag === 0 && S.zahl.schuesse === 3 && S.punkte === 0; }
+      { const S = leer(); kern.tu(S, TU.TIPP, 0); kern.tu(S, TU.TIPP, 0); S.x = 0; kern.ballon(S, 0, S.y - 4, 0, { starr: true }); kern.tu(S, TU.TIPP, 3072); r.fuelltAuf = S.mag === K.MAG && S.punkte === 1 && !S.bal.length; }
+      // Der Schuss geht durch: n auf einer Linie geben 1, 3, 6, 10; daneben bleibt heil
+      r.reihen = [1, 2, 3, 4].map((n) => { const S = leer(); for (let i = 0; i < n; i += 1) kern.ballon(S, 0, S.y - 2 - i * 1.6, 0, { starr: true }); kern.ballon(S, 3.5, S.y - 3, 0, { starr: true }); kern.tu(S, TU.TIPP, 3072); return S.bal.length === 1 ? S.punkte : -1; }).join() === "1,3,6,10";
+      { const S = leer(); kern.ballon(S, 0, S.y - 3, 0, { gross: true, starr: true }); kern.tu(S, TU.TIPP, 3072); r.wetterballon = S.punkte === 3; }
+      { const S = leer(); kern.ballon(S, 0, S.y - K.WEIT - 1, 0, { starr: true }); kern.tu(S, TU.TIPP, 3072); r.reichweite = S.punkte === 0 && S.bal.length === 1; }
+      // Bis zum ersten Schuss schwebt sie, und das Bild steht; danach fällt sie
+      { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))); geht(S, 1200); const schwebt = !S.aus && S.cam === 0 && Math.abs(S.y - K.LINIE - 0.8) < 0.2; kern.tu(S, TU.TIPP, 1024); geht(S, 600); r.schwebt = schwebt && S.aus && S.grund === "unten"; }
+      { const S = leer(); for (let i = 0; i < 3; i += 1) kern.tu(S, TU.TIPP, 1024); geht(S, 600); r.leeresRohr = S.grund === "leer"; }
+      // Der Rand wirft sie weich zurück
+      r.rand = [-1, 1].every((s) => { const S = leer(); S.x = 4.4 * s; S.vx = 6 * s; S.vy = 4; geht(S, 6); return S.vx * s < -3 && S.vx * s > -5 && Math.abs(S.x) <= K.WAND && hat(S, "rand"); });
+      // Wind weht über den Wolken, nicht im Dorf, und er schiebt sie
+      { const w = [ORT.DORF, ORT.WOLKEN].map((o) => { const S = leer(o); S.windBis = 0; S.vy = 6; geht(S, 60); return [Math.abs(S.windZiel), Math.abs(S.vx), hat(S, "wind")]; }); r.wind = w[0][0] === 0 && w[0][1] === 0 && !w[0][2] && w[1][0] > 2 && w[1][1] > 0.5 && w[1][2]; }
+      // Raben: Berührung ist das Ende, ein Schuss gibt 2 und ein volles Rohr, und sie picken Ballone weg
+      const rabe = (S, x, y, art = "rabe") => { const f = { id: S.nr += 1, art, x, y, px: x, py: y, r: 0.34, vx: -Math.sign(x) * 2.5, vy: 0, warte: 0, p: 0, geduld: 0 }; S.feind.push(f); return f; };
+      for (const art of ["rabe", "satellit"]) { const S = leer(ORT.RABEN); S.vy = 5; rabe(S, 1, S.y + 0.6, art); geht(S, 40); r[`${art}Trifft`] = S.grund === art; }
+      { const S = leer(ORT.RABEN); kern.tu(S, TU.TIPP, 3072); S.punkte = 0; rabe(S, 3, S.y); kern.tu(S, TU.TIPP, 0); r.rabeGeschossen = S.punkte === 2 && S.mag === K.MAG && !S.feind.length && S.zahl.feinde === 1; }
+      { const S = leer(ORT.RABEN); S.vy = 8; S.x = -4; const b = kern.ballon(S, 2, S.cam + 3, 0, { starr: true }); rabe(S, 3.4, S.cam + 3); geht(S, 45); r.rabePickt = !S.bal.includes(b) && S.punkte === 0 && hat(S, "gepickt"); }
+      // Der Blitz: gut eine Sekunde sichtbar aufgeladen, tödlich nur senkrecht unter der Wolke
+      const blitz = (x, y) => { const S = leer(ORT.GEWITTER); let auf = 0; S.wolke = [{ id: 9, x: 0, y: S.cam + 12, px: 0, py: S.cam + 12, ziel: 12, t: 48, schlag: 0 }]; for (let i = 0; i < 90 && !S.aus; i += 1) { S.x = x; S.y = S.cam + y; S.vy = 0; S.vx = 0; kern.schritt(S); if (!hat(S, "laden")) auf = i; if (hat(S, "blitz") && !S.schlugEin) S.schlugEin = i - auf; } return S; };
+      { const drunter = blitz(0, 7), daneben = blitz(1.6, 7), darueber = blitz(0, 13.4); r.blitz = drunter.grund === "blitz" && !daneben.aus && !darueber.aus && daneben.schlugEin >= 60; }
+      // Auf dem Heissluftballon landen: Das Rohr ist voll, er sinkt weg, und der nächste Schuss hebt sie ab
+      { const S = leer(ORT.ABENDROT); S.mag = 0; S.vy = -2; S.heiss = [{ id: 9, x: 0, y: S.y - 2, px: 0, py: S.y - 2, vx: 0, v: 0, last: 0, fort: false, f: 0 }]; geht(S, 40); const da = S.sitzt === 9 && S.mag === K.MAG && S.zahl.landungen === 1, y = S.y; geht(S, 90); const sinkt = S.y < y - 0.3; kern.tu(S, TU.TIPP, 3072); r.landung = da && sinkt && !S.sitzt && S.vy > 9; }
+      { const S = leer(ORT.ABENDROT); S.vy = 9; S.heiss = [{ id: 9, x: 0, y: S.y + 1.5, px: 0, py: S.y + 1.5, vx: 0, v: 0, last: 0, fort: false, f: 0 }]; geht(S, 20); r.vonUntenDurch = !S.sitzt && S.y > S.heiss[0].y; }
+      // Im Weltraum fällt sie langsamer, und jede neue Gegend gibt 5
+      { const f = [ORT.ABENDROT, ORT.WELTRAUM].map((o) => { const S = leer(o); S.y += 5; geht(S, 12); return S.vy; }); r.weltraum = f[1] > f[0] * 0.78 && f[1] < 0; }
+      { const S = leer(); S.cam = S.pcam = K.GEGEND - 0.01; S.y = S.cam + 9; S.vy = 5; geht(S, 3); r.gegend = S.gegend === 1 && S.punkte === K.BONUS && hat(S, "gegend"); }
+      return r;
+    })();
+    pruefe(Object.keys(regeln).length === 20 && Object.values(regeln).every((v) => v === true), `Rückstoss: Eine Regel gilt nicht: ${JSON.stringify(regeln)}`);
+
+    // Nie lange ohne Ballon in Reichweite, kein Rabe aus dem Nichts, und die Runden enden auf verschiedene Arten.
+    const fair = { luecke: 0, ausDemNichts: 0, gruende: new Set() };
+    for (const guete of ["neuling", "geuebt", "koenner", "perfekt"]) for (let nr = 1; nr <= 12; nr += 1) {
+      const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 7919 + 13))), P = kern.pilotNeu({ guete, saat: nr + 1 }), seit = {}; let l = 0;
+      while (!S.aus && S.tick < 9000) {
+        for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); if (!S.aus) kern.schritt(S); for (const f of S.feind) seit[f.id] ??= S.tick;
+        for (const e of S.ereignis) if (e.art === "ende" && seit[e.wer] && S.tick - seit[e.wer] < 56) fair.ausDemNichts += 1; S.ereignis.length = 0;
+        l = !S.los || S.y < S.cam + 1 || S.bal.some((b) => b.y > S.cam && b.y < S.cam + K.HOCH && kern.laenge(b.x - S.x, b.y - S.y) < K.WEIT) ? 0 : l + 1; fair.luecke = Math.max(fair.luecke, l);
+      }
+      if (S.aus) fair.gruende.add(S.grund);
+    }
+    pruefe(fair.luecke < 100 && !fair.ausDemNichts && fair.gruende.size >= 4, `Rückstoss: Zu lange kein Ballon in Reichweite, ein Rabe aus dem Nichts, oder es endet immer gleich: ${JSON.stringify({ ...fair, gruende: [...fair.gruende] })}`);
+
+    // Jeder Klang, den das Spiel ruft, hat seinen Platz.
+    const klangText = readFileSync(path.join(WURZEL, "klang.js"), "utf8"), gerufen = [...new Set([...quelle.matchAll(/"(rueckstoss\.[a-z]+)"/g)].map((m) => m[1]))], ohnePlatz = gerufen.filter((x) => !klangText.includes(`"${x}": {`));
+    pruefe(gerufen.length >= 18 && !ohnePlatz.length, `Rückstoss: Klänge ohne Platz: ${ohnePlatz.join(", ")} (${gerufen.length} gerufen)`);
+
+    // Echte Finger und eine echte Maus: Der erste Tipp beginnt nur, jeder weitere schiesst genau dorthin.
+    for (const [width, height, handy] of [[320, 568, true], [390, 844, true], [844, 390, true], [1440, 900, false]]) {
+      const { kontext, seite } = await neueSeite({ width, height }, { handy });
+      await seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (!window.__still) f(t); }); });
+      await seite.goto(`${BASIS}/rueckstoss`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappRueckstoss?.bereit?.(), null, { timeout: 30000 });
+      await seite.evaluate(() => { window.__still = true; const G = window.LernappRueckstoss; G.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.zeichnen(); });
+      const tipp = (x, y) => (handy ? seite.touchscreen.tap(x, y) : seite.mouse.click(x, y)), stand = () => seite.evaluate(() => {
+        const G = window.LernappRueckstoss, S = G.state.S, r = document.querySelector(".rks-stage canvas").getBoundingClientRect(), [x, y] = G.zuBild(S.x, S.y); return { phase: G.state.phase, x: x + r.left, y: y + r.top, vx: S.vx, vy: S.vy, mag: S.mag, zuege: G.state.zugNr, schuesse: S.zahl.schuesse };
+      });
+      // Im Bild: das ganze Feld und mindestens vier Ballone; der Satz hat höchstens drei Zeilen und verdeckt weder sie noch einen Ballon
+      const sicht = await seite.evaluate(() => { const G = window.LernappRueckstoss, S = G.state.S, r = document.querySelector(".rks-stage canvas").getBoundingClientRect(), satz = document.querySelector(".rks-prompt"), p = satz.getBoundingClientRect(), strecke = document.createRange(), [l, u] = G.zuBild(-5, S.cam), [re] = G.zuBild(5, S.cam), kopf = G.zuBild(S.x, S.y + 0.9)[1] + r.top;
+        return { links: Math.round(l), rechts: Math.round(r.width - re), unten: Math.round(r.height - u), frei: Math.round(kopf - p.bottom), ballone: S.bal.filter((b) => { const [x, y] = G.zuBild(b.x, b.y); return x > 8 && x < r.width - 8 && y > 0 && y < r.height - 8; }).length, verdeckt: S.bal.filter((b) => { const [x, y] = G.zuBild(b.x, b.y), rad = b.r * G.view.s; return x + r.left + rad > p.left && x + r.left - rad < p.right && y + r.top + rad > p.top && y + r.top - rad < p.bottom; }).length,
+          zeilen: (strecke.selectNodeContents(satz), new Set([...strecke.getClientRects()].map((z) => Math.round(z.top))).size), gross: +(G.view.s).toFixed(1) }; });
+      const vor = await stand(); await tipp(vor.x + 60, vor.y); const los = await stand(), l = [];
+      for (const [dx, dy] of [[70, 0], [0, 60], [-70, 30]]) { const a = await stand(); await tipp(a.x + dx, a.y + dy); const b = await stand(), n = Math.hypot(dx, dy); l.push(Math.abs((b.vx - a.vx * 0.15) + dx / n * 9.8) < 0.35 && Math.abs((b.vy - Math.max(a.vy, -1.6) * 0.15) - dy / n * 9.8) < 0.35 && b.schuesse === a.schuesse + 1 && b.zuege === a.zuege + 1); }
+      // Rohr leer: Es klickt nur, und in der Aufzeichnung steht nichts davon
+      await seite.evaluate(() => { window.LernappRueckstoss.state.S.mag = 0; }); const a = await stand(); await tipp(a.x + 50, a.y + 20); const b = await stand();
+      const klick = b.schuesse === a.schuesse && b.zuege === a.zuege && b.vx === a.vx && b.phase === "spiel";
+      pruefe(los.phase === "spiel" && los.schuesse === 0 && los.mag === 3 && l.every(Boolean) && klick, `Rückstoss: Ein Tipp schiesst nicht dorthin (${width}×${height}): ${JSON.stringify({ vor, los, l, klick })}`);
+      pruefe(sicht.links >= 0 && sicht.rechts >= 0 && Math.abs(sicht.unten) <= 2 && sicht.frei >= 0 && sicht.ballone >= 4 && !sicht.verdeckt && sicht.zeilen >= 1 && sicht.zeilen <= 3 && sicht.gross >= 20, `Rückstoss: Auf ${width}×${height} ist nicht alles im Bild: ${JSON.stringify(sicht)}`);
+      if (!handy) {
+        // Die Leertaste beginnt und schiesst dorthin, wo die Maus steht; andere Tasten und die rechte Maustaste tun nichts.
+        await seite.evaluate(() => { const G = window.LernappRueckstoss; G.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); document.activeElement?.blur?.(); }); await seite.keyboard.press("Space"); const s = await stand();
+        await seite.mouse.move(s.x - 200, s.y); await seite.keyboard.press("KeyX"); await seite.mouse.click(s.x - 200, s.y, { button: "right" }); const x = await stand(); await seite.keyboard.press("Space"); const t = await stand();
+        pruefe(s.phase === "spiel" && s.schuesse === 0 && x.schuesse === 0 && t.schuesse === 1 && t.vx > 9 && Math.abs(t.vy) < 0.5, `Rückstoss: Die Leertaste beginnt nicht oder schiesst nicht zur Maus: ${JSON.stringify([s, x, t])}`);
+      }
+      await kontext.close();
+    }
+
+    // Alle Gegenden zweimal gemalt, und jedes Ende: Der Grund steht auf der Tafel, die Rechnung geht auf.
+    {
+      const { kontext, seite } = await neueSeite({ width: 390, height: 700 });
+      await seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (!window.__still) f(t); }); });
+      await seite.goto(`${BASIS}/rueckstoss`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappRueckstoss?.bereit?.(), null, { timeout: 30000 });
+      const reise = await seite.evaluate(() => {
+        window.__still = true; const G = window.LernappRueckstoss, st = G.state, c = document.querySelector(".rks-stage canvas"), k = document.createElement("canvas"), q = k.getContext("2d", { willReadFrequently: true }), bilder = new Set(); k.width = k.height = 6; let leer = 0;
+        G.halte(1); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "perfekt", saat: 1 }); G.losGehts(); let nr = -1;
+        for (let n = 0; n < 14000 && !st.endet && nr < 11; n += 1) { G.takt(1 / 60); if (st.S.gegend > nr && st.S.inGegend > 3) { nr = st.S.gegend; G.zeichnen(); q.drawImage(c, 0, 0, 6, 6); const d = [...q.getImageData(0, 0, 6, 6).data]; if (Math.max(...d.filter((_, i) => i % 4 < 3)) < 20) leer += 1; bilder.add(d.map((x) => x >> 4).join()); } }
+        G.autopilot(false); return { gegenden: nr + 1, bilder: bilder.size, leer };
+      });
+      pruefe(reise.gegenden >= 8 && reise.bilder === reise.gegenden && !reise.leer, `Rückstoss: Nicht jede Gegend ist gemalt oder zwei sehen gleich aus: ${JSON.stringify(reise)}`);
+      const enden = {};
+      for (const [grund, wort] of [["unten", "Abgestürzt"], ["leer", "Rohr leer"], ["rabe", "Raben"], ["satellit", "Satelliten"], ["blitz", "Blitz"]]) {
+        const v = await seite.evaluate((grund) => {
+          window.__still = true; const G = window.LernappRueckstoss, st = G.state; G.halte(1); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "perfekt", saat: 1 }); G.losGehts();
+          for (let n = 0; n < 5000 && st.S.gegend < 3 && !st.endet; n += 1) G.takt(1 / 60);
+          G.autopilot(false); const S = st.S; S.wolke = grund === "blitz" ? [{ id: 9999, x: S.x, y: S.cam + 13, px: S.x, py: S.cam + 13, ziel: 13, t: 114, schlag: 0 }] : []; S.feind = grund === "rabe" || grund === "satellit" ? [{ id: 9999, art: grund, x: S.x + 1, y: S.y, px: S.x + 1, py: S.y, r: 0.5, vx: -6, vy: 0, warte: 0, p: 1, geduld: 0 }] : [];
+          S.vx = 0; S.vy = 3; if (grund === "leer") S.mag = 0; if (grund === "unten" || grund === "leer") { S.y = S.cam; S.vy = -9; }
+          let n = 0; for (; n < 90 && !st.endet; n += 1) { S.neuFeind = S.neuWolke = 9; G.takt(1 / 60); } const tick = S.tick;
+          for (let i = 0; i < 110; i += 1) { G.takt(1 / 60); if (i % 11 === 0) G.zeichnen(); } window.__still = false; return { grund: S.grund, steht: S.tick === tick, punkte: S.punkte };
+        }, grund);
+        await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {}); await seite.waitForFunction((p) => document.querySelector(".cm-result-score")?.textContent === String(p), v.punkte, { timeout: 4000 }).catch(() => {});
+        const tafel = await seite.evaluate(() => document.querySelector(".cm-panel")?.innerText || ""), S = await seite.evaluate(() => { const S = window.LernappRueckstoss.state.S; return { feinde: S.zahl.feinde * 2, gegend: S.gegend * 5 }; });
+        enden[grund] = v.grund === grund && v.steht && tafel.includes(wort) && tafel.includes("Ballone") && new RegExp(`\\b${S.gegend}\\b`).test(tafel) && new RegExp(`\\b${v.punkte - S.feinde - S.gegend}\\b`).test(tafel) || [v, tafel];
+      }
+      pruefe(Object.values(enden).every((v) => v === true), `Rückstoss: Ein Ende stimmt nicht, oder die Tafel nennt es nicht: ${JSON.stringify(enden)}`);
+      await kontext.close();
+    }
   }
   // Rückstoss: Ende.
 

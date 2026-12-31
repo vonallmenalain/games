@@ -11534,7 +11534,38 @@ Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 
 ### Rückstoss (Dezember 2026)
 
-**Rückstoss** (`rueckstoss.js`, `recoil`) PLATZHALTER
+**Rückstoss** (`rueckstoss.js`, `recoil`): Eine Kanonierin schwebt über dem
+Dorffest, und ihr Rohr ist ihr einziger Antrieb. Wer tippt, schiesst dorthin und
+fliegt in die Gegenrichtung davon. Drei Schuss sind im Rohr, jeder Treffer füllt
+es ganz auf. Der Schuss geht durch alles hindurch: ein Ballon gibt 1 Punkt, zwei auf
+einer Linie 3, drei 6, vier 10. Bis zum ersten Schuss schwebt sie; danach steigt das
+Bild mit und sinkt nie wieder, und wer unten hinausfällt, ist fertig.
+
+Alle 24 Einheiten beginnt eine neue Gegend (5 Punkte): Dorffest, über den Wolken
+(Wind), Rabenschlucht (Raben schauen erst am Rand herein, picken Ballone weg, geben
+abgeschossen 2 Punkte), Gewitter (Wolken laden gut eine Sekunde lang sichtbar auf,
+dann schlägt es senkrecht ein), Abendrot (auf Heissluftballonen kann man landen, das
+Rohr ist voll, der Ballon sinkt weg) und Weltraum (sie fällt langsamer, Satelliten,
+grosse Wetterballone zählen doppelt). Danach beginnt es von vorn, nachts und
+schneller. Ist länger als 0,3 Sekunden kein Ballon unter ihr, steigt einer auf
+(`leerSeit`): Wer noch einen Schuss hat, findet bald wieder ein Ziel.
+
+Alles ist gezeichnet, es gibt keine Bilddateien. Was in Mengen vorkommt, wird
+einmal in fester Grösse gemalt und dann auf ganze Bildpunkte gelegt (`lege`,
+`inGroesse`), der Himmel je Gegend einmal ganz (`himmelMalen`, nur der jetzige und
+der nächste bleiben). Vergrössert gelegt brauchte ein Bild gut dreimal so lang.
+
+**Klänge** (`rueckstoss.*`, 21 Plätze): dreizehn erzeugte (`rks-*`), vier geteilte und
+vier Kulissen, die mit der Gegend wechseln (`kulissenTakt`).
+
+**Aufzeichnung** (Fassung `z1`): jeder Schuss als Zug, a der Schritt (60 je Sekunde),
+b die Richtung in 4096steln eines Kreises, c Nummer und Art. Ein Tipp mit leerem
+Rohr steht nicht darin.
+
+**Prüfung** (Block 4g123): die Lernkurve in vier Güten und sechs blinde Muster, jede Regel
+einzeln am Kern, nie lange ohne Ballon in Reichweite, kein Rabe aus dem Nichts, echte
+Finger, Maus und Leertaste auf vier Bildschirmen, alle Gegenden gemalt, jedes Ende
+mit Grund und Rechnung auf der Tafel, derselbe Lauf überall und beim Zuschauen.
 
 ### Lavaflucht (Dezember 2026)
 
