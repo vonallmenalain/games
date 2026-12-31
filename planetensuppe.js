@@ -907,7 +907,7 @@
     const weiter = (now) => { if (!zahlEl.isConnected) return; const k = Math.min(1, (now - start) / dauer); zahlEl.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) window.requestAnimationFrame(weiter); }; window.requestAnimationFrame(weiter);
   }
   // Der Satz vor dem Start: die ganze Regel.
-  const PROMPT = "Zieh den Planeten rundherum und lass ihn los: Zwei gleiche verschmelzen zum nächstgrösseren. Über dem Rand hält sich keiner lange.";
+  const PROMPT = "Zieh den Planeten rundherum und lass los: Zwei gleiche verschmelzen. Über dem Rand hält sich keiner lange.";
   // Woran es lag: derselbe Grund, den man im Bild sieht.
   const GRUND = { zeit: "", eis: "Ein Eisbrocken trieb davon", ...Object.fromEntries(["Ein Asteroid", "Ein Mond", "Der Mars", "Die Venus", "Die Erde", "Der Neptun", "Der Saturn", "Der Jupiter"].map((wer, i) => [`rand${i}`, `${wer} trieb davon`])) };
   const rechnung = (S) => [{ was: "Verschmolzen", mal: S.verschmolzen, punkte: S.teile.grund }, { was: "Treffer und Ketten", punkte: S.teile.mal }, { was: "Eis und Miniloch", punkte: S.teile.rest }].filter((z) => z.punkte > 0);
