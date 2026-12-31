@@ -522,7 +522,8 @@
     cowFight: 9,
     // Kantönligeist: PLATZHALTER cantonClaim
     cantonClaim: 9,
-    // Lasso: PLATZHALTER lassoLoop
+    // Lasso: Mit dem Finger eine Schlinge um die Herde ziehen – je mehr Tiere auf einmal, desto mehr zählt
+    // jedes –, nie um den Stier, und bevor die Sonne weg ist; fünf Gegenden (Canvas 2D, alles von Hand gemalt).
     lassoLoop: 9,
     // Planetensuppe: PLATZHALTER planetSoup
     planetSoup: 9,

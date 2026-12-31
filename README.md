@@ -11558,7 +11558,53 @@ Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 
 ### Lasso (Dezember 2026)
 
-**Lasso** (`lasso.js`, `lassoLoop`) PLATZHALTER
+**Lasso** (`lasso.js`, `lassoLoop`) ist ein Spiel mit einem einzigen
+Handgriff: Mit dem Finger zieht man ein Seil um die Tiere auf der Weide.
+Kreuzt es sich selbst, oder lässt man nahe am Anfang los, zieht sich die
+Schlinge zu. **Punkte** gibt der Wert aller Tiere mal ihre Zahl: Schaf und
+Kalb 1, Kuh 2, Pferd 3, das goldene Pferd 10. Ein Schaf allein ist 1 Punkt,
+fünf auf einmal sind 25 – der Reiz ist immer das eine Tier dort drüben, das
+man noch mitnehmen möchte.
+
+Zu Ende ist die Runde aus zwei Gründen. Ist ein **Stier** mit in der
+Schlinge, reisst er den Reiter aus dem Sattel und zieht ihn am Seil aus dem
+Bild. Und die **Sonne** ist die Uhr: Sie sinkt, immer etwas schneller, und
+jeder Fang hebt sie wieder, grosse Fänge mehr, mit der Zeit alle weniger. An
+ihr hängt das ganze Licht – der Himmel wird rot, die Schatten werden lang,
+am Schluss leuchten nur noch die Augen der Tiere.
+
+Damit es gerecht bleibt: Loslassen ist immer sicher (um einen Stier schliesst
+sich die Schlinge nur, wenn man sie selbst zuzieht). Ein Tier zählt noch,
+wenn seine Mitte 0,3 Einheiten neben dem Seil liegt; ein Stier erst, wenn er
+0,32 Einheiten tief drin steht. Das Seil ist 21 Einheiten lang – wird es
+länger, rutscht sein Anfang nach. Wer langsam zieht, dem laufen die Tiere
+davon: Nach einer Viertelminute erschrecken sie vor dem Finger, je später,
+desto weiter weg, und immer geradeaus von ihm fort.
+
+Dazu kommen, der Reihe nach: der erste Stier (8 s), ein Staubwall, der alle
+21 s die Gegend wechselt, ein Hund, der ein paar Sekunden lang eine Herde eng
+beisammenhält (25 s), das goldene Pferd (33 s), Stiere, die beim Anblick des
+Seils scharren und es dann zerreissen (39 s), und die Stampede: Erst grollt
+und staubt es am Rand, dann rennen gut zehn Tiere durchs Bild, ein Stier oder
+zwei mittendrin (47 s). Die Gegenden: Prärie, Canyon (Felsen, um die alle
+herumgehen), Furt (im Wasser ist alles langsam), Gewitter (Blitze jagen die
+Herden auseinander), Nacht am Lagerfeuer (der Mond statt der Sonne), dann von
+vorn.
+
+Der Kern steht zwischen `KERN-ANFANG` und `KERN-ENDE`: Er bekommt alle 33 ms
+den Finger in Sechzehnteln einer Einheit, glättet daraus das Seil
+(quadratische Bögen über die Halbpunkte) und prüft damit Kreuzung und
+Inhalt – es ist dieselbe Linie, die man sieht. Alles im Bild ist von Hand
+gemalt: Jede Haltung eines Tiers entsteht einmal (`MAL`, `figur`), mit Licht
+von oben und Umriss, und wird dann nur aufgelegt; ihr Schattenriss ist
+zugleich der Schatten. Die Gegenden malt `landMalen` in kleinen Stücken
+voraus, damit der Wechsel nicht stockt.
+
+Gemessen mit nachgebildeten Spielern (61 Runden je Güte, im Median): Neuling
+43 s und 623 Punkte, geübt 70 s und 1822, Könner 94 s und 3144, fehlerlos
+125 s und 4765. Ein Drittel bis die Hälfte endet am Stier, der Rest an der
+Dunkelheit. Ohne Eingabe ist es nach 18 s dunkel; blindes Kreisen oder
+Kritzeln bringt höchstens ein Drittel dessen, was ein Neuling holt.
 
 ### Planetensuppe (Dezember 2026)
 
