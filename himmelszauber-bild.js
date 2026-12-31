@@ -538,6 +538,12 @@
     gutgemacht: (c, a, t) => { ton(c, a, 880, t, 0.14, 0.09); ton(c, a, 1319, t + 0.08, 0.26, 0.09); },
     warnung: (c, a, t) => { ton(c, a, 440, t, 0.18, 0.1, "triangle"); ton(c, a, 440, t + 0.24, 0.18, 0.1, "triangle"); },
     donner: (c, a, t) => { wind(c, a, t, 0.9, 420, 60, 0.7, 0.6); wind(c, a, t, 0.12, 3000, 900, 0.4); },
+    // Die Knallwolke: erst zischt die Lunte, dann knallt es weich – mit Glitzer hinterher.
+    zisch: (c, a, t) => { wind(c, a, t, 1.7, 1800, 6400, 0.16, 1.4); [0, 0.45, 0.85, 1.15, 1.4, 1.6].forEach((q, i) => ton(c, a, 520 + i * 70, t + q, 0.09, 0.07, "triangle")); },
+    knall: (c, a, t) => { ton(c, a, 150, t, 0.5, 0.4, "sine", 42); wind(c, a, t, 0.55, 900, 90, 0.75, 0.6); wind(c, a, t, 0.14, 3600, 1200, 0.4); [1568, 1976, 2349, 2637, 3136].forEach((f, i) => ton(c, a, f, t + 0.16 + i * 0.06, 0.35, 0.04)); },
+    // Die Schutz-Magie geht auf wie ein Schirm: ein heller Dreiklang nach oben.
+    schutz: (c, a, t) => { wind(c, a, t, 0.35, 500, 2400, 0.2, 1.2); [523, 784, 1046, 1568].forEach((f, i) => ton(c, a, f, t + i * 0.045, 0.6, 0.09)); },
+    blase: (c, a, t) => { ton(c, a, 300, t, 0.28, 0.2, "sine", 760); ton(c, a, 420, t + 0.2, 0.3, 0.14, "sine", 980); },
     klirr: (c, a, t) => { [2093, 2637, 3136].forEach((f, i) => ton(c, a, f, t + i * 0.03, 0.2, 0.05)); wind(c, a, t, 0.18, 5200, 2600, 0.18); },
     abprall: (c, a, t) => { ton(c, a, 392, t, 0.25, 0.14, "sine", 784); },
     freude: (c, a, t) => [523, 659, 784, 1046, 1319].forEach((f, i) => ton(c, a, f, t + i * 0.1, 0.5, 0.12)),
