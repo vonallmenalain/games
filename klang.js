@@ -1465,6 +1465,10 @@
     "lasso.staub": { s: "las-staub" },
     "lasso.blitz": { s: "las-blitz" },
     "lasso.takt": { s: "las-takt" },
+    // Der Viehzug: die Pfeife, der Dampf beim Anfahren, die letzten Sekunden der Uhr.
+    "lasso.pfeife": { s: "las-pfeife" },
+    "lasso.dampf": { s: "las-dampf" },
+    "lasso.uhr": { s: "las-uhr" },
     "lasso.dunkel": { s: "las-dunkel" },
     "lasso.ende": { s: "las-ende" },
     "lasso.wind": { s: "a-wind", schleife: true },
@@ -3380,6 +3384,12 @@
     "las-blitz": (t) => { rausch(t, { dauer: 0.09, f: 1100, f2: 300, q: 0.5, a: 0.001, r: 0.1, laut: 0.6 }); rausch(t + 0.05, { dauer: 0.8, typ: "lowpass", f: 420, f2: 80, a: 0.03, r: 1.0, laut: 0.8 }); ton(64, t + 0.04, { f2: 34, gleit: 0.5, a: 0.01, r: 0.8, laut: 0.5 }); },
     // Ein Stier hat es auf den Reiter abgesehen: eine Trommel, weit weg.
     "las-takt": (t) => { ton(104, t, { typ: "triangle", f2: 62, gleit: 0.09, a: 0.003, r: 0.2, tief: 600, laut: 0.6 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 420, r: 0.06, laut: 0.4 }); },
+    // Die Dampfpfeife des Viehzugs: drei tiefe Rohre, die zusammen anschwellen, kurz und lang.
+    "las-pfeife": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [d, lang] of [[0, 0.16], [0.34, 0.62]]) { [185, 220, 277].forEach((f, i) => ton(f * h * 0.96, t + d, { typ: "triangle", f2: f * h, gleit: 0.1, a: 0.05, h: lang, r: 0.16, tief: 900, vib: 4, laut: 0.24 - i * 0.03 })); rausch(t + d, { dauer: lang + 0.1, f: 700 * h, f2: 560 * h, q: 0.8, a: 0.04, r: 0.12, laut: 0.12 }); } },
+    // Er fährt an: schwere Stösse aus dem Schlot, die immer dichter kommen.
+    "las-dampf": (t) => { let d = 0.1; for (let i = 0; i < 9; i += 1) { rausch(t + d, { dauer: 0.09, typ: "lowpass", f: 760, f2: 260, a: 0.008, r: 0.12, laut: 0.55 - i * 0.045 }); ton(74, t + d, { f2: 46, gleit: 0.07, a: 0.004, r: 0.1, laut: 0.34 - i * 0.028 }); d += 0.3 - i * 0.022; } },
+    // Die Uhr am Bahnhof: ein tiefer Holzschlag je Sekunde.
+    "las-uhr": (t, o) => { const h = Number(o?.hoehe) || 1; ton(196 * h, t, { typ: "triangle", f2: 128 * h, gleit: 0.05, a: 0.002, r: 0.11, tief: 900, laut: 0.55 }); rausch(t, { dauer: 0.016, typ: "lowpass", f: 900, r: 0.03, laut: 0.4 }); },
     // Umgerannt: Hufe kommen, der Stoss, und nach einer Weile der Aufschlag im Gras.
     "las-dunkel": (t) => { for (let i = 0; i < 5; i += 1) ton(82, t + i * 0.082, { f2: 46, gleit: 0.05, a: 0.003, r: 0.07, laut: 0.16 + i * 0.06 }); ton(128, t + 0.42, { f2: 44, gleit: 0.12, a: 0.002, r: 0.26, laut: 0.7 }); rausch(t + 0.42, { dauer: 0.09, typ: "lowpass", f: 760, f2: 180, a: 0.001, r: 0.14, laut: 0.55 }); ton(92, t + 1.22, { f2: 40, gleit: 0.1, a: 0.003, r: 0.2, laut: 0.5 }); rausch(t + 1.22, { dauer: 0.16, typ: "lowpass", f: 520, f2: 200, a: 0.004, r: 0.2, laut: 0.32 }); },
     // Aus dem Sattel gerissen: ein Ruck, der Aufschlag, und er schleift durch den Sand davon.
@@ -3578,7 +3588,7 @@
     // Lasso: Pegel – Anfang
     "las-wurf": 9, "las-fang": -1, "las-knall": 5, "las-leer": 6, "las-riss": 7, "las-muh": -5, "las-schaf": 2,
     "las-wiehern": 8, "las-huf": 8, "las-stier": -5, "las-scharren": 8, "las-hund": 1, "las-gold": -1, "las-grollen": 5,
-    "las-staub": 3, "las-takt": 4, "las-dunkel": -4, "las-ende": -4,
+    "las-staub": 3, "las-takt": 4, "las-pfeife": -5, "las-dampf": 2, "las-uhr": 1, "las-dunkel": -4, "las-ende": -4,
     // Lasso: Pegel – Ende
     // Planetensuppe: Pegel – Anfang
     "pls-wurf": 2,

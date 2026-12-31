@@ -936,7 +936,7 @@
     cantonClaim: { fassung: "h1", eingabe: "abc" },
     // Lasso: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // lasso.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
-    lassoLoop: { fassung: "h2", eingabe: "abc" },
+    lassoLoop: { fassung: "h3", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

@@ -12034,7 +12034,19 @@ Kalb 1, Kuh 2, Pferd 3, das goldene Pferd 10. Ein Schaf allein ist 1 Punkt,
 fünf auf einmal sind 25 – der Reiz ist immer das eine Tier dort drüben, das
 man noch mitnehmen möchte.
 
-Verloren wird nur gegen die **Stiere**. Schliesst sich die Schlinge um einen
+Was gefangen ist, springt in den **Viehzug** am oberen Rand. Er fährt alle 21 s
+ab, und bis dahin muss er voll sein: 15 Tiere im ersten, dann zwölf mehr je Zug
+(`zugSoll`: 15, 27, 39, 51 …). Gezählt werden Tiere, nicht Punkte. Eine Uhr
+zählt die Sekunden herunter, ein Schild sagt «noch 7 Tiere», und jedes gefangene
+Tier schaut einzeln aus einem Wagen. Fährt der Zug ab, solange noch eines fehlt,
+ist die Runde aus. Ist er voll, wird er **überladen**: Jedes weitere Tier zählt
+doppelt, bis er weg ist («voll! +6»). Darum lohnt sich Abwarten nie: Wer in den
+letzten vier Sekunden vor einer Abfahrt Tiere stehen lässt, damit sie im nächsten
+Zug zählen, holt gemessen 1850 statt 2178 Punkte; wer aufhört, sobald der Zug
+voll ist, 260 (Prüfblock 4g129). Was gefangen wird, solange der Staubwall
+durchzieht, steigt schon in den nächsten.
+
+Dazu die **Stiere**. Schliesst sich die Schlinge um einen
 einzigen, ist es sofort aus: Er reisst den Reiter aus dem Sattel und zieht
 ihn am Seil aus dem Bild. Eine zweite Chance gibt es nicht, auch nicht beim
 Loslassen – was sich nahe am Anfang schliesst (1,1 Einheiten, sonst 0,5 am
@@ -12051,7 +12063,7 @@ gerade entsteht (15 bis 65 %). Ab der 25. Sekunde schlägt er manchmal gleich
 noch einen Haken. Das Seil hält dabei – ob man es noch schliesst, entscheidet
 man selbst.
 
-Eine Uhr gibt es nicht, und dunkel wird es nie. Damit niemand nur zuschaut
+Dunkel wird es nie. Damit niemand nur zuschaut
 oder ewig auf den sicheren Fang wartet, nimmt der nächste Stier den Reiter
 aufs Korn, wenn eine Weile nichts gefangen wurde (`geduld`: gut 8 s, nach
 zwei Minuten 5): Er trabt vor ihn hin, scharrt, eine Trommel geht mit, und
@@ -12075,23 +12087,29 @@ vorn.
 Der Kern steht zwischen `KERN-ANFANG` und `KERN-ENDE`: Er bekommt alle 33 ms
 den Finger in Sechzehnteln einer Einheit, glättet daraus das Seil
 (quadratische Bögen über die Halbpunkte) und prüft damit Kreuzung und
-Inhalt – es ist dieselbe Linie, die man sieht. Alles im Bild ist von Hand
-gemalt: Jede Haltung eines Tiers entsteht einmal (`MAL`, `figur`), mit Licht
-von oben und Umriss, und wird dann nur aufgelegt; ihr Schattenriss ist
-zugleich der Schatten. Die Gegenden malt `landMalen` in kleinen Stücken
-voraus, damit der Wechsel nicht stockt.
+Inhalt – es ist dieselbe Linie, die man sieht.
 
-Aufgezeichnet wird in Fassung `h2`; die Bestenlisten aus `h1`, als die Sonne noch die
-Uhr war, zählen nach den alten Regeln, der Admin leert sie beim Veröffentlichen.
+Gezeichnet ist alles wie ein **Comic** (`bilder/lasso`, mit Higgsfield gemacht).
+Die Tiere gehen, rennen, grasen und zappeln in gezeichneten Bildfolgen
+(`tiere.webp`), das Pferd des Reiters steht, schnaubt, stemmt sich ins Seil und
+bäumt sich auf (`reiter.webp`). Der Cowboy ist eine Gliederpuppe (`maleReiter`):
+Der Arm folgt dem Seil, das er sonst über dem Hut kreisen lässt, der Kopf schaut
+mit, beim Fang lehnt er sich zurück. `ATLAS` sagt, wo im Bogen was liegt;
+`vormalen` legt jede Haltung in der Grösse des Bildschirms ab, solange der Balken
+am Anfang läuft, damit in der Runde nichts stockt. Die Gegenden setzt `landMalen`
+in kleinen Stücken voraus zusammen, der Staubwall besteht aus zwei fertigen Lagen.
 
-Gemessen mit nachgebildeten Spielern (80 Runden je Güte, im Median): Neuling
-38 s und 504 Punkte, geübt 51 s und 1416, Könner 79 s und 2454, fehlerlos
-185 s und 3988. Umgerannt wird fast nur, wer zögert (Neulinge in jeder
-siebten Runde); alle anderen enden am Stier in der Schlinge, die besten meist
-an einem Sprint. Ohne Eingabe ist es nach 15 s aus. Wer nur winzige, sichere
-Schlingen zieht, hält zwar gut zweieinhalb Minuten durch, holt darin aber
-weniger als ein Neuling in 38 s; blindes Kreisen oder Kritzeln bringt
-höchstens die Hälfte davon.
+Aufgezeichnet wird in Fassung `h3`; die Bestenlisten von vorher zählen nach den
+alten Regeln ohne Zug, der Admin leert sie beim Veröffentlichen.
+
+Gemessen mit nachgebildeten Spielern (100 Runden je Güte, im Median): Neuling
+36 s und 670 Punkte, geübt 53 s und 1956, Könner 75 s und 3514, fehlerlos
+135 s und 5237. Etwa jede sechste Runde endet am halb leeren Zug, fast alle
+anderen am Stier in der Schlinge; nur wer nie einen Fehler macht, scheitert
+zuletzt meist an der Zahl der Tiere (ab dem sechsten Zug 75). Ohne Eingabe ist
+es nach 15 s aus. Wer nur winzige, sichere Schlingen zieht, holt pro Sekunde
+weniger als 40 % der Punkte eines Neulings, blindes Kreisen oder Kritzeln
+bringt höchstens die Hälfte.
 
 ### Planetensuppe (Dezember 2026)
 
