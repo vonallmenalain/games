@@ -529,7 +529,7 @@
     // es vorher kreuzt, wirft ihn hinaus – freie Fahrt in alle Richtungen statt Felder.
     cantonClaim: 9,
     // Lasso: Mit dem Finger eine Schlinge um die Herde ziehen – je mehr Tiere auf einmal, desto mehr zählt
-    // jedes –, nie um den Stier, und bevor die Sonne weg ist; fünf Gegenden (Canvas 2D, alles von Hand gemalt).
+    // jedes –, nie um einen Stier, und es werden immer mehr; fünf Gegenden (Canvas 2D, alles von Hand gemalt).
     lassoLoop: 9,
     // Planetensuppe: ein Teller, eine Sonne, zwei gleiche verschmelzen – seit 31.12.2026 dabei
     planetSoup: 9,
@@ -915,7 +915,7 @@
     noBrakes: { fassung: "o2", auch: ["o1"], eingabe: "c" },
     // Lavaflucht: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // lavaflucht.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
-    lavaEscape: { fassung: "h1", eingabe: "abc" },
+    lavaEscape: { fassung: "h2", eingabe: "abc" },
     // Nicht blinzeln: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // nicht-blinzeln.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     dontBlink: { fassung: "h1", eingabe: "abc" },
@@ -924,7 +924,7 @@
     cantonClaim: { fassung: "h1", eingabe: "abc" },
     // Lasso: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // lasso.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
-    lassoLoop: { fassung: "h1", eingabe: "abc" },
+    lassoLoop: { fassung: "h2", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
@@ -986,7 +986,7 @@
     rocketFlight: { fassung: "z2" },
     // Rückstoss: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // rueckstoss.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
-    recoil: { fassung: "z1" },
+    recoil: { fassung: "z2" },
     // Loch in der Wand: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // loch-in-der-wand.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     wallPose: { fassung: "z1" },

@@ -6,18 +6,20 @@
  * einem. Punkte: der Wert aller Tiere mal ihre Zahl – Schaf und Kalb 1, Kuh 2,
  * Pferd 3, das goldene Pferd 10. Fünf Schafe auf einmal sind also 25.
  *
- * Aus ist es, wenn ein Stier mit drin ist, oder wenn die Sonne weg ist: Sie
- * sinkt immer schneller, und jeder Fang hebt sie, mit der Zeit immer weniger.
- * Loslassen ist immer sicher: Um einen Stier schliesst sich die Schlinge nur,
- * wenn man sie selbst zuzieht. Das Seil ist SEIL lang; wird es länger, rutscht
- * der Anfang nach (die Ringe am Sattel zeigen, wie viel noch da ist).
+ * Verloren wird nur gegen die Stiere: Schliesst sich die Schlinge um einen,
+ * ist es sofort aus, auch beim Loslassen nahe am Anfang. Es werden immer mehr,
+ * ohne Ende, und je länger es dauert, desto öfter scharrt einer kurz und
+ * sprintet los: irgendwohin, später gern mitten in die Schlinge, die gerade
+ * entsteht. Wer zu lange nichts fängt, den nimmt einer selbst aufs Korn: Er
+ * trabt vor den Reiter und scharrt; ein Fang vertreibt ihn, sonst stösst er zu.
+ * Das Seil ist SEIL lang; wird es länger, rutscht der Anfang nach (die Ringe
+ * am Sattel zeigen, wie viel noch da ist).
  *
- * Was dazukommt: Stiere (ab 8 s, bis zu fünf), ein Hund, der eine Herde
- * zusammentreibt, das goldene Pferd, Stiere, die scharren und das Seil
- * zerreissen, die Stampede quer durchs Bild. Alle 21 s zieht ein Staubwall
- * durch und bringt die nächste Gegend: Prärie, Canyon (Felsen), Furt (im
- * Wasser sind alle langsam), Gewitter (Blitze jagen die Tiere auseinander),
- * Nacht am Lagerfeuer (der Mond statt der Sonne) – und dann von vorn.
+ * Was sonst dazukommt: ein Hund, der eine Herde zusammentreibt, das goldene
+ * Pferd, die Stampede quer durchs Bild. Alle 21 s zieht ein Staubwall durch
+ * und bringt die nächste Gegend: Prärie, Canyon (Felsen), Furt (im Wasser sind
+ * alle langsam), Gewitter (Blitze jagen die Tiere auseinander), ein Lager am
+ * Morgen (in der Mitte das Feuer) – und dann von vorn. Dunkel wird es nie.
  *
  * Der Kern (KERN-ANFANG bis KERN-ENDE) rechnet das Spiel in festen Schritten
  * und weiss nichts vom Bild. Er rechnet nur mit + − × ÷ und Wurzel: Die geben
@@ -64,14 +66,14 @@
     const K = {
       TAKT_MS, EIN, B: 10, H: 11, FEIN: 16,
       SEIL: 21,            // so lang ist das Seil; darüber rutscht der Anfang nach
-      NAH: 1.35,           // loslassen so nah am Anfang schliesst auch
+      NAH: 1.1,            // loslassen so nah am Anfang schliesst auch
       GUETE: 0.3,          // so weit neben dem Seil zählt ein Tier noch
-      STIER: 0.32,         // so tief drin muss ein Stier sein, damit er zählt
-      LICHT: 22, START: 18, // Sekunden bis Sonnenuntergang: höchstens, am Anfang
+      STIER: 0.1,          // so tief drin steht ein Stier, der zählt: Es genügt, dass seine Mitte drin ist
+      VORN: { x: 3.8, y: 9.9 }, // hier stellt sich der Stier vor den Reiter
       GEGEND_S: 21, WAND_S: 1.8,
     };
-    // Prärie, Canyon, Furt, Gewitter, Lagerfeuer – dann von vorn, nur wilder.
-    const GEGENDEN = ["praerie", "canyon", "furt", "gewitter", "nacht"];
+    // Prärie, Canyon, Furt, Gewitter, Lager am Morgen – dann von vorn, nur wilder.
+    const GEGENDEN = ["praerie", "canyon", "furt", "gewitter", "lager"];
     // wert: was es zählt; geh, renn: Einheiten je Sekunde; r: halbe Breite;
     // mitte: so hoch über den Füssen liegt, was in der Schlinge sein muss
     const ART = {
@@ -84,7 +86,7 @@
     };
     const FELSEN = {
       canyon: [{ x: 2.4, y: 3.1, r: 0.85 }, { x: 7.5, y: 5.6, r: 1.0 }, { x: 3.3, y: 8.6, r: 0.75 }],
-      nacht: [{ x: 5.2, y: 5.7, r: 0.8 }],
+      lager: [{ x: 5.2, y: 5.7, r: 0.8 }],
     };
     const FURT = { von: 4.5, bis: 6.7 };
     // Was mit der Zeit dazukommt (t in Sekunden)
@@ -92,11 +94,17 @@
     const tempo = (t) => 1 + 0.55 * stufe(t, 15, 110) + 0.004 * Math.max(0, t - 110);
     const scheu = (t) => 1.5 * stufe(t, 14, 100);
     const herdenSoll = (t) => 10 + 4 * stufe(t, 8, 60);
-    const stiereSoll = (t) => (t < 8 ? 0 : t < 27 ? 1 : t < 58 ? 2 : t < 100 ? 3 : t < 150 ? 4 : 5);
-    // Wie schnell die Sonne sinkt (1: in LICHT Sekunden von ganz oben bis weg)
-    const sinkt = (t) => 1 + 0.6 * stufe(t, 5, 100);
-    // So viele Sekunden Licht bringt ein Tier
-    const licht = (t) => 0.155 + 0.4 / (1 + t / 13);
+    // Die Stiere. Alles steigt stetig, nichts davon hört je auf.
+    // Wie viele da sind: der erste nach 9 Sekunden, dann immer schneller mehr
+    const stiereSoll = (t) => { const u = t - 9; return u < 0 ? 0 : 1 + Math.floor(u / 19 + u * u / 2600); };
+    // Sekunden zwischen zwei Sprints desselben Stiers, und wie lange er vorher scharrt
+    const sprintPause = (t) => 1.4 + 190 / (t + 9);
+    const ansage = (t) => 0.26 + 0.5 / (1 + t / 45);
+    const sprintTempo = (t) => 5 + 2.4 * stufe(t, 12, 110) + 0.006 * Math.max(0, t - 110);
+    // Wie oft er dahin rennt, wo gerade eine Schlinge entsteht, und wie oft er einen Haken schlägt
+    const zielt = (t) => 0.15 + 0.5 * stufe(t, 15, 100), haken = (t) => 0.75 * stufe(t, 25, 130);
+    // So viele Sekunden ohne Fang, dann nimmt einer den Reiter aufs Korn
+    const geduld = (t) => 2.5 + 8 / (1 + t / 60);
 
     // Die Welt einer Runde: alles, was aus der Saat entsteht. zahl() würfelt.
     function neueWelt(zahl) { return { saat: Math.floor(zahl() * 4294967296) >>> 0 }; }
@@ -104,12 +112,12 @@
     function neuerLauf(W) {
       const S = {
         W, z: wuerfel(W.saat), tick: 0, punkte: 0, aus: false, grund: "", ereignis: [], nr: 0,
-        rest: K.START, tiere: [], herden: [], naechsteHerde: 0, naechsterStier: 0,
+        geduldBis: Math.round(12 * HZ), jaeger: null, tiere: [], herden: [], naechsteHerde: 0, naechsterStier: 0,
         gegend: 0, wand: 0, wandAb: Math.round(K.GEGEND_S * HZ), // wand: 0, sonst der Schritt, an dem der Staub losging
         // Das Seil: geglättete Punkte (x, y im Wechsel), ihre Länge, und der Finger
         seil: [], lang: 0, zieht: false, fx: 0, fy: 0, mx: 0, my: 0, ftempo: 0, seilAb: 0,
         stampede: null, naechsteStampede: Math.round(47 * HZ), naechsterHund: Math.round(25 * HZ), hund: null,
-        naechstesGold: Math.round(33 * HZ), naechsteWut: Math.round(39 * HZ), naechsterBlitz: 0,
+        naechstesGold: Math.round(33 * HZ), naechsterBlitz: 0,
         zahl: { schaf: 0, kalb: 0, kuh: 0, pferd: 0, gold: 0, faenge: 0, meiste: 0, wert: 0 },
       };
       // Zu Beginn stehen schon zwei kleine Herden da.
@@ -167,7 +175,7 @@
       if (g === "canyon") return w < 0.4 ? ["pferd", "pferd", "pferd"] : w < 0.7 ? ["kuh", "kalb", "schaf", "schaf"] : ["schaf", "schaf", "schaf", "schaf", "schaf"];
       if (g === "furt") return w < 0.35 ? ["kuh", "kuh", "kuh"] : w < 0.7 ? ["kuh", "kalb", "kalb", "kuh"] : ["pferd", "pferd", "pferd"];
       if (g === "gewitter") return w < 0.4 ? ["schaf", "schaf", "schaf", "schaf", "schaf", "schaf"] : w < 0.75 ? ["kuh", "kalb", "kuh", "kuh"] : ["pferd", "pferd", "pferd"];
-      if (g === "nacht") return w < 0.4 ? ["schaf", "schaf", "schaf", "kuh", "schaf"] : w < 0.7 ? ["pferd", "pferd", "kuh"] : ["kuh", "kuh", "kalb", "kalb"];
+      if (g === "lager") return w < 0.4 ? ["schaf", "schaf", "schaf", "kuh", "schaf"] : w < 0.7 ? ["pferd", "pferd", "kuh"] : ["kuh", "kuh", "kalb", "kalb"];
       return w < 0.35 ? ["schaf", "schaf", "schaf", "schaf", "schaf"] : w < 0.7 ? ["kuh", "kalb", "kuh"] : ["pferd", "schaf", "pferd", "schaf"];
     }
     // Wie viele Tiere da sind; wer noch unterwegs hierher ist, zählt ein Viertel.
@@ -180,7 +188,7 @@
         const A = herdenArt(S, t), [x, y] = rand(S, 1.75 + (0.55 + 0.17 * A.length) * 1.15); herdeNeu(S, A, { x, y, halte: 2 + Math.floor(S.z() * 3) }); S.naechsteHerde = S.tick + Math.round((0.4 + 0.4 * S.z()) * HZ);
       }
       if (S.tick >= S.naechsterStier && stiere(S).length < stiereSoll(t)) {
-        const [x, y] = rand(S, 1.8); const b = tierNeu(S, "stier", x, y, { bleibt: S.tick + Math.round((15 + 7 * S.z()) * HZ) }); stierZiel(S, b); S.naechsterStier = S.tick + Math.round(2.4 * HZ); S.ereignis.push({ art: "stier", x, y });
+        const [x, y] = rand(S, 1.8); const b = tierNeu(S, "stier", x, y, { bleibt: S.tick + Math.round((15 + 7 * S.z()) * HZ) }); stierZiel(S, b); sprintBald(S, b); S.naechsterStier = S.tick + Math.round((0.7 + 1.7 / (1 + t / 40)) * HZ); S.ereignis.push({ art: "stier", x, y });
       }
       if (S.tick >= S.naechstesGold && !S.wand) {
         S.naechstesGold = S.tick + Math.round((26 + 8 * S.z()) * HZ); const links = S.z() < 0.5, y = 2.6 + S.z() * 5.6;
@@ -246,16 +254,25 @@
         // Erschrecken: Der Finger kommt mit dem Seil nahe.
         if (q.modus === "geht" && q.art !== "stier" && weitScheu > 0.2 && S.zieht && S.ftempo > 3 && q.mut < S.tick && S.hund?.herde !== q.herde && laenge(q.x - S.fx, q.y - A.mitte - S.fy) < weitScheu * A.scheu) { fliehen(S, q, S.fx, S.fy + A.mitte, 0.55); S.ereignis.push({ art: "schreck", x: q.x, y: q.y, tier: q.art }); }
         if (q.art === "stier" && q.modus === "geht") {
-          if (q.rast > S.tick) { /* steht */ } else {
+          if (t > 11 && S.tick >= q.sprint && S.tick < q.bleibt && q.x > 0.7 && q.x < K.B - 0.7 && q.y > 1.2) { q.modus = "scharrt"; q.bis = S.tick + Math.round(ansage(t) * HZ); q.haken = t > 90 ? 2 : 1; sprintZiel(S, q, t, false); S.ereignis.push({ art: "scharrt", x: q.x, y: q.y }); }
+          else if (q.rast > S.tick) { /* steht */ } else {
             const dx = q.zx - q.x, dy = q.zy - q.y, d = laenge(dx, dy);
             if (d < 0.25) { q.rast = S.tick + Math.round((0.7 + 1.1 * S.z()) * HZ); const r = q.rast; stierZiel(S, q); q.rast = r; } else { const v = A.geh * (0.7 + 0.5 * tp) * (S.tick > q.bleibt ? 1.9 : 1); sx = dx / d * v; sy = dy / d * v; }
           }
+        } else if (q.modus === "jagt") {
+          // Er trabt vor den Reiter; dort scharrt er.
+          const dx = K.VORN.x - q.x, dy = K.VORN.y - q.y, d = laenge(dx, dy);
+          if (d < 0.3) { q.modus = "scharrt"; q.zielt = true; q.bis = S.tick + Math.round((0.75 + 0.9 / (1 + t / 45)) * HZ); q.dx = -0.4; q.dy = 1; S.ereignis.push({ art: "droht", x: q.x, y: q.y }); } else { const v = 3.6 + 1.2 * tp; sx = dx / d * v; sy = dy / d * v; traege = 0.2; }
         } else if (q.modus === "scharrt") {
-          if (S.tick >= q.bis) { q.modus = "stoss"; q.bis = S.tick + Math.round(0.85 * HZ); S.ereignis.push({ art: "stoss", x: q.x, y: q.y }); }
+          if (S.tick >= q.bis) { if (q.zielt) { ende(S, "hoerner", { x: q.x, y: q.y, nr: q.nr }); return; } q.modus = "stoss"; q.bis = S.tick + q.weit; S.ereignis.push({ art: "stoss", x: q.x, y: q.y }); }
         } else if (q.modus === "stoss") {
           sx = q.dx; sy = q.dy; traege = 0.3;
           for (const o of S.tiere) if (o.modus === "geht" && o.art !== "stier" && laenge(o.x - q.x, o.y - q.y) < 1.3) fliehen(S, o, q.x, q.y, 0.5);
-          if (S.tick >= q.bis || q.x < 0.5 || q.x > K.B - 0.5 || q.y < 0.8 || q.y > K.H - 0.5) { q.modus = "geht"; q.bleibt = Math.max(q.bleibt, S.tick + Math.round(4 * HZ)); q.rast = S.tick + Math.round(1.2 * HZ); stierZielSpaeter(q); }
+          if (S.tick >= q.bis || (q.x < 0.5 && q.dx < 0) || (q.x > K.B - 0.5 && q.dx > 0) || (q.y < 1.1 && q.dy < 0) || (q.y > K.H - 0.5 && q.dy > 0)) {
+            // Manchmal schlägt er gleich noch einen Haken, ohne neu zu scharren.
+            if (q.haken > 0 && S.z() < haken(t)) { q.haken -= 1; sprintZiel(S, q, t, true); q.bis = S.tick + q.weit; S.ereignis.push({ art: "haken", x: q.x, y: q.y }); }
+            else { q.modus = "geht"; q.rast = S.tick + Math.round((0.5 + 0.7 * S.z()) * HZ); q.zx = q.x; q.zy = q.y; sprintBald(S, q); }
+          }
         } else if (q.modus === "rennt") { sx = q.dx; sy = q.dy; traege = 1; } else if (q.modus === "gold") {
           const v = A.geh * (0.8 + 0.2 * tp); sx = q.dx * v; sy = cosinus(q.x * 0.9 * q.dx + q.ox) * 1.1;
           if (S.zieht && S.ftempo > 3 && q.mut < S.tick && laenge(q.x - S.fx, q.y - S.fy) < 0.7) { q.mut = S.tick + 90; q.eile = S.tick + 40; }
@@ -288,7 +305,29 @@
       }
       hundTakt(S);
     }
-    const stierZielSpaeter = (q) => { q.zx = q.x; q.zy = q.y; };
+    // --- Die Stiere ----------------------------------------------------------
+    const sprintBald = (S, b) => { b.sprint = S.tick + Math.round(sprintPause(zeitVon(S)) * (0.55 + 0.9 * S.z()) * HZ); };
+    // Wohin ein Sprint geht: irgendwohin auf der Weide, oder mitten in die Schlinge,
+    // die gerade entsteht. Danach richtet er sich, bevor er scharrt.
+    function sprintZiel(S, b, t, kurz) {
+      const L = S.seil, v = sprintTempo(t); let zx = b.x, zy = b.y, d = 0;
+      if (S.lang > 2 && S.z() < zielt(t)) { let mx = 0, my = 0; for (let i = 0; i < L.length; i += 2) { mx += L[i]; my += L[i + 1]; } zx = mx / (L.length / 2); zy = my / (L.length / 2) + ART.stier.mitte; d = laenge(zx - b.x, zy - b.y); if (d > 5) d = 0; }
+      for (let i = 0; i < 8 && d < 0.8; i += 1) { const w = S.z() * TAU, l = (kurz ? 1.1 : 1.6) + 1.7 * S.z(); zx = clamp(b.x + cosinus(w) * l, 0.8, K.B - 0.8); zy = clamp(b.y + sinus(w) * l * 0.8, 1.5, K.H - 0.9); d = laenge(zx - b.x, zy - b.y); }
+      if (d < 0.1) { zx = K.B / 2; zy = K.H / 2; d = laenge(zx - b.x, zy - b.y) || 1; }
+      b.dx = (zx - b.x) / d * v; b.dy = (zy - b.y) / d * v; b.weit = Math.max(8, Math.round(d / v * HZ));
+    }
+    // Wer lange nichts fängt, den nimmt der nächste Stier aufs Korn.
+    function jagdTakt(S) {
+      if (S.jaeger && (!S.tiere.includes(S.jaeger) || (S.jaeger.modus !== "jagt" && !S.jaeger.zielt))) S.jaeger = null;
+      if (S.jaeger || S.tick < S.geduldBis) return;
+      let best = null, nah = 1e9; for (const b of S.tiere) if (b.art === "stier" && b.modus === "geht" && b.x > -0.5 && b.x < K.B + 0.5) { const d = laenge(b.x - K.VORN.x, b.y - K.VORN.y); if (d < nah) { nah = d; best = b; } }
+      if (!best) { best = tierNeu(S, "stier", -1.7, 7.4, { bleibt: 0 }); sprintBald(S, best); }
+      best.bleibt = Math.max(best.bleibt, S.tick + Math.round(14 * HZ)); best.modus = "jagt"; best.zielt = false; S.jaeger = best; S.ereignis.push({ art: "jagt", x: best.x, y: best.y });
+    }
+    // Ein Fang: Der Stier vor dem Reiter dreht ab.
+    function beruhigt(S) {
+      S.geduldBis = S.tick + Math.round(geduld(zeitVon(S)) * HZ); const b = S.jaeger; if (!b) return; S.jaeger = null; b.zielt = false; b.modus = "geht"; b.rast = 0; b.zx = clamp(b.x + 2.5 + 2 * S.z(), 1, K.B - 1); b.zy = clamp(b.y - 3 - 2 * S.z(), 1.6, K.H - 1.5); sprintBald(S, b); S.ereignis.push({ art: "kehrt", x: b.x, y: b.y });
+    }
     // Der Hund: rennt um eine Herde und hält sie eng beisammen, ein paar Sekunden lang.
     function hundTakt(S) {
       const u = S.hund; if (!u) return; u.px = u.x; u.py = u.y; const h = u.herde, lebt = S.herden.includes(h);
@@ -296,15 +335,6 @@
       const dx = zx - u.x, dy = zy - u.y, d = laenge(dx, dy) || 1, v = Math.min(5.6, d * 8) * DT; u.x += dx / d * Math.min(v, d); u.y += dy / d * Math.min(v, d); u.weg += v;
       if (u.x < -1.6 || u.x > K.B + 1.6) { if (!u.bis) S.hund = null; }
     }
-    // Ein Stier sieht das Seil: scharrt, senkt den Kopf und rennt geradeaus drauflos.
-    function wutTakt(S) {
-      const t = zeitVon(S); if (S.tick < S.naechsteWut || S.lang < 3 || S.tick - S.seilAb < 0.3 * HZ) return;
-      let best = null, wo = 0, weit = 5; const L = S.seil;
-      for (const b of S.tiere) if (b.art === "stier" && b.modus === "geht" && b.x > 0.5 && b.x < K.B - 0.5) for (let i = 0; i < L.length; i += 6) { const d = laenge(L[i] - b.x, L[i + 1] - b.y); if (d < weit && d > 1.2) { weit = d; best = b; wo = i; } }
-      if (!best) return; const d = laenge(L[wo] - best.x, L[wo + 1] - best.y); best.modus = "scharrt"; best.bis = S.tick + Math.round(0.8 * HZ); best.dx = (L[wo] - best.x) / d * ART.stier.renn; best.dy = (L[wo + 1] - best.y) / d * ART.stier.renn; best.vx = best.dx * 0.001; best.vy = 0;
-      S.naechsteWut = S.tick + Math.round((10 - 4.5 * stufe(t, 40, 120) + 3 * S.z()) * HZ); S.ereignis.push({ art: "scharrt", x: best.x, y: best.y });
-    }
-
     // --- Das Seil ------------------------------------------------------------
     // Wo sich zwei Strecken kreuzen: der Anteil auf der ersten, sonst −1
     function kreuz(ax, ay, bx, by, cx, cy, dx, dy) {
@@ -329,14 +359,13 @@
     function seilWeg(S) { S.seil = []; S.lang = 0; }
     // Die Schlinge ist zu.
     function zuziehen(S, P) {
-      const { tiere, boese } = drin(S, P), t = zeitVon(S); let mx = 0, my = 0; for (let i = 0; i < P.length; i += 2) { mx += P[i]; my += P[i + 1]; } mx /= P.length / 2; my /= P.length / 2;
+      const { tiere, boese } = drin(S, P); let mx = 0, my = 0; for (let i = 0; i < P.length; i += 2) { mx += P[i]; my += P[i + 1]; } mx /= P.length / 2; my /= P.length / 2;
       seilWeg(S);
       if (boese.length) { ende(S, "stier", { form: P, x: boese[0].x, y: boese[0].y, nr: boese[0].nr }); return; }
       if (!tiere.length) { S.ereignis.push({ art: "leer", form: P, x: mx, y: my }); return; }
       const n = tiere.length; let wert = 0; for (const q of tiere) { wert += ART[q.art].wert; S.zahl[q.art] += 1; }
       const punkte = wert * n; S.punkte += punkte; S.zahl.faenge += 1; S.zahl.wert += wert; S.zahl.meiste = Math.max(S.zahl.meiste, n);
-      S.rest = Math.min(K.LICHT, S.rest + n * licht(t) * (1 + 0.12 * (n - 1)));
-      S.tiere = S.tiere.filter((q) => !tiere.includes(q));
+      S.tiere = S.tiere.filter((q) => !tiere.includes(q)); beruhigt(S);
       S.ereignis.push({ art: "fang", form: P, x: mx, y: my, n, wert, punkte, tiere: tiere.map((q) => ({ art: q.art, x: q.x, y: q.y, vx: q.vx, w: q.w })) });
     }
     // Ein Stück Seil anhängen. Kreuzt es sich, ist die Schlinge zu (true).
@@ -360,10 +389,10 @@
       if (H.c && !S.zieht) { S.zieht = true; S.seil = [x, y]; S.lang = 0; S.fx = S.mx = x; S.fy = S.my = y; S.ftempo = 0; S.seilAb = S.tick; S.ereignis.push({ art: "wurf", x, y }); return; }
       if (!H.c) {
         if (!S.zieht) return; S.zieht = false; S.ftempo = 0; const L = S.seil; if (S.lang < 2.4) { seilWeg(S); return; }
-        // Losgelassen, bevor sie zu ist: Nahe am eigenen Seil schliesst sie sich trotzdem – aber nie um einen Stier.
+        // Losgelassen, bevor sie zu ist: Nahe am eigenen Seil schliesst sie sich trotzdem. Wer sie weiter offen fallen lässt, fängt nichts.
         let wo = -1, best = K.NAH, l = 0; const ex = S.fx, ey = S.fy;
-        for (let i = 0; i < L.length; i += 2) { if (i) l += laenge(L[i] - L[i - 2], L[i + 1] - L[i - 1]); if (S.lang - l < 2.4) break; const d = laenge(L[i] - ex, L[i + 1] - ey); if (d < (i ? 0.7 : K.NAH) && d < best) { best = d; wo = i; } }
-        if (wo >= 0) { const P = [...L.slice(wo), ex, ey]; if (!drin(S, P).boese.length) { zuziehen(S, P); return; } }
+        for (let i = 0; i < L.length; i += 2) { if (i) l += laenge(L[i] - L[i - 2], L[i + 1] - L[i - 1]); if (S.lang - l < 2.4) break; const d = laenge(L[i] - ex, L[i + 1] - ey); if (d < (i ? 0.5 : K.NAH) && d < best) { best = d; wo = i; } }
+        if (wo >= 0) { zuziehen(S, [...L.slice(wo), ex, ey]); return; }
         S.ereignis.push({ art: "fallen", form: L.slice() }); seilWeg(S); return;
       }
       const d = laenge(x - S.fx, y - S.fy); S.ftempo += (d / (EIN * DT) - S.ftempo) * 0.5; if (d < 0.09) return;
@@ -374,24 +403,17 @@
       // Das letzte Stück bis zum Finger: Kreuzt es sich schon, ist sie zu.
       const L = S.seil, m = L.length; for (let i = 0; i + 5 < m; i += 2) if (kreuz(nx, ny, x, y, L[i], L[i + 1], L[i + 2], L[i + 3]) >= 0) { if (stueck(S, x, y)) { S.mx = x; S.my = y; } else { S.mx = x; S.my = y; } return; }
     }
-    // Ein Stier, der über das Seil rennt, zerreisst es.
-    function rissTakt(S) {
-      if (S.lang < 1) return; const L = S.seil;
-      for (const b of S.tiere) if (b.modus === "stoss") for (let i = 2; i < L.length; i += 2) if (kreuz(b.px, b.py, b.x + (b.x - b.px) * 2, b.y + (b.y - b.py) * 2, L[i - 2], L[i - 1], L[i], L[i + 1]) >= 0) { S.ereignis.push({ art: "riss", form: L.slice(), x: L[i], y: L[i + 1] }); seilWeg(S); S.mx = S.fx; S.my = S.fy; return; }
-    }
-
     function schritt(S, H) {
       if (S.aus) return; S.tick += 1;
       if (S.tick % EIN === 1) { handTakt(S, H); if (S.aus) return; }
       if (S.wand && S.tick - S.wand >= K.WAND_S * HZ) { S.wand = 0; S.gegend += 1; S.wandAb = S.tick + Math.round(K.GEGEND_S * HZ); }
       if (!S.wand && S.tick >= S.wandAb) { S.wand = S.tick; S.ereignis.push({ art: "staub", gegend: (S.gegend + 1) % GEGENDEN.length }); }
-      nachschub(S); wutTakt(S); tiereTakt(S); rissTakt(S);
-      S.rest -= DT * sinkt(zeitVon(S)); if (S.rest <= 0) { S.rest = 0; ende(S, "licht"); }
+      nachschub(S); jagdTakt(S); tiereTakt(S);
     }
 
     // Was einen Lauf ausmacht, in ganzen Zahlen: Daran merken die Prüfungen,
     // ob beim Zuschauen derselbe Lauf entsteht.
-    const abdruck = (S) => [S.tick, S.punkte, Math.round(S.rest * 1e6), S.tiere.length, Math.round(S.lang * 1e6), Math.round(S.tiere.reduce((n, q) => n + q.x * 3 + q.y, 0) * 1e5), S.gegend, S.zahl.faenge];
+    const abdruck = (S) => [S.tick, S.punkte, S.geduldBis, S.tiere.length, Math.round(S.lang * 1e6), Math.round(S.tiere.reduce((n, q) => n + q.x * 3 + q.y, 0) * 1e5), S.gegend, S.zahl.faenge];
 
     // Der eingebaute Pilot: für Vorführung und Prüfung, und mit Verzug und
     // zittriger Hand als nachgebildeter Mensch.
@@ -400,9 +422,9 @@
     // blick: wie oft er einen Stier übersieht; sicher: so weit bleibt er von ihm weg;
     // laune: wie weit er vom besten Ziel abweicht
     const GUETE = {
-      neuling: { verzug: 36, fehler: 0.75, hand: 8, voraus: 0.15, blick: 0.35, pause: 44, sicher: 0.2, laune: 0.9 },
-      geuebt: { verzug: 21, fehler: 0.36, hand: 14, voraus: 0.55, blick: 0.11, pause: 20, sicher: 0.42, laune: 0.4 },
-      koenner: { verzug: 14, fehler: 0.18, hand: 21, voraus: 0.85, blick: 0.03, pause: 10, sicher: 0.5, laune: 0.15 },
+      neuling: { verzug: 36, fehler: 0.75, hand: 8, voraus: 0.15, blick: 0.25, pause: 44, sicher: 0.2, laune: 0.9 },
+      geuebt: { verzug: 21, fehler: 0.36, hand: 14, voraus: 0.55, blick: 0.05, pause: 20, sicher: 0.42, laune: 0.4 },
+      koenner: { verzug: 14, fehler: 0.18, hand: 21, voraus: 0.85, blick: 0.012, pause: 10, sicher: 0.5, laune: 0.15 },
       perfekt: { verzug: 3, fehler: 0.04, hand: 27, voraus: 1, blick: 0, pause: 3, sicher: 0.6, laune: 0 },
     };
     function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 0, zug: null, H: { a: 80, b: 128, c: 0 } }; }
@@ -436,7 +458,7 @@
       return H;
     }
 
-    return { K, DT, HZ, GUETE, ART, GEGENDEN, FELSEN, FURT, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, neueWelt, neuerLauf, schritt, ende, abdruck, pilotNeu, pilot, innen, abstand, drin, kreuz, herdeNeu, tierNeu, wandOrt, gegendBei, felsenBei, tempo, licht, scheu, stiereSoll, zeitVon };
+    return { K, DT, HZ, GUETE, ART, GEGENDEN, FELSEN, FURT, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, neueWelt, neuerLauf, schritt, ende, abdruck, pilotNeu, pilot, innen, abstand, drin, kreuz, herdeNeu, tierNeu, wandOrt, gegendBei, felsenBei, tempo, scheu, stiereSoll, sprintPause, ansage, haken, geduld, sprintZiel, zeitVon };
   })();
   // KERN-ENDE
 
@@ -490,10 +512,10 @@
     const ms = performance.now(); if (ms - (zuletzt.get(id) ?? -1e9) < pause) return;
     zuletzt.set(id, ms); klang()?.ton?.(id, o);
   }
-  // Schleifen: der Wind über der Weide (nachts Grillen und Feuer, im Gewitter
+  // Schleifen: der Wind über der Weide (beim Lager Grillen, im Gewitter
   // Regen) und das Seil, das durch die Luft surrt.
   let surr = null, luft = null, luftArt = "", surrT = 0;
-  const LUFT = { nacht: ["lasso.nacht", 0.5], gewitter: ["lasso.regen", 0.35], furt: ["lasso.wind", 0.18] };
+  const LUFT = { lager: ["lasso.nacht", 0.3], gewitter: ["lasso.regen", 0.35], furt: ["lasso.wind", 0.18] };
   function kulissenAn() { kulissenAus(); surr = klang()?.kulisse?.("lasso.surren") || null; surr?.laut?.(0); kulissen = [surr].filter(Boolean); }
   function kulissenAus() { for (const k of kulissen) k?.stop?.(); luft?.stop?.(); luft = surr = null; luftArt = ""; kulissen = []; }
   function kulissenTakt(S) {
@@ -507,7 +529,7 @@
   // ---------------------------------------------------------------------------
   // s: Bildpunkte (CSS) je Einheit der Welt; ox, oy: wo ihr Nullpunkt liegt.
   // oben: wie viel die Leiste verdeckt.
-  const view = { cssW: 0, cssH: 0, dpr: 1, s: 30, ox: 0, oy: 0, oben: 56, quer: false, unten: 12, links: 0, rechts: 10, reiter: { x: 1.7, y: 13, g: 1.5 }, sonne: { x: 0, r: 20, oben: 60, unten: 120 } };
+  const view = { cssW: 0, cssH: 0, dpr: 1, s: 30, ox: 0, oy: 0, oben: 56, quer: false, unten: 12, links: 0, rechts: 10, reiter: { x: 1.7, y: 13, g: 1.5 }, sonne: { x: 0, y: 60, r: 20 } };
   function buildPlatz() {
     const platz = shell.el("div", "las-platz"); feld = shell.el("div", "las-feld");
     if (!canvas) { canvas = document.createElement("canvas"); canvas.className = "las-canvas"; g = canvas.getContext("2d", { alpha: false }); }
@@ -522,16 +544,16 @@
     const leiste = host.querySelector(".cm-bar"); view.oben = leiste ? Math.max(0, leiste.getBoundingClientRect().bottom - feld.getBoundingClientRect().top) : 56;
     planen(); vormalen();
   }
-  // Der Ausschnitt der Welt: überall die ganze Weide, darüber Himmel für die
-  // Sonne, darunter (oder links daneben) der Reiter.
+  // Der Ausschnitt der Welt: überall die ganze Weide, darüber ein Streifen
+  // Himmel, darunter (oder links daneben) der Reiter.
   function planen() {
     const hoch = view.cssH - view.oben; view.s = Math.min(view.cssW / 10.5, hoch / (K.H + 1.75)); view.ox = (view.cssW - K.B * view.s) / 2;
     const frei = hoch - K.H * view.s; view.oy = view.oben + clamp(frei * 0.62, 1.5 * view.s, 4.4 * view.s); view.unten = (view.cssH - view.oy) / view.s;
     view.links = -view.ox / view.s; view.rechts = (view.cssW - view.ox) / view.s;
     // Wo der Reiter steht (Füsse seines Pferds) und wie gross er ist
     const neben = view.links < -3.4; view.reiter = neben ? { x: -2.1, y: K.H - 0.25, g: 1.45 } : { x: 1.75, y: view.unten + 0.75, g: 1.55 };
-    // Die Sonne sinkt vom Rand der Leiste bis hinter die Hügel; im Querformat steht sie neben der Weide.
-    const r = clamp(view.oy * 0.16, 15, 30); view.sonne = { x: neben ? view.cssW * 0.665 : view.ox + view.s * 8.8, r, oben: Math.max(r + 6, view.oben * (view.quer ? 0.42 : 1) + r * (view.quer ? 0.2 : 1.05)), unten: view.oy - view.s * 0.05 + r * 0.75 };
+    // Die Sonne steht hoch und bleibt dort.
+    const r = clamp(view.oy * 0.16, 15, 30); view.sonne = { x: neben ? view.cssW * 0.665 : view.ox + view.s * 8.8, r, y: Math.max(r + 6, view.oben * (view.quer ? 0.42 : 1) + r * (view.quer ? 0.2 : 1.05)) };
   }
   const zuBild = (x, y) => [view.ox + x * view.s, view.oy + y * view.s];
   const zuWelt = (x, y) => [(x - view.ox) / view.s, (y - view.oy) / view.s];
@@ -558,13 +580,13 @@
   // ---------------------------------------------------------------------------
   // Die Gegenden
   // ---------------------------------------------------------------------------
-  // himmel: oben, Mitte, Horizont – bei hoher und bei tiefer Sonne. boden: hinten, vorn.
+  // himmel: oben, Mitte, Horizont. boden: hinten, Mitte, vorn.
   const LANDART = {
-    praerie: { himmel: [["#5fb0d8", "#a9d6e2", "#f6e7bd"], ["#4c3f73", "#d9694b", "#ffc35e"]], boden: ["#e3bf6a", "#cfa04a", "#a77a35"], halm: ["#f0d58a", "#8d6a2c", "#c98f3b"], ferne: ["#a9b7b4", "#c7a96b"], staub: "#e2c07a" },
-    canyon: { himmel: [["#4a9fcf", "#9fd0dc", "#ffdcb0"], ["#53305f", "#d6523f", "#ffb35a"]], boden: ["#e08a55", "#c76a3e", "#97462b"], halm: ["#f0a670", "#7d3520", "#6f7a45"], ferne: ["#b98088", "#c25f3d"], staub: "#d98a5a" },
-    furt: { himmel: [["#58acd6", "#b4dde0", "#f4efce"], ["#47466f", "#cf7150", "#ffd07a"]], boden: ["#a9bd62", "#86a549", "#5c7f38"], halm: ["#c9d680", "#4c6d2d", "#e8d9a0"], ferne: ["#8fb0a8", "#6f9456"], staub: "#cdbb86" },
-    gewitter: { himmel: [["#4a5568", "#7f8a93", "#d9cfa4"], ["#34304c", "#7a4a55", "#f0a55a"]], boden: ["#9a9c62", "#7a8150", "#525d3c"], halm: ["#b6b67c", "#434d31", "#8f8a55"], ferne: ["#6b7683", "#6f754f"], staub: "#a59c7c" },
-    nacht: { himmel: [["#101a3a", "#1f3160", "#4a5b86"], ["#0b1028", "#1c2146", "#5a4a63"]], boden: ["#41597a", "#304766", "#22334e"], halm: ["#6d87a6", "#1c2b42", "#53708f"], ferne: ["#26375a", "#2d4160"], staub: "#6b7690" },
+    praerie: { himmel: ["#5fb0d8", "#a9d6e2", "#f6e7bd"], boden: ["#e3bf6a", "#cfa04a", "#a77a35"], halm: ["#f0d58a", "#8d6a2c", "#c98f3b"], ferne: ["#a9b7b4", "#c7a96b"], staub: "#e2c07a" },
+    canyon: { himmel: ["#4a9fcf", "#9fd0dc", "#ffdcb0"], boden: ["#e08a55", "#c76a3e", "#97462b"], halm: ["#f0a670", "#7d3520", "#6f7a45"], ferne: ["#b98088", "#c25f3d"], staub: "#d98a5a" },
+    furt: { himmel: ["#58acd6", "#b4dde0", "#f4efce"], boden: ["#a9bd62", "#86a549", "#5c7f38"], halm: ["#c9d680", "#4c6d2d", "#e8d9a0"], ferne: ["#8fb0a8", "#6f9456"], staub: "#cdbb86" },
+    gewitter: { himmel: ["#66778c", "#9aa6ae", "#e3dab4"], boden: ["#a9ab6c", "#8b935b", "#677149"], halm: ["#c3c388", "#525d3b", "#9c9760"], ferne: ["#7d8893", "#7f865c"], staub: "#a59c7c" },
+    lager: { himmel: ["#79b7dd", "#cfe2e2", "#ffdfb4"], boden: ["#cfc68c", "#aeb069", "#7f8d4e"], halm: ["#e4dda2", "#6d7a3c", "#c9a25c"], ferne: ["#b3b2c6", "#a3ad86"], staub: "#d3c89c" },
   };
   const misch = (a, b, t) => { const n = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); return `rgb(${[0, 1, 2].map((i) => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t)).join(",")})`; };
   const saatZahl = (saat) => kern.wuerfel(saat);
@@ -612,7 +634,7 @@
       yield;
     }
     q.globalAlpha = 1;
-    for (let i = 0; i < 46; i += 1) { const y = zz(0.3, view.unten), x = zz(0, w), g = s * (0.03 + 0.05 * y / K.H); if (name === "furt" && y > kern.FURT.von - 0.3 && y < kern.FURT.bis + 0.4) continue; if (name === "canyon" || name === "nacht" || i % 3 === 0) { fleck(q, x, Y(y) + g * 0.4, g * 1.5, g * 0.5, "rgba(30,15,20,.22)"); fleck(q, x, Y(y), g * 1.2, g * 0.75, name === "nacht" ? "#5b7190" : name === "canyon" ? "#b06a4c" : "#b9a883"); fleck(q, x - g * 0.3, Y(y) - g * 0.25, g * 0.6, g * 0.3, "rgba(255,240,210,.4)"); } else { fleck(q, x, Y(y), g * 0.5, g * 0.5, name === "furt" ? "#f6f0d2" : name === "gewitter" ? "#d5cf9a" : "#e8733f"); fleck(q, x + g, Y(y) + g * 0.6, g * 0.42, g * 0.42, name === "furt" ? "#e9b94f" : "#f3d26b"); } }
+    for (let i = 0; i < 46; i += 1) { const y = zz(0.3, view.unten), x = zz(0, w), g = s * (0.03 + 0.05 * y / K.H); if (name === "furt" && y > kern.FURT.von - 0.3 && y < kern.FURT.bis + 0.4) continue; if (name === "canyon" || i % 3 === 0) { fleck(q, x, Y(y) + g * 0.4, g * 1.5, g * 0.5, "rgba(30,15,20,.22)"); fleck(q, x, Y(y), g * 1.2, g * 0.75, name === "canyon" ? "#b06a4c" : "#b9a883"); fleck(q, x - g * 0.3, Y(y) - g * 0.25, g * 0.6, g * 0.3, "rgba(255,240,210,.4)"); } else { fleck(q, x, Y(y), g * 0.5, g * 0.5, name === "furt" ? "#f6f0d2" : name === "gewitter" ? "#d5cf9a" : "#e8733f"); fleck(q, x + g, Y(y) + g * 0.6, g * 0.42, g * 0.42, name === "furt" ? "#e9b94f" : "#f3d26b"); } }
     yield;
     // Was am Rand steht: ausserhalb der Weide, je Gegend anders
     const kaktus = (x, y, g) => { fleck(q, x + g * 0.2, y, g * 0.7, g * 0.13, "rgba(30,15,20,.28)"); q.lineCap = "round"; for (const [f, d] of [["#3f6b4a", 0], ["#6f9a63", -g * 0.05]]) { q.strokeStyle = f; q.lineWidth = g * (d ? 0.12 : 0.3); q.beginPath(); q.moveTo(x + d, y); q.lineTo(x + d, y - g * 1.7); q.stroke(); q.lineWidth = g * (d ? 0.08 : 0.21); q.beginPath(); q.moveTo(x + d, y - g * 0.7); q.quadraticCurveTo(x - g * 0.5 + d, y - g * 0.65, x - g * 0.5 + d, y - g * 1.15); q.moveTo(x + d, y - g * 0.9); q.quadraticCurveTo(x + g * 0.45 + d, y - g * 0.9, x + g * 0.45 + d, y - g * 1.4); q.stroke(); } };
@@ -622,15 +644,16 @@
       const x = X(1.7), y = oy + 2, g = bg * 1.25; q.strokeStyle = "#6d5a48"; q.lineWidth = Math.max(1.2, s * 0.05); q.beginPath(); q.moveTo(x - g * 0.22, y); q.lineTo(x, y - g); q.lineTo(x + g * 0.22, y); q.moveTo(x - g * 0.14, y - g * 0.4); q.lineTo(x + g * 0.14, y - g * 0.4); q.stroke(); for (let i = 0; i < 8; i += 1) { q.save(); q.translate(x, y - g); q.rotate(i * TAU / 8 + 0.2); q.fillStyle = "#8b7257"; q.fillRect(-g * 0.03, -g * 0.36, g * 0.07, g * 0.3); q.restore(); }
       zaun(X(-14), X(-0.9), Y(0.75)); zaun(X(11.2), X(26), Y(0.75));
     }
-    if (name === "nacht") { const x = X(8.4), y = oy + 3, g = s * 0.8; q.fillStyle = "#16223c"; q.beginPath(); q.moveTo(x - g, y - g * 0.3); q.quadraticCurveTo(x - g * 0.9, y - g * 1.2, x, y - g * 1.2); q.quadraticCurveTo(x + g * 0.9, y - g * 1.2, x + g, y - g * 0.3); q.fill(); fleck(q, x - g * 0.6, y - g * 0.12, g * 0.25, g * 0.25, "#16223c"); fleck(q, x + g * 0.6, y - g * 0.12, g * 0.25, g * 0.25, "#16223c"); fleck(q, x - g * 0.2, y - g * 0.62, g * 0.2, g * 0.24, "#e8a34e"); }
+    // Beim Lager steht ein Planwagen.
+    if (name === "lager") { const x = X(8.3), y = oy + 4, g = s * 0.8; q.fillStyle = "#7a5434"; q.fillRect(x - g, y - g * 0.5, g * 2, g * 0.3); q.beginPath(); q.moveTo(x - g * 0.95, y - g * 0.5); q.quadraticCurveTo(x - g * 1.1, y - g * 1.35, x - g * 0.55, y - g * 1.38); q.quadraticCurveTo(x, y - g * 1.24, x + g * 0.55, y - g * 1.38); q.quadraticCurveTo(x + g * 1.1, y - g * 1.35, x + g * 0.95, y - g * 0.5); q.closePath(); q.fillStyle = "#f2e6c9"; q.fill(); q.strokeStyle = "#c9b48a"; q.lineWidth = Math.max(1, g * 0.05); for (const k of [-0.5, 0, 0.5]) { q.beginPath(); q.moveTo(x + k * g, y - g * 0.52); q.quadraticCurveTo(x + k * g * 1.15, y - g, x + k * g, y - g * 1.3); q.stroke(); } for (const k of [-0.62, 0.62]) { q.strokeStyle = "#5a3a26"; q.lineWidth = g * 0.08; q.beginPath(); q.arc(x + k * g, y - g * 0.18, g * 0.24, 0, TAU); q.moveTo(x + k * g - g * 0.24, y - g * 0.18); q.lineTo(x + k * g + g * 0.24, y - g * 0.18); q.moveTo(x + k * g, y - g * 0.42); q.lineTo(x + k * g, y + g * 0.06); q.stroke(); } }
     for (let i = 0; i < 26; i += 1) {
       const links = i % 2, y = 0.5 + (i >> 1) / 13 * (view.unten + 0.3), x = links ? -0.9 - zz(0.2, 1) - z() * z() * 9 : K.B + 0.9 + zz(0.2, 1) + z() * z() * 9, g = s * (0.45 + 0.42 * y / K.H); if (X(x) < -g * 2 || X(x) > w + g * 2 || (Math.abs(x - view.reiter.x) < 2 && y > view.reiter.y - 3.5) || (name === "furt" && y > kern.FURT.von - 0.4 && y < kern.FURT.bis + 1)) continue;
-      if (name === "canyon" || (name === "praerie" && i % 5 === 0)) kaktus(X(x), Y(y), g); else if (name === "nacht") baum(X(x), Y(y), g, "#1d2f49", "#33507a"); else if (name === "praerie") { for (let k = 0; k < 5; k += 1) fleck(q, X(x) + zz(-0.5, 0.5) * g, Y(y) - g * zz(0.05, 0.35), g * 0.35, g * 0.25, k % 2 ? "#97803a" : "#c2a552"); } else baum(X(x), Y(y), g, name === "gewitter" ? "#4a5a3c" : "#4f7a3d", name === "gewitter" ? "#77835a" : "#8fb55c");
+      if (name === "canyon" || (name === "praerie" && i % 5 === 0)) kaktus(X(x), Y(y), g); else if (name === "lager") baum(X(x), Y(y), g, "#5f7d3a", "#a9b85c"); else if (name === "praerie") { for (let k = 0; k < 5; k += 1) fleck(q, X(x) + zz(-0.5, 0.5) * g, Y(y) - g * zz(0.05, 0.35), g * 0.35, g * 0.25, k % 2 ? "#97803a" : "#c2a552"); } else baum(X(x), Y(y), g, name === "gewitter" ? "#4a5a3c" : "#4f7a3d", name === "gewitter" ? "#77835a" : "#8fb55c");
     }
     yield;
     // Die Seiten neben der Weide liegen im Dunst: Dort kommen die Tiere her.
-    for (const r of [-1, 1]) { const x0 = r < 0 ? X(-0.4) : X(K.B + 0.4), x1 = r < 0 ? Math.min(0, X(-6)) : Math.max(w, X(K.B + 6)), v = q.createLinearGradient(x0, 0, r < 0 ? X(-6) : X(K.B + 6), 0); v.addColorStop(0, "rgba(20,14,26,0)"); v.addColorStop(1, "rgba(20,14,26,.36)"); q.fillStyle = v; q.fillRect(Math.min(x0, x1), oy, Math.abs(x1 - x0) + 1, h - oy); }
-    const u = q.createLinearGradient(0, Y(K.H - 0.6), 0, h); u.addColorStop(0, "rgba(20,14,26,0)"); u.addColorStop(1, "rgba(20,14,26,.38)"); q.fillStyle = u; q.fillRect(0, Y(K.H - 0.6), w, h);
+    for (const r of [-1, 1]) { const x0 = r < 0 ? X(-0.4) : X(K.B + 0.4), x1 = r < 0 ? Math.min(0, X(-6)) : Math.max(w, X(K.B + 6)), v = q.createLinearGradient(x0, 0, r < 0 ? X(-6) : X(K.B + 6), 0); v.addColorStop(0, "rgba(20,14,26,0)"); v.addColorStop(1, "rgba(20,14,26,.2)"); q.fillStyle = v; q.fillRect(Math.min(x0, x1), oy, Math.abs(x1 - x0) + 1, h - oy); }
+    const u = q.createLinearGradient(0, Y(K.H - 0.6), 0, h); u.addColorStop(0, "rgba(20,14,26,0)"); u.addColorStop(1, "rgba(20,14,26,.24)"); q.fillStyle = u; q.fillRect(0, Y(K.H - 0.6), w, h);
   }
 
   // ---------------------------------------------------------------------------
@@ -688,7 +711,7 @@
       q.save(); q.translate(0.82, -0.98 + k * 0.34); q.rotate(0.22 + k * 0.42);
       // Die Hörner: breit ausladend, das Erste, was man sieht
       q.lineCap = "round"; for (const [r, farbe, d] of [[-1, "#d8ccb0", 0], [1, "#fff6df", 0.03]]) { q.strokeStyle = "#17141c"; q.lineWidth = 0.17; q.beginPath(); q.moveTo(0.02 + d, -0.12); q.quadraticCurveTo(r * 0.36 + 0.04, -0.2, r * 0.42 + 0.06, -0.52); q.stroke(); q.strokeStyle = farbe; q.lineWidth = 0.115; q.beginPath(); q.moveTo(0.03 + d + r * 0.07, -0.14); q.quadraticCurveTo(r * 0.36 + 0.04, -0.2, r * 0.42 + 0.06, -0.5); q.stroke(); }
-      fleck(q, 0.02, 0, 0.25, 0.22, F.fell); fleck(q, 0.16, 0.13, 0.17, 0.14, "#3a3341", 0.4); fleck(q, 0.23, 0.17, 0.09, 0.075, "#5d5160", 0.4); q.strokeStyle = "#e9c46a"; q.lineWidth = 0.035; q.beginPath(); q.arc(0.25, 0.25, 0.06, -0.4, 3.6); q.stroke(); fleck(q, 0.09, -0.03, 0.05, 0.045, wut ? "#ff4b2b" : "#f3e6c8"); fleck(q, 0.1, -0.025, 0.022, 0.028, "#120d10"); q.strokeStyle = "#0f0c12"; q.lineWidth = 0.05; q.beginPath(); q.moveTo(0, -0.1); q.lineTo(0.17, -0.05); q.stroke(); q.restore();
+      fleck(q, 0.02, 0, 0.25, 0.22, F.fell); fleck(q, 0.16, 0.13, 0.17, 0.14, "#3a3341", 0.4); fleck(q, 0.23, 0.17, 0.09, 0.075, "#5d5160", 0.4); q.strokeStyle = "#e9c46a"; q.lineWidth = 0.035; q.beginPath(); q.arc(0.25, 0.25, 0.06, -0.4, 3.6); q.stroke(); fleck(q, 0.09, -0.03, 0.05, 0.045, wut ? "#fffdf4" : "#f3e6c8"); fleck(q, 0.1, -0.025, 0.022, 0.028, "#120d10"); q.strokeStyle = "#0f0c12"; q.lineWidth = 0.05; q.beginPath(); q.moveTo(0, -0.1); q.lineTo(0.17, -0.05); q.stroke(); q.restore();
     },
     hund(q, p) {
       beine(q, { v: 0.2, h: -0.2, y: -0.25, l: 0.25, dick: 0.065, nah: "#f3ede2", fern: "#2a2530", huf: "#1c171a" }, p); q.strokeStyle = "#2a2530"; q.lineWidth = 0.09; q.beginPath(); q.moveTo(-0.3, -0.38); q.quadraticCurveTo(-0.48, -0.42, -0.55, -0.56 + p.schwanz * 0.06); q.stroke(); fleck(q, -0.55, -0.57 + p.schwanz * 0.06, 0.05, 0.05, "#f3ede2");
@@ -710,7 +733,7 @@
     const ganz = leinwand(c.width, c.height), z = ganz.getContext("2d"), d = Math.max(1, u * 0.03); z.globalAlpha = 0.9; for (let i = 0; i < 8; i += 1) z.drawImage(riss, Math.cos(i * TAU / 8) * d, Math.sin(i * TAU / 8) * d); z.globalAlpha = 1; z.drawImage(c, 0, 0);
     F = { bild: ganz, riss, w: FW, h: FH }; FIGUR.set(key, F); return F;
   }
-  // Ein Tier ins Bild: Schatten nach vorn (je tiefer die Sonne, desto länger), dann die Figur.
+  // Ein Tier ins Bild: kurzer Schatten nach vorn, dann die Figur.
   function legeFigur(q, F, x, y, dir, o = {}) {
     const w = F.w * view.s * (o.g || 1), h = F.h * view.s * (o.g || 1), u = FU * view.s * (o.g || 1); q.save(); q.translate(x, y); if (o.dreh) q.rotate(o.dreh); q.scale(dir, 1);
     if (o.nass) { const ab = (FU + o.nass) / F.h; q.drawImage(F.bild, 0, 0, F.bild.width, F.bild.height * (1 - ab), -w / 2, u - h + o.nass * view.s, w, h * (1 - ab)); } else q.drawImage(F.bild, -w / 2, u - h, w, h);
@@ -768,8 +791,7 @@
   // ---------------------------------------------------------------------------
   // Nur fürs Bild: wohin ein Tier schaut, Fänge, die eben eingeholt werden,
   // fallengelassene Seile, Blitze.
-  const BLICK = new Map(); let FAENGE = [], SEILE = [], blitzT = 0, zeigSonne = 1, sonnePuls = 0, hufT = 0, muhT = 4, taktT = 0;
-  const hell = (S) => clamp(S.rest / K.LICHT, 0, 1);
+  const BLICK = new Map(); let FAENGE = [], SEILE = [], blitzT = 0, hufT = 0, muhT = 4, taktT = 0;
   const blickVon = (q) => { let b = BLICK.get(q.nr); if (!b) { b = { dir: Math.abs(q.vx) > 0.05 ? Math.sign(q.vx) : q.nr % 2 ? 1 : -1, v: (q.nr * 0.37) % 1 }; BLICK.set(q.nr, b); } const vx = q.modus === "scharrt" ? q.dx : q.vx; if (Math.abs(vx) > (q.modus === "scharrt" ? 0 : 0.14)) b.dir = Math.sign(vx); return b; };
   // Gemalt wird zwischen den beiden letzten Schritten (f), damit es auf jedem
   // Bildschirm gleitet.
@@ -777,33 +799,26 @@
     if (!g || !view.cssW) return; const S = lauf(); if (!S) return;
     const f = S.aus ? 1 : clamp(state.demo ? state.demo.rest : state.rest, 0, 1), wackel = state.ruck > 0 ? state.ruck * state.ruck * 9 : 0;
     g.setTransform(view.dpr, 0, 0, view.dpr, Math.sin(state.zeit * 71) * wackel * view.dpr, Math.cos(state.zeit * 57) * wackel * view.dpr);
-    legeHimmel(S); maleLand(S); maleWelt(S, f); maleTeile(); maleWetter(S); maleLicht(S); maleSchluss(S); maleZahlen();
+    legeHimmel(S); maleLand(S); maleWelt(S, f); maleTeile(); maleWetter(S); maleSchluss(S); maleZahlen();
   }
   const wandT = (S) => (S.wand ? clamp((S.tick + (S.aus ? 0 : state.demo ? state.demo.rest : state.rest) - S.wand) * kern.DT / K.WAND_S, 0, 1) : 0);
   const wandX = (S) => -2 + wandT(S) * (K.B + 4);
   // Über die ganze Breite des Bildschirms: Der Staub kommt von ganz links und geht ganz rechts hinaus.
   const wandBild = (S) => { const t = wandT(S), x = zuBild(wandX(S), 0)[0]; return t < 0.25 ? lerp(-90, x, t / 0.25) : t > 0.75 ? lerp(x, view.cssW + 90, (t - 0.75) / 0.25) : x; };
   const gegendJetzt = (S) => kern.GEGENDEN[S.gegend % kern.GEGENDEN.length], gegendBald = (S) => kern.GEGENDEN[(S.gegend + 1) % kern.GEGENDEN.length];
-  const farbeAlt = (S, i) => { const k = 1 - weich((hell(S) - 0.02) / 0.6), A = LANDART[gegendJetzt(S)].himmel, B = LANDART[gegendBald(S)].himmel, t = wandT(S), eine = (H) => misch(H[0][i], H[1][i], k); if (!t) return eine(A); const p = (x) => x.match(/\d+/g).map(Number), a = p(eine(A)), b = p(eine(B)); return `rgb(${a.map((x, j) => Math.round(x + (b[j] - x) * t)).join(",")})`; };
-  const STERNE = Array.from({ length: 60 }, (_, i) => [((i * 137.5) % 360) / 360, ((i * 61.8) % 100) / 100, 0.5 + (i % 3) * 0.45]);
+  const himmelFarbe = (S, i) => misch(LANDART[gegendJetzt(S)].himmel[i], LANDART[gegendBald(S)].himmel[i], wandT(S));
   let glanz = null; function glanzBild() { if (glanz) return glanz; glanz = leinwand(256, 256); const q = glanz.getContext("2d"), v = q.createRadialGradient(128, 128, 0, 128, 128, 128); v.addColorStop(0, "rgba(255,240,190,.9)"); v.addColorStop(0.2, "rgba(255,205,120,.45)"); v.addColorStop(0.55, "rgba(255,150,70,.13)"); v.addColorStop(1, "rgba(255,120,60,0)"); q.fillStyle = v; q.fillRect(0, 0, 256, 256); return glanz; }
   // Der Himmel ändert sich langsam: Er wird nur jedes dritte Bild neu gemalt.
   let himmel = null, himmelNr = 0; function legeHimmel(S) {
     const w = view.cssW + 24, h = view.oy + 36, b = Math.round(w * view.dpr), l = Math.round(h * view.dpr); if (!himmel || himmel.width !== b || himmel.height !== l) { himmel = leinwand(b, l); himmelNr = 0; }
-    if (himmelNr % 3 === 0 || sonnePuls > 0.6) { const alt = g; g = himmel.getContext("2d", { alpha: false }); g.setTransform(view.dpr, 0, 0, view.dpr, 12 * view.dpr, 12 * view.dpr); maleHimmel(S); g = alt; } himmelNr += 1; g.drawImage(himmel, -12, -12, w, h);
+    if (himmelNr % 3 === 0) { const alt = g; g = himmel.getContext("2d", { alpha: false }); g.setTransform(view.dpr, 0, 0, view.dpr, 12 * view.dpr, 12 * view.dpr); maleHimmel(S); g = alt; } himmelNr += 1; g.drawImage(himmel, -12, -12, w, h);
   }
   function maleHimmel(S) {
-    const { cssW: w, oy, sonne: Q } = view, v = g.createLinearGradient(0, 0, 0, oy + 4); v.addColorStop(0, farbeAlt(S, 0)); v.addColorStop(0.55, farbeAlt(S, 1)); v.addColorStop(1, farbeAlt(S, 2)); g.fillStyle = v; g.fillRect(-12, -12, w + 24, oy + 24);
-    const nacht = (gegendJetzt(S) === "nacht" ? 1 - wandT(S) : 0) + (gegendBald(S) === "nacht" ? wandT(S) : 0), k = hell(S), st = Math.max(nacht, 1 - k * 5);
-    if (st > 0.02) { g.fillStyle = "#fff"; for (const [x, y, r] of STERNE) { g.globalAlpha = st * (0.45 + 0.4 * Math.sin(state.zeit * 1.7 + x * 40)); g.fillRect(x * w, y * oy * 0.95, r, r); } g.globalAlpha = 1; }
-    // Die Sonne ist die Uhr. Nachts ist es der Mond.
-    const y = lerp(Q.unten + Q.r * 0.35, Q.oben, zeigSonne), tief = 1 - k, gl = Q.r * (7 + 4 * tief + 3.5 * sonnePuls); g.globalAlpha = 0.95 - nacht * 0.6; g.drawImage(glanzBild(), Q.x - gl, y - gl, gl * 2, gl * 2); g.globalAlpha = 1;
-    if (nacht < 1) { g.globalAlpha = 1 - nacht; const r = Q.r * (1 + 0.25 * tief + 0.16 * sonnePuls); fleck(g, Q.x, y, r, r, misch("#fff3c4", "#ff6a3a", weich(tief * 1.15))); g.globalAlpha = (1 - nacht) * 0.55; fleck(g, Q.x - r * 0.2, y - r * 0.24, r * 0.62, r * 0.62, misch("#ffffff", "#ffb45a", tief)); }
-    if (nacht > 0) { g.globalAlpha = nacht; fleck(g, Q.x, y, Q.r, Q.r, "#f2ead2"); for (const [a, b, r] of [[-0.3, -0.2, 0.24], [0.35, 0.15, 0.18], [-0.05, 0.42, 0.15], [0.2, -0.45, 0.12]]) fleck(g, Q.x + a * Q.r, y + b * Q.r, r * Q.r, r * Q.r, "#d8cdb0"); }
-    g.globalAlpha = 1;
+    const { cssW: w, oy, sonne: Q } = view, v = g.createLinearGradient(0, 0, 0, oy + 4); v.addColorStop(0, himmelFarbe(S, 0)); v.addColorStop(0.55, himmelFarbe(S, 1)); v.addColorStop(1, himmelFarbe(S, 2)); g.fillStyle = v; g.fillRect(-12, -12, w + 24, oy + 24);
+    const gl = Q.r * 7; g.globalAlpha = 0.95; g.drawImage(glanzBild(), Q.x - gl, Q.y - gl, gl * 2, gl * 2); g.globalAlpha = 1; fleck(g, Q.x, Q.y, Q.r, Q.r, "#fff3c4"); g.globalAlpha = 0.55; fleck(g, Q.x - Q.r * 0.2, Q.y - Q.r * 0.24, Q.r * 0.62, Q.r * 0.62, "#ffffff"); g.globalAlpha = 1;
     // Wolken ziehen; bei Gewitter hängen sie tief
     const wetter = (gegendJetzt(S) === "gewitter" ? 1 - wandT(S) : 0) + (gegendBald(S) === "gewitter" ? wandT(S) : 0);
-    for (let i = 0; i < 5; i += 1) { const b = view.s * (1.6 + (i % 3) * 0.7), x = ((i * 0.27 * w + state.zeit * (3 + i)) % (w + b * 3)) - b * 1.5, yy = oy * (0.24 + 0.13 * ((i * 2) % 5)) * (wetter ? 0.8 : 1); g.globalAlpha = 0.28 + wetter * 0.45 - nacht * 0.14; const c = wetter > 0.5 ? "#565b6b" : misch("#ffffff", "#e8906a", tief); for (const [dx, dy, r] of [[-0.6, 0, 0.42], [0, -0.12, 0.6], [0.6, 0, 0.45]]) fleck(g, x + dx * b, yy + dy * b, r * b, r * b * 0.42, c); }
+    for (let i = 0; i < 5; i += 1) { const b = view.s * (1.6 + (i % 3) * 0.7), x = ((i * 0.27 * w + state.zeit * (3 + i)) % (w + b * 3)) - b * 1.5, yy = oy * (0.24 + 0.13 * ((i * 2) % 5)) * (wetter ? 0.8 : 1); g.globalAlpha = 0.28 + wetter * 0.4; const c = wetter > 0.5 ? "#8a92a0" : "#ffffff"; for (const [dx, dy, r] of [[-0.6, 0, 0.42], [0, -0.12, 0.6], [0.6, 0, 0.45]]) fleck(g, x + dx * b, yy + dy * b, r * b, r * b * 0.42, c); }
     g.globalAlpha = 1;
   }
   // Aufgelegt wird nur, was nicht Himmel ist.
@@ -820,7 +835,7 @@
     if (v < 0.13) { const t = (zeit * 0.22 + b.v) % 1; return q.art === "stier" ? (t < 0.3 ? "h" : "s") : t < 0.62 ? "g" : t < 0.8 ? "h" : "s"; }
     const lauf2 = q.art === "schaf" || q.art === "kalb" ? 1.5 : 1.9, n = Math.floor(q.weg / SCHRITTWEITE[q.art] * (v > lauf2 ? 0.72 : 1) * KOPFSCHRITT) % KOPFSCHRITT; return (v > lauf2 ? "l" : "w") + n;
   }
-  const farbeVon = (q) => (q.art === "pferd" ? q.nr % 3 : q.art === "stier" ? (q.modus === "scharrt" || q.modus === "stoss" || q.boese ? 1 : 0) : 0);
+  const farbeVon = (q) => (q.art === "pferd" ? q.nr % 3 : q.art === "stier" ? (q.modus === "scharrt" || q.modus === "stoss" || q.modus === "jagt" ? 1 : 0) : 0);
   function maleTier(S, q, f, lang) {
     const x = lerp(q.px, q.x, f), y = lerp(q.py, q.y, f), v = Math.sqrt(q.vx * q.vx + q.vy * q.vy), b = blickVon(q), [bx, by] = zuBild(x, y), F = figur(q.art, haltung(q, v), farbeVon(q));
     // Ausserhalb der Weide liegt Dunst: Sie treten daraus hervor.
@@ -829,7 +844,7 @@
     if (q.nass) { legeFigur(g, F, bx, by - hopp * view.s, b.dir, { nass: q.art === "schaf" || q.art === "kalb" ? 0.14 : 0.26 }); g.globalAlpha = 0.6 * da; g.strokeStyle = "#e6f8f4"; g.lineWidth = 1.6; g.beginPath(); g.ellipse(bx, by - view.s * 0.14, view.s * kern.ART[q.art].r * (1 + 0.08 * Math.sin(state.zeit * 6 + q.nr)), view.s * 0.13, 0, 0, TAU); g.stroke(); } else { legeSchatten(g, F, bx, by, b.dir, lang, 0.24 * da); g.globalAlpha = da; legeFigur(g, F, bx + zitter, by - hopp * view.s, b.dir); }
     g.globalAlpha = 1;
   }
-  function schattenLang(S) { return 0.28 + 1.05 * (1 - zeigSonne) * (1 - zeigSonne); }
+  const SCHATTEN = 0.34;
 
   // Das Seil: gedrehter Hanf. Drei Striche – Umriss, Seil, helle Windung.
   function seilStrich(P, zu, dick = 1, schatten = true) {
@@ -861,19 +876,19 @@
   const WOLKE = new Map(); function wolke(farbe) { let c = WOLKE.get(farbe); if (c) return c; c = leinwand(64, 64); const q = c.getContext("2d"), v = q.createRadialGradient(32, 32, 0, 32, 32, 32), n = [0, 1, 2].map((i) => parseInt(farbe.slice(1 + i * 2, 3 + i * 2), 16)).join(","); v.addColorStop(0, `rgba(${n},.85)`); v.addColorStop(0.5, `rgba(${n},.5)`); v.addColorStop(1, `rgba(${n},0)`); q.fillStyle = v; q.fillRect(0, 0, 64, 64); WOLKE.set(farbe, c); return c; }
   const nebenBild = [];
   function maleWelt(S, f) {
-    const lang = schattenLang(S), s = view.s; if (gegendJetzt(S) === "furt" || (S.wand && gegendBald(S) === "furt")) maleWasser(S);
+    const lang = SCHATTEN, s = view.s; if (gegendJetzt(S) === "furt" || (S.wand && gegendBald(S) === "furt")) maleWasser(S);
     // Alles, was steht und geht, von hinten nach vorn
-    const D = nebenBild; D.length = 0; for (const q of S.tiere) if (!(S.aus && S.grund === "stier" && state.schluss?.nr === q.nr)) D.push([lerp(q.py, q.y, f), 0, q]);
+    const D = nebenBild; D.length = 0; for (const q of S.tiere) if (!(S.aus && state.schluss?.nr === q.nr)) D.push([lerp(q.py, q.y, f), 0, q]);
     for (const [i, n] of [[0, gegendJetzt(S)], [1, gegendBald(S)]]) if (i === 0 || S.wand) for (const F of kern.FELSEN[n] || []) if (!S.wand || (F.x < wandX(S)) === (i === 1)) D.push([F.y + F.r * 0.35, 1, F, n]);
     if (S.hund) D.push([lerp(S.hund.py, S.hund.y, f), 2, S.hund]);
     D.sort((a, b) => a[0] - b[0]);
     for (const [, art, q, n] of D) {
-      if (art === 0) maleTier(S, q, f, lang); else if (art === 1) { const [x, y] = zuBild(q.x, q.y); if (n === "nacht") { g.globalCompositeOperation = "lighter"; const gl = s * (4.6 + 0.25 * Math.sin(state.zeit * 9)); g.globalAlpha = 0.8; g.drawImage(glanzBild(), x - gl, y - gl * 0.75, gl * 2, gl * 1.3); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; maleFeuer(x, y + s * 0.2, s); } else { const c = felsBild(q.r), w = q.r * 3 * s, h = q.r * 2.6 * s; g.drawImage(c, x - w / 2, y + q.r * 0.85 * s - h, w, h); } }
+      if (art === 0) maleTier(S, q, f, lang); else if (art === 1) { const [x, y] = zuBild(q.x, q.y); if (n === "lager") { g.globalCompositeOperation = "lighter"; const gl = s * (1.9 + 0.12 * Math.sin(state.zeit * 9)); g.globalAlpha = 0.45; g.drawImage(glanzBild(), x - gl, y - gl * 0.75, gl * 2, gl * 1.3); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; maleFeuer(x, y + s * 0.2, s); } else { const c = felsBild(q.r), w = q.r * 3 * s, h = q.r * 2.6 * s; g.drawImage(c, x - w / 2, y + q.r * 0.85 * s - h, w, h); } }
       else { const x = lerp(q.px, q.x, f), y = lerp(q.py, q.y, f), dir = q.x < q.px ? -1 : 1, F = figur("hund", `l${Math.floor(q.weg / SCHRITTWEITE.hund * 6) % 8}`), [bx, by] = zuBild(x, y); g.globalAlpha = clamp(1.3 - Math.max(-x, x - K.B, 0), 0, 1); legeSchatten(g, F, bx, by, dir, lang, 0.22); legeFigur(g, F, bx, by, dir); g.globalAlpha = 1; }
     }
     for (const L of SEILE) { g.globalAlpha = 1 - L.t / L.max; const k = L.t / L.max, P = L.weg ? L.form.map((q, i) => (i % 2 ? q + k * k * 0.5 : q)) : L.form; seilStrich(P, false, 1 - k * 0.4, false); } g.globalAlpha = 1;
     maleSeil(S);
-    if (!(S.aus && S.grund === "stier" && state.endet)) maleReiter(S);
+    if (!(S.aus && state.schluss && state.endet)) maleReiter(S);
     for (const F of FAENGE) maleFang(F, lang);
   }
   // Der Reiter: Er wirft das Seil, und bei ihm sieht man, wie viel davon noch da ist.
@@ -886,58 +901,60 @@
   }
   // Im Mass des Reiters: Nullpunkt bei den Hufen, 1 = eine Einheit
   function maleCowboy(S, o = {}) {
-    const zieht = S.zieht && !S.aus, sch = zieht ? Math.sin(state.zeit * 11) * 0.04 : 0, traurig = S.aus && S.grund === "licht" ? weich((state.zeit - state.endet) / 0.6) : 0, q = g; q.lineCap = "round"; q.lineJoin = "round";
+    const zieht = S.zieht && !S.aus, sch = zieht ? Math.sin(state.zeit * 11) * 0.04 : 0, q = g; q.lineCap = "round"; q.lineJoin = "round";
     const kontur = (f, farbe, d) => { q.strokeStyle = "#2a1720"; q.lineWidth = d + 0.07; f(); q.stroke(); q.strokeStyle = farbe; q.lineWidth = d; f(); q.stroke(); };
     // Bein, Stiefel
     kontur(() => { q.beginPath(); q.moveTo(-0.05, -1.0); q.quadraticCurveTo(0.2, -0.95, 0.13, -0.6); }, "#3f5a7d", 0.17); kontur(() => { q.beginPath(); q.moveTo(0.12, -0.56); q.lineTo(0.12, -0.42); q.lineTo(0.22, -0.4); }, "#6b3a20", 0.12);
     // Rumpf, Weste, Halstuch
     kurve(q, [[-0.24, -1.0], [-0.27, -1.4], [-0.2, -1.72], [0.12, -1.74], [0.2, -1.4], [0.16, -1.0]]); q.fillStyle = "#b8412e"; q.fill(); q.strokeStyle = "#2a1720"; q.lineWidth = 0.035; q.stroke(); kurve(q, [[-0.24, -1.05], [-0.26, -1.4], [-0.18, -1.68], [-0.02, -1.68], [-0.02, -1.05]]); q.fillStyle = "#6b4527"; q.fill();
     // Der Arm mit dem Seil
-    const ax = lerp(0.52, 0.35, traurig), ay = lerp(-2.15, -1.05, traurig) + sch; kontur(() => { q.beginPath(); q.moveTo(-0.02, -1.6); q.quadraticCurveTo(0.42, -1.55 - 0.1 * (1 - traurig), ax, ay); }, "#cf5038", 0.14); fleck(q, ax, ay, 0.085, 0.085, "#2a1720"); fleck(q, ax, ay, 0.065, 0.065, "#e8b48c");
+    const ax = 0.52, ay = -2.15 + sch; kontur(() => { q.beginPath(); q.moveTo(-0.02, -1.6); q.quadraticCurveTo(0.42, -1.65, ax, ay); }, "#cf5038", 0.14); fleck(q, ax, ay, 0.085, 0.085, "#2a1720"); fleck(q, ax, ay, 0.065, 0.065, "#e8b48c");
     // Kopf und Hut
-    const hx = -0.03, hy = -1.93 + traurig * 0.08; fleck(q, hx, -1.74, 0.16, 0.075, "#e9c46a"); fleck(q, hx, hy, 0.17, 0.18, "#2a1720"); fleck(q, hx, hy, 0.145, 0.155, "#e8b48c"); fleck(q, hx - 0.05, hy, 0.12, 0.14, "#5a3520"); fleck(q, hx + 0.09, hy + 0.005, 0.02, 0.026, "#2a1720"); fleck(q, hx + 0.06, hy + 0.07, 0.07, 0.03, "#5a3520");
-    if (!o.barhaupt) maleHut(q, hx, hy - 0.1 + traurig * 0.03, -0.06 + traurig * 0.35);
+    const hx = -0.03, hy = -1.93; fleck(q, hx, -1.74, 0.16, 0.075, "#e9c46a"); fleck(q, hx, hy, 0.17, 0.18, "#2a1720"); fleck(q, hx, hy, 0.145, 0.155, "#e8b48c"); fleck(q, hx - 0.05, hy, 0.12, 0.14, "#5a3520"); fleck(q, hx + 0.09, hy + 0.005, 0.02, 0.026, "#2a1720"); fleck(q, hx + 0.06, hy + 0.07, 0.07, 0.03, "#5a3520");
+    if (!o.barhaupt) maleHut(q, hx, hy - 0.1, -0.06);
   }
   function maleHut(q, x, y, w) { q.save(); q.translate(x, y); q.rotate(w); fleck(q, 0, 0, 0.36, 0.085, "#2a1720"); fleck(q, 0, -0.005, 0.33, 0.06, "#c99a5b"); kurve(q, [[-0.19, 0], [-0.17, -0.2], [-0.06, -0.24], [0.02, -0.19], [0.12, -0.24], [0.18, -0.18], [0.19, 0]]); q.fillStyle = "#d8aa6a"; q.fill(); q.strokeStyle = "#2a1720"; q.lineWidth = 0.03; q.stroke(); q.fillStyle = "#5b2f1a"; q.fillRect(-0.185, -0.075, 0.37, 0.055); q.restore(); }
 
-  // Staub, Regen, Blitz, Glühwürmchen
+  // Staub, Regen, Blitz
   function maleWetter(S) {
-    const w = view.cssW, h = view.cssH, t = state.zeit, s = view.s; const an = (n) => (gegendJetzt(S) === n ? 1 - wandT(S) : 0) + (S.wand && gegendBald(S) === n ? wandT(S) : 0), regen = an("gewitter"), nacht = an("nacht");
+    const w = view.cssW, h = view.cssH, t = state.zeit, s = view.s; const an = (n) => (gegendJetzt(S) === n ? 1 - wandT(S) : 0) + (S.wand && gegendBald(S) === n ? wandT(S) : 0), regen = an("gewitter");
     if (regen > 0.05) { g.strokeStyle = "#dfe8ee"; g.globalAlpha = 0.3 * regen; g.lineWidth = 1.1; g.beginPath(); for (let i = 0; i < 70; i += 1) { const x = ((i * 0.618 * w * 1.3 - t * 190) % (w * 1.2) + w * 1.2) % (w * 1.2), y = (i * 0.371 * h + t * 900) % h; g.moveTo(x, y); g.lineTo(x - 4, y + 17); } g.stroke(); g.globalAlpha = 1; }
-    if (nacht > 0.05) for (let i = 0; i < 16; i += 1) { const x = zuBild(0.3 + ((i * 0.618) % 1) * 9.4 + Math.sin(t * 0.6 + i) * 0.5, 0)[0], y = zuBild(0, 1.2 + ((i * 0.377) % 1) * 9 + Math.sin(t * 0.8 + i * 2) * 0.4)[1], a = Math.max(0, Math.sin(t * 1.3 + i * 1.9)); g.globalAlpha = a * 0.25 * nacht; fleck(g, x, y, 7, 7, "#d9f27a"); g.globalAlpha = a * nacht; fleck(g, x, y, 1.8, 1.8, "#f4ffc0"); }
     if (blitzT > 0 && blitzZug) { g.globalAlpha = Math.min(1, blitzT * 4); g.lineJoin = "round"; g.strokeStyle = "#fff"; g.lineWidth = 3.5; g.beginPath(); blitzZug.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.stroke(); g.globalAlpha = Math.max(0, blitzT - 0.25) * 0.7; g.fillStyle = "#f3f0ff"; g.fillRect(-12, -12, w + 24, h + 24); }
     // Der Staubwall zwischen zwei Gegenden: Man sieht noch hindurch.
     if (S.wand) { const x = wandBild(S), A = LANDART[gegendBald(S)].staub; for (let i = 0; i < 24; i += 1) { const y = (i / 24) * (h - view.oy + s * 1.4) + view.oy - s * 1.2, r = s * (1.05 + 0.6 * ((i * 0.37) % 1)), dx = Math.sin(i * 2.3 + t * 6) * s * 0.7; g.globalAlpha = 0.5 + 0.3 * ((i * 0.71) % 1); g.drawImage(wolke(i % 3 ? A : "#fff3da"), x + dx - r * 2.2, y - r * 1.5, r * 4.4, r * 3); } }
     g.globalAlpha = 1;
   }
   let blitzZug = null;
-  // Das Licht über allem: je tiefer die Sonne, desto röter, am Schluss blau.
-  function maleLicht(S) {
-    const k = zeigSonne, nacht = (gegendJetzt(S) === "nacht" ? 1 - wandT(S) : 0) + (S.wand && gegendBald(S) === "nacht" ? wandT(S) : 0), tag = 1 - 0.6 * nacht, rot = tag * 0.2 * weich((0.62 - k) / 0.45), blau = tag * 0.44 * weich((0.26 - k) / 0.26), alle = 1 - (1 - rot) * (1 - blau); if (alle < 0.01) return;
-    // Beide Farben in einem Strich: erst Rot, dann Blau darüber
-    const m = (a, b) => Math.round((a * rot * (1 - blau) + b * blau) / alle); g.fillStyle = `rgba(${m(255, 42)},${m(122, 26)},${m(53, 74)},${alle.toFixed(3)})`; g.fillRect(-12, -12, view.cssW + 24, view.cssH + 24);
-  }
   // Das Unglück: Es liegt nur im Bild, die Welt selbst steht.
   function maleSchluss(S) {
     if (!S.aus || !state.endet) return; const t = state.zeit - state.endet, s = view.s;
-    if (S.grund === "licht") {
-      g.globalAlpha = 0.66 * weich(t / 0.9); g.fillStyle = "#0a0a20"; g.fillRect(-12, -12, view.cssW + 24, view.cssH + 24); g.globalAlpha = 1;
-      // Im Dunkeln bleiben nur die Augen – und alle schauen her.
-      if (t > 0.45) for (const q of S.tiere) { if (q.x < 0 || q.x > K.B) continue; const b = blickVon(q), A = kern.ART[q.art], [x, y] = zuBild(q.x + b.dir * A.r * 1.05, q.y - A.mitte * 2.6), auf = clamp((t - 0.45 - b.v * 0.35) * 6, 0, 1) * (Math.sin(t * 2.6 + b.v * 9) > 0.97 ? 0.1 : 1), r = s * 0.08; for (const d of [-1, 1]) { fleck(g, x + d * r * 1.6, y, r, r * auf, q.art === "stier" ? "#ff7a50" : "#fff2a8"); fleck(g, x + d * r * 1.6, y, r * 0.4, r * 0.5 * auf, "#1a1420"); } }
-      return;
-    }
-    if (S.grund !== "stier" || !state.schluss) return;
+    if (!state.schluss) return; if (S.grund === "hoerner") { maleUmgerannt(S, state.schluss, t); return; }
     const Z = state.schluss, [hx, hy] = handOrt(), R = view.reiter, weg = clamp((t - 0.42) / 1.5, 0, 1), lauf2 = weg * weg * 0.5 + weg * 0.5, dir = Z.dir, bx = Z.x + dir * lauf2 * Z.strecke, by = lerp(Z.y, Z.y - 0.6, lauf2), steigt = t < 0.42 ? Math.sin(clamp(t / 0.42, 0, 1) * Math.PI) : 0;
     maleReiter(S, { ohne: t > 0.5 });
     // Der Reiter am Seil: erst reisst es ihn hoch, dann rutscht er auf dem Bauch hinterher.
     const rx0 = R.x, ry0 = R.y - 1.35 * R.g, nach = clamp((t - 0.5) / 1.35, 0, 1), n2 = nach * nach * 0.4 + nach * 0.6, cx = lerp(rx0, bx - dir * 2.6, Math.min(1, n2 * 1.15)), cy = lerp(ry0, by + 0.35, weich(n2 * 1.7)) - Math.sin(clamp(nach * 2.1, 0, 1) * Math.PI) * 1.7;
     const [px, py] = zuBild(bx, by), F = figur("stier", t < 0.42 ? "h" : `l${Math.floor(t * 17) % 8}`, 1), ed = t < 0.42 ? (Z.dir) : dir;
     if (t > 0.5) { seilBogen(cx + dir * 0.55, cy - 0.12, bx - dir * 0.2, by - 0.6, 0.12 * (1 - nach), 1); } else seilBogen(hx, hy, Z.x, Z.y - 0.5, 0.4 * (1 - weich(t / 0.35)), 1);
-    legeSchatten(g, F, px, py, ed, schattenLang(S), 0.25); legeFigur(g, F, px, py - steigt * 0.25 * s, ed, { dreh: -ed * steigt * 0.42 });
+    legeSchatten(g, F, px, py, ed, SCHATTEN, 0.25); legeFigur(g, F, px, py - steigt * 0.25 * s, ed, { dreh: -ed * steigt * 0.42 });
     if (t < 0.6) { const e = 1 - 0.72 * weich(t / 0.32); seilStrich(Z.form.map((q, i) => (i % 2 ? (by - 0.55) + (q - Z.my) * e : bx + (q - Z.mx) * e)), true, 1, false); } else { g.strokeStyle = "#4a2b17"; g.lineWidth = s * 0.17; g.beginPath(); g.ellipse(px, py - s * 0.72, s * 0.2, s * 0.44, ed * 0.15, 0, TAU); g.stroke(); g.strokeStyle = "#e0b26a"; g.lineWidth = s * 0.095; g.stroke(); }
     if (t > 0.5) { const [qx, qy] = zuBild(cx, cy), u = s * R.g * 0.8; g.save(); g.translate(qx, qy); g.scale(u * dir, u); g.rotate(nach < 0.42 ? -0.5 + nach * 1.6 : 0.06 * Math.sin(t * 40)); maleRutscher(t); g.restore();
       // Der Hut kommt nicht mit.
       const hu = clamp((t - 0.5) / 0.95, 0, 1), [ux, uy] = zuBild(lerp(rx0, rx0 + dir * 1.5, hu), lerp(ry0 - 0.9, Math.min(R.y - 0.3, view.unten - 0.35), hu * hu) - Math.sin(hu * Math.PI) * 1.3), u2 = s * R.g; g.save(); g.translate(ux, uy); g.scale(u2, u2); maleHut(g, 0, 0, hu < 1 ? hu * 7 * dir : 0.1); g.restore(); }
+  }
+  // Umgerannt: Er kommt vom Platz vor dem Reiter auf ihn zu; beim Stoss geht das
+  // Pferd durch, und der Reiter fliegt in hohem Bogen ins Gras.
+  const STOSS_S = 0.42, FLUG_S = 0.8;
+  const stossOrt = (Z, t) => { const R = view.reiter, k = clamp(t / STOSS_S, 0, 1), k2 = k * (0.35 + 0.65 * k), nach = weich((t - STOSS_S) / 0.5); return [lerp(Z.x, R.x + 1.55, k2) - nach * 1.3, lerp(Z.y, R.y - 0.35, k2) + nach * 0.1]; };
+  const flugOrt = (t) => { const R = view.reiter, k = clamp((t - STOSS_S) / FLUG_S, 0, 1); return [lerp(R.x, R.x + 4.6, k), lerp(R.y - 1.4 * R.g, Math.min(R.y - 1.5, view.unten - 1.1), k) - 4 * 2.3 * k * (1 - k)]; };
+  function maleUmgerannt(S, Z, t) {
+    const R = view.reiter, s = view.s, u = Math.max(0, t - STOSS_S), [sx, sy] = stossOrt(Z, t), stier = () => { const [x, y] = zuBild(sx, sy), F = figur("stier", u > 0.55 ? "h" : `l${Math.floor(t * 20) % 8}`, u > 0.55 ? 0 : 1); legeSchatten(g, F, x, y, -1, SCHATTEN, 0.25); legeFigur(g, F, x, y, -1, { dreh: u > 0 && u < 0.3 ? 0.3 * Math.sin(u / 0.3 * Math.PI) : 0 }); };
+    if (!u) { maleReiter(S); stier(); return; }
+    // Das Pferd: steigt und galoppiert nach links davon.
+    const [px, py] = zuBild(R.x - 1.6 * u - 7 * u * u, R.y - 0.25 * Math.sin(clamp(u / 0.25, 0, 1) * Math.PI)); legeFigur(g, figur("pferd", `l${Math.floor(t * 18) % 8}`, 0), px, py, -1, { g: R.g, dreh: 0.35 * Math.max(0, 1 - u / 0.35) }); stier();
+    const k = clamp(u / FLUG_S, 0, 1), [fx, fy] = flugOrt(t), [qx, qy] = zuBild(fx, fy), m = s * R.g * 0.8; if (k === 1) fleck(g, qx, qy + m * 0.14, m * 0.75, m * 0.12, "rgba(30,15,20,.28)");
+    g.save(); g.translate(qx, qy); g.scale(m, m); g.rotate(k < 1 ? -0.9 + k * (TAU + 0.95) : 0.05); maleRutscher(k < 1 ? t : 0); g.restore();
+    // Der Hut segelt hinterher.
+    const h = clamp(u / 1.15, 0, 1), [hx, hy] = zuBild(lerp(R.x, R.x + 3.1, h), lerp(R.y - 2.1 * R.g, Math.min(R.y - 0.7, view.unten - 0.4), h * h) - Math.sin(h * Math.PI) * 1.9), n = s * R.g; g.save(); g.translate(hx, hy); g.scale(n, n); maleHut(g, 0, 0, h < 1 ? h * 9 : 0.1); g.restore();
   }
   // Auf dem Bauch, Arme voraus, Beine in der Luft (nach rechts gezogen)
   function maleRutscher(t) {
@@ -959,25 +976,30 @@
       if (e.art === "wurf") ton("lasso.wurf", { hoehe: zufallig(0.94, 1.06) }, 120);
       else if (e.art === "fang") {
         FAENGE.push({ form: e.form, x: e.x, y: e.y, t: 0, n: e.n, tiere: e.tiere.map((q, i) => ({ ...q, nr: i * 3, dir: Math.abs(q.vx) > 0.1 ? Math.sign(q.vx) : i % 2 ? 1 : -1, v: q.art === "pferd" ? i % 3 : 0 })) });
-        sonnePuls = Math.min(1, 0.45 + e.n * 0.1); const gross = e.n >= 4, y = Math.max(1.2, e.y - 0.7); zahl(`+${e.punkte}`, e.x, y, gross ? "#ffd75a" : "#fff6df", Math.min(1.7, 0.72 + e.n * 0.11)); if (e.n > 1) zahl(`${e.n} auf einmal`, e.x, y + 0.75 + e.n * 0.05, "#ffe9bd", 0.42);
+        const gross = e.n >= 4, y = Math.max(1.2, e.y - 0.7); zahl(`+${e.punkte}`, e.x, y, gross ? "#ffd75a" : "#fff6df", Math.min(1.7, 0.72 + e.n * 0.11)); if (e.n > 1) zahl(`${e.n} auf einmal`, e.x, y + 0.75 + e.n * 0.05, "#ffe9bd", 0.42);
         for (const q of e.tiere) staub(S, q.x, q.y, 3, 1.3); ton("lasso.fang", { hoehe: Math.max(0.72, 1.12 - e.n * 0.06), laut: Math.min(1, 0.6 + e.n * 0.1) }, 30); if (gross) { ton("lasso.knall", { laut: Math.min(1, 0.5 + e.n * 0.08) }, 60); ruck(Math.min(0.75, 0.25 + e.n * 0.06)); if (!state.demo && state.phase === "spiel") state.halt = Math.min(0.09, 0.03 + e.n * 0.008); }
         const art = e.tiere[0]?.art; ton(e.tiere.some((q) => q.art === "gold" || q.art === "pferd") ? "lasso.wiehern" : art === "schaf" ? "lasso.schaf" : "lasso.muh", { hoehe: stufeTon(art) * zufallig(0.93, 1.05), laut: 0.6 }, 380); zittern(gross ? [12, 20, 22] : 10);
         if (e.tiere.some((q) => q.art === "gold")) { funken(e.x, e.y - 0.4, 26, 3.4, "#ffe08a", { leben: 0.9, r: 0.07 }); ton("lasso.gold", {}, 100); }
       } else if (e.art === "leer") { SEILE.push({ form: [...e.form, e.form[0], e.form[1]], t: 0, max: 0.35, weg: true }); ton("lasso.leer", { hoehe: zufallig(0.92, 1.05) }, 80); }
       else if (e.art === "fallen") { SEILE.push({ form: e.form, t: 0, max: 0.35, weg: true }); ton("lasso.leer", { laut: 0.6 }, 80); }
-      else if (e.art === "riss") { const m = Math.floor(e.form.length / 4) * 2; SEILE.push({ form: e.form.slice(0, m), t: 0, max: 0.6, weg: true }, { form: e.form.slice(m), t: 0, max: 0.6, weg: true }); funken(e.x, e.y - 0.3, 12, 3, "#e0b26a", { eckig: true, wd: 9, r: 0.06 }); zahl("Seil gerissen", e.x, e.y - 0.8, "#ffd0b0", 0.48); ton("lasso.riss"); ruck(0.4); zittern(24); }
       else if (e.art === "schreck") { staub(S, e.x, e.y, 3, 1.2); if (Math.random() < 0.4) ton(e.tier === "schaf" ? "lasso.schaf" : e.tier === "pferd" ? "lasso.wiehern" : "lasso.muh", { hoehe: 1.08, laut: 0.35 }, 700); }
-      else if (e.art === "scharrt") ton("lasso.scharren"); else if (e.art === "stoss") { ton("lasso.stier", { laut: 0.7, hoehe: 1.1 }, 300); staub(S, e.x, e.y, 9, 2.2); }
+      else if (e.art === "scharrt") ton("lasso.scharren", { laut: 0.6 }, 140); else if (e.art === "stoss") { ton("lasso.stier", { laut: 0.42, hoehe: 1.1 }, 450); staub(S, e.x, e.y, 9, 2.2); }
+      else if (e.art === "haken") staub(S, e.x, e.y, 9, 2.2); else if (e.art === "kehrt") staub(S, e.x, e.y, 6, 1.7);
+      else if (e.art === "jagt") ton("lasso.stier", { laut: 0.6, hoehe: 0.95 }, 300); else if (e.art === "droht") { ton("lasso.scharren"); ton("lasso.stier", { laut: 0.9, hoehe: 0.88 }, 300); ruck(0.2); }
       else if (e.art === "stier") ton("lasso.stier", { laut: 0.4 }, 900); else if (e.art === "hund") ton("lasso.hund"); else if (e.art === "gold") ton("lasso.wiehern", { hoehe: 1.12, laut: 0.8 });
       else if (e.art === "grollen") { ton("lasso.grollen"); ruck(0.3); } else if (e.art === "staub") ton("lasso.staub");
       else if (e.art === "blitz") { blitzT = 0.55; const [x, y] = zuBild(e.x, e.y); blitzZug = Array.from({ length: 8 }, (_, i) => [x + (i === 7 ? 0 : zufallig(-22, 22)) + (7 - i) * 5, (y + 12) * i / 7 - 12]); staub(S, e.x, e.y, 10, 2.4); ton("lasso.blitz"); ruck(0.55); }
     }
     S.ereignis.length = 0;
   }
-  // Was fürs Bild weiterläuft: Fänge, Staub unter Hufen, Dampf, die sinkende Sonne
+  // Was fürs Bild weiterläuft: Fänge, Staub unter Hufen, Dampf, der Rauch beim Lager
   function bildTakt(dt) {
-    const S = lauf(); if (!S) return; const still = S.aus; zeigSonne += (hell(S) - zeigSonne) * Math.min(1, dt * 7); blitzT = Math.max(0, blitzT - dt); sonnePuls = Math.max(0, sonnePuls - dt * 1.8);
+    const S = lauf(); if (!S) return; const still = S.aus; blitzT = Math.max(0, blitzT - dt); if (gegendJetzt(S) === "lager" && !S.wand && Math.random() < dt * 7) teil(5.2 + zufallig(-0.12, 0.12), 4.75, zufallig(0.05, 0.4), -0.9, zufallig(1, 1.7), zufallig(0.16, 0.3), "#dcdad6", { bremse: 0.3, fall: -0.2, weich: true });
     for (const F of FAENGE) { const vor = F.t; F.t += dt; if (F.t > 0.24 && Math.floor(F.t * 30) !== Math.floor(vor * 30)) { const z = clamp((F.t - 0.24) / 0.5, 0, 1), [hx, hy] = handOrt(); staub(S, lerp(F.x, hx, z * z), lerp(F.y, hy + 1.3, z * z) + 0.3, 2, 1); } } FAENGE = FAENGE.filter((F) => F.t < 0.76); for (const L of SEILE) L.t += dt; SEILE = SEILE.filter((L) => L.t < L.max);
+    if (still && S.grund === "hoerner") {
+      if (!state.schluss || !state.endet) return; const Z = state.schluss, t = state.zeit - state.endet, vor = t - dt, um = (a) => vor < a && t >= a;
+      if (t < STOSS_S && Math.random() < dt * 60) { const [x, y] = stossOrt(Z, t); staub(S, x + 0.8, y, 2, 1.4); } if (um(STOSS_S)) { const [x, y] = stossOrt(Z, t); staub(S, x - 0.8, y - 0.3, 16, 3); ruck(0.9); } if (um(STOSS_S + FLUG_S)) { const [x, y] = flugOrt(t); staub(S, x, y + 0.2, 14, 2); ruck(0.35); } return;
+    }
     if (still) { if (S.grund === "stier" && state.schluss && state.endet) { const t = state.zeit - state.endet, Z = state.schluss, w = clamp((t - 0.42) / 1.5, 0, 1); if (t > 0.42 && w < 1 && Math.random() < dt * 50) staub(S, Z.x + Z.dir * (w * w * 0.5 + w * 0.5) * Z.strecke - Z.dir * zufallig(0.5, 3), Z.y + 0.2, 3, 1.6); } return; }
     let rennt = 0; for (const q of S.tiere) {
       const v = Math.abs(q.vx) + Math.abs(q.vy); if (v > 2) rennt += v; if (v > 1.6 && Math.random() < dt * v * 2.2) staub(S, q.x - Math.sign(q.vx) * 0.3, q.y, 1, 0.6); if (q.nass && v > 0.4 && Math.random() < dt * 5) staub(S, q.x, q.y - 0.1, 1, 0.8);
@@ -987,22 +1009,24 @@
     if (S.stampede) { const m = S.stampede; if (Math.random() < dt * 60) teil((m.links ? -0.3 : K.B + 0.3) + zufallig(-0.4, 0.4), m.y + zufallig(-1.4, 1.2), (m.links ? 1 : -1) * zufallig(0.5, 2.6), zufallig(-0.8, 0), 0.8, zufallig(0.25, 0.6), staubFarbe(S), { bremse: 1.4, fall: -0.3, weich: true }); state.ruck = Math.max(state.ruck, ruhig() ? 0 : 0.22); }
     hufT -= dt * (2 + Math.min(22, rennt * 0.6)); if (hufT < 0 && rennt > 2) { hufT = 1; ton("lasso.huf", { hoehe: zufallig(0.8, 1.15), laut: Math.min(0.9, 0.25 + rennt * 0.02) }, 35); }
     muhT -= dt; if (muhT < 0 && S.tiere.length) { muhT = zufallig(4, 9); const q = S.tiere[Math.floor(Math.random() * S.tiere.length)]; if (q.art !== "stier") ton(q.art === "schaf" ? "lasso.schaf" : q.art === "pferd" || q.art === "gold" ? "lasso.wiehern" : "lasso.muh", { hoehe: zufallig(0.9, 1.05), laut: 0.28 }, 600); }
-    if (S.rest < 5.2 && !state.demo && state.phase !== "bereit") { taktT -= dt; if (taktT < 0) { taktT = 0.5 + S.rest * 0.1; ton("lasso.takt", { laut: clamp(1.1 - S.rest * 0.14, 0.4, 1) }, 200); } } else taktT = 0;
+    // Hat es einer auf den Reiter abgesehen, geht eine Trommel mit, am Schluss doppelt so schnell.
+    if (S.jaeger && !state.demo && state.phase !== "bereit") { const nah = S.jaeger.modus === "scharrt"; taktT -= dt; if (taktT < 0) { taktT = nah ? 0.2 : 0.4; ton("lasso.takt", { laut: nah ? 1 : 0.65 }, 120); } } else taktT = 0;
     if (BLICK.size > 220) { const da = new Set(S.tiere.map((q) => q.nr)); for (const k of BLICK.keys()) if (!da.has(k)) BLICK.delete(k); }
   }
   // Der Lauf ist aus: Die Welt steht still, nur das Unglück läuft noch ab.
   // So viele Sekunden, je Grund; danach kommt die Tafel.
-  const ENDE_S = { zeit: 0.06, licht: 2.1, stier: 2.45 }, ENDE_SONST = 1.7;
+  const ENDE_S = { zeit: 0.06, hoerner: 2.2, stier: 2.45 }, ENDE_SONST = 1.7;
   const endeDauer = (grund) => ENDE_S[grund] ?? ENDE_SONST;
   function schluss(S, e) {
     if (state.demo) { if (state.demo.S === S) state.demo = null; return; }
     if (state.endet) return; state.endet = state.zeit || 1e-3; state.dauer = S.tick * K.TAKT_MS / 1000; state.grund = e.grund;
     if (e.grund === "stier") { let mx = 0, my = 0; for (let i = 0; i < e.form.length; i += 2) { mx += e.form[i]; my += e.form[i + 1]; } const n = e.form.length / 2, dir = e.x > view.reiter.x + 1 ? 1 : e.x > K.B / 2 ? 1 : -1, d2 = view.reiter.x < 0 ? 1 : dir; state.schluss = { nr: e.nr, x: e.x, y: e.y, form: e.form, mx: mx / n, my: my / n, dir: d2, strecke: d2 > 0 ? Math.max(6, view.rechts - e.x + 4.5) : Math.max(6, e.x - view.links + 4.5) }; }
+    else if (e.grund === "hoerner") state.schluss = { nr: e.nr, x: e.x, y: e.y };
     allesLos();
     if (state.stumm) return;
-    ruck(e.grund === "stier" ? 0.9 : 0.15); if (e.grund === "stier") { ton("lasso.stier", { laut: 1, hoehe: 0.85 }); ton("lasso.ende"); } else if (e.grund === "licht") ton("lasso.dunkel");
+    if (e.grund === "stier") { ruck(0.9); ton("lasso.stier", { laut: 1, hoehe: 0.85 }); ton("lasso.riss", { laut: 0.7 }); ton("lasso.ende"); } else if (e.grund === "hoerner") { ton("lasso.stier", { laut: 0.8, hoehe: 0.8 }); ton("lasso.dunkel"); }
     if (state.phase === "zuschauen") return;
-    kids()?.vibrate?.(e.grund === "stier" ? [30, 40, 60] : 30); clearStep(); stepTimer = window.setTimeout(finish, 1000 * endeDauer(e.grund));
+    kids()?.vibrate?.(e.grund === "stier" ? [30, 40, 60] : e.grund === "hoerner" ? [10, 400, 70] : 30); clearStep(); stepTimer = window.setTimeout(finish, 1000 * endeDauer(e.grund));
   }
   function nachSchritt(S) { ereignisse(S); if (S === state.S && S.punkte !== state.punkte) { state.punkte = S.punkte; if (!state.stumm) shell.setCount(state.punkte);  } }
 
@@ -1065,7 +1089,7 @@
     }
   }
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
-  function anfang(S = lauf()) { for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; BLICK.clear(); FAENGE = []; SEILE = []; blitzT = 0; state.schluss = null; if (S) zeigSonne = hell(S); }
+  function anfang() { for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; BLICK.clear(); FAENGE = []; SEILE = []; blitzT = 0; state.schluss = null; }
   function takt(dt) {
     state.zeit += dt;
     if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt);
@@ -1130,9 +1154,9 @@
     if (S.punkte > Z.wert) z.push({ was: "Mehrere auf einmal", mal: `bis ${Z.meiste}`, punkte: S.punkte - Z.wert }); return z.length > 1 ? z : null;
   }
   // Der Satz vor dem Start: die ganze Regel.
-  const PROMPT = "Zieh eine Schlinge um die Herde: je mehr auf einmal, desto besser. Nie um den Stier! Fänge halten die Sonne oben.";
+  const PROMPT = "Zieh eine Schlinge um die Herde: je mehr auf einmal, desto besser. Mit einem Stier drin ist es aus. Und trödle nicht!";
   // Woran es lag: derselbe Grund, den man im Bild sieht.
-  const GRUND = { zeit: "", stier: "Der Stier war mit drin", licht: "Zu dunkel geworden" };
+  const GRUND = { zeit: "", stier: "Der Stier war mit drin", hoerner: "Vom Stier umgerannt" };
   function finish() {
     if (state.phase === "zuschauen" || state.phase === "ende") return; clearStep(); stopLoop(); kulissenAus();
     // Im Live-Modus endet die Runde auch, wenn die Zeit des Abends um ist.
@@ -1162,8 +1186,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "lassoLoop", fassung: "h1", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "lassoLoop", host, art: "tempo", fassung: "h1", zufall, uhr: () => state.ms }) || null;
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "lassoLoop", fassung: "h2", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "lassoLoop", host, art: "tempo", fassung: "h2", zufall, uhr: () => state.ms }) || null;
   startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });

@@ -11579,10 +11579,20 @@ Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 Dorffest, und ihr Rohr ist ihr einziger Antrieb. Wer tippt, schiesst dorthin und
 fliegt in die Gegenrichtung davon. Drei Schuss sind im Rohr, jeder Treffer füllt
 es ganz auf. Der Schuss geht durch alles hindurch: ein Ballon gibt 1 Punkt, zwei auf
-einer Linie 3, drei 6, vier 10. Bis zum ersten Schuss schwebt sie; danach steigt das
+einer Linie 3, drei 6, vier 10. **Je mehr auf einer Linie, desto stärker wirft er
+sie hinauf** (`stoss`, `K.HUB`): Ein Schuss ins Leere hebt sie um gut 3 Einheiten, ein
+Ballon um 5, zwei um 10, drei um 14, vier und mehr um 20, das ist mehr als ein ganzes
+Bild. Das gilt nur nach oben: quer und abwärts stösst jeder Schuss gleich, sonst wäre
+eine Reihe über ihr das Ende. Und wer steigt, den bremst kein Schuss nach unten oder zur
+Seite. Bis zum ersten Schuss schwebt sie; danach steigt das
 Bild mit und sinkt nie wieder, und wer unten hinausfällt, ist fertig.
 
-Alle 24 Einheiten beginnt eine neue Gegend (5 Punkte): Dorffest, über den Wolken
+Im grossen Flug (`schub`, ab zwei Treffern) kommen die Ballone von oben ins Bild, sonst
+von unten: So ist beim Scheitel wieder einer unter ihr, und dort hängt sie einen Augenblick
+lang in der Luft: Zeit zum Zielen. Solange sie so hinaufschiesst (es raucht hinter
+ihr), fegt sie Raben und Satelliten weg (2 Punkte, volles Rohr); Blitze bleiben tödlich.
+
+Alle 56 Einheiten beginnt eine neue Gegend (5 Punkte): Dorffest, über den Wolken
 (Wind), Rabenschlucht (Raben schauen erst am Rand herein, picken Ballone weg, geben
 abgeschossen 2 Punkte), Gewitter (Wolken laden gut eine Sekunde lang sichtbar auf,
 dann schlägt es senkrecht ein), Abendrot (auf Heissluftballonen kann man landen, das
@@ -11599,14 +11609,17 @@ der nächste bleiben). Vergrössert gelegt brauchte ein Bild gut dreimal so lang
 **Klänge** (`rueckstoss.*`, 21 Plätze): dreizehn erzeugte (`rks-*`), vier geteilte und
 vier Kulissen, die mit der Gegend wechseln (`kulissenTakt`).
 
-**Aufzeichnung** (Fassung `z1`): jeder Schuss als Zug, a der Schritt (60 je Sekunde),
+**Aufzeichnung** (Fassung `z2`; die Bestenlisten aus `z1` zählen nach den alten Regeln,
+der Admin leert sie beim Veröffentlichen): jeder Schuss als Zug, a der Schritt (60 je Sekunde),
 b die Richtung in 4096steln eines Kreises, c Nummer und Art. Ein Tipp mit leerem
 Rohr steht nicht darin.
 
 **Prüfung** (Block 4g123): die Lernkurve in vier Güten und sechs blinde Muster, jede Regel
-einzeln am Kern, nie lange ohne Ballon in Reichweite, kein Rabe aus dem Nichts, echte
-Finger, Maus und Leertaste auf vier Bildschirmen, alle Gegenden gemalt, jedes Ende
-mit Grund und Rechnung auf der Tafel, derselbe Lauf überall und beim Zuschauen.
+einzeln am Kern (auch wie hoch 0 bis 5 Treffer tragen, dass eine Reihe über ihr sie
+nicht stärker hinabwirft und dass sie im Bild bleibt), nie lange ohne Ballon in
+Reichweite, kein Rabe aus dem Nichts, echte Finger, Maus und Leertaste auf vier
+Bildschirmen, alle Gegenden gemalt, jedes Ende mit Grund und Rechnung auf der Tafel,
+derselbe Lauf überall und beim Zuschauen.
 
 ### Lavaflucht (Dezember 2026)
 
@@ -11616,24 +11629,41 @@ graben kann, um die Ecke nur noch langsam.** Wer stur nach unten gräbt, ist nac
 elf Sekunden eingeholt; wer in Kehren gräbt, Wasser anzapft und trotzdem Gold
 mitnimmt, kommt weit.
 
+**Sie wird stetig schneller** (`lavaTempo`): eine Viertelminute lang kaum, nach
+einer Minute gut doppelt, nach anderthalb fast fünfmal so schnell. Auch ausserhalb des
+Bildes holt sie auf (`fernTakt`). Über zwei Minuten kommt niemand.
+
+**Das Becken:** Geht der Gang hinab und mindestens sieben Zellen wieder hinauf,
+staut sich die Lava im tiefen Teil und muss erst über die Kante steigen
+(`beckenBauen`). Je zwei Zellen, die sie darin steigt, gibt es 5 Punkte
+(`beckenFuellen`; im Bild zählt eine einzige Zahl mit), und ist es voll, erstarrt
+sie an der Kante. Diese Kruste glüht von unten her durch und bricht am Anfang nach
+rund fünfzehn Sekunden, nach einer Minute schon nach vier (`krusteHaelt`, `krustenTakt`). Mit Becken
+hält derselbe Pilot anderthalbmal so lange durch wie ohne.
+
 **Steuerung:** Er gräbt immer. Der Finger zieht ihn, egal wo er liegt: Es zählt
 die Richtung vom Aufsetzen aus, und der Anker läuft nach. Loslassen heisst
 weitergraben, ein blosser Tipp gräbt zum Tipp hin. Die Maus führt ohne Klick,
 Pfeile und WASD gehen auch schräg.
 
-**Punkte:** 1 je Meter Tiefe, 25 je Gold, 60 je Edelstein.
+**Punkte:** 1 je Meter Tiefe, 25 je Gold, 60 je Edelstein, 5 je zwei Zellen im
+Becken.
 
 **Acht Schichten**, jede mit einer neuen Sache: Garten, Lehm (Wasser: Lava wird
 zu Stein, der langsam wieder schmilzt), Alte Mine (offene Stollen, durch die auch
 die Lava schiesst, und die Lore voll Gold), Saurierfriedhof (Knochen im Weg),
-Kristallhöhlen (Edelsteine in grossen Hohlräumen), Faule Erde (Gas, das
-explodiert, sobald Lava es berührt), Unterirdischer See, Tiefer Fels (Brocken,
+Kristallhöhlen (Edelsteine in grossen Hohlräumen), Grubengas (gelbgrüne Schwaden:
+hindurchgraben ist harmlos, aber sobald Lava sie berührt, explodieren sie und
+reissen die Erde auf; offen steigt das Gas durch die Gänge der Lava entgegen),
+Unterirdischer See, Tiefer Fels (Brocken,
 die fallen, wenn man sie untergräbt; sie verstopfen den Gang oder treffen einen).
 Danach kommen sie gemischt und härter. Nach unten führt immer ein Weg ohne Stein.
+Was eine Schicht Neues bringt, steht unter ihrem Namen (`dazu`), und vor den ersten
+Gastaschen stecken Warntafeln in der Erde.
 
 **Der Kern** (`lavaflucht.js`, `lavaEscape`) ist ein Feld aus Zellen, 72 breit, im
 Ring von 512 Zeilen: Erde, Luft, Fels, Lava, Wasser, Stein, Gas, Feuer. Die Lava
-rechnet 33 bis 40 Takte in der Sekunde (`lavaTempo`), fällt, läuft schräg und zur
+rechnet am Anfang 33 Takte in der Sekunde, am Schluss rund 300, fällt, läuft schräg und zur
 Seite, drückt nach (auch über einen Buckel) und frisst sich mit der Zeit nach
 unten durch die Erde (`lavaFrass`). Einzelne Tropfen kühlen ab; erst drei Zellen
 Lava am Maulwurf sind das Ende. Aufgezeichnet wird die Richtung in 64 Stufen.
@@ -11644,9 +11674,14 @@ etwas geändert hat. Dazwischen fliessen Lava und Wasser, darüber liegt das Lic
 Die Glut leuchtet durch die Gänge voraus, bevor man die Lava sieht. Noch ohne
 gemalte Bilder: Alle Dinge stehen in `dingeMalen` und lassen sich dort ersetzen.
 
-**Gemessen** (Pilot, je 60 Runden, Median): Neuling 46 s und 600 Punkte, geübt
-62 s und 1000, Könner 99 s und 2200. Blind hin und her gibt höchstens die Hälfte
-des Neulings.
+**Aufzeichnung** in Fassung `h2`: Die erste Fassung hatte eine Lava, die kaum
+schneller wurde und einen langen Aufstieg nie schaffte; eine Runde dauerte bis zu
+sieben Minuten. Bestenlisten von damals zählen nach den alten Regeln – der Admin
+leert sie beim Veröffentlichen («Bestenliste leeren»).
+
+**Gemessen** (Pilot, je 15 Runden, Median): Neuling 57 s und 830 Punkte, geübt
+80 s und 1270, Könner 102 s und 1770. Der längste von 52 Läufen des besten Piloten
+dauerte 118 s. Blind hin und her gibt höchstens die Hälfte des Neulings.
 
 ### Loch in der Wand (Dezember 2026)
 
@@ -11883,29 +11918,42 @@ Kalb 1, Kuh 2, Pferd 3, das goldene Pferd 10. Ein Schaf allein ist 1 Punkt,
 fünf auf einmal sind 25 – der Reiz ist immer das eine Tier dort drüben, das
 man noch mitnehmen möchte.
 
-Zu Ende ist die Runde aus zwei Gründen. Ist ein **Stier** mit in der
-Schlinge, reisst er den Reiter aus dem Sattel und zieht ihn am Seil aus dem
-Bild. Und die **Sonne** ist die Uhr: Sie sinkt, immer etwas schneller, und
-jeder Fang hebt sie wieder, grosse Fänge mehr, mit der Zeit alle weniger. An
-ihr hängt das ganze Licht – der Himmel wird rot, die Schatten werden lang,
-am Schluss leuchten nur noch die Augen der Tiere.
+Verloren wird nur gegen die **Stiere**. Schliesst sich die Schlinge um einen
+einzigen, ist es sofort aus: Er reisst den Reiter aus dem Sattel und zieht
+ihn am Seil aus dem Bild. Eine zweite Chance gibt es nicht, auch nicht beim
+Loslassen – was sich nahe am Anfang schliesst (1,1 Einheiten, sonst 0,5 am
+Seil), schliesst sich um alle. Wer weiter offen loslässt, lässt das Seil
+fallen und fängt niemanden.
 
-Damit es gerecht bleibt: Loslassen ist immer sicher (um einen Stier schliesst
-sich die Schlinge nur, wenn man sie selbst zuzieht). Ein Tier zählt noch,
-wenn seine Mitte 0,3 Einheiten neben dem Seil liegt; ein Stier erst, wenn er
-0,32 Einheiten tief drin steht. Das Seil ist 21 Einheiten lang – wird es
+Es werden immer mehr, ohne Deckel (`stiereSoll`: der erste nach 9 s, vier
+nach einer Minute, sieben nach anderthalb, elf nach zwei), und jeder
+**sprintet** immer öfter los (`sprintPause`: alle 8 s nach 20 s, alle 3 s
+nach zwei Minuten). Vorher scharrt er, senkt den Kopf und schaut schon
+dorthin, wo es hingeht (`ansage`: 0,6 s, später 0,4 s); dann rennt er kurz
+und gerade, irgendwohin, je später, desto eher mitten in die Schlinge, die
+gerade entsteht (15 bis 65 %). Ab der 25. Sekunde schlägt er manchmal gleich
+noch einen Haken. Das Seil hält dabei – ob man es noch schliesst, entscheidet
+man selbst.
+
+Eine Uhr gibt es nicht, und dunkel wird es nie. Damit niemand nur zuschaut
+oder ewig auf den sicheren Fang wartet, nimmt der nächste Stier den Reiter
+aufs Korn, wenn eine Weile nichts gefangen wurde (`geduld`: gut 8 s, nach
+zwei Minuten 5): Er trabt vor ihn hin, scharrt, eine Trommel geht mit, und
+dann rennt er ihn um. Jeder Fang davor vertreibt ihn.
+
+Ein Tier zählt noch, wenn seine Mitte 0,3 Einheiten neben dem Seil liegt; ein
+Stier, sobald seine Mitte drin ist. Das Seil ist 21 Einheiten lang – wird es
 länger, rutscht sein Anfang nach. Wer langsam zieht, dem laufen die Tiere
 davon: Nach einer Viertelminute erschrecken sie vor dem Finger, je später,
 desto weiter weg, und immer geradeaus von ihm fort.
 
-Dazu kommen, der Reihe nach: der erste Stier (8 s), ein Staubwall, der alle
-21 s die Gegend wechselt, ein Hund, der ein paar Sekunden lang eine Herde eng
-beisammenhält (25 s), das goldene Pferd (33 s), Stiere, die beim Anblick des
-Seils scharren und es dann zerreissen (39 s), und die Stampede: Erst grollt
-und staubt es am Rand, dann rennen gut zehn Tiere durchs Bild, ein Stier oder
-zwei mittendrin (47 s). Die Gegenden: Prärie, Canyon (Felsen, um die alle
+Dazu kommen, der Reihe nach: ein Staubwall, der alle 21 s die Gegend
+wechselt, ein Hund, der ein paar Sekunden lang eine Herde eng beisammenhält
+(25 s), das goldene Pferd (33 s) und die Stampede: Erst grollt und staubt es
+am Rand, dann rennen gut zehn Tiere durchs Bild, ein Stier oder zwei
+mittendrin (47 s). Die Gegenden: Prärie, Canyon (Felsen, um die alle
 herumgehen), Furt (im Wasser ist alles langsam), Gewitter (Blitze jagen die
-Herden auseinander), Nacht am Lagerfeuer (der Mond statt der Sonne), dann von
+Herden auseinander), ein Lager am Morgen (in der Mitte das Feuer), dann von
 vorn.
 
 Der Kern steht zwischen `KERN-ANFANG` und `KERN-ENDE`: Er bekommt alle 33 ms
@@ -11917,11 +11965,17 @@ von oben und Umriss, und wird dann nur aufgelegt; ihr Schattenriss ist
 zugleich der Schatten. Die Gegenden malt `landMalen` in kleinen Stücken
 voraus, damit der Wechsel nicht stockt.
 
-Gemessen mit nachgebildeten Spielern (61 Runden je Güte, im Median): Neuling
-43 s und 623 Punkte, geübt 70 s und 1822, Könner 94 s und 3144, fehlerlos
-125 s und 4765. Ein Drittel bis die Hälfte endet am Stier, der Rest an der
-Dunkelheit. Ohne Eingabe ist es nach 18 s dunkel; blindes Kreisen oder
-Kritzeln bringt höchstens ein Drittel dessen, was ein Neuling holt.
+Aufgezeichnet wird in Fassung `h2`; die Bestenlisten aus `h1`, als die Sonne noch die
+Uhr war, zählen nach den alten Regeln, der Admin leert sie beim Veröffentlichen.
+
+Gemessen mit nachgebildeten Spielern (80 Runden je Güte, im Median): Neuling
+38 s und 504 Punkte, geübt 51 s und 1416, Könner 79 s und 2454, fehlerlos
+185 s und 3988. Umgerannt wird fast nur, wer zögert (Neulinge in jeder
+siebten Runde); alle anderen enden am Stier in der Schlinge, die besten meist
+an einem Sprint. Ohne Eingabe ist es nach 15 s aus. Wer nur winzige, sichere
+Schlingen zieht, hält zwar gut zweieinhalb Minuten durch, holt darin aber
+weniger als ein Neuling in 38 s; blindes Kreisen oder Kritzeln bringt
+höchstens die Hälfte davon.
 
 ### Planetensuppe (Dezember 2026)
 
@@ -15152,7 +15206,10 @@ Spieler, Einträge, Runden –, die je einen Bereich aufklappten. Bis zum
 10. Dezember 2026 stand die Aktivität immer offen da.)
 
 **Die Aktivität** (`admin.js`, `baueAktivitaet`) zeigt die letzten 14 Tage,
-gerechnet aus den einzelnen Runden (`miniRunden`):
+gerechnet aus den einzelnen Runden (`miniRunden`). Der Filter oben oder ein
+Tipp auf einen Balken gilt für alles darunter: Zahlen, Balken, Spieler,
+Rekorde, Neue und Meistgespieltes. Nur der Kopf, «Jetzt live» und «Datenbank
+heute» bleiben, wie sie sind:
 
     Kopf          wer gerade was spielt («Mia spielt Liftboy», bis drei
                   mit ihrem Spiel, darüber nur die Namen) oder wer zuletzt –
@@ -15160,17 +15217,29 @@ gerechnet aus den einzelnen Runden (`miniRunden`):
                   Einträge und Runden es insgesamt gibt
     Jetzt live    nur solange jemand spielt: je Spieler ein Feld mit Spiel,
                   Punkten und wo (Wochencup, Turnier oder App)
-    Heute,        Spieler, Runden, Spielzeit – darunter die Köpfe derer,
-    7 Tage        die gespielt haben (ein Tipp öffnet die Auswertung)
-    Spielzeit     ein Balken je Tag, heute rechts; beschriftet sind heute
-    je Tag        und der längste Tag, alles andere sagt der Hinweis über
-                  dem Balken. Ein Tipp auf einen Tag zeigt unten nur ihn
-                  (noch einmal oder «Alle Tage»: wieder alle). Mehrere: mit
-                  Ctrl oder ⌘ dazu und ab (am Mac auch Ctrl+Klick), mit
-                  Shift von–bis; ohne Tasten schaltet «Mehrere Tage» jeden
-                  Tipp aufs Dazuwählen
+    Filter        woher die Runden kommen: alles, nur App, der Wochencup
+                  (alle Wochen oder eine), andere Turniere (alle oder
+                  eines), Multiplayer. Darunter Schalter für die Zeit, sie
+                  wählen dieselben Balken wie ein Tipp: Heute, Gestern,
+                  7 Tage, 14 Tage – oder Wochen, Monate. Eine einzelne
+                  Woche und ein Turnier bis 14 Tage zeigen ihre eigenen
+                  Tage, auch die, die noch kommen; ein längeres seine
+                  letzten Tage, Wochen oder Monate. «Aufheben» zeigt wieder
+                  alles
+    Die Zahlen    Spieler, Runden, Spielzeit über das, was der Filter zeigt
+                  – darunter die Köpfe derer, die gespielt haben (ein Tipp
+                  öffnet die Auswertung)
+    Spielzeit     ein Balken je Tag (die letzten 14, die Vorgabe), je Woche
+    je Tag,       (12, mit der Kalenderwoche) oder je Monat (12; was vor den
+    Woche, Monat  ersten Runden liegt, fällt weg, sechs bleiben), heute
+                  rechts; beschriftet sind heute und der längste, alles
+                  andere sagt der Hinweis über dem Balken. Ein Tipp auf
+                  einen Balken zeigt überall nur ihn (noch einmal oder «Alle
+                  Tage»: wieder alle). Mehrere: mit Ctrl oder ⌘ dazu und ab
+                  (am Mac auch Ctrl+Klick), mit Shift von–bis; ohne Tasten
+                  schaltet «Mehrere Tage» jeden Tipp aufs Dazuwählen
     Zuletzt       je Name ein Bereich – jeder Name nur einmal –, über die
-    gespielt      gewählten Tage zusammengezählt (sonst alle 14), wer
+    gespielt      gewählten Tage zusammengezählt (sonst alle), wer
                   gerade spielt zuerst, dann, wer zuletzt spielte. Darüber
                   die Tage und was sie zusammen ergeben. Je Name eine
                   Karte, zugeklappt nur ihr Kopf: wann (an einem Tag von–bis, sonst «zuletzt …
@@ -15193,19 +15262,27 @@ gerechnet aus den einzelnen Runden (`miniRunden`):
                   FIREBASE.md, «Die Nutzung im Adminbereich»)
     Rekorde und   je Spiel und Name die Runde dieser Tage, die den heutigen
     Bestwerte     Bestwert erreichte (nicht die allererste dort); ein
-                  Rekord ist einer, der heute vorne steht. Ein Schalter
-                  zeigt nur die Rekorde (Vorgabe) oder nur die Bestwerte,
-                  je mit ihrer Zahl
+                  Rekord ist einer, der heute vorne steht. Ist ein einzelnes
+                  Turnier gewählt, zählt nur, was darin gespielt wurde. Ein
+                  Schalter zeigt nur die Rekorde (Vorgabe) oder nur die
+                  Bestwerte, je mit ihrer Zahl
     Neu dabei     wessen erster Eintrag in diese Tage fällt
-    Meistgespielt die Spiele nach Runden, über die oben gewählten Tage
-                  (sonst alle 14) – wie «Zuletzt gespielt»
+    Meistgespielt die Spiele nach Runden
+
+Zu welchem Turnier eine Runde gehört, steht nicht in ihr, nur, dass sie aus
+einem kommt. `turnierZuordnung` sucht es heraus: das Turnier, das zu der Zeit
+lief, das Spiel hatte und in dem der Spieler einen Eintrag hat. (Bis zum
+31. Dezember 2026 gab es keinen Filter und keine Wochen und Monate; oben
+standen zwei Kacheln, «Heute» und «Letzte 7 Tage».)
 
 Gelesen wird sparsam. Nur das erste Mal auf einem Gerät alle Runden der 14
 Tage (`cloud.js`, `rundenAb`). Danach merkt sich das Gerät, was es hat
-(localStorage, `mini.admin.aktiv`), und je Eintrag, wie viele Runden er damals
-zählte. Was seither dazukam, sind genau die Runden mit den Nummern danach –
-die werden einzeln gelesen (`rundenNach`), sind es mehr als 40 mit einer
-Abfrage ab dem letzten Mal; so auch nach «Neu laden», denn eine Runde wird
+(IndexedDB, `arcade-admin`; ohne sie localStorage, dort nur die 14 Tage), und
+je Eintrag, wie viele Runden er damals zählte. Ältere Runden – für Wochen,
+Monate und vergangene Turniere – liest es erst, wenn jemand sie sehen will,
+nur die, die ihm fehlen, und nur einmal (`aktivAelter`). Was seither dazukam,
+sind genau die Runden mit den Nummern danach – die werden einzeln gelesen
+(`rundenNach`), sind es mehr als 40 mit einer Abfrage ab dem letzten Mal; so auch nach «Neu laden», denn eine Runde wird
 nie geändert. Gelöschte, umgezogene oder neu angelegte Einträge fallen dabei
 von selbst weg. Solange die Seite offen ist, kommt jede neue
 Runde als Strom dazu (`rundenHoeren`, ein Lesevorgang je Runde); jede Minute

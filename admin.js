@@ -3775,13 +3775,14 @@
       return stand.turnierStaende;
     };
 
-    // Für den Filter «Im Turnier»: ein Turnier mit seinen Einträgen – die
-    // eines Turniers, das vorbei ist, erst jetzt gelesen.
+    // Für den Filter «Im Turnier» und den der Aktivität: ein Turnier mit
+    // seinen Einträgen – die eines Turniers, das vorbei ist, erst jetzt
+    // gelesen. Ging es beim letzten Mal schief, noch einmal.
     stand.turnierStand = async (id) => {
       await stand.turniereBereit;
       const t = turnierSpeicher?.turniere.find((x) => x.id === id);
       if (!t) return null;
-      if (!turnierSpeicher.staende.has(id)) {
+      if (!Array.isArray(turnierSpeicher.staende.get(id)?.eintraege)) {
         await standLaden(t);
         geladen = staendeJetzt();
         stand.turnierStaende = geladen;
@@ -3884,34 +3885,80 @@
    * (Turniere, offene Spiele, Spieler, Einträge, Runden). Ihre Zahlen stehen
    * weiter in den Köpfen der Bereiche darunter und als leise Zeile hier.
    *
-   * Gerechnet wird aus dem Rundenprotokoll (miniRunden) der letzten
-   * AKTIV_TAGE Tage, unabhängig vom Filter darunter:
+   * Gerechnet wird aus dem Rundenprotokoll (miniRunden), unabhängig vom
+   * Filter der Bereiche darunter. Was zählt, sagen zwei Dinge, und beide
+   * gelten für alles, was hier steht:
    *
-   *   Zahlen         heute und die letzten 7 Tage: Spieler, Runden, Spielzeit
-   *   Spielzeit      je Tag ein Balken; ein Tipp zeigt unten nur diesen Tag,
-   *                  mit Ctrl/⌘ (oder «Mehrere Tage») mehrere, mit Shift von–bis
-   *   Zuletzt        je Name ein Bereich, über die gewählten Tage (sonst alle
-   *                  AKTIV_TAGE) zusammengezählt, wer zuletzt spielte zuerst:
-   *                  Runden, Spielzeit, an welchen Tagen, welche Spiele –
-   *                  aufgeklappt jede Runde für sich, nach Tagen
+   *   Filter         woher die Runden kamen (aktivSicht.quelle): alles, nur
+   *                  die App, der Wochencup (alle Wochen oder eine), andere
+   *                  Turniere (alle oder eines), Multiplayer. Mit einem
+   *                  einzelnen Turnier zeigen die Balken seine Tage
+   *   Zeitraum       die Balken der Spielzeit (aktivSicht.art): 14 Tage, 12
+   *                  Wochen oder die letzten Monate – und davon die gewählten
+   *                  (aktivSicht.wahl; leer: alle). Gewählt wird mit einem
+   *                  Tipp auf einen Balken, mit Ctrl/⌘ (oder «Mehrere …»)
+   *                  mehrere, mit Shift von–bis, oder über die Schalter im
+   *                  Filter («Heute», «7 Tage»)
+   *
+   * Daraus:
+   *
+   *   Zahlen         Spieler, Runden, Spielzeit – und wer
+   *   Spielzeit      je Tag, je Woche oder je Monat ein Balken
+   *   Zuletzt        je Name ein Bereich, zusammengezählt, wer zuletzt
+   *                  spielte zuerst: Runden, Spielzeit, an welchen Tagen,
+   *                  welche Spiele – aufgeklappt jede Runde für sich, nach
+   *                  Tagen
    *   Rekorde        Runden, die einen Rekord oder einen Bestwert brachten –
    *                  ein Schalter zeigt das eine oder das andere, zuerst
    *                  die Rekorde
-   *   Neu dabei      wer in diesen Tagen zum ersten Mal gespielt hat
-   *   Meistgespielt  die Spiele nach Runden, über die gewählten Tage (sonst
-   *                  alle AKTIV_TAGE) – wie «Zuletzt gespielt»
+   *   Neu dabei      wer in dieser Zeit zum ersten Mal gespielt hat
+   *   Meistgespielt  die Spiele nach Runden
    *
-   * Darüber, nur solange jemand spielt, «Jetzt live»: wer gerade was spielt,
-   * mit seinen Punkten – nicht aus dem Protokoll, sondern live (aktivLive).
+   * (Bis zum 31. Dezember 2026 standen oben zwei Kacheln, «Heute» und
+   * «Letzte 7 Tage», Balken gab es nur je Tag, und ein gewählter Tag galt nur
+   * für «Zuletzt gespielt» und «Meistgespielt».)
+   *
+   * Vom Filter nicht berührt ist, was jetzt ist: «Jetzt live» – wer gerade
+   * was spielt, mit seinen Punkten, nicht aus dem Protokoll, sondern live
+   * (aktivLive) – und die Datenbank heute.
    *
    * Ein Name zählt auf allen Geräten zusammen. Eine Sitzung sind seine
    * Runden, zwischen denen höchstens AKTIV_PAUSE_MS liegt – sie sagt, seit
    * wann jemand spielt, der gerade dran ist. Ein Bestwert ist die erste Runde
-   * dieser Tage, die den heutigen Bestwert eines Namens in einem Spiel
+   * in den Balken, die den heutigen Bestwert eines Namens in einem Spiel
    * erreichte – nicht seine allererste Runde dort, die ist immer einer. Ein
-   * Rekord ist ein Bestwert, der heute vorne steht.
+   * Rekord ist ein Bestwert, der heute vorne steht. Mit einem einzelnen
+   * Turnier im Filter gilt beides nur darin: wer dort vorne liegt, und das
+   * Beste jedes Namens dort.
    */
   const AKTIV_TAGE = 14;
+  // Was ein Balken ist, und die Wörter dazu. anzahl: so viele Balken;
+  // mindestens: so viele bleiben stehen, auch wenn es am Anfang noch keine
+  // Runden gab; letzte: der Schalter «7 Tage» im Filter.
+  const AKTIV_ARTEN = {
+    tage: {
+      anzahl: AKTIV_TAGE, letzte: 7, wort: "Tage", je: "Tag", dativ: "Tagen", alle: "Alle Tage", mehrere: "Mehrere Tage",
+      jetzt: "Heute", davor: "Gestern", diesem: "An diesem Tag", diesen: "An diesen Tagen", an: "an", einer: "ein Tag",
+    },
+    wochen: {
+      anzahl: 12, letzte: 4, wort: "Wochen", je: "Woche", dativ: "Wochen", alle: "Alle Wochen", mehrere: "Mehrere Wochen",
+      jetzt: "Diese Woche", davor: "Letzte Woche", diesem: "In dieser Woche", diesen: "In diesen Wochen", an: "in", einer: "eine Woche",
+    },
+    monate: {
+      anzahl: 12, mindestens: 6, letzte: 3, wort: "Monate", je: "Monat", dativ: "Monaten", alle: "Alle Monate", mehrere: "Mehrere Monate",
+      jetzt: "Dieser Monat", davor: "Letzter Monat", diesem: "In diesem Monat", diesen: "In diesen Monaten", an: "in", einer: "ein Monat",
+    },
+  };
+  // Woher die Runden kamen: die Auswahl im Filter, wie es kurz daneben steht
+  // («nur Wochencup») und in einem Satz («hat im Wochencup niemand
+  // gespielt»). Ein einzelnes Turnier heisst t:<kennung>.
+  const AKTIV_QUELLEN = [
+    ["alle", "Alles", "", ""],
+    ["app", "Nur App, ohne Turniere", "nur App", "in der App "],
+    ["cup", "Wochencup, alle Wochen", "nur Wochencup", "im Wochencup "],
+    ["turniere", "Andere Turniere, alle", "nur andere Turniere", "in einem anderen Turnier "],
+    ["live", "Nur Multiplayer", "nur Multiplayer", "im Multiplayer "],
+  ];
   const AKTIV_PAUSE_MS = 20 * MINUTE;
   // So oft schaut «Jetzt live» nach, wer nichts mehr von sich hören liess.
   const AKTIV_LIVE_MS = 5000;
@@ -3919,6 +3966,8 @@
   const AKTIV_LIVE_KOPF = 3;
   // Spieler auf einmal; «Weitere» holt die nächsten.
   const AKTIV_SEITE = 8;
+  // Runden eines Spielers auf einmal – über Monate sind es Tausende.
+  const AKTIV_RUNDEN = 200;
   // Rekorde und Bestwerte, bevor «Alle zeigen» kommt.
   const AKTIV_HOCH = 6;
   // Köpfe unter den Zahlen.
@@ -3927,8 +3976,11 @@
   // Abfrage – und sind es auch dann noch zehnmal so viele, alles neu.
   const AKTIV_EINZELN = 40;
   const AKTIV_SPEICHER = "mini.admin.aktiv";
+  // So lange bleibt eine Runde auf dem Gerät: die zwölf Monate der Balken.
+  const AKTIV_ARCHIV_TAGE = 400;
   const WOCHENTAG_LANG = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
   const MONAT = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+  const MONAT_KURZ = ["Jan.", "Feb.", "März", "April", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
   const AKTIV_ICON = {
     rekord: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.2 8.4l4.6 3.9L12 5.2l4.2 7.1 4.6-3.9-1.9 10.1H5.1z" fill="currentColor"/></svg>',
     bestwert: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor"/></svg>',
@@ -3936,9 +3988,11 @@
 
   /*
    * Gelesen wird sparsam. Nur das erste Mal auf einem Gerät alle Runden der
-   * letzten AKTIV_TAGE Tage. Danach merkt sich das Gerät, was es hat
-   * (localStorage), und je Eintrag, wie viele Runden er damals zählte und
-   * seit wann es ihn gibt (versuche). Was seither dazukam, sind genau die
+   * letzten AKTIV_TAGE Tage – und was davor liegt, erst, wenn es jemand
+   * sehen will (Wochen, Monate, ein früheres Turnier), auch das nur einmal
+   * (aktivAelter). Danach merkt sich das Gerät, was es hat, und je Eintrag,
+   * wie viele Runden er damals zählte und seit wann es ihn gibt
+   * (versuche). Was seither dazukam, sind genau die
    * Runden mit den Nummern danach (cloud.js, speichere: Die Runde heisst
    * <spiel>_<spieler>_<nr>) – einzeln gelesen, oder, sind es viele, mit
    * einer Abfrage ab dem letzten Mal. So kommt auch eine Runde ohne Netz
@@ -3946,6 +4000,12 @@
    * umgezogen ist, fällt weg: Sein Eintrag ist weg, neu angelegt, oder er
    * zählt die Nummer nicht mehr. Auch «Neu laden» liest nur, was dazukam:
    * Eine Runde wird einmal geschrieben und danach nie mehr geändert.
+   *
+   * Gemerkt wird in der IndexedDB (aktivLager): Über Monate sind es
+   * Zehntausende Runden, mehr, als der localStorage fasst. Bis zum
+   * 31. Dezember 2026 lag alles dort – was ein Gerät von damals hat, gilt
+   * weiter. Gibt es keine IndexedDB, bleiben dort wie früher die letzten
+   * AKTIV_TAGE Tage.
    *
    * Solange die Seite offen ist, kommt jede neue Runde als Strom dazu
    * (cloud.js, rundenHoeren) – ein Lesevorgang je Runde.
@@ -3956,23 +4016,76 @@
   let aktivZug = null;
   let aktivAus = () => {};
   // Was gewählt und aufgeklappt ist, bleibt über «Neu laden» und jede
-  // Änderung hinweg (neuLaden baut alles neu): die gewählten Tage (leer:
-  // alle), der Tag, von dem Shift aus zählt, ob jeder Tipp dazuwählt, wie
-  // viele Spieler dastehen, ob Rekorde oder Bestwerte (hochArt) und alle
-  // davon, wessen Karte unter «Zuletzt gespielt» aufgeklappt ist (offen)
-  // und wessen Runden darin offen sind (auf).
-  const aktivSicht = { tage: new Set(), anker: 0, mehrfach: false, mehr: AKTIV_SEITE, hochArt: "rekord", alleHoch: false, offen: new Set(), auf: new Set() };
+  // Änderung hinweg (neuLaden baut alles neu): was ein Balken ist (art),
+  // woher die Runden kommen (quelle), die gewählten Balken (wahl, je der
+  // Zeitpunkt, an dem er beginnt; leer: alle), der, von dem Shift aus zählt
+  // (anker), ob jeder Tipp dazuwählt, wie viele Spieler dastehen, ob Rekorde
+  // oder Bestwerte (hochArt) und alle davon, wessen Karte unter «Zuletzt
+  // gespielt» aufgeklappt ist (offen), wessen Runden darin offen sind (auf)
+  // und wie viele (rundenBis).
+  const aktivSicht = {
+    art: "tage", quelle: "alle", wahl: new Set(), anker: 0, mehrfach: false,
+    mehr: AKTIV_SEITE, hochArt: "rekord", alleHoch: false, offen: new Set(), auf: new Set(), rundenBis: new Map(),
+  };
 
-  function aktivAb(jetzt = Date.now()) {
+  function vorTagen(tage, jetzt = Date.now()) {
     const d = new Date(tagesAnfang(jetzt));
-    d.setDate(d.getDate() - (AKTIV_TAGE - 1));
+    d.setDate(d.getDate() - tage);
     return d.getTime();
   }
+  const aktivAb = (jetzt = Date.now()) => vorTagen(AKTIV_TAGE - 1, jetzt);
 
-  function aktivGemerkt() {
+  // Eine einzige Ablage in der IndexedDB. Antwortet sie nicht (gesperrt, im
+  // privaten Fenster, oder sie hängt), gibt es null – dann geht es ohne.
+  const aktivLager = (() => {
+    const ABLAGE = "aktiv";
+    let offen = null;
+    const db = () => {
+      offen = offen || new Promise((ja) => {
+        window.setTimeout(() => ja(null), 3000);
+        try {
+          const anfrage = window.indexedDB.open("arcade-admin", 1);
+          anfrage.onupgradeneeded = () => anfrage.result.createObjectStore(ABLAGE);
+          anfrage.onsuccess = () => ja(anfrage.result);
+          anfrage.onerror = () => ja(null);
+          anfrage.onblocked = () => ja(null);
+        } catch { ja(null); }
+      });
+      return offen;
+    };
+    return {
+      async hole() {
+        const d = await db();
+        if (!d) return null;
+        return new Promise((ja) => {
+          try {
+            const anfrage = d.transaction(ABLAGE, "readonly").objectStore(ABLAGE).get("stand");
+            anfrage.onsuccess = () => ja(anfrage.result || null);
+            anfrage.onerror = () => ja(null);
+          } catch { ja(null); }
+        });
+      },
+      // true, wenn es wirklich liegt.
+      async lege(wert) {
+        const d = await db();
+        if (!d) return false;
+        return new Promise((ja) => {
+          try {
+            const zug = d.transaction(ABLAGE, "readwrite");
+            zug.objectStore(ABLAGE).put(wert, "stand");
+            zug.oncomplete = () => ja(true);
+            zug.onerror = () => ja(false);
+            zug.onabort = () => ja(false);
+          } catch { ja(false); }
+        });
+      },
+    };
+  })();
+
+  async function aktivGemerkt() {
     if (aktivGelesen) return aktivGelesen;
     try {
-      const roh = JSON.parse(localStorage.getItem(AKTIV_SPEICHER) || "null");
+      const roh = await aktivLager.hole() || JSON.parse(localStorage.getItem(AKTIV_SPEICHER) || "null");
       if (roh?.v !== 1 || !Array.isArray(roh.runden)) return null;
       const runden = new Map();
       roh.runden.forEach(([game, spieler, name, nr, punkte, ms, zeitMs, quelle]) => {
@@ -3985,16 +4098,33 @@
     } catch { return null; }
   }
 
+  // Kommt Runde um Runde, wird höchstens alle AKTIV_MERKEN_MS geschrieben –
+  // die erste gleich, die übrigen zusammen.
+  const AKTIV_MERKEN_MS = 1500;
+  let aktivMerkt = 0;
+  let aktivMerktNoch = false;
   function aktivMerken(gelesen) {
     aktivGelesen = gelesen;
+    if (aktivMerkt) { aktivMerktNoch = true; return; }
+    aktivMerkt = window.setTimeout(() => {
+      aktivMerkt = 0;
+      if (!aktivMerktNoch) return;
+      aktivMerktNoch = false;
+      aktivMerken(aktivGelesen);
+    }, AKTIV_MERKEN_MS);
+    aktivAblegen(gelesen);
+  }
+  async function aktivAblegen({ ab, bis, versuche, runden }) {
+    const wert = (von) => ({
+      v: 1,
+      ab: von,
+      bis,
+      versuche,
+      runden: [...runden.values()].filter((r) => r.zeitMs >= von).map((r) => [r.game, r.spieler, r.name, r.nr, r.punkte, r.ms, r.zeitMs, r.quelle || ""]),
+    });
     try {
-      localStorage.setItem(AKTIV_SPEICHER, JSON.stringify({
-        v: 1,
-        ab: gelesen.ab,
-        bis: gelesen.bis,
-        versuche: gelesen.versuche,
-        runden: [...gelesen.runden.values()].map((r) => [r.game, r.spieler, r.name, r.nr, r.punkte, r.ms, r.zeitMs, r.quelle || ""]),
-      }));
+      if (await aktivLager.lege(wert(ab))) localStorage.removeItem(AKTIV_SPEICHER);
+      else localStorage.setItem(AKTIV_SPEICHER, JSON.stringify(wert(Math.max(ab, aktivAb()))));
     } catch { /* voll oder gesperrt: dann eben nur für diese Seite */ }
   }
 
@@ -4002,8 +4132,11 @@
     const c = cloud();
     if (!c?.rundenAb) throw new Error("Firestore ist nicht bereit.");
     const jetzt = Date.now();
-    const ab = aktivAb(jetzt);
-    const vorher = aktivGemerkt();
+    const vorher = await aktivGemerkt();
+    // Was das Gerät von früher hat, behält es – ausser es war länger weg als
+    // die AKTIV_TAGE: Dann fehlte dazwischen etwas, und es beginnt von vorn.
+    const neuAb = aktivAb(jetzt);
+    let ab = vorher && vorher.bis >= neuAb ? Math.max(Math.min(vorher.ab, neuAb), vorTagen(AKTIV_ARCHIV_TAGE, jetzt)) : neuAb;
     const eintrag = new Map(stand.alle.map((e) => [e.id, e]));
     const versuche = {};
     stand.alle.forEach((e) => { versuche[e.id] = [Number(e.versuche) || 0, Number(e.erstesMs) || 0]; });
@@ -4038,9 +4171,31 @@
       if (fehlt.length > 10 * AKTIV_EINZELN) runden = null;
       else if (fehlt.length) (await c.rundenNach(fehlt)).forEach((r) => { if (gilt(r)) runden.set(r.id, r); });
     }
-    if (!runden) runden = new Map((await c.rundenAb(ab)).filter(gilt).map((r) => [r.id, r]));
+    if (!runden) {
+      ab = neuAb;
+      runden = new Map((await c.rundenAb(ab)).filter(gilt).map((r) => [r.id, r]));
+    }
     aktivMerken({ ab, bis: jetzt, versuche, runden });
     return aktivGelesen;
+  }
+
+  // Ältere Runden dazu, ab vonMs: gelesen wird nur, was noch fehlt – von
+  // vonMs bis dorthin, wo das Gerät schon alles hat. So viele, wie es sind:
+  // cloud.js gibt höchstens MAX_RUNDEN auf einmal.
+  async function aktivAelter(stand, g, vonMs) {
+    const c = cloud();
+    if (!c?.runden) throw new Error("Firestore ist nicht bereit.");
+    const versuche = new Map(stand.alle.map((e) => [e.id, Number(e.versuche) || 0]));
+    const dazu = [];
+    for (let von = vonMs; von < g.ab;) {
+      const liste = await c.runden({ vonMs: von, bisMs: g.ab - 1 });
+      dazu.push(...liste);
+      if (!(liste.length >= (c.MAX_RUNDEN || Infinity))) break;
+      von = Math.max(von + 1, liste[liste.length - 1].zeitMs);
+    }
+    dazu.forEach((r) => { if (r.nr <= (versuche.get(`${r.game}_${r.spieler}`) || 0)) g.runden.set(r.id, r); });
+    g.ab = Math.min(g.ab, vonMs);
+    if (aktivGelesen === g) aktivMerken(g);
   }
 
   // Neue Runden, solange die Seite offen ist. Die Zahl je Eintrag rückt nur
@@ -4153,54 +4308,216 @@
     };
   }
 
+  // ---------------------------------------------------------------------------
+  // Der Filter der Aktivität: woher, und welche Zeit
+  // ---------------------------------------------------------------------------
+  const istWochencup = (t) => Boolean(tn()?.woche?.ist?.(t));
+  // Das einzelne Turnier im Filter – null, wenn keines gewählt ist oder die
+  // Turniere noch laden.
+  const aktivTurnier = (stand) => (aktivSicht.quelle.startsWith("t:")
+    ? stand.turniere.find((t) => t.id === aktivSicht.quelle.slice(2)) || null
+    : null);
+  // Ob der Filter wissen muss, zu welchem Turnier eine Runde gehört. Das
+  // Protokoll sagt nur «turnier» oder «live» (turnierZuordnung).
+  const aktivBrauchtTurniere = () => ["cup", "turniere"].includes(aktivSicht.quelle) || aktivSicht.quelle.startsWith("t:");
+  const aktivGefiltert = () => aktivSicht.quelle !== "alle" || aktivSicht.wahl.size > 0;
+
+  // Zählt diese Runde? r.zu ist ihr Turnier (aktivRechnen).
+  function aktivPasst(r) {
+    const { quelle } = aktivSicht;
+    if (quelle === "app") return !r.quelle;
+    if (quelle === "live") return r.quelle === "live";
+    if (quelle === "cup") return istWochencup(r.zu?.t);
+    // Auch eine aus einem Turnier, das es nicht mehr gibt.
+    if (quelle === "turniere") return !istWochencup(r.zu?.t) && (r.quelle === "turnier" || Boolean(r.zu));
+    if (quelle.startsWith("t:")) return r.zu?.t.id === quelle.slice(2);
+    return true;
+  }
+  // Und wer gerade spielt (aktivLive)? wo ist leer (App), «Wochencup» oder
+  // der Name eines Turniers.
+  function aktivPasstLive(s, t) {
+    const { quelle } = aktivSicht;
+    if (quelle === "alle") return true;
+    if (quelle === "app") return !s.wo;
+    if (quelle === "cup") return s.wo === "Wochencup";
+    if (quelle === "turniere") return Boolean(s.wo) && s.wo !== "Wochencup";
+    if (!t) return false;
+    return istWochencup(t) ? s.wo === "Wochencup" && tn()?.lage?.(t) === "laeuft" : s.wo === t.name;
+  }
+
+  // Wo ein Balken beginnt: der Tag, der Montag seiner Woche (wie der
+  // Wochencup) oder der Erste seines Monats – und n Balken weiter.
+  function balkenAnfang(art, ms) {
+    const d = new Date(tagesAnfang(ms));
+    if (art === "wochen") d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    if (art === "monate") d.setDate(1);
+    return d.getTime();
+  }
+  function balkenWeiter(art, vonMs, n) {
+    const d = new Date(vonMs);
+    if (art === "monate") d.setMonth(d.getMonth() + n);
+    else d.setDate(d.getDate() + n * (art === "wochen" ? 7 : 1));
+    return d.getTime();
+  }
+
   /*
-   * Aus den Runden, was oben steht. Der Name ist der, unter dem der Eintrag
-   * heute steht (umbenannt wird nur miniScores) – sonst der der Runde.
+   * Welche Balken dastehen: die letzten 14 Tage, 12 Wochen oder Monate, die
+   * laufenden ganz rechts. Von den Monaten fallen die weg, in denen es noch
+   * keine Runden gab (mindestens sechs bleiben).
+   *
+   * Mit einem einzelnen Turnier seine Zeit: Dauert es höchstens 14 Tage, wie
+   * jeder Wochencup, stehen alle seine Tage da, auch die, die noch kommen –
+   * und nur Tage (fest): Als Wochen wäre es ein einziger Balken. Sonst seine
+   * letzten 14 Tage, 12 Wochen oder Monate.
+   *
+   * vonMs und bisMs: welche Runden dafür da sein müssen. Ein Ergebnis im
+   * Turnier darf kurz nach dem Ende kommen (NACHLAUF_MS).
    */
-  function aktivRechnen(stand, gelesen, jetzt = Date.now()) {
+  function aktivFenster(stand, gelesen, jetzt = Date.now()) {
+    const t = aktivTurnier(stand);
+    const wartet = !t && aktivSicht.quelle.startsWith("t:");
+    let { art } = aktivSicht;
+    let letzter = tagesAnfang(jetzt);
+    let erster = 0;
+    let fest = false;
+    if (t) {
+      erster = tagesAnfang(t.startMs);
+      const ende = tagesAnfang(Math.max(t.startMs, t.endeMs - 1));
+      fest = balkenWeiter("tage", erster, AKTIV_TAGE) > ende;
+      if (fest) art = "tage";
+      letzter = fest ? ende : Math.max(erster, Math.min(letzter, ende));
+    }
+    let balken = [];
+    for (let von = balkenAnfang(art, letzter), i = 0; i < AKTIV_ARTEN[art].anzahl && balkenWeiter(art, von, 1) > erster; i += 1, von = balkenWeiter(art, von, -1)) {
+      balken.unshift({ vonMs: von, bisMs: balkenWeiter(art, von, 1) });
+    }
+    const vonMs = t && balken[0].vonMs <= t.startMs ? t.startMs - VORLAUF_MS : balken[0].vonMs;
+    const mindestens = AKTIV_ARTEN[art].mindestens || Infinity;
+    if (!t && balken.length > mindestens && gelesen.ab <= vonMs) {
+      let erste = jetzt;
+      gelesen.runden.forEach((r) => { erste = Math.min(erste, r.zeitMs); });
+      const leer = balken.filter((b) => b.bisMs <= erste).length;
+      balken = balken.slice(Math.min(leer, balken.length - mindestens));
+    }
+    return { art, t, wartet, fest, balken, vonMs, bisMs: t ? Math.min(t.endeMs + NACHLAUF_MS, OFFEN_BIS) : OFFEN_BIS };
+  }
+
+  // Die Turniere mit ihren Einträgen, die in diese Zeit fallen – auch die,
+  // die vorbei sind (stand.turnierStand liest sie, sparsam). Das gewählte
+  // muss dabei sein.
+  async function aktivStaende(stand, { t, vonMs, bisMs }) {
+    await stand.turniereBereit;
+    const welche = stand.turniere.filter((x) => tn()?.lage?.(x) !== "geplant" && x.startMs - VORLAUF_MS <= bisMs && x.endeMs + NACHLAUF_MS >= vonMs);
+    if (!stand.turniere.length) throw new Error("Es sind keine Turniere zu haben.");
+    const staende = (await Promise.all(welche.map((x) => stand.turnierStand(x.id)))).filter(Boolean);
+    if (t && !staende.some((s) => s.t.id === t.id && Array.isArray(s.eintraege))) throw new Error("Die Einträge des Turniers sind nicht zu haben.");
+    return staende;
+  }
+  // Zu welchem Turnier eine Runde gehört, sagen dessen Einträge. Wer erst
+  // zum ersten Mal mitspielt, seit sie gelesen wurden (seitMs), steht dort
+  // noch nicht: Für so neue Runden genügen Spiel und Zeit.
+  function aktivZuordnung(staende, seitMs) {
+    const genau = turnierZuordnung(staende);
+    const grob = turnierZuordnung(staende.map(({ t, abende }) => ({ t, eintraege: null, abende })));
+    return (r, name) => genau(r, name) || (r.quelle === "turnier" && r.zeitMs >= seitMs ? grob(r, name) : null);
+  }
+
+  // Eine Runde, wie die Aktivität sie braucht. Der Name ist der, unter dem
+  // der Eintrag heute steht (umbenannt wird nur miniScores) – sonst der der
+  // Runde.
+  const aktivRunde = (r, eintrag) => {
+    const wer = eintrag?.name || r.name;
+    return { ...r, wer, schluessel: schluesselVon(wer), zu: null, balken: 0, rekord: false, bestwert: false };
+  };
+  // Wer zuletzt was gespielt hat, in den letzten AKTIV_TAGE Tagen – für den
+  // Kopf, was immer im Filter steht.
+  function aktivZuletzt(stand, gelesen, jetzt = Date.now()) {
     const ab = aktivAb(jetzt);
+    let r = null;
+    gelesen.runden.forEach((x) => { if (x.zeitMs >= ab && x.name && !(r?.zeitMs >= x.zeitMs)) r = x; });
+    return r && aktivRunde(r, stand.alle.find((e) => e.id === `${r.game}_${r.spieler}`));
+  }
+
+  /*
+   * Aus den Runden, was dasteht. f ist das Fenster (aktivFenster), zuordnung
+   * gibt einer Runde ihr Turnier (aktivZuordnung; nur mit einem Filter, der
+   * es braucht).
+   *
+   *   alle      die Runden in den Balken, die zum Filter passen
+   *   runden    davon die in den gewählten Balken (keiner gewählt: alle)
+   *   balken    je Balken Runden, Spielzeit, wer – ohne die Wahl
+   *   zahlen    dasselbe über die gewählten zusammen
+   */
+  function aktivRechnen(stand, gelesen, f, { zuordnung = null, jetzt = Date.now() } = {}) {
+    const ab = Math.min(f.vonMs, aktivAb(jetzt));
     const eintrag = new Map(stand.alle.map((e) => [e.id, e]));
-    const runden = [...gelesen.runden.values()]
+    const gespielt = [...gelesen.runden.values()]
       .filter((r) => r.zeitMs >= ab)
-      .map((r) => {
-        const wer = eintrag.get(`${r.game}_${r.spieler}`)?.name || r.name;
-        return { ...r, wer, schluessel: schluesselVon(wer), rekord: false, bestwert: false };
-      })
+      .map((r) => aktivRunde(r, eintrag.get(`${r.game}_${r.spieler}`)))
       .filter((r) => r.schluessel)
       .sort((a, b) => a.zeitMs - b.zeitMs);
 
+    const balken = f.balken.map((b) => ({ ...b, runden: 0, ms: 0, wer: new Set() }));
+    const jeBalken = new Map(balken.map((b) => [b.vonMs, b]));
+    // Was knapp danebenliegt – eine Uhr, die vorgeht, ein Ergebnis kurz nach
+    // dem Ende des Turniers –, zählt zum ersten oder letzten Balken.
+    const balkenVon = (ms) => jeBalken.get(balkenAnfang(f.art, ms)) || (ms < balken[0].vonMs ? balken[0] : balken[balken.length - 1]);
+    const imFenster = gespielt.filter((r) => r.zeitMs >= f.vonMs && r.zeitMs <= f.bisMs);
+    imFenster.forEach((r) => {
+      if (zuordnung && r.quelle) r.zu = zuordnung(r, r.wer);
+      r.balken = balkenVon(r.zeitMs).vonMs;
+    });
+    const alle = imFenster.filter(aktivPasst);
+    const gewaehlt = (vonMs) => !aktivSicht.wahl.size || aktivSicht.wahl.has(vonMs);
+    const runden = alle.filter((r) => gewaehlt(r.balken));
+    alle.forEach((r) => {
+      const b = jeBalken.get(r.balken);
+      b.runden += 1;
+      b.ms += r.ms || 0;
+      b.wer.add(r.schluessel);
+    });
+
     // Der Bestwert je Spiel und Name: aus miniScores, und was seither als
-    // Runde dazukam (der Strom), kann darüber liegen.
+    // Runde dazukam (der Strom), kann darüber liegen. Mit einem einzelnen
+    // Turnier im Filter der dort – aus seinen Einträgen (zählen sie den
+    // besten Versuch) und seinen Runden.
     const besterJe = new Map();
     const merke = (spiel, schluessel, punkte) => {
       if (!besterJe.has(spiel)) besterJe.set(spiel, new Map());
       const je = besterJe.get(spiel);
       if (!(je.get(schluessel) >= punkte)) je.set(schluessel, punkte);
     };
-    stand.alle.forEach((e) => merke(e.game, schluesselVon(e.name), Number(e.punkte) || 0));
-    runden.forEach((r) => merke(r.game, r.schluessel, r.punkte));
+    const imTurnier = f.t ? stand.turnierStaende.find((s) => s.t.id === f.t.id)?.eintraege || [] : [];
+    if (!f.t) stand.alle.forEach((e) => merke(e.game, schluesselVon(e.name), Number(e.punkte) || 0));
+    else if (f.t.zaehlt !== "summe") imTurnier.forEach((e) => merke(e.game, schluesselVon(e.name), Number(e.punkte) || 0));
+    const basis = f.t ? alle : gespielt;
+    basis.forEach((r) => merke(r.game, r.schluessel, r.punkte));
     const rekordVon = (spiel) => Math.max(0, ...(besterJe.get(spiel)?.values() || []));
     const platzVon = (spiel, punkte) => 1 + [...(besterJe.get(spiel)?.values() || [])].filter((p) => p > punkte).length;
 
     const hoehepunkte = [];
     const schon = new Set();
-    runden.forEach((r) => {
+    const dort = new Set();
+    (f.t ? alle : imFenster).forEach((r) => {
       const best = besterJe.get(r.game)?.get(r.schluessel) || 0;
       const k = `${r.game}\n${r.schluessel}`;
+      // Die erste überhaupt – oder die erste in diesem Turnier.
+      const erste = f.t ? !dort.has(k) : r.nr === 1;
+      dort.add(k);
       if (!best || r.punkte !== best || schon.has(k)) return;
       schon.add(k);
       const rekord = best === rekordVon(r.game);
-      if (r.nr === 1 && !rekord) return;
+      if (erste && !rekord) return;
       r.bestwert = true;
       r.rekord = rekord;
-      hoehepunkte.push({ r, platz: platzVon(r.game, best) });
+      if (aktivPasst(r) && gewaehlt(r.balken)) hoehepunkte.push({ r, platz: platzVon(r.game, best) });
     });
     hoehepunkte.reverse();
 
     // Die letzte Sitzung je Name: seine Runden, solange keine Pause länger
     // ist – für «seit», wenn er gerade spielt.
     const sitzung = new Map();
-    runden.forEach((r) => {
+    gespielt.forEach((r) => {
       const beginn = r.zeitMs - (r.ms || 0);
       const s = sitzung.get(r.schluessel);
       if (!s || beginn - s.bisMs > AKTIV_PAUSE_MS) {
@@ -4211,35 +4528,18 @@
       s.bisMs = Math.max(s.bisMs, r.zeitMs);
     });
 
-    // Je Tag: Runden, Spielzeit, wer.
-    const tage = [];
-    for (let i = 0; i < AKTIV_TAGE; i += 1) {
-      const d = new Date(ab);
-      d.setDate(d.getDate() + i);
-      tage.push({ vonMs: d.getTime(), runden: 0, ms: 0, wer: new Set() });
-    }
-    const tagVon = new Map(tage.map((t) => [t.vonMs, t]));
-    runden.forEach((r) => {
-      const t = tagVon.get(tagesAnfang(r.zeitMs));
-      if (!t) return;
-      t.runden += 1;
-      t.ms += r.ms || 0;
-      t.wer.add(r.schluessel);
-    });
     // Wer zuletzt wann, für die Köpfe unter den Zahlen.
-    const zuletztVonWem = new Map();
-    runden.forEach((r) => zuletztVonWem.set(r.schluessel, { schluessel: r.schluessel, name: r.wer, zuletzt: r.zeitMs }));
-    const zusammen = (liste) => {
-      const wer = new Set(liste.flatMap((t) => [...t.wer]));
-      return {
-        runden: liste.reduce((n, t) => n + t.runden, 0),
-        ms: liste.reduce((n, t) => n + t.ms, 0),
-        spieler: wer.size,
-        leute: [...wer].map((k) => zuletztVonWem.get(k)).filter(Boolean).sort((a, b) => b.zuletzt - a.zuletzt),
-      };
+    const leute = new Map();
+    runden.forEach((r) => leute.set(r.schluessel, { schluessel: r.schluessel, name: r.wer, zuletzt: r.zeitMs }));
+    const zahlen = {
+      runden: runden.length,
+      ms: runden.reduce((n, r) => n + (r.ms || 0), 0),
+      spieler: leute.size,
+      leute: [...leute.values()].sort((a, b) => b.zuletzt - a.zuletzt),
     };
 
-    // Neu dabei: wessen erster Eintrag in diese Tage fällt.
+    // Neu dabei: wessen erster Eintrag in die gewählten Balken fällt. Mit
+    // einem Filter nur, wer darin auch gespielt hat.
     const personen = new Map();
     const person = (schluessel, name) => {
       if (!personen.has(schluessel)) personen.set(schluessel, { schluessel, name, erstesMs: Infinity, spiele: new Set(), runden: 0 });
@@ -4251,49 +4551,53 @@
       p.spiele.add(e.game);
       p.runden += Math.max(1, Number(e.versuche) || 0);
     });
-    runden.forEach((r) => {
+    gespielt.forEach((r) => {
       if (eintrag.has(`${r.game}_${r.spieler}`)) return;
       const p = person(r.schluessel, r.wer);
       p.erstesMs = Math.min(p.erstesMs, r.zeitMs);
       p.spiele.add(r.game);
       p.runden += 1;
     });
-    const neu = [...personen.values()].filter((p) => p.erstesMs >= ab && p.erstesMs < Infinity).sort((a, b) => b.erstesMs - a.erstesMs);
+    const neu = [...personen.values()]
+      .filter((p) => p.erstesMs >= f.vonMs && p.erstesMs <= f.bisMs && gewaehlt(balkenVon(p.erstesMs).vonMs)
+        && (aktivSicht.quelle === "alle" || leute.has(p.schluessel)))
+      .sort((a, b) => b.erstesMs - a.erstesMs);
 
-    return {
-      runden,
-      tage,
-      heute: zusammen(tage.slice(-1)),
-      woche: zusammen(tage.slice(-7)),
-      hoehepunkte,
-      neu,
-      sitzung,
-      zuletzt: runden[runden.length - 1] || null,
-    };
+    return { f, balken, alle, runden, zahlen, hoehepunkte, neu, sitzung };
+  }
+
+  // Ob zu dem, was gezählt wird, auch jetzt gehört: Sonst spielt in der
+  // Liste niemand «gerade».
+  function aktivJetztDabei(f, jetzt = Date.now()) {
+    const hier = f.balken.find((b) => b.vonMs <= jetzt && jetzt < b.bisMs);
+    return Boolean(hier) && (!aktivSicht.wahl.size || aktivSicht.wahl.has(hier.vonMs));
   }
 
   /*
-   * «Zuletzt gespielt»: je Name ein Bereich, über die gewählten Tage
-   * zusammengezählt (wahl leer: alle). Wer gerade spielt (live, aktivLive),
-   * kommt zuerst, dann, wer zuletzt spielte.
-   * Die Spielzeit je Tag (tageAlle) zählt alle Tage – das Streifchen auf der
-   * Karte zeigt, wann jemand spielte, auch ausserhalb der Wahl.
+   * «Zuletzt gespielt»: je Name ein Bereich, über das zusammengezählt, was im
+   * Filter steht. Wer gerade spielt (live, aktivLive), kommt zuerst, dann,
+   * wer zuletzt spielte.
+   * Die Spielzeit je Balken (jeBalken) zählt alle Balken – das Streifchen auf
+   * der Karte zeigt, wann jemand spielte, auch ausserhalb der Wahl. Je Tag
+   * (jeTag) steht sie über den Runden.
    */
-  function aktivJeSpieler(a, wahl, live = [], jetzt = Date.now()) {
-    const tageJe = new Map();
-    const je = new Map();
-    a.runden.forEach((r) => {
-      const tag = tagesAnfang(r.zeitMs);
-      if (!tageJe.has(r.schluessel)) tageJe.set(r.schluessel, new Map());
-      const tageAlle = tageJe.get(r.schluessel);
-      const t = tageAlle.get(tag) || { ms: 0, runden: 0 };
+  function aktivJeSpieler(a, live = [], jetzt = Date.now()) {
+    const plus = (karte, schluessel, r) => {
+      const t = karte.get(schluessel) || { ms: 0, runden: 0 };
       t.ms += r.ms || 0;
       t.runden += 1;
-      tageAlle.set(tag, t);
-      if (wahl.size && !wahl.has(tag)) return;
+      karte.set(schluessel, t);
+    };
+    const balkenJe = new Map();
+    a.alle.forEach((r) => {
+      if (!balkenJe.has(r.schluessel)) balkenJe.set(r.schluessel, new Map());
+      plus(balkenJe.get(r.schluessel), r.balken, r);
+    });
+    const je = new Map();
+    a.runden.forEach((r) => {
       let p = je.get(r.schluessel);
       if (!p) {
-        p = { schluessel: r.schluessel, name: r.wer, runden: [], ms: 0, vonMs: Infinity, bisMs: 0, tage: new Set(), spiele: new Map() };
+        p = { schluessel: r.schluessel, name: r.wer, runden: [], ms: 0, vonMs: Infinity, bisMs: 0, jeTag: new Map(), spiele: new Map() };
         je.set(r.schluessel, p);
       }
       p.runden.push(r);
@@ -4301,7 +4605,7 @@
       p.ms += r.ms || 0;
       p.vonMs = Math.min(p.vonMs, r.zeitMs - (r.ms || 0));
       p.bisMs = Math.max(p.bisMs, r.zeitMs);
-      p.tage.add(tag);
+      plus(p.jeTag, tagesAnfang(r.zeitMs), r);
       if (!p.spiele.has(r.game)) p.spiele.set(r.game, { spiel: r.game, runden: 0, bester: 0, ms: 0, rekord: false, bestwert: false });
       const g = p.spiele.get(r.game);
       g.runden += 1;
@@ -4310,28 +4614,26 @@
       g.rekord = g.rekord || r.rekord;
       g.bestwert = g.bestwert || r.bestwert;
     });
-    const heuteDabei = !wahl.size || wahl.has(tagesAnfang(jetzt));
+    const jetztDabei = aktivJetztDabei(a.f, jetzt);
     return [...je.values()].map((p) => {
-      const gerade = (heuteDabei && live.find((s) => s.schluessel === p.schluessel)) || null;
+      const gerade = (jetztDabei && live.find((s) => s.schluessel === p.schluessel && aktivPasstLive(s, a.f.t))) || null;
       // Läuft seine erste Runde nach einer langen Pause, gibt es noch kein
       // «seit» – dann steht da, wann er zuletzt spielte.
       const s = gerade ? a.sitzung.get(p.schluessel) : null;
       return {
         ...p,
         spiele: [...p.spiele.values()].sort((x, y) => y.runden - x.runden || y.ms - x.ms),
-        tageAlle: tageJe.get(p.schluessel),
+        jeBalken: balkenJe.get(p.schluessel),
         gerade,
         seitMs: s && jetzt - s.bisMs < AKTIV_PAUSE_MS ? Math.max(s.vonMs, p.vonMs) : 0,
       };
     }).sort((x, y) => Number(Boolean(y.gerade)) - Number(Boolean(x.gerade)) || y.bisMs - x.bisMs);
   }
 
-  // Meistgespielt: die Spiele nach Runden, über die gewählten Tage (wahl
-  // leer: alle).
-  function aktivMeist(a, wahl) {
+  // Meistgespielt: die Spiele nach Runden.
+  function aktivMeist(a) {
     const jeSpiel = new Map();
     a.runden.forEach((r) => {
-      if (wahl.size && !wahl.has(tagesAnfang(r.zeitMs))) return;
       if (!jeSpiel.has(r.game)) jeSpiel.set(r.game, { spiel: r.game, runden: 0, ms: 0, wer: new Set() });
       const g = jeSpiel.get(r.game);
       g.runden += 1;
@@ -4344,17 +4646,103 @@
   // Ein Tag kurz: «Sa 05.12.».
   const tagKurz = (ms) => { const d = new Date(ms); return `${WOCHENTAG[d.getDay()]} ${zwei(d.getDate())}.${zwei(d.getMonth() + 1)}.`; };
 
-  // Tage kurz, aneinander hängende zusammen: «Mo 30.11. – Mi 02.12., Sa 05.12.».
-  function tageText(wahl, alle) {
-    const kurz = tagKurz;
+  // Ein Balken kurz: «Sa 05.12.», «KW 52», «Dez. 2026» – und ausgeschrieben:
+  // «Sa 05.12.2026», «KW 52 · 21.12. – 27.12.2026», «Dezember 2026».
+  const ohneTag = (ms) => tagKurz(ms).slice(3);
+  const wochenNummer = (b) => tn()?.woche?.von?.(b.vonMs + 3 * TAG)?.kw || "";
+  function balkenKurz(art, b) {
+    const d = new Date(b.vonMs);
+    if (art === "wochen") return `KW ${wochenNummer(b)}`;
+    if (art === "monate") return `${MONAT_KURZ[d.getMonth()]} ${d.getFullYear()}`;
+    return tagKurz(b.vonMs);
+  }
+  // Von wann bis wann eine Woche geht: «21.12. – 27.12.2026».
+  const wochenSpanne = (b) => `${ohneTag(b.vonMs)} – ${datumText(b.bisMs - 1).slice(3)}`;
+  function balkenLang(art, b) {
+    const d = new Date(b.vonMs);
+    if (art === "wochen") return `KW ${wochenNummer(b)} · ${wochenSpanne(b)}`;
+    if (art === "monate") return `${MONAT[d.getMonth()]} ${d.getFullYear()}`;
+    return datumText(b.vonMs);
+  }
+
+  // Die gewählten kurz, aneinander hängende zusammen: «Mo 30.11. – Mi 02.12.,
+  // Sa 05.12.».
+  function balkenText(f, gewaehlt) {
     const stuecke = [];
-    alle.forEach((t, i) => {
-      if (!wahl.has(t.vonMs)) return;
+    f.balken.forEach((b, i) => {
+      if (!gewaehlt.includes(b)) return;
       const letztes = stuecke[stuecke.length - 1];
       if (letztes && letztes.bis === i - 1) letztes.bis = i;
       else stuecke.push({ von: i, bis: i });
     });
-    return stuecke.map(({ von, bis }) => (von === bis ? kurz(alle[von].vonMs) : `${kurz(alle[von].vonMs)} – ${kurz(alle[bis].vonMs)}`)).join(", ");
+    const kurz = (i) => balkenKurz(f.art, f.balken[i]);
+    return stuecke.map(({ von, bis }) => (von === bis ? kurz(von) : `${kurz(von)} – ${kurz(bis)}`)).join(", ");
+  }
+
+  /*
+   * Wie heisst, was gerade zählt? Überall dieselben Wörter:
+   *
+   *   titel     über den Zahlen: «Letzte 14 Tage», «Heute», «KW 52», der
+   *             Name des Turniers
+   *   dazu      klein darunter: die Daten dazu, und der Filter
+   *   gespielt  über den Spielern: «Zuletzt gespielt», «Gespielt am …»
+   *   wo        in der Zeile darunter: die Tage (wenn sie nicht schon im
+   *             Titel stehen) und der Filter
+   *   kurz      hinter einem Titel: «14 Tage», «Mo 29.12.», «nur Wochencup»
+   *   satz      der Anfang eines Satzes, das Verb kommt dazu: «In den letzten
+   *             14 Tagen hat im Wochencup niemand gespielt.»
+   */
+  function aktivWorte(f, jetzt = Date.now()) {
+    const w = AKTIV_ARTEN[f.art];
+    const { t, balken } = f;
+    const gewaehlt = balken.filter((b) => aktivSicht.wahl.has(b.vonMs));
+    const imTurnier = !t ? "" : istWochencup(t) ? `im ${t.name}` : `im Turnier «${t.name}»`;
+    const [, , quelle, imSatz] = AKTIV_QUELLEN.find(([art]) => art === aktivSicht.quelle) || ["", "", t?.name || "", t ? `${imTurnier} ` : ""];
+    const hier = balken.findIndex((b) => b.vonMs <= jetzt && jetzt < b.bisMs);
+    const i = balken.indexOf(gewaehlt[0]);
+    const n = gewaehlt.length;
+    const mit = (...teile) => teile.filter(Boolean).join(" · ");
+    let titelText = `Letzte ${balken.length} ${w.wort}`;
+    let daten = balkenText(f, balken);
+    let gespielt = "Zuletzt gespielt";
+    let wo = titelText;
+    let kurz = `${balken.length} ${w.wort}`;
+    let vorne = `In den letzten ${balken.length} ${w.dativ}`;
+    if (!n && t) {
+      titelText = t.name;
+      wo = "";
+      kurz = "";
+      vorne = `I${imTurnier.slice(1)}`;
+    } else if (n === 1) {
+      const b = gewaehlt[0];
+      const lang = balkenLang(f.art, b);
+      const benannt = i === hier ? w.jetzt : hier > 0 && i === hier - 1 ? w.davor : "";
+      kurz = balkenKurz(f.art, b);
+      titelText = benannt || (f.art === "wochen" ? kurz : lang);
+      daten = benannt ? lang : f.art === "wochen" ? wochenSpanne(b) : "";
+      gespielt = f.art === "tage" ? `Gespielt am ${lang}` : f.art === "wochen" ? `Gespielt in ${kurz}` : `Gespielt im ${lang}`;
+      wo = f.art === "wochen" ? wochenSpanne(b) : "";
+      vorne = w.diesem;
+    } else if (n) {
+      kurz = `${n} ${w.wort}`;
+      titelText = hier >= 0 && i + n - 1 === hier && gewaehlt[n - 1] === balken[hier] ? `Letzte ${kurz}` : kurz;
+      daten = balkenText(f, gewaehlt);
+      gespielt = `Gespielt ${w.an} ${n} ${w.dativ}`;
+      wo = daten;
+      vorne = w.diesen;
+    }
+    // Der Name des Turniers steht schon da.
+    const satzWer = !n && t ? "" : imSatz;
+    return {
+      titel: titelText,
+      dazu: mit(daten, !n && t ? "" : quelle),
+      gespielt,
+      wo: mit(wo, quelle),
+      kurz: mit(kurz, quelle),
+      satz: (verb, rest) => `${vorne} ${verb} ${satzWer}${rest}`,
+      // «Keine neuen Rekorde im Wochencup in den letzten 14 Tagen.»
+      ende: `${satzWer}${vorne[0].toLocaleLowerCase("de")}${vorne.slice(1)}`,
+    };
   }
 
   // «vor 3 min», «heute 20:14», «gestern 20:14», «Mi 02.12., 20:14».
@@ -4538,14 +4926,15 @@
     bereich.inhalt.append(gesamt, live, inhalt);
 
     let gelesen = null;
-    // Was zuletzt aus den Runden gerechnet wurde (aktivRechnen) – und wer
-    // gerade spielt (aktivLive).
-    let gerechnet = null;
+    // Die letzte Runde (aktivZuletzt), für den Kopf – und wer gerade spielt
+    // (aktivLive).
+    let zuletzt = null;
     let liveJetzt = [];
     let fehler = "";
     let uhr = 0;
     let aus = () => {};
     let liveAus = () => {};
+    let turniereAus = () => {};
     const mein = {};
     aktivZug = mein;
     const meins = () => aktivZug === mein;
@@ -4554,11 +4943,22 @@
       aus();
       aus = () => {};
       liveAus();
+      turniereAus();
       if (meins()) aktivZug = null;
       aktivAus = () => {};
     };
 
-    function zeichne() {
+    // Der Filter wird einmal gebaut und bleibt stehen; alles andere baut
+    // zeichne() neu.
+    const filter = baueFilter();
+    const oben = el("div", "adm-aktiv-oben");
+    const raster = el("div", "adm-aktiv-raster");
+    oben.append(filter.kasten);
+
+    // Was neu gebaut wird, nimmt den Fokus nicht mit: Er kehrt dorthin zurück,
+    // wo er war (data-fokus) – oder geht dahin, wo ihn einer haben will.
+    const fokusHier = () => (inhalt.contains(document.activeElement) ? document.activeElement.dataset.fokus || "" : "");
+    function zeichne(fokus = fokusHier()) {
       if (fehler) {
         zeichneLage();
         inhalt.replaceChildren(el("p", "adm-hinweis ist-fehler", `Die Runden der letzten Tage sind nicht zu haben: ${fehler}`));
@@ -4566,32 +4966,94 @@
       }
       if (!gelesen) return;
       const jetzt = Date.now();
-      const a = aktivRechnen(stand, gelesen, jetzt);
+      // Das gewählte Turnier gibt es nicht mehr.
+      if (aktivSicht.quelle.startsWith("t:") && stand.turniereGeladen && !aktivTurnier(stand)) {
+        aktivSicht.quelle = "alle";
+        aktivSicht.wahl.clear();
+      }
+      const f = aktivFenster(stand, gelesen, jetzt);
       // Nach Mitternacht fällt der älteste Tag weg – auch aus der Wahl.
-      const gibt = new Set(a.tage.map((t) => t.vonMs));
-      [...aktivSicht.tage].forEach((t) => { if (!gibt.has(t)) aktivSicht.tage.delete(t); });
-      gerechnet = a;
+      if (!f.wartet) {
+        const gibt = new Set(f.balken.map((b) => b.vonMs));
+        [...aktivSicht.wahl].forEach((b) => { if (!gibt.has(b)) aktivSicht.wahl.delete(b); });
+      }
+      const da = f.wartet ? { laedt: "Die Turniere werden geladen..." } : vorrat(f);
+      const a = da.laedt || da.fehler ? null : aktivRechnen(stand, gelesen, f, { zuordnung: da.zuordnung, jetzt });
+      const worte = aktivWorte(f, jetzt);
+      zuletzt = aktivZuletzt(stand, gelesen, jetzt);
       zeichneLage();
-      const oben = el("div", "adm-aktiv-oben");
-      oben.append(zahlenGruppe("Heute", a.heute, "ist-heute"), zahlenGruppe("Letzte 7 Tage", a.woche, ""), tagesBalken(a));
-      const raster = el("div", "adm-aktiv-raster");
+      filter.zeige(f, jetzt);
+      while (filter.kasten.nextSibling) filter.kasten.nextSibling.remove();
+      oben.append(zahlenTeil(a, worte, da), balkenTeil(f, a, da, jetzt));
       const seite = el("div", "adm-aktiv-seite");
-      seite.append(nutzungTeil(jetzt), hoehepunkteTeil(a, jetzt), neuTeil(a, jetzt), meistTeil(a));
-      raster.append(spielerTeil(a, jetzt), seite);
-      inhalt.replaceChildren(oben, raster);
+      seite.append(nutzungTeil(jetzt));
+      if (a) seite.append(hoehepunkteTeil(a, worte, jetzt), neuTeil(a, worte, jetzt), meistTeil(a, worte));
+      raster.replaceChildren(spielerTeil(a, worte, da, jetzt), seite);
+      if (oben.parentNode !== inhalt) inhalt.replaceChildren(oben, raster);
+      if (fokus) inhalt.querySelector(`[data-fokus="${fokus}"]`)?.focus({ preventScroll: true });
     }
+
+    // Etwas anderes im Filter oder andere Balken: Die Listen beginnen wieder
+    // vorn, und was vorhin nicht zu lesen war, wird noch einmal versucht.
+    function aendere(fokus) {
+      aktivSicht.mehr = AKTIV_SEITE;
+      aktivSicht.rundenBis.clear();
+      vorratFehler = "";
+      zeichne(fokus);
+    }
+
+    /*
+     * Was der Filter braucht und noch fehlt: ältere Runden (aktivAelter) und
+     * die Einträge der Turniere (aktivStaende). Bis es da ist, steht das an
+     * Stelle der Zahlen; danach zeichnet es sich neu – und schaut wieder
+     * hier nach, falls inzwischen etwas anderes gewählt ist.
+     */
+    let vorratFehler = "";
+    let vorratHolt = false;
+    let zugeordnet = null;
+    // Neuer als das kann ein Eintrag in einem Turnier noch fehlen
+    // (aktivZuordnung).
+    const gebautMs = Date.now() - 5 * MINUTE;
+    function vorrat(f) {
+      const aelter = f.vonMs < gelesen.ab;
+      const mitTurnieren = aktivBrauchtTurniere();
+      const z = zugeordnet;
+      const passt = z && z.liste === stand.turniere && z.vonMs <= f.vonMs && z.bisMs >= f.bisMs;
+      if (!aelter && (!mitTurnieren || passt)) return { zuordnung: mitTurnieren ? z.zuordnung : null };
+      if (vorratFehler) return { fehler: vorratFehler };
+      if (!vorratHolt) {
+        vorratHolt = true;
+        holeVorrat(f, aelter, mitTurnieren)
+          .catch((e) => { vorratFehler = fehlerText(e); })
+          .then(() => {
+            vorratHolt = false;
+            if (meins()) zeichne();
+          });
+      }
+      return { laedt: aelter ? "Die früheren Runden werden geladen..." : "Die Einträge der Turniere werden geladen..." };
+    }
+    async function holeVorrat(f, aelter, mitTurnieren) {
+      if (aelter) await aktivAelter(stand, gelesen, f.vonMs);
+      if (!mitTurnieren) return;
+      const staende = await aktivStaende(stand, f);
+      zugeordnet = { liste: stand.turniere, vonMs: f.vonMs, bisMs: f.bisMs, zuordnung: aktivZuordnung(staende, gebautMs) };
+    }
+    // Steht an Stelle der Zahlen, der Balken und der Spieler, solange etwas
+    // fehlt.
+    const fehlt = (da) => el("p", `adm-hinweis${da.fehler ? " ist-fehler" : ""}`, da.fehler ? `Das ist gerade nicht zu haben: ${da.fehler}` : da.laedt);
 
     // Neu zeichnen, ohne jemandem den Fokus unter den Fingern wegzunehmen:
     // Steht er gerade in der Aktivität, wartet es, bis er sie verlässt. Der
-    // Knopf im Kopf zählt nicht – ihn zeichnet niemand neu.
+    // Knopf im Kopf und der Filter zählen nicht – sie bleiben stehen.
     let wartet = false;
+    const imWeg = () => inhalt.contains(document.activeElement) && !filter.kasten.contains(document.activeElement);
     function zeichneBald() {
-      if (inhalt.contains(document.activeElement) && document.activeElement !== document.body) {
+      if (imWeg()) {
         if (wartet) return;
         wartet = true;
         inhalt.addEventListener("focusout", function weiter() {
           window.setTimeout(() => {
-            if (inhalt.contains(document.activeElement)) return;
+            if (imWeg()) return;
             inhalt.removeEventListener("focusout", weiter);
             wartet = false;
             zeichne();
@@ -4602,6 +5064,107 @@
       zeichne();
     }
 
+    /*
+     * Der Filter: woher die Runden kommen, und die Schalter für die Zeit. Sie
+     * wählen dieselben Balken wie ein Tipp auf einen Balken – «Heute» ist der
+     * von heute. «Aufheben» zeigt wieder alles; ob die Balken Tage, Wochen
+     * oder Monate sind, bleibt.
+     */
+    function baueFilter() {
+      const kasten = el("section", "adm-aktiv-kasten adm-aktiv-filter");
+      const kopf = el("div", "adm-aktiv-teilkopf");
+      const quelle = el("select", "adm-feld adm-aktiv-quelle");
+      quelle.setAttribute("aria-label", "Welche Runden");
+      const weg = knopf("Aufheben", "adm-knopf-text adm-filter-weg", () => {
+        aktivSicht.quelle = "alle";
+        aktivSicht.wahl.clear();
+        aktivSicht.anker = 0;
+        aendere();
+        quelle.focus({ preventScroll: true });
+      });
+      kopf.append(el("h3", "adm-aktiv-ueber", "Filter"), weg);
+      quelle.addEventListener("change", () => {
+        // Ein einzelnes Turnier hat seine eigenen Balken.
+        if (quelle.value.startsWith("t:") || aktivSicht.quelle.startsWith("t:")) {
+          aktivSicht.wahl.clear();
+          aktivSicht.anker = 0;
+        }
+        aktivSicht.quelle = quelle.value;
+        aendere();
+      });
+      const zeit = el("div", "adm-filter-tiers adm-aktiv-zeit");
+      zeit.setAttribute("role", "group");
+      zeit.setAttribute("aria-label", "Welche Zeit");
+      kasten.append(kopf, quelle, zeit);
+
+      // Die Turniere, die schon begonnen haben, die neuesten zuerst.
+      let stehen = "";
+      function auswahl(jetzt) {
+        const lage = (t) => tn()?.lage?.(t, jetzt) || "laeuft";
+        const da = stand.turniere.filter((t) => lage(t) !== "geplant").sort((a, b) => b.startMs - a.startMs);
+        const text = (t) => {
+          const w = istWochencup(t) ? tn()?.woche?.aus?.(t.id) : null;
+          return `${w ? `${w.kurz} · ${w.tage}` : t.name}${lage(t) === "laeuft" ? " · läuft" : ""}`;
+        };
+        const gruppen = [
+          ["", AKTIV_QUELLEN.map(([wert, wort]) => [wert, wort])],
+          ["Eine Woche des Wochencups", da.filter(istWochencup).map((t) => [`t:${t.id}`, text(t)])],
+          ["Ein Turnier", da.filter((t) => !istWochencup(t)).map((t) => [`t:${t.id}`, text(t)])],
+        ];
+        // Von vorhin gewählt, aber noch nicht geladen.
+        if (!gruppen.some(([, liste]) => liste.some(([wert]) => wert === aktivSicht.quelle))) gruppen[0][1].push([aktivSicht.quelle, "Wird geladen..."]);
+        const neu = JSON.stringify(gruppen);
+        if (neu !== stehen) {
+          stehen = neu;
+          quelle.replaceChildren(...gruppen.filter(([, liste]) => liste.length).flatMap(([wort, liste]) => {
+            const optionen = liste.map(([wert, name]) => new Option(name, wert));
+            if (!wort) return optionen;
+            const gruppe = el("optgroup");
+            gruppe.label = wort;
+            gruppe.append(...optionen);
+            return [gruppe];
+          }));
+        }
+        quelle.value = aktivSicht.quelle;
+      }
+
+      // Welche Schalter es gibt: der laufende Balken, der davor, die letzten
+      // paar – und alle, die dastehen.
+      function zeiten(f, jetzt) {
+        const w = AKTIV_ARTEN[f.art];
+        const hier = f.balken.findIndex((b) => b.vonMs <= jetzt && jetzt < b.bisMs);
+        const von = (i, bis) => f.balken.slice(i, bis).map((b) => b.vonMs);
+        const liste = [];
+        if (hier >= 0) liste.push([w.jetzt, von(hier, hier + 1)]);
+        if (hier > 0) liste.push([w.davor, von(hier - 1, hier)]);
+        if (hier >= w.letzte) liste.push([`${w.letzte} ${w.wort}`, von(hier - w.letzte + 1, hier + 1)]);
+        const alle = !f.fest ? `${f.balken.length} ${w.wort}` : istWochencup(f.t) ? "Ganze Woche" : "Ganzes Turnier";
+        return [...liste, [alle, []]];
+      }
+      function zeige(f, jetzt) {
+        kasten.classList.toggle("ist-gefiltert", aktivGefiltert());
+        weg.hidden = !aktivGefiltert();
+        auswahl(jetzt);
+        zeit.hidden = f.wartet;
+        if (f.wartet) return;
+        const schalter = zeiten(f, jetzt);
+        // Die Schalter selbst bleiben stehen – mit dem Fokus darin.
+        while (zeit.childElementCount > schalter.length) zeit.lastChild.remove();
+        while (zeit.childElementCount < schalter.length) zeit.append(knopf("", "adm-chip", () => {}));
+        schalter.forEach(([wort, wahl], i) => {
+          const b = zeit.children[i];
+          b.textContent = wort;
+          b.setAttribute("aria-pressed", String(wahl.length === aktivSicht.wahl.size && wahl.every((v) => aktivSicht.wahl.has(v))));
+          b.onclick = () => {
+            aktivSicht.wahl = new Set(wahl);
+            aktivSicht.anker = wahl[wahl.length - 1] || 0;
+            aendere();
+          };
+        });
+      }
+      return { kasten, zeige };
+    }
+
     // Der Kopf: «Mia spielt Liftboy», «Leo: Auge des Sturms · Mia: Liftboy» –
     // sind es viele, nur die Namen. Sonst, wer zuletzt was spielte.
     function zeichneLage() {
@@ -4610,10 +5173,8 @@
       if (liveJetzt.length === 1) satz = `${liveJetzt[0].name} spielt ${titel(liveJetzt[0].spiel)}`;
       else if (spielen && liveJetzt.length <= AKTIV_LIVE_KOPF) satz = liveJetzt.map((s) => `${s.name}: ${titel(s.spiel)}`).join(" · ");
       else if (spielen) satz = mini().spielenSatz(liveJetzt.map((s) => s.name));
-      else if (gerechnet?.zuletzt) {
-        const r = gerechnet.zuletzt;
-        satz = `Zuletzt gespielt: ${r.wer} · ${titel(r.game)} · ${vorText(r.zeitMs)}`;
-      } else if (gerechnet) satz = `In den letzten ${AKTIV_TAGE} Tagen hat niemand gespielt.`;
+      else if (zuletzt) satz = `Zuletzt gespielt: ${zuletzt.wer} · ${titel(zuletzt.game)} · ${vorText(zuletzt.zeitMs)}`;
+      else if (gelesen) satz = `In den letzten ${AKTIV_TAGE} Tagen hat niemand gespielt.`;
       if (lage.textContent === satz && lage.classList.contains("ist-jetzt") === spielen) return;
       lage.classList.toggle("ist-jetzt", spielen);
       lage.replaceChildren(...(spielen ? [el("span", "adm-aktiv-puls")] : []), el("span", "", satz));
@@ -4665,9 +5226,17 @@
       if (gelesen) zeichneBald();
     }
 
-    function zahlenGruppe(ueber, z, klasse) {
-      const gruppe = el("section", `adm-aktiv-kasten adm-aktiv-gruppe ${klasse}`.trim());
-      gruppe.append(el("h3", "adm-aktiv-ueber", ueber));
+    // Die Zahlen über das, was im Filter steht – darüber, was das ist.
+    function zahlenTeil(a, worte, da) {
+      const gruppe = el("section", `adm-aktiv-kasten adm-aktiv-gruppe${aktivGefiltert() ? " ist-gefiltert" : ""}`);
+      gruppe.append(el("h3", "adm-aktiv-ueber", worte.titel));
+      if (worte.dazu) gruppe.append(el("p", "adm-aktiv-dazu", worte.dazu));
+      if (!a) {
+        gruppe.append(fehlt(da));
+        if (da.fehler) gruppe.append(knopf("Noch einmal", "adm-knopf-klein adm-knopf-hell", () => aendere()));
+        return gruppe;
+      }
+      const z = a.zahlen;
       const reihe = el("div", "adm-aktiv-zahlen");
       [
         [el("strong", "", String(z.spieler)), "Spieler"],
@@ -4697,41 +5266,73 @@
       return gruppe;
     }
 
-    // Die Spielzeit je Tag: ein Balken je Tag, heute ganz rechts. Beschriftet
-    // sind nur heute und der längste Tag; alles andere sagt der Hinweis über
-    // dem Balken (Zeiger oder Fokus) und sein Name für Vorleser.
+    // Die Spielzeit: ein Balken je Tag, je Woche oder je Monat – der Schalter
+    // oben rechts –, der laufende ganz rechts. Beschriftet sind nur er und
+    // der längste; alles andere sagt der Hinweis über dem Balken (Zeiger oder
+    // Fokus) und sein Name für Vorleser.
     //
-    // Ein Tipp wählt einen Tag, unten steht dann nur er (noch einmal: alle).
-    // Mehrere: mit Ctrl oder ⌘ dazu oder ab, mit Shift von–bis – und wo es
-    // keine Tasten gibt, schaltet «Mehrere Tage» jeden Tipp aufs Dazuwählen.
+    // Ein Tipp wählt einen Balken, und die ganze Aktivität zeigt nur noch ihn
+    // (noch einmal: alle). Mehrere: mit Ctrl oder ⌘ dazu oder ab, mit Shift
+    // von–bis – und wo es keine Tasten gibt, schaltet «Mehrere Tage» jeden
+    // Tipp aufs Dazuwählen.
     // Kommt nach dem Ctrl+Klick am Mac (Kontextmenü) doch noch ein Klick,
     // zählt er nicht. Jeder neue Druck gibt wieder frei.
     let ohneKlick = false;
-    function tagesBalken(a) {
-      const wahl = aktivSicht.tage;
+    // Über Wochen und Monate sind es viele Stunden: kurz genug für die Säule.
+    const dauerKurz = (ms) => (ms < STUNDE ? dauerText(ms) : `${ms < 10 * STUNDE ? String(Math.round(ms / (STUNDE / 10)) / 10).replace(".", ",") : Math.round(ms / STUNDE)} h`);
+    function balkenTeil(f, a, da, jetzt) {
+      const { wahl } = aktivSicht;
+      const w = AKTIV_ARTEN[f.art];
       const figur = el("figure", "adm-aktiv-kasten adm-aktiv-tage");
       const unter = el("figcaption", "adm-aktiv-ueber adm-tage-kopf");
-      const mehrfach = el("button", "adm-tage-mehrere", "Mehrere Tage");
+      const arten = el("div", "adm-filter-tiers adm-tage-arten");
+      arten.setAttribute("role", "group");
+      arten.setAttribute("aria-label", "Ein Balken je Tag, Woche oder Monat");
+      Object.entries(AKTIV_ARTEN).forEach(([art, { wort, je }]) => {
+        const b = knopf(wort, "adm-chip", () => {
+          if (f.art === art) return;
+          aktivSicht.art = art;
+          aktivSicht.wahl.clear();
+          aktivSicht.anker = 0;
+          aendere(`art-${art}`);
+        });
+        b.dataset.fokus = `art-${art}`;
+        b.dataset.art = art;
+        b.setAttribute("aria-pressed", String(f.art === art));
+        b.disabled = f.fest && f.art !== art;
+        b.title = b.disabled ? "Dieses Turnier ist kurz: Hier steht jeder seiner Tage." : `Ein Balken je ${je}`;
+        arten.append(b);
+      });
+      unter.append(el("span", "", `Spielzeit je ${w.je}${f.art === "wochen" ? " (KW)" : ""}`), arten);
+      figur.append(unter);
+      if (!a) {
+        const leer = fehlt(da);
+        leer.classList.add("adm-tage-laedt");
+        figur.append(leer);
+        return figur;
+      }
+      const mehrfach = el("button", "adm-tage-mehrere", w.mehrere);
       mehrfach.type = "button";
-      mehrfach.title = "Eingeschaltet wählt jeder Tipp einen Tag dazu oder ab – wie mit gedrückter Ctrl- oder ⌘-Taste.";
+      mehrfach.dataset.fokus = "mehrere";
+      mehrfach.title = `Eingeschaltet wählt jeder Tipp ${f.art === "tage" ? "einen Tag" : f.art === "wochen" ? "eine Woche" : "einen Monat"} dazu oder ab – wie mit gedrückter Ctrl- oder ⌘-Taste.`;
       mehrfach.setAttribute("aria-pressed", String(aktivSicht.mehrfach));
       mehrfach.addEventListener("click", () => {
         aktivSicht.mehrfach = !aktivSicht.mehrfach;
         mehrfach.setAttribute("aria-pressed", String(aktivSicht.mehrfach));
       });
-      unter.append(el("span", "", `Spielzeit je Tag · ${AKTIV_TAGE} Tage`), mehrfach);
-      const reihe = el("div", `adm-tage${wahl.size ? " hat-wahl" : ""}`);
+      const reihe = el("div", `adm-tage${wahl.size ? " hat-wahl" : ""} ist-${f.art}`);
+      reihe.style.setProperty("--adm-n", a.balken.length);
       const frei = () => { ohneKlick = false; };
       reihe.addEventListener("pointerdown", frei, true);
       reihe.addEventListener("keydown", frei, true);
       reihe.setAttribute("role", "group");
-      reihe.setAttribute("aria-label", `Spielzeit der letzten ${AKTIV_TAGE} Tage. Ein Tipp auf einen Tag zeigt unten nur ihn; mit Ctrl, ⌘ oder «Mehrere Tage» mehrere, mit Shift von bis.`);
+      reihe.setAttribute("aria-label", `Spielzeit je ${w.je}. Ein Tipp auf einen Balken zeigt in der ganzen Aktivität nur ihn; mit Ctrl, ⌘ oder «${w.mehrere}» mehrere, mit Shift von bis.`);
       const waehle = (t, { mehr = false, spanne = false } = {}) => {
-        const hier = a.tage.indexOf(t);
-        const dort = spanne ? a.tage.findIndex((x) => x.vonMs === aktivSicht.anker) : -1;
+        const hier = a.balken.indexOf(t);
+        const dort = spanne ? a.balken.findIndex((x) => x.vonMs === aktivSicht.anker) : -1;
         if (dort >= 0) {
           if (!mehr) wahl.clear();
-          for (let i = Math.min(hier, dort); i <= Math.max(hier, dort); i += 1) wahl.add(a.tage[i].vonMs);
+          for (let i = Math.min(hier, dort); i <= Math.max(hier, dort); i += 1) wahl.add(a.balken[i].vonMs);
         } else {
           if (mehr) {
             if (wahl.has(t.vonMs)) wahl.delete(t.vonMs);
@@ -4743,9 +5344,7 @@
           }
           aktivSicht.anker = t.vonMs;
         }
-        aktivSicht.mehr = AKTIV_SEITE;
-        zeichne();
-        inhalt.querySelector(`.adm-tag[data-tag="${t.vonMs}"]`)?.focus({ preventScroll: true });
+        aendere(`balken-${t.vonMs}`);
       };
       const tipp = el("div", "adm-tage-tipp");
       tipp.hidden = true;
@@ -4753,12 +5352,12 @@
       const tippWert = el("strong");
       const tippText = el("span");
       tipp.append(tippWert, tippText);
-      const mitMs = a.tage.some((t) => t.ms > 0);
+      const mitMs = a.balken.some((t) => t.ms > 0);
       const groesse = (t) => (mitMs ? t.ms : t.runden);
-      const max = Math.max(1, ...a.tage.map(groesse));
+      const max = Math.max(1, ...a.balken.map(groesse));
       const zeige = (knopfHier, t) => {
         tippWert.textContent = t.runden ? dauerText(t.ms) : "nicht gespielt";
-        tippText.textContent = `${datumText(t.vonMs)}${t.runden ? ` · ${zahlWort(t.runden, "Runde", "Runden")} · ${zahlWort(t.wer.size, "Spieler", "Spieler")}` : ""}`;
+        tippText.textContent = `${balkenLang(f.art, t)}${t.runden ? ` · ${zahlWort(t.runden, "Runde", "Runden")} · ${zahlWort(t.wer.size, "Spieler", "Spieler")}` : ""}`;
         tipp.hidden = false;
         const breit = figur.clientWidth;
         const halb = tipp.offsetWidth / 2;
@@ -4769,25 +5368,50 @@
         tipp.style.top = `${Math.round(Math.max(oben - 6, tipp.offsetHeight + 4))}px`;
       };
       const verstecke = () => { tipp.hidden = true; };
-      a.tage.forEach((t, i) => {
-        const heute = i === a.tage.length - 1;
+      // Unter der Säule zwei Zeilen: «Mo» und «29.», die Kalenderwoche «52»
+      // und «21.12.», «Dez» und «2026». Am Handy bleibt die erste.
+      const beschriftung = (t) => {
+        const d = new Date(t.vonMs);
+        const name = el("span", "adm-tag-name");
+        const datum = el("span", "adm-tag-datum");
+        if (f.art === "wochen") {
+          name.textContent = String(wochenNummer(t));
+          datum.textContent = `${d.getDate()}.${d.getMonth() + 1}.`;
+        } else if (f.art === "monate") {
+          name.textContent = MONAT[d.getMonth()].slice(0, 3);
+          datum.textContent = String(d.getFullYear());
+        } else {
+          name.textContent = WOCHENTAG[d.getDay()];
+          datum.textContent = `${d.getDate()}.`;
+        }
+        return [name, datum];
+      };
+      a.balken.forEach((t) => {
+        const heute = t.vonMs <= jetzt && jetzt < t.bisMs;
+        const spaeter = t.vonMs > jetzt;
         const gewaehlt = wahl.has(t.vonMs);
         const tag = el("button", `adm-tag${heute ? " ist-heute" : ""}${t.runden ? "" : " ist-leer"}`);
         tag.type = "button";
         tag.dataset.tag = String(t.vonMs);
+        tag.dataset.fokus = `balken-${t.vonMs}`;
+        // Ein Tag des Turniers, der noch kommt.
+        tag.disabled = spaeter && !t.runden;
         tag.setAttribute("aria-pressed", String(gewaehlt));
-        tag.setAttribute("aria-label", `${datumText(t.vonMs)}: ${t.runden ? `${dauerText(t.ms)}, ${zahlWort(t.runden, "Runde", "Runden")}, ${zahlWort(t.wer.size, "Spieler", "Spieler")}` : "nicht gespielt"}`);
+        tag.setAttribute("aria-label", `${balkenLang(f.art, t)}: ${t.runden ? `${dauerText(t.ms)}, ${zahlWort(t.runden, "Runde", "Runden")}, ${zahlWort(t.wer.size, "Spieler", "Spieler")}` : spaeter ? "kommt noch" : "nicht gespielt"}`);
         const saeule = el("span", "adm-tag-saeule");
         const balken = el("span", "adm-tag-balken");
         const anteil = groesse(t) / max;
-        balken.style.height = groesse(t) > 0 ? `max(3px, ${(anteil * 100).toFixed(1)}%)` : "0";
-        if (t.runden && (heute || groesse(t) === max)) balken.append(el("span", "adm-tag-wert", mitMs ? dauerText(t.ms) : String(t.runden)));
+        // Der längste ist 78 % hoch (styles.css), darüber steht seine Zahl.
+        balken.style.height = groesse(t) > 0 ? `max(3px, ${(anteil * 78).toFixed(1)}%)` : "0";
+        if (t.runden && (heute || groesse(t) === max)) balken.append(el("span", "adm-tag-wert", !mitMs ? String(t.runden) : f.art === "tage" ? dauerText(t.ms) : dauerKurz(t.ms)));
         saeule.append(balken);
-        const d = new Date(t.vonMs);
-        tag.append(saeule, el("span", "adm-tag-name", WOCHENTAG[d.getDay()]), el("span", "adm-tag-datum", `${d.getDate()}.`));
-        tag.addEventListener("pointerenter", () => zeige(tag, t));
+        tag.append(saeule, ...beschriftung(t));
+        // Der Hinweis hilft mit der Maus und mit den Tasten. Nach einem Tipp
+        // mit dem Finger steht dasselbe schon in den Zahlen darüber – er
+        // bliebe nur über den Schaltern stehen.
+        tag.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") zeige(tag, t); });
         tag.addEventListener("pointerleave", verstecke);
-        tag.addEventListener("focus", () => zeige(tag, t));
+        tag.addEventListener("focus", () => { if (tag.matches(":focus-visible")) zeige(tag, t); });
         tag.addEventListener("blur", verstecke);
         tag.addEventListener("click", (e) => {
           if (ohneKlick) {
@@ -4805,9 +5429,11 @@
         });
         reihe.append(tag);
       });
-      const hinweis = el("p", "adm-tage-hinweis", "Klick: ein Tag · Ctrl/⌘: dazu · Shift: von–bis");
+      const fuss = el("div", "adm-tage-fuss");
+      const hinweis = el("p", "adm-tage-hinweis", `Klick: ${w.einer} · Ctrl/⌘: dazu · Shift: von–bis`);
       hinweis.setAttribute("aria-hidden", "true");
-      figur.append(unter, reihe, hinweis, tipp);
+      fuss.append(hinweis, mehrfach);
+      figur.append(reihe, fuss, tipp);
       return figur;
     }
 
@@ -4820,30 +5446,28 @@
       return kasten;
     }
 
-    function spielerTeil(a, jetzt) {
-      const wahl = aktivSicht.tage;
-      const zurueck = wahl.size
-        ? knopf("Alle Tage", "adm-knopf-klein adm-knopf-hell adm-aktiv-alle", () => {
-          wahl.clear();
+    function spielerTeil(a, worte, da, jetzt) {
+      const zurueck = aktivSicht.wahl.size
+        ? knopf(AKTIV_ARTEN[a?.f.art || aktivSicht.art].alle, "adm-knopf-klein adm-knopf-hell adm-aktiv-alle", () => {
+          aktivSicht.wahl.clear();
           aktivSicht.anker = 0;
-          aktivSicht.mehr = AKTIV_SEITE;
-          zeichne();
+          aendere();
         })
         : null;
-      const ueber = !wahl.size ? "Zuletzt gespielt" : wahl.size === 1 ? `Gespielt am ${datumText([...wahl][0])}` : `Gespielt an ${wahl.size} Tagen`;
-      const kasten = teil("adm-aktiv-zuletzt", ueber, zurueck);
-      const leute = aktivJeSpieler(a, wahl, liveJetzt, jetzt);
-      if (!leute.length) {
-        kasten.append(el("p", "adm-hinweis", !wahl.size ? `In den letzten ${AKTIV_TAGE} Tagen hat niemand gespielt.`
-          : wahl.size === 1 ? "An diesem Tag hat niemand gespielt." : "An diesen Tagen hat niemand gespielt."));
+      const kasten = teil("adm-aktiv-zuletzt", worte.gespielt, zurueck);
+      if (!a) {
+        kasten.append(fehlt(da));
         return kasten;
       }
-      // Was über allen steht: die Tage, und wie viel zusammen.
-      const runden = leute.reduce((n, p) => n + p.runden.length, 0);
-      const ms = leute.reduce((n, p) => n + p.ms, 0);
-      const wo = !wahl.size ? `Letzte ${AKTIV_TAGE} Tage` : wahl.size > 1 ? tageText(wahl, a.tage) : "";
+      const leute = aktivJeSpieler(a, liveJetzt, jetzt);
+      if (!leute.length) {
+        kasten.append(el("p", "adm-hinweis", worte.satz("hat", "niemand gespielt.")));
+        return kasten;
+      }
+      // Was über allen steht: die Tage und der Filter, und wie viel zusammen.
+      const { runden, ms } = a.zahlen;
       kasten.append(el("p", "adm-aktiv-wahl",
-        [wo, zahlWort(leute.length, "Spieler", "Spieler"), zahlWort(runden, "Runde", "Runden"), dauerText(ms)].filter(Boolean).join(" · ")));
+        [worte.wo, zahlWort(leute.length, "Spieler", "Spieler"), zahlWort(runden, "Runde", "Runden"), dauerText(ms)].filter(Boolean).join(" · ")));
       const gezeigt = leute.slice(0, aktivSicht.mehr);
       const liste = el("div", "adm-spielerliste");
       gezeigt.forEach((p) => liste.append(spielerKarte(p, a, jetzt)));
@@ -4861,7 +5485,7 @@
     // Wann: «seit 20:09», «gestern 21:36 – 23:25» – oder über mehrere Tage
     // «zuletzt heute 20:38 · an 3 Tagen».
     function spielerZeit(p, jetzt) {
-      const tage = p.tage.size;
+      const tage = p.jeTag.size;
       const an = tage > 1 ? ` · an ${tage} Tagen` : "";
       if (p.seitMs) return `seit ${uhrText(p.seitMs)}${an}`;
       if (tage > 1) return `zuletzt ${vorText(p.bisMs, jetzt)}${an}`;
@@ -4870,20 +5494,21 @@
       return uhrText(p.vonMs) === uhrText(p.bisMs) ? von : `${von}\u00a0– ${uhrText(p.bisMs)}`;
     }
 
-    // Die AKTIV_TAGE Tage klein, wie oben: wann dieser Name wie lange spielte.
-    function spielerTage(p, a) {
-      const streifen = el("div", `adm-spieler-tage${aktivSicht.tage.size ? " hat-wahl" : ""}`);
+    // Die Balken klein, wie oben: wann dieser Name wie lange spielte.
+    function spielerTage(p, a, jetzt) {
+      const streifen = el("div", `adm-spieler-tage${aktivSicht.wahl.size ? " hat-wahl" : ""}`);
+      streifen.style.setProperty("--adm-n", a.balken.length);
       streifen.setAttribute("aria-hidden", "true");
       const groesse = (d) => d.ms || d.runden * 1000;
-      const max = Math.max(1, ...[...p.tageAlle.values()].map(groesse));
-      a.tage.forEach((t, i) => {
-        const d = p.tageAlle.get(t.vonMs);
-        const tag = el("span", `adm-spieler-tag${i === a.tage.length - 1 ? " ist-heute" : ""}${aktivSicht.tage.has(t.vonMs) ? " ist-gewaehlt" : ""}`);
+      const max = Math.max(1, ...[...p.jeBalken.values()].map(groesse));
+      a.balken.forEach((t) => {
+        const d = p.jeBalken.get(t.vonMs);
+        const tag = el("span", `adm-spieler-tag${t.vonMs <= jetzt && jetzt < t.bisMs ? " ist-heute" : ""}${aktivSicht.wahl.has(t.vonMs) ? " ist-gewaehlt" : ""}`);
         if (d) {
           const balken = el("span", "adm-spieler-tagbalken");
           balken.style.height = `max(3px, ${((groesse(d) / max) * 100).toFixed(1)}%)`;
           tag.append(balken);
-          tag.title = `${datumText(t.vonMs)}: ${dauerText(d.ms)}, ${zahlWort(d.runden, "Runde", "Runden")}`;
+          tag.title = `${balkenLang(a.f.art, t)}: ${dauerText(d.ms)}, ${zahlWort(d.runden, "Runde", "Runden")}`;
         } else tag.classList.add("ist-leer");
         streifen.append(tag);
       });
@@ -4970,13 +5595,15 @@
       const runden = el("ol", "adm-spieler-runden");
       runden.id = `adm-runden-${kennung}`;
       auf.setAttribute("aria-controls", runden.id);
+      // Höchstens AKTIV_RUNDEN auf einmal, «Weitere» holt die nächsten.
       const fuelle = () => {
         if (runden.childElementCount) return;
+        const bis = aktivSicht.rundenBis.get(p.schluessel) || AKTIV_RUNDEN;
         let tagZuvor = 0;
-        p.runden.slice().reverse().forEach((r) => {
+        p.runden.slice(-bis).reverse().forEach((r) => {
           const tag = tagesAnfang(r.zeitMs);
-          if (p.tage.size > 1 && tag !== tagZuvor) {
-            const anTag = p.tageAlle.get(tag);
+          if (p.jeTag.size > 1 && tag !== tagZuvor) {
+            const anTag = p.jeTag.get(tag);
             runden.append(el("li", "adm-runden-tag", `${tagName(tag, jetzt)} · ${zahlWort(anTag.runden, "Runde", "Runden")} · ${dauerText(anTag.ms)}`));
           }
           tagZuvor = tag;
@@ -4987,10 +5614,22 @@
           spiel.append(el("span", "adm-runde-spielname", titel(r.game)));
           const marke = aktivMarke(r);
           if (marke) spiel.append(marke);
-          if (r.quelle) spiel.append(woherMarke(r, false));
+          // Mit einem einzelnen Turnier im Filter ist jede daraus – dann
+          // steht nur da, welche aus einem Multiplayer kam.
+          if (r.quelle && !(a.f.t && r.quelle === "turnier")) spiel.append(woherMarke(r, Boolean(a.f.t)));
           li.append(wann, spiel, el("strong", "adm-runde-punkte", punkteText(r.game, r.punkte)), el("span", "adm-runde-dauer", rundenDauer(r.ms)));
           runden.append(li);
         });
+        const rest = p.runden.length - bis;
+        if (rest > 0) {
+          const li = el("li", "adm-runden-rest");
+          li.append(knopf(`Weitere ${Math.min(rest, AKTIV_RUNDEN)} von ${rest}`, "adm-knopf-hell adm-aktiv-mehr", () => {
+            aktivSicht.rundenBis.set(p.schluessel, bis + AKTIV_RUNDEN);
+            runden.replaceChildren();
+            fuelle();
+          }));
+          runden.append(li);
+        }
       };
       const setze = (an) => {
         auf.setAttribute("aria-expanded", String(an));
@@ -5008,7 +5647,7 @@
       auswertung.title = `Auswertung von ${p.name}`;
       auswertung.addEventListener("click", () => zeigeAuswertung(stand, p.schluessel, neuLaden));
       fuss.append(auf, auswertung);
-      inhalt.append(spielerTage(p, a), spiele, fuss, runden);
+      inhalt.append(spielerTage(p, a, jetzt), spiele, fuss, runden);
       klappe(offenKarte);
       karte.append(kopfS, inhalt);
       return karte;
@@ -5016,10 +5655,11 @@
 
     // Rekorde oder Bestwerte: ein Schalter, zuerst die Rekorde. Ein Bestwert
     // heisst hier einer, der kein Rekord ist.
-    function hoehepunkteTeil(a, jetzt) {
-      const kasten = teil("adm-aktiv-hoch", "Rekorde und Bestwerte");
+    function hoehepunkteTeil(a, worte, jetzt) {
+      const kasten = teil("adm-aktiv-hoch", `Rekorde und Bestwerte · ${worte.kurz}`);
+      if (a.f.t) kasten.append(el("p", "adm-aktiv-dazu", `Es zählt nur, was in ${istWochencup(a.f.t) ? "diesem Wochencup" : "diesem Turnier"} gespielt wurde.`));
       if (!a.hoehepunkte.length) {
-        kasten.append(el("p", "adm-hinweis", `Keine neuen Rekorde oder Bestwerte in den letzten ${AKTIV_TAGE} Tagen.`));
+        kasten.append(el("p", "adm-hinweis", `Keine neuen Rekorde oder Bestwerte ${worte.ende}.`));
         return kasten;
       }
       const je = {
@@ -5035,10 +5675,10 @@
           if (art === wert) return;
           aktivSicht.hochArt = wert;
           aktivSicht.alleHoch = false;
-          zeichne();
-          inhalt.querySelector(`.adm-hoch-wahl [data-art="${wert}"]`)?.focus({ preventScroll: true });
+          zeichne(`hoch-${wert}`);
         });
         b.dataset.art = wert;
+        b.dataset.fokus = `hoch-${wert}`;
         b.setAttribute("aria-pressed", String(art === wert));
         b.append(el("span", "adm-hoch-anzahl", String(je[wert].length)));
         schalter.append(b);
@@ -5046,7 +5686,7 @@
       kasten.append(schalter);
       const alle = je[art];
       if (!alle.length) {
-        kasten.append(el("p", "adm-hinweis", `Keine neuen ${art === "rekord" ? "Rekorde" : "Bestwerte"} in den letzten ${AKTIV_TAGE} Tagen.`));
+        kasten.append(el("p", "adm-hinweis", `Keine neuen ${art === "rekord" ? "Rekorde" : "Bestwerte"} ${worte.ende}.`));
         return kasten;
       }
       const liste = el("ul", "adm-aktiv-liste");
@@ -5073,10 +5713,12 @@
       return kasten;
     }
 
-    function neuTeil(a, jetzt) {
-      const kasten = teil("adm-aktiv-neu", "Neu dabei");
+    // Zum ersten Mal überhaupt gespielt – mit einem Filter nur, wer auch
+    // darin gespielt hat.
+    function neuTeil(a, worte, jetzt) {
+      const kasten = teil("adm-aktiv-neu", `Neu dabei · ${worte.kurz}`);
       if (!a.neu.length) {
-        kasten.append(el("p", "adm-hinweis", `In den letzten ${AKTIV_TAGE} Tagen ist niemand neu dazugekommen.`));
+        kasten.append(el("p", "adm-hinweis", worte.satz("ist", "niemand neu dazugekommen.")));
         return kasten;
       }
       const liste = el("ul", "adm-aktiv-liste");
@@ -5178,15 +5820,11 @@
       return kasten;
     }
 
-    // Wie «Zuletzt gespielt»: über die Tage, die oben gewählt sind.
-    function meistTeil(a) {
-      const wahl = aktivSicht.tage;
-      const wann = !wahl.size ? `${AKTIV_TAGE} Tage` : wahl.size === 1 ? tagKurz([...wahl][0]) : `${wahl.size} Tage`;
-      const kasten = teil("adm-aktiv-meist", `Meistgespielt · ${wann}`);
-      const meist = aktivMeist(a, wahl);
+    function meistTeil(a, worte) {
+      const kasten = teil("adm-aktiv-meist", `Meistgespielt · ${worte.kurz}`);
+      const meist = aktivMeist(a);
       if (!meist.length) {
-        kasten.append(el("p", "adm-hinweis", !wahl.size ? `In den letzten ${AKTIV_TAGE} Tagen wurde nichts gespielt.`
-          : wahl.size === 1 ? "An diesem Tag wurde nichts gespielt." : "An diesen Tagen wurde nichts gespielt."));
+        kasten.append(el("p", "adm-hinweis", worte.satz("wurde", "nichts gespielt.")));
         return kasten;
       }
       const liste = el("ul", "adm-aktiv-liste");
@@ -5220,6 +5858,17 @@
 
     // Ebenso, wer gerade spielt.
     liveAus = aktivLive(stand, beiLive);
+
+    // Und die Turniere: Mit ihnen füllt sich der Filter, und ein gewähltes
+    // zeigt seine Runden. Gemeldet wird auch vieles andere (stand.melde).
+    let turniereVon = stand.turniere;
+    const beiTurnieren = () => {
+      if (stand.turniere === turniereVon) return;
+      turniereVon = stand.turniere;
+      if (meins()) zeichneBald();
+    };
+    stand.hoerer.add(beiTurnieren);
+    turniereAus = () => stand.hoerer.delete(beiTurnieren);
 
     aktivLaden(stand)
       .then((g) => {

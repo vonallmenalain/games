@@ -8601,8 +8601,9 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 
 /* --- Die Aktivität oben ------------------------------------------------------
    Wer zuletzt gespielt hat, was, wie lange – und was dabei an Rekorden fiel
-   (admin.js, baueAktivitaet). Oben die Zahlen und die Spielzeit je Tag,
-   darunter links die Sitzungen, rechts Rekorde, Neue, Meistgespieltes.
+   (admin.js, baueAktivitaet). Oben der Filter, die Zahlen dazu und die
+   Spielzeit je Tag, Woche oder Monat, darunter links die Spieler, rechts
+   Rekorde, Neue, Meistgespieltes – alles über das, was im Filter steht.
    Ein Bereich zum Aufklappen wie die übrigen (.adm-block, .adm-klapp); im
    Kopf steht statt einer Zahl, wer gerade spielt oder wer zuletzt. Anders
    als die Tabellen darunter scrollt sie nicht quer. */
@@ -8645,8 +8646,21 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-aktiv-mehr { align-self: flex-start; margin-top: 10px; padding: 6px 14px; font-size: 0.82rem; }
 .adm-aktiv-alle { flex: 0 0 auto; }
 
-/* Heute und die letzten 7 Tage: drei Zahlen. */
-.adm-aktiv-gruppe.ist-heute { border-color: rgba(254, 121, 113, 0.32); background: rgba(254, 121, 113, 0.06); }
+/* Der Filter: woher die Runden kommen, darunter die Schalter für die Zeit.
+   Gilt einer, sind er und die Zahlen daneben koralle gerahmt. */
+.adm-aktiv-filter { display: flex; flex-direction: column; align-items: flex-start; }
+.adm-aktiv-filter .adm-aktiv-teilkopf { align-self: stretch; min-height: 1.2rem; }
+.adm-aktiv-filter .adm-filter-weg { min-height: 0; }
+.adm-aktiv-quelle { flex: 0 0 auto; width: 100%; padding: 8px 12px; font-size: 0.9rem; }
+/* Vier Schalter brechen um: dann eine abgerundete Fläche, keine Pille. */
+.adm-aktiv-zeit { max-width: 100%; margin-top: 10px; border-radius: 18px; }
+.adm-aktiv-zeit[hidden] { display: none; }
+.adm-aktiv-zeit .adm-chip { min-height: 32px; }
+.adm-aktiv-filter.ist-gefiltert,
+.adm-aktiv-gruppe.ist-gefiltert { border-color: rgba(254, 121, 113, 0.32); background: rgba(254, 121, 113, 0.06); }
+
+/* Die Zahlen: drei, und darunter, wer es war. */
+.adm-aktiv-dazu { margin: -5px 0 10px; font-size: 0.78rem; font-weight: 700; color: var(--ar-leise); font-variant-numeric: tabular-nums; }
 .adm-aktiv-zahlen { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px 18px; }
 .adm-aktiv-zahl { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .adm-aktiv-zahl strong {
@@ -8676,15 +8690,21 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-aktiv-kopfknopf:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .adm-aktiv-leute-mehr { margin-left: 2px; font-size: 0.74rem; font-weight: 800; color: var(--ar-leise); }
 
-/* Die Spielzeit je Tag. Säulen höchstens 24 px breit, oben gerundet, unten
-   auf einer Linie; heute in voller Koralle, die anderen Tage gedämpft. */
+/* Die Spielzeit je Tag, Woche oder Monat (--adm-n: so viele Säulen).
+   Säulen höchstens 24 px breit, oben gerundet, unten auf einer Linie; die
+   laufende in voller Koralle, die anderen gedämpft. */
 .adm-aktiv-tage { position: relative; display: flex; flex-direction: column; }
-.adm-tage-kopf { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.adm-tage-kopf { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; }
+.adm-tage-arten { flex: 0 0 auto; margin: -5px -4px -5px 0; letter-spacing: 0; text-transform: none; }
+.adm-tage-arten .adm-chip { min-height: 0; padding: 3px 10px; font-size: 0.72rem; }
+.adm-tage-arten .adm-chip:disabled { opacity: 0.4; cursor: default; }
+.adm-tage-laedt { flex: 1 1 auto; min-height: 116px; margin: 0; display: grid; place-items: center; text-align: center; }
+.adm-tage-fuss { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 7px; }
 .adm-tage-mehrere {
   appearance: none;
   flex: 0 0 auto;
   min-height: 0;
-  margin: -4px 0;
+  margin: 0 0 0 auto;
   padding: 3px 10px;
   border: 1px solid var(--ar-linie);
   border-radius: 999px;
@@ -8699,8 +8719,8 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-tage-mehrere:hover { color: var(--ar-text); border-color: rgba(255, 255, 255, 0.3); }
 .adm-tage-mehrere:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .adm-tage-mehrere[aria-pressed="true"] { background: var(--ar-koralle); border-color: var(--ar-koralle); color: #1a0d0c; }
-.adm-tage { flex: 1 1 auto; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; align-items: end; user-select: none; -webkit-user-select: none; }
-.adm-tage-hinweis { margin: 6px 0 0; font-size: 0.66rem; font-weight: 700; color: var(--ar-leise); opacity: 0.8; }
+.adm-tage { flex: 1 1 auto; display: grid; grid-template-columns: repeat(var(--adm-n, 14), minmax(0, 1fr)); gap: 2px; align-items: end; user-select: none; -webkit-user-select: none; }
+.adm-tage-hinweis { min-width: 0; margin: 0; font-size: 0.66rem; font-weight: 700; color: var(--ar-leise); opacity: 0.8; }
 /* Ohne Maus und Tasten hilft «Mehrere Tage» – der Hinweis wäre nur Lärm. */
 @media (hover: none), (pointer: coarse) { .adm-tage-hinweis { display: none; } }
 .adm-tag {
@@ -8720,7 +8740,10 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   transition: none;
 }
 .adm-tag:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+/* Ein Tag des Turniers, der noch kommt. */
+.adm-tag:disabled { opacity: 0.4; cursor: default; }
 .adm-tag-saeule { position: relative; height: 84px; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid rgba(255, 255, 255, 0.16); }
+/* Der längste ist 78 % hoch (admin.js): Darüber steht seine Zahl. */
 .adm-tag-balken { position: relative; width: min(24px, 72%); max-height: 78%; border-radius: 4px 4px 0 0; background: rgba(254, 121, 113, 0.5); }
 .adm-tag.ist-heute .adm-tag-balken { background: var(--ar-koralle); }
 .adm-tag:hover .adm-tag-balken,
@@ -8740,7 +8763,7 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 }
 .adm-tag-name { font-size: 0.68rem; font-weight: 800; text-align: center; line-height: 1.1; white-space: nowrap; overflow: hidden; }
 .adm-tag.ist-heute .adm-tag-name { color: var(--ar-text); }
-.adm-tag-datum { font-size: 0.64rem; font-weight: 700; text-align: center; line-height: 1; opacity: 0.75; }
+.adm-tag-datum { font-size: 0.64rem; font-weight: 700; text-align: center; line-height: 1; opacity: 0.75; white-space: nowrap; }
 .adm-tage-tipp {
   position: absolute;
   z-index: 3;
@@ -8754,7 +8777,8 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: var(--ar-flaeche-hoch);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 8px);
 }
 .adm-tage-tipp strong { font-size: 0.95rem; font-weight: 900; color: var(--ar-text); }
 .adm-tage-tipp span { font-size: 0.74rem; font-weight: 700; color: var(--ar-leise); }
@@ -8763,7 +8787,7 @@ select.adm-feld { background-color: var(--ar-flaeche); }
    sie zusammen ergeben. Auf der Karte die Tage klein, wie oben. */
 .adm-aktiv-wahl { margin: -4px 0 10px; font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); font-variant-numeric: tabular-nums; }
 .adm-spielerliste { display: flex; flex-direction: column; gap: 8px; }
-.adm-spieler-tage { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; height: 18px; }
+.adm-spieler-tage { display: grid; grid-template-columns: repeat(var(--adm-n, 14), minmax(0, 1fr)); gap: 2px; height: 18px; }
 .adm-spieler-tag { display: flex; align-items: flex-end; justify-content: center; min-width: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
 .adm-spieler-tag.ist-leer { opacity: 0.6; }
 .adm-spieler-tagbalken { width: min(10px, 70%); border-radius: 2px 2px 0 0; background: rgba(254, 121, 113, 0.5); }
@@ -8936,6 +8960,7 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-runde-spielname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .adm-runde .adm-marke { padding: 1px 7px; font-size: 0.66rem; white-space: nowrap; }
 .adm-runde-punkte { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-runden-rest { padding: 0 6px 4px; }
 .adm-runde-dauer { color: var(--ar-leise); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Rekorde, Neue, Meistgespieltes: kurze Listen. */
@@ -9122,7 +9147,10 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   .adm-aktiv-kasten { padding: 10px 11px; }
   .adm-tag-datum { display: none; }
   .adm-spieler { padding: 9px 10px; }
-  .adm-spieler-summe { gap: 10px; }
+  .adm-tage-arten { margin: 0; }
+  /* Über Monate wird die Spielzeit lang («5 h 19 min»): untereinander,
+     sonst bleibt dem Namen kein Platz. */
+  .adm-spieler-summe { flex-direction: column; align-items: flex-end; gap: 3px; }
   /* Die Dauer bleibt auch hier stehen – genau sie interessiert. Platz macht der Name. */
   .adm-runde { grid-template-columns: 4em minmax(0, 1fr) auto auto; gap: 7px; padding: 3px 4px; font-size: 0.76rem; }
   .adm-runde .adm-marke { padding: 1px 5px; font-size: 0.6rem; }

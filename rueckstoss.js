@@ -5,10 +5,11 @@
  * Ein Tipp schiesst dorthin, der Rückstoss wirft sie in die Gegenrichtung.
  * Drei Schuss hat das Rohr, jeder Treffer füllt es wieder. Der Strahl geht
  * durch alles hindurch: ein Ballon gibt 1 Punkt, zwei hintereinander 3, drei
- * 6, vier 10 (n mal n+1, halbiert). Das Bild steigt mit ihr und sinkt nie;
- * wer unten hinausfällt, ist abgestürzt.
+ * 6, vier 10 (n mal n+1, halbiert). Je mehr auf einer Linie, desto stärker der
+ * Rückstoss nach oben: Vier tragen sie fünf- bis sechsmal so hoch wie ein Schuss ins Leere.
+ * Das Bild steigt mit ihr und sinkt nie; wer unten hinausfällt, ist abgestürzt.
  *
- * Alle 24 Einheiten Höhe beginnt eine neue Gegend: Dorffest, über den Wolken
+ * Alle 56 Einheiten Höhe beginnt eine neue Gegend: Dorffest, über den Wolken
  * (Wind), Rabenfels (Raben, tödlich, aber abschiessbar), Gewitter (Wolken, die
  * sich aufladen und senkrecht blitzen), Abendrot (auf Heissluftballonen kann
  * man landen und nachladen), Weltraum (weniger Schwerkraft, Satelliten,
@@ -60,8 +61,8 @@
     // die Kanonierin etwa 1,6 gross. y zählt nach oben, cam ist die Unterkante.
     const K = {
       TAKT_MS, KREIS: 4096, HALB: 5, HOCH: 14.5, LINIE: 7.7, MAG: 3,
-      STOSS: 9.8, WEIT: 9.4, BREMSE: 0.7, FALL: 15, ICH: 0.36, WAND: 4.5,
-      GEGEND: 24, GEGENDEN: 6, BONUS: 5,
+      STOSS: 9.8, HUB: [0, 2.4, 6.6, 10.4, 14], WEIT: 9.4, BREMSE: 0.7, FALL: 15, RAMMT: 4, ICH: 0.36, WAND: 4.5,
+      GEGEND: 56, GEGENDEN: 6, BONUS: 5,
       LADEN: 66, SCHLAG: 16, TOT: 8, SPALT: 0.62,
     };
     // Die Gegenden, von unten nach oben; danach beginnen sie von vorn, schneller.
@@ -74,7 +75,7 @@
       const S = {
         W, z: wuerfel(W.saat), tick: 0, punkte: 0, aus: false, grund: "", ereignis: [], nr: 0,
         x: 0, y: K.LINIE + 0.8, vx: 0, vy: 0, px: 0, py: K.LINIE + 0.8, mag: K.MAG, los: false, zeit: 0,
-        cam: 0, pcam: 0, camV: 0.6, gegend: 0, inGegend: 0, wind: 0, windZiel: 0, windBis: 0, sitzt: 0,
+        cam: 0, pcam: 0, camV: 0.6, gegend: 0, inGegend: 0, schub: 0, neuOben: 0, wind: 0, windZiel: 0, windBis: 0, sitzt: 0,
         bal: [], feind: [], wolke: [], heiss: [], neuBal: 0.05, neuFeind: 3, neuWolke: 1, neuHeiss: 1, leerSeit: 0,
         // Wofür es Punkte gab (für die Tafel), und was die Prüfungen wissen wollen
         zahl: { ballone: 0, reihen: 0, beste: 0, feinde: 0, schuesse: 0, treffer: 0, landungen: 0 },
@@ -89,7 +90,7 @@
       const h = Math.max(S.cam / (K.GEGEND * K.GEGENDEN), S.zeit / 110); return h < 1 ? h : 1 + 0.75 * (h - 1);
     }
     const ortVon = (S) => S.gegend % K.GEGENDEN;
-    const fallkraft = (S, k = schwere(S)) => (14.2 + 5.6 * k) * (ortVon(S) === ORT.WELTRAUM ? 0.68 : 1);
+    const fallkraft = (S, k = schwere(S)) => (14.2 + 3.8 * k) * (ortVon(S) === ORT.WELTRAUM ? 0.68 : 1);
     // So schnell steigt das Bild von selbst: Stehenbleiben geht nicht lange.
     const sog = (S, k) => 0.5 + 0.75 * k + 0.045 * Math.max(0, S.inGegend - 8);
 
@@ -110,13 +111,15 @@
       [[-1.2, -0.7], [0, 0], [1.2, -0.7]],
       [[0, 0], [0.5, -1.5], [0.5, -3], [0, -4.5]],
     ];
-    function gruppe(S, k) {
+    function gruppe(S, k, oben = false) {
       const w = S.z(), ort = ortVon(S); let i;
       if (S.zeit < 6) i = w < 0.6 ? 0 : 1; else i = w < 0.34 ? 0 : w < 0.5 ? 1 : w < 0.62 ? 2 : w < 0.73 ? 3 : w < 0.82 ? 4 : w < 0.9 ? 5 : w < 0.96 ? 6 : 7;
+      if (oben && i === 0) i = 1 + Math.floor(S.z() * 6);
       const F = FORMEN[i], spiegel = S.z() < 0.5 ? -1 : 1; let x = -3.8 + 7.6 * S.z();
       for (let n = 0; n < 4 && Math.abs(x - S.x) < 1.7; n += 1) x = -3.8 + 7.6 * S.z();
       const v = (lerp(1.7, 2.9, Math.min(1, k)) + 0.35 * clamp(k - 1, 0, 2)) * (0.88 + 0.24 * S.z()) + clamp(S.camV, 0, 4.5), gross = ort === ORT.WELTRAUM && F.length < 3 && S.z() < 0.45;
-      for (const [dx, dy] of F) ballon(S, x + dx * spiegel, S.cam - 0.9 + dy, v, { starr: F.length > 1, gross });
+      if (oben) for (const [dx, dy] of F) ballon(S, x + dx * spiegel, S.cam + K.HOCH + 1 - F[F.length - 1][1] + dy, 0.9 + 0.5 * S.z(), { starr: true, gross });
+      else for (const [dx, dy] of F) ballon(S, x + dx * spiegel, S.cam - 0.9 + dy, v, { starr: F.length > 1, gross });
       return F.length;
     }
     function feindNeu(S, k) {
@@ -142,6 +145,14 @@
     function trifft(x, y, dx, dy, o) {
       const lx = o.x - x, ly = o.y - y, l = lx * dx + ly * dy, q = lx * dy - ly * dx; return l > 0 && l < K.WEIT && (q < 0 ? -q : q) < o.r + 0.12 + l * 0.022;
     }
+    // Der Rückstoss eines Schusses in Richtung (dx, dy), der n Dinge trifft: je mehr
+    // auf einer Linie, desto stärker – aber nur nach oben. Zur Seite und nach unten
+    // stösst er immer gleich, sonst wäre ein Schuss hinauf das Ende. Er löscht fast
+    // alles, was vorher war; nur einen Flug nach oben bremst ein Schuss nach unten nie.
+    function stoss(vx, vy, dx, dy, n) {
+      const auf = dy < 0 ? Math.min(1, -dy * 1.3) : 0, neu = Math.max(vy, -1.6) * (dy > 0 && vy > 4 ? 0.5 : 0.15) - dy * K.STOSS + auf * K.HUB[n > 4 ? 4 : n];
+      return [vx * 0.15 - dx * K.STOSS, dy < 0.05 && vy > neu ? vy : neu];
+    }
     // Eine Handlung. p ist eine ganze Zahl (0 bis 16 777 215). Falsch heisst:
     // Hier ging das nicht – dann steht sie auch nicht in der Aufzeichnung.
     function tu(S, art, p) {
@@ -151,14 +162,15 @@
       const w = (p % K.KREIS) / K.KREIS * TAU, dx = cosinus(w), dy = sinus(w);
       S.mag -= 1; S.los = true; S.zahl.schuesse += 1;
       if (S.sitzt) { const h = S.heiss.find((q) => q.id === S.sitzt); if (h) h.fort = true; S.sitzt = 0; }
-      // Der Rückstoss löscht fast alles, was vorher war: Ein Schuss wirkt immer gleich.
-      S.vx = S.vx * 0.15 - dx * K.STOSS; S.vy = Math.max(S.vy, -1.6) * 0.15 - dy * K.STOSS;
       const bal = S.bal.filter((b) => trifft(S.x, S.y, dx, dy, b)), feind = S.feind.filter((f) => trifft(S.x, S.y, dx, dy, f));
       let n = 0; for (const b of bal) n += b.wert;
+      const viel = n + feind.length; [S.vx, S.vy] = stoss(S.vx, S.vy, dx, dy, viel);
+      // Mehrere auf einmal: Sie schiesst wie eine Rakete hinauf.
+      const hub = viel > 1 && dy < 0 && S.vy > 11 ? Math.min(4, viel) : 0; if (hub) { S.schub = hub; S.neuOben = 0; }
       const gibt = n * (n + 1) / 2 + feind.length * 2;
       if (bal.length) S.bal = S.bal.filter((b) => !bal.includes(b)); if (feind.length) S.feind = S.feind.filter((f) => !feind.includes(f));
       if (bal.length || feind.length) { S.mag = K.MAG; S.zahl.treffer += 1; S.zahl.ballone += bal.length; S.zahl.feinde += feind.length; if (bal.length > 1) S.zahl.reihen += 1; if (n > S.zahl.beste) S.zahl.beste = n; }
-      S.punkte += gibt; S.ereignis.push({ art: "schuss", x: S.x, y: S.y, w, dx, dy, bal, feind, n, gibt, mag: S.mag }); return true;
+      S.punkte += gibt; S.ereignis.push({ art: "schuss", x: S.x, y: S.y, w, dx, dy, bal, feind, n, gibt, mag: S.mag, hub }); return true;
     }
 
     function schritt(S) {
@@ -178,19 +190,23 @@
       // Sie selbst
       const h = S.sitzt ? S.heiss.find((q) => q.id === S.sitzt) : null;
       if (h) { S.vx = 0; S.vy = 0; } else {
-        S.sitzt = 0; S.vy = Math.max(-K.FALL, S.vy - fallkraft(S, k) * DT); S.vx += S.wind * DT; if (ort !== ORT.WELTRAUM) S.vx *= 1 - K.BREMSE * DT; else S.vx *= 1 - 0.25 * DT;
+        S.sitzt = 0; S.vy = Math.max(-K.FALL, S.vy - fallkraft(S, k) * (S.schub && S.vy < 3 ? 0.5 : 1) * DT); S.vx += S.wind * DT; if (ort !== ORT.WELTRAUM) S.vx *= 1 - K.BREMSE * DT; else S.vx *= 1 - 0.25 * DT;
         S.x += S.vx * DT; S.y += S.vy * DT;
         if (S.x < -K.WAND || S.x > K.WAND) { const s = S.x < 0 ? -1 : 1; S.x = s * K.WAND; if (S.vx * s > 0) { if (S.vx * s > 2) S.ereignis.push({ art: "rand", s, v: S.vx * s }); S.vx = -S.vx * 0.72; } }
       }
 
       // Das Bild steigt mit ihr und sinkt nie.
-      S.cam += Math.max(sog(S, k) * DT, (S.y - K.LINIE - S.cam) * 4.2 * DT); S.camV += ((S.cam - S.pcam) * HZ - S.camV) * 1.1 * DT;
+      const vor = Math.max(0, S.y - K.LINIE - S.cam); S.cam += Math.max(sog(S, k) * DT, vor * (4.2 + 0.7 * vor) * DT); S.camV += ((S.cam - S.pcam) * HZ - S.camV) * 1.1 * DT;
       if (S.cam >= (S.gegend + 1) * K.GEGEND) {
         S.gegend += 1; S.inGegend = 0; S.punkte += K.BONUS; S.windBis = S.zeit; S.neuFeind = 1.6; S.neuWolke = 1.2; S.neuHeiss = 0.4; S.ereignis.push({ art: "gegend", nr: S.gegend, ort: ortVon(S), gibt: K.BONUS });
       }
 
+      // Im grossen Flug kommt ihr der Himmel entgegen: Die Ballone tauchen oben auf und
+      // sind da, wenn sie wieder fällt. So reiht sich ein grosser Schuss an den nächsten.
+      if (S.schub && S.vy < -2.5) S.schub = 0;
+      if (S.schub) { S.neuOben -= S.cam - S.pcam; if (S.neuOben <= 0) S.neuOben = (2.2 + 1.8 * S.z()) * (0.6 + 0.4 * gruppe(S, k, true)); }
       // Ballone: neue kommen von unten; keiner erreichbar gibt es nie lange
-      S.neuBal -= DT; if (S.neuBal <= 0) { const n = gruppe(S, k); S.neuBal = (S.zeit < 9 ? 0.75 : 1) * (lerp(0.46, 0.66, Math.min(1, k)) + 0.08 * Math.max(0, k - 1)) * (0.8 + 0.4 * S.z()) * (0.45 + 0.55 * n); }
+      else S.neuBal -= DT; if (S.neuBal <= 0) { const n = gruppe(S, k); S.neuBal = (S.zeit < 9 ? 0.75 : 1) * (lerp(0.46, 0.66, Math.min(1, k)) + 0.08 * Math.max(0, k - 1)) * (0.8 + 0.4 * S.z()) * (0.45 + 0.55 * n); }
       for (const b of S.bal) { b.p += 0.027; b.y += b.v * DT; b.x0 = clamp(b.x0 + S.wind * 0.16 * DT, -4.2, 4.2); b.x = clamp(b.x0 + sinus(b.p) * b.s, -4.5, 4.5); }
       let da = 0; for (let i = S.bal.length - 1; i >= 0; i -= 1) { const b = S.bal[i]; if (b.y > S.cam + 24.5 || b.y < S.cam - 7.5) S.bal.splice(i, 1); else if (b.y > S.cam + 0.2 && b.y < S.y - 0.7) da += 1; }
       S.leerSeit = da ? 0 : S.leerSeit + DT;
@@ -207,9 +223,13 @@
           if (f.warte === 0) S.ereignis.push({ art: "los", sat: f.art === "satellit", y: f.y, s: f.x < 0 ? -1 : 1 }); continue; }
         f.x += f.vx * DT; const soll = clamp((S.y - f.y) * 0.6, -1.2, 1.2); f.vy += (soll - f.vy) * 2 * DT; f.y += (f.art === "rabe" ? f.vy + sinus(f.p * 0.4) * 0.7 : f.vy * 0.3) * DT;
         if (f.art === "rabe") { const b = S.bal.find((q) => laenge(q.x - f.x, q.y - f.y) < q.r + 0.32); if (b) { S.bal.splice(S.bal.indexOf(b), 1); S.ereignis.push({ art: "gepickt", b }); } }
-        if (laenge(f.x - S.x, f.y - S.y) < f.r + K.ICH) { ende(S, f.art, f.id); return; }
+        if (laenge(f.x - S.x, f.y - S.y) < f.r + K.ICH) {
+          // Im grossen Flug hinauf (so lange raucht es hinter ihr) fegt sie ihn weg
+          if (S.schub && S.vy > K.RAMMT) { f.weg = true; S.punkte += 2; S.mag = K.MAG; S.zahl.feinde += 1; S.ereignis.push({ art: "rammt", f }); continue; }
+          ende(S, f.art, f.id); return;
+        }
       }
-      S.feind = S.feind.filter((f) => f.x > -5.8 && f.x < 5.8 && f.y > S.cam - 3 && f.y < S.cam + K.HOCH + 3);
+      S.feind = S.feind.filter((f) => !f.weg && f.x > -5.8 && f.x < 5.8 && f.y > S.cam - 3 && f.y < S.cam + K.HOCH + 3);
 
       // Gewitterwolken: laden sichtbar auf, dann fährt der Blitz senkrecht hinab
       if (ort === ORT.GEWITTER || (runde > 0 && ort === ORT.RABEN)) { S.neuWolke -= DT; if (S.neuWolke <= 0 && S.wolke.length < (ort === ORT.RABEN ? 1 : runde > 1 ? 3 : runde > 0 || S.inGegend > 9 ? 2 : 1)) { S.neuWolke = 1.5 + 1.2 * S.z(); wolkeNeu(S); } }
@@ -279,19 +299,22 @@
       const droht = S.los && gefahr(S, P, S.x, S.y, S.vx, S.vy, 0, t + 0.3 + 0.3 * P.blick) > 0, muss = !S.los || S.sitzt || droht || (hoch < 6.6 && vy < -1.5) || hoch < 3.6; let best = null, wert = -1e9;
       // Ein Heissluftballon unter ihr: fallen lassen und landen
       if (!droht && !S.sitzt && vy < 0 && P.blick > 0.3 && S.heiss.some((q) => !q.fort && q.y < y - 0.6 && q.y > S.cam + 2.6 && Math.abs(q.x - x) < 0.9)) return [];
-      const pruefe = (q, dx, dy, v, ohne) => {
-        if (P.blick > 0.3) v -= 16 * P.blick * gefahr(S, P, x, y, S.vx * 0.15 - dx * K.STOSS, Math.max(vy, -1.6) * 0.15 - dy * K.STOSS, t, 0.45 + 0.5 * P.blick, ohne);
+      const pruefe = (q, dx, dy, v, ohne, n = 0) => {
+        const [svx, svy] = stoss(S.vx, vy, dx, dy, n);
+        // Hoch hinaus will er auch: Mehrere auf einer Linie stossen stärker.
+        if (dy < 0) v += Math.min(1, -dy * 1.3) * K.HUB[n > 4 ? 4 : n] * (0.05 + 0.3 * P.blick);
+        if (P.blick > 0.3) v -= 16 * P.blick * gefahr(S, P, x, y, svx, svy, t, 0.45 + 0.5 * P.blick + 0.05 * P.blick * Math.max(0, svy - 9), ohne);
         if (v > wert) { wert = v; best = q; }
       };
       for (const b of S.bal) {
         const by = b.y + b.v * t, lx = b.x - x, ly = by - y, l = laenge(lx, ly); if (l > K.WEIT * 0.95 || l < 0.4 || by < S.cam - 0.2 + (1 - P.blick) * 0.8) continue;
         const dx = lx / l, dy = ly / l, hub = -dy; if (hub < -0.1 && hoch < 9) continue; const n = reihe(S, x, y, dx, dy), gibt = n * (n + 1) / 2; if (!muss && (gibt < 3 + 2 * P.blick || P.z() > P.blick)) continue;
-        pruefe({ id: b.id }, dx, dy, gibt * (0.3 + 1.1 * P.blick) + hub * 4.5 - (Math.abs(x - dx * 2.6) > 4.2 ? 1.2 : 0) - l * 0.12 * (2 - P.blick) + P.z() * (1 - P.blick) * 2, null);
+        pruefe({ id: b.id }, dx, dy, gibt * (0.3 + 1.1 * P.blick) + hub * 4.5 - (Math.abs(x - dx * 2.6) > 4.2 ? 1.2 : 0) - l * 0.12 * (2 - P.blick) + P.z() * (1 - P.blick) * 2, null, n);
       }
       // Raben und Satelliten holt man lieber von weitem herunter
       for (const f of S.feind) {
         if (f.warte > 12 + 40 * P.blick || !achtet(P, f.id)) continue; const lx = f.x + f.vx * (f.warte ? 0 : t) - x, ly = f.y - y, l = laenge(lx, ly);
-        if (l > K.WEIT * (0.45 + 0.5 * P.blick) || l < 0.3 || lx * f.vx > 0 || (!droht && ly / l > 0.5 && hoch < 7)) continue; pruefe({ id: f.id }, lx / l, ly / l, 7 - ly / l * 4 - l * 0.3, f);
+        if (l > K.WEIT * (0.45 + 0.5 * P.blick) || l < 0.3 || lx * f.vx > 0 || (!droht && ly / l > 0.5 && hoch < 7)) continue; pruefe({ id: f.id }, lx / l, ly / l, 7 - ly / l * 4 - l * 0.3, f, 1);
       }
       // Nichts, was sich lohnt, und es wird eng: blind stossen, solange noch etwas im Rohr ist
       if (droht || hoch < 3.4) if (S.mag > 1 || hoch < 1.8 || droht) for (const w of [-PI / 2, -PI / 2 + 0.7, -PI / 2 - 0.7, -0.35, PI + 0.35]) pruefe({ w }, cosinus(w), sinus(w), -5 + 2 * S.mag - 3 * sinus(w), null);
@@ -667,10 +690,10 @@
     }
   }
   function maleStrahl(dt) {
-    for (let i = STRAHL.length - 1; i >= 0; i -= 1) { const q = STRAHL[i]; q.t += dt; if (q.t > 0.16) { STRAHL.splice(i, 1); continue; } const k = 1 - q.t / 0.16, [x, y] = zuBild(q.x, q.y), L = K.WEIT * view.s; g.save(); g.translate(x, y); g.rotate(-q.w);
-      const v = g.createLinearGradient(0, 0, L, 0); v.addColorStop(0, "rgba(255,250,215,.95)"); v.addColorStop(0.5, "rgba(255,232,150,.6)"); v.addColorStop(1, "rgba(255,220,130,0)"); g.globalAlpha = k; g.fillStyle = v; g.beginPath(); g.moveTo(0.9 * view.s, -0.16 * view.s * k); g.lineTo(L, -0.36 * view.s * k); g.lineTo(L, 0.36 * view.s * k); g.lineTo(0.9 * view.s, 0.16 * view.s * k); g.fill();
+    for (let i = STRAHL.length - 1; i >= 0; i -= 1) { const q = STRAHL[i]; q.t += dt; if (q.t > q.lang) { STRAHL.splice(i, 1); continue; } const k = 1 - q.t / q.lang, [x, y] = zuBild(q.x, q.y), L = K.WEIT * view.s; g.save(); g.translate(x, y); g.rotate(-q.w);
+      const v = g.createLinearGradient(0, 0, L, 0); v.addColorStop(0, "rgba(255,250,215,.95)"); v.addColorStop(0.5, "rgba(255,232,150,.6)"); v.addColorStop(1, "rgba(255,220,130,0)"); g.globalAlpha = k; g.fillStyle = v; g.beginPath(); const d = q.dick * view.s * k; g.moveTo(0.9 * view.s, -0.16 * d); g.lineTo(L, -0.36 * d); g.lineTo(L, 0.36 * d); g.lineTo(0.9 * view.s, 0.16 * d); g.fill();
       // Mündungsfeuer
-      g.translate(1.15 * view.s, 0); const r = (0.5 + 0.35 * k) * view.s; g.fillStyle = "#fff6cf"; g.beginPath(); for (let n = 0; n < 10; n += 1) { const w = n / 10 * TAU, l = r * (n % 2 ? 0.42 : n === 0 ? 1.5 : 1); g.lineTo(Math.cos(w) * l, Math.sin(w) * l); } g.fill(); rund(g, 0, 0, r * 0.42, "#ffb53c"); g.restore(); }
+      g.translate(1.15 * view.s, 0); const r = (0.5 + 0.35 * k) * view.s * (0.7 + 0.3 * q.dick); g.fillStyle = "#fff6cf"; g.beginPath(); for (let n = 0; n < 10; n += 1) { const w = n / 10 * TAU, l = r * (n % 2 ? 0.42 : n === 0 ? 1.5 : 1); g.lineTo(Math.cos(w) * l, Math.sin(w) * l); } g.fill(); rund(g, 0, 0, r * 0.42, "#ffb53c"); g.restore(); }
     g.globalAlpha = 1;
   }
 
@@ -766,7 +789,17 @@
     if (!S.los && !state.demo && state.phase === "spiel") maleFingerzeig(S);
     maleBallone(S, f); for (const q of S.feind) if (!q.warte && !(t && S.grund === "satellit" && q.id === state.wer)) feindBild(q, f);
     maleStrahl(dt); if (t) maleEnde(S, t); else { const [x, y] = zuBild(lerp(S.px, S.x, f), lerp(S.py, S.y, f)); g.globalAlpha = 0.55; lege(inGroesse(B.licht, 0.62), x, y); g.globalAlpha = 1; maleSchal(); maleFigur(S, x, y); }
-    maleWolken(S, f); maleWetter(S, H, dt); if (state.blitz > 0) { g.globalAlpha = state.blitz * (ruhig() ? 0.12 : 0.4); g.fillStyle = "#efeaff"; g.fillRect(-20, -20, view.cssW + 40, view.cssH + 40); g.globalAlpha = 1; }
+    schubSpur(S, dt); maleFahrt(S); maleWolken(S, f); maleWetter(S, H, dt); if (state.blitz > 0) { g.globalAlpha = state.blitz * (ruhig() ? 0.12 : 0.4); g.fillStyle = "#efeaff"; g.fillRect(-20, -20, view.cssW + 40, view.cssH + 40); g.globalAlpha = 1; }
+  }
+  // Im grossen Flug: Rauch hinter ihr her, und der Himmel zieht in langen Strichen vorbei
+  let spurZ = 0;
+  function schubSpur(S, dt) {
+    if (!S.schub || S.vy <= K.RAMMT || S.aus) return; spurZ += dt * (ruhig() ? 14 : 34);
+    while (spurZ >= 1) { spurZ -= 1; const k = clamp(S.vy / 20, 0.3, 1); rauch(S.x + zufallig(-0.16, 0.16), S.y - 0.75, 1, 0.35, Math.random() < 0.3 ? "#ffd08a" : "#fff6e4", { vy: -1.5, r: 0.1 + 0.13 * k, leben: 0.7 }); if (Math.random() < 0.6 * k) teil(S.x + zufallig(-0.2, 0.2), S.y - 0.7, zufallig(-1.4, 1.4), -zufallig(3, 8), zufallig(0.2, 0.45), 0.07, STOFF[1][Math.random() < 0.5 ? 0 : 1]); }
+  }
+  function maleFahrt(S) {
+    const k = clamp((S.vy - 9) / 10, 0, 1) * (S.schub && !S.aus ? 1 : 0); if (k < 0.05) return; g.strokeStyle = "#fff"; g.lineCap = "round"; g.lineWidth = Math.max(1, 0.055 * view.s); g.globalAlpha = 0.5 * k; g.beginPath();
+    for (let i = 0; i < 16; i += 1) { const u = streu(i * 3.1), l = (1.2 + 2.4 * k) * (0.6 + 0.7 * streu(i + 60)) * view.s, x = view.ox + (u * 2 - 1) * Math.min(view.breit, 7) * view.s, h = view.cssH + 5 * view.s, y = ((streu(i + 200) * h + view.cam * view.s * (1.1 + 0.5 * streu(i + 90))) % h + h) % h - 3 * view.s; if (Math.abs(x - zuBild(S.x, 0)[0]) < 0.8 * view.s) continue; g.moveTo(x, y); g.lineTo(x, y - l); } g.stroke(); g.globalAlpha = 1;
   }
   // Wind als lange Striche, Regen im Gewitter
   const STRICHE = Array.from({ length: 14 }, (_, i) => ({ x: streu(i) * 2 - 1, y: streu(i + 40), v: 0.7 + 0.6 * streu(i + 80), l: 0.6 + streu(i + 120) }));
@@ -789,6 +822,7 @@
       else if (e.art === "gegend") { state.schild = { text: S.gegend < 6 ? GEGENDEN[e.ort].name : GEGENDEN[e.ort].nachts, t: state.zeit }; zahl(`+${e.gibt}`, 0, S.cam + 12.2, "#ffe27a", 0.72); ton("rueckstoss.gegend"); zittern(12); }
       else if (e.art === "feind") ton(e.sat ? "rueckstoss.funk" : "rueckstoss.rabe", { hoehe: zufallig(0.94, 1.08) }, 200);
       else if (e.art === "los") ton("rueckstoss.fluegel", { hoehe: e.sat ? 0.7 : 1 });
+      else if (e.art === "rammt") { feindWeg(e.f); ruck(0.5); zittern(20); }
       else if (e.art === "gepickt") { fetzen(e.b); ton("rueckstoss.platz", { hoehe: 0.8 }); }
       else if (e.art === "rand") { rauch(e.s * 4.9, S.y, 6, 1.6, S.gegend % 6 === 5 ? "#6b7dc4" : GEGENDEN[S.gegend % 6].wolke[0]); ton("rueckstoss.rand", { hoehe: clamp(1.3 - e.v * 0.04, 0.8, 1.2) }, 120); }
       else if (e.art === "laden") ton("rueckstoss.laden", {}, 150);
@@ -800,12 +834,15 @@
     S.ereignis.length = 0;
   }
   function fetzen(b) { const f = b.wert > 1 ? ["#d5dce9", "#fff", "#e4483d"] : [STOFF[b.f % 5][0], STOFF[b.f % 5][1], STOFF[b.f % 5][2]]; funken(b.x, b.y, 11, 5, f, { eckig: true, r: 0.12, leben: 0.6, fall: 7, bremse: 2.2 }); funken(b.x, b.y, 5, 3.2, "#fff", { r: 0.07, leben: 0.25 }); }
+  function feindWeg(f) { if (f.art === "rabe") { funken(f.x, f.y, 13, 3.4, ["#23232f", "#3b3c50", "#5b5d78"], { eckig: true, r: 0.15, leben: 1, fall: 2.4, bremse: 3 }); ton("rueckstoss.federn"); } else { funken(f.x, f.y, 14, 5, ["#e4ad3d", "#3f62c9", "#dfe5f0"], { eckig: true, r: 0.13, leben: 0.9, bremse: 1 }); ton("rueckstoss.blech"); } zahl("+2", f.x, f.y + 0.4, "#ffe27a", 0.66); }
   function schussBild(S, e) {
-    const n = e.bal.length; fig.w = fig.ziel = -e.w; fig.stoss = 1; fig.duck = 1; fig.duckW = -e.w; if (!state.stumm) STRAHL.push({ x: e.x, y: e.y, w: e.w, t: 0 }); ruck(0.3 + Math.min(0.4, n * 0.08));
+    const n = e.bal.length; fig.w = fig.ziel = -e.w; fig.stoss = 1; fig.duck = 1; fig.duckW = -e.w; if (!state.stumm) STRAHL.push({ x: e.x, y: e.y, w: e.w, t: 0, dick: 1 + 0.45 * e.hub, lang: 0.16 + 0.05 * e.hub }); ruck(0.3 + Math.min(0.4, n * 0.08) + 0.08 * e.hub);
     const mx = e.x + e.dx * 1.2, my = e.y + e.dy * 1.2, viel = ruhig() ? 8 : 20; rauch(mx, my, 5, 1.4, "#fff6e4", { vx: e.dx * 2, vy: e.dy * 2 });
     for (let i = 0; i < viel; i += 1) { const w = e.w + zufallig(-0.12, 0.12), v = zufallig(7, 21); teil(mx, my, Math.cos(w) * v, Math.sin(w) * v, zufallig(0.3, 0.75), zufallig(0.05, 0.1), STOFF[i % 5][i % 3 ? 0 : 1], { eckig: true, fall: 6, bremse: 2.4, w: Math.random() * 6, wd: zufallig(-16, 16) }); }
-    ton("rueckstoss.schuss", { hoehe: zufallig(0.95, 1.06) }, 20); zittern(n > 1 ? [14, 20, 22] : 9);
-    for (const b of e.bal) fetzen(b); for (const f of e.feind) { if (f.art === "rabe") { funken(f.x, f.y, 13, 3.4, ["#23232f", "#3b3c50", "#5b5d78"], { eckig: true, r: 0.15, leben: 1, fall: 2.4, bremse: 3 }); ton("rueckstoss.federn"); } else { funken(f.x, f.y, 14, 5, ["#e4ad3d", "#3f62c9", "#dfe5f0"], { eckig: true, r: 0.13, leben: 0.9, bremse: 1 }); ton("rueckstoss.blech"); } zahl("+2", f.x, f.y + 0.4, "#ffe27a", 0.66); }
+    // Der grosse Stoss: ein Ring aus Rauch bleibt stehen, wo sie eben noch war, und der Knall ist tiefer.
+    if (e.hub) { const m = (ruhig() ? 5 : 8) + 3 * e.hub; for (let i = 0; i < m; i += 1) { const w = i / m * TAU, v = 2.6 + 0.9 * e.hub; rauch(e.x + Math.cos(w) * 0.4, e.y - 0.5 + Math.sin(w) * 0.15, 1, 0.3, i % 3 ? "#fff6e4" : "#ffd9a0", { vx: Math.cos(w) * v, vy: Math.sin(w) * v * 0.3 - 1.2, r: 0.16 + 0.03 * e.hub, leben: 0.75 }); } ton("rueckstoss.boee", { laut: 0.35 + 0.12 * e.hub, hoehe: 0.9 + 0.1 * e.hub }, 200); }
+    ton("rueckstoss.schuss", { hoehe: zufallig(0.95, 1.06) - 0.07 * e.hub }, 20); zittern(e.hub ? [18, 20, 20 + 10 * e.hub] : n > 1 ? [14, 20, 22] : 9);
+    for (const b of e.bal) fetzen(b); for (const f of e.feind) feindWeg(f);
     if (n) { ton("rueckstoss.platz", { hoehe: zufallig(0.95, 1.1), n }); const m = e.bal[n >> 1], p = e.n * (e.n + 1) / 2; zahl(`+${p}`, m.x, m.y + 0.2, p > 5 ? "#ffe27a" : "#fff", Math.min(1.5, 0.6 + 0.13 * e.n)); if (e.n > 1) { ton("rueckstoss.reihe", { n: Math.min(7, e.n) }); if (state.phase === "spiel" && !state.stumm && !ruhig()) state.halt = Math.min(0.075, 0.025 + 0.012 * e.n); } }
   }
   // Der Lauf ist aus: Die Welt steht still, nur das Unglück läuft noch ab.
@@ -979,7 +1016,7 @@
     const weiter = (now) => { if (!zahlEl.isConnected) return; const k = Math.min(1, (now - start) / dauer); zahlEl.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) window.requestAnimationFrame(weiter); }; window.requestAnimationFrame(weiter);
   }
   // Der Satz vor dem Start: die ganze Regel.
-  const PROMPT = "Tipp, und du schiesst dorthin – der Rückstoss wirft dich in die Gegenrichtung. Nur wer trifft, hat wieder drei Schuss.";
+  const PROMPT = "Tipp: Du schiesst dorthin und fliegst in die Gegenrichtung. Treffer laden nach – mehrere auf einer Linie schleudern dich hoch hinauf.";
   // Woran es lag: derselbe Grund, den man im Bild sieht.
   const GRUND = { zeit: "", unten: "Abgestürzt", leer: "Rohr leer, abgestürzt", rabe: "Mit einem Raben zusammengestossen", satellit: "Mit einem Satelliten zusammengestossen", blitz: "Vom Blitz getroffen" };
   function finish() {
@@ -1011,8 +1048,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "recoil", fassung: "z1", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "recoil", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "recoil", fassung: "z2", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "recoil", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null; }
   startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });

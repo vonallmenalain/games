@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-7";
+export const FASSUNG = "2026-12-31-10";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -803,13 +803,13 @@ export const SPIELE = [
   {
     seite: "rueckstoss", spiel: "recoil", page: "rueckstoss", js: "rueckstoss.js",
     titel: "Rückstoss", buehne: { id: "rks-stage", klasse: "cm-stage rks-stage" },
-    text: "Rückstoss: Jeder Schuss wirft dich in die Gegenrichtung – mehr Antrieb hast du nicht. Tipp auf die Ballone, sie laden dein Rohr nach, und mehrere auf einer Linie zählen viel mehr. Vom Dorffest hinauf durch Wolken und Gewitter bis dorthin, wo der Himmel schwarz wird.",
+    text: "Rückstoss: Jeder Schuss wirft dich in die Gegenrichtung – mehr Antrieb hast du nicht. Tipp auf die Ballone, sie laden dein Rohr nach, und mehrere auf einer Linie zählen viel mehr und schleudern dich hoch hinauf. Vom Dorffest hinauf durch Wolken und Gewitter bis dorthin, wo der Himmel schwarz wird.",
     baut: "den Himmel über dem Dorffest, die Ballone, die Raben und die Kanonierin mit ihrem Rohr",
   },
   {
     seite: "lavaflucht", spiel: "lavaEscape", page: "lavaflucht", js: "lavaflucht.js",
     titel: "Lavaflucht", buehne: { id: "lvf-stage", klasse: "cm-stage lvf-stage" },
-    text: "Lavaflucht: Du bist ein Maulwurf, und über dir ist der Vulkan ausgebrochen – die Lava fliesst durch genau die Gänge, die du gräbst. Grab nach unten, bieg um die Ecken, lösch sie mit Wasser, und lass dich vom Gold nicht zu weit verlocken.",
+    text: "Lavaflucht: Du bist ein Maulwurf, und über dir ist der Vulkan ausgebrochen – die Lava fliesst durch genau die Gänge, die du gräbst. Grab nach unten, bieg um die Ecken, stau sie in Becken, lösch sie mit Wasser, und lass dich vom Gold nicht zu weit verlocken.",
     baut: "das Erdreich mit seinen Schichten, den Maulwurf und die Lava, die durch seine Gänge fliesst",
   },
   {
@@ -839,8 +839,8 @@ export const SPIELE = [
   {
     seite: "lasso", spiel: "lassoLoop", page: "lasso", js: "lasso.js",
     titel: "Lasso", buehne: { id: "las-stage", klasse: "cm-stage las-stage" },
-    text: "Lasso: Zieh mit dem Finger eine Schlinge um die Herde – je mehr Tiere auf einmal drin sind, desto mehr zählt jedes. Aber nie um den Stier: Wer den einfängt, fliegt aus dem Sattel. Jeder Fang hält die Sonne oben; ist sie weg, ist Schluss.",
-    baut: "die Prärie im Abendlicht, die Herde, den Stier und die Schlinge aus Seil",
+    text: "Lasso: Zieh mit dem Finger eine Schlinge um die Herde – je mehr Tiere auf einmal drin sind, desto mehr zählt jedes. Aber nie um einen Stier: Ist auch nur einer mit drin, ist sofort Schluss. Es werden immer mehr, sie sprinten immer öfter los – und wer trödelt, den rennt einer um.",
+    baut: "die Prärie, die Herde, die Stiere und die Schlinge aus Seil",
   },
   {
     seite: "planetensuppe", spiel: "planetSoup", page: "planetensuppe", js: "planetensuppe.js",
