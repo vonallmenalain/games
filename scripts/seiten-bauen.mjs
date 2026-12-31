@@ -803,7 +803,7 @@ export const SPIELE = [
   {
     seite: "rueckstoss", spiel: "recoil", page: "rueckstoss", js: "rueckstoss.js",
     titel: "Rückstoss", buehne: { id: "rks-stage", klasse: "cm-stage rks-stage" },
-    text: "Rückstoss: Jeder Schuss wirft dich in die Gegenrichtung – mehr Antrieb hast du nicht. Tipp auf die Ballone, sie laden dein Rohr nach, und mehrere auf einer Linie zählen viel mehr. Vom Dorffest hinauf durch Wolken und Gewitter bis dorthin, wo der Himmel schwarz wird.",
+    text: "Rückstoss: Jeder Schuss wirft dich in die Gegenrichtung – mehr Antrieb hast du nicht. Tipp auf die Ballone, sie laden dein Rohr nach, und mehrere auf einer Linie zählen viel mehr und schleudern dich hoch hinauf. Vom Dorffest hinauf durch Wolken und Gewitter bis dorthin, wo der Himmel schwarz wird.",
     baut: "den Himmel über dem Dorffest, die Ballone, die Raben und die Kanonierin mit ihrem Rohr",
   },
   {
