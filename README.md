@@ -4632,8 +4632,16 @@ früherer Fassungen werden nicht mehr abgespielt, und ihre Punkte stehen noch
 in der Bestenliste – der Admin leert sie beim Veröffentlichen
 («Bestenliste leeren»).
 
-Acht Klänge, alle aus vorhandenen bis auf die Ankunft (`tschutschu` in
-klang.js). Prüfung 4g60: Alle Netze gehen auf, auch gespiegelt; der Pilot
+**Die Klänge** (30.12.2026 ersetzt): Vorher zirpten im Hintergrund Grillen auf
+4300 Hz, jeder neue Zug spielte drei hohe Perlentöne, und die Weiche klickte
+auf 1800 Hz – das nervte beim Spielen. Jetzt sind es fünf Aufnahmen
+(`klang/stellwerk-*.mp3`, mit Higgsfield gemacht), alle tief und kurz: der
+dumpfe Schlag der Weiche, zwei Dampfstösse bei der Ankunft, der
+Bahnhofsgong für ein neues Gleis, Bremse und Puffer am Schluss, darunter das
+Rollen über Schienenstösse, lauter mit jedem Zug. Eine Ausfahrt klingt nicht
+mehr. Bei neuen Klängen den Schwerpunkt unter etwa 700 Hz halten.
+
+Prüfung 4g60: Alle Netze gehen auf, auch gespiegelt; der Pilot
 kommt auf jedem zweieinhalb Minuten ohne Fehler durch, zweimal gleich; wer
 nichts tut, ist bald draussen; das Netz wächst mit den richtigen Zügen, die
 stetig dichter kommen, nicht zu früh und nicht zu schnell; ein Tipp legt sofort um und lenkt keinen Zug ab, der
