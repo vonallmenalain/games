@@ -1117,8 +1117,8 @@
     shell.showResult({
       label: "Punkte", points: punkte,
       // Wie die Zahl zustande kam: [{ was, mal, punkte }], zusammen genau die Punkte – oder null
-      rechnung: S.zahl && S.punkte > S.grundpunkte ? [{ was: S.zahl === 1 ? "1 Kuh aus dem Ring" : `${S.zahl} Kühe aus dem Ring`, punkte: S.grundpunkte }, S.konterpunkte ? { was: "Gekontert", punkte: S.konterpunkte } : null, S.reihenpunkte ? { was: "Kurz nacheinander", punkte: S.reihenpunkte } : null].filter(Boolean) : null,
-      detail: [`Kampf ${S.kampf}`, GRUND[state.grund], `${Math.round(state.dauer)} s`].filter(Boolean).join(" · "),
+      rechnung: S.zahl && S.punkte > S.grundpunkte ? [{ was: S.zahl === 1 ? "1 Kuh aus dem Ring" : `${S.zahl} Kühe in ${S.kampf} ${S.kampf === 1 ? "Kampf" : "Kämpfen"}`, punkte: S.grundpunkte }, S.konterpunkte ? { was: "Gekontert", punkte: S.konterpunkte } : null, S.reihenpunkte ? { was: "Kurz nacheinander", punkte: S.reihenpunkte } : null].filter(Boolean) : null,
+      detail: [GRUND[state.grund], `${Math.round(state.dauer)} s`].filter(Boolean).join(" · "),
       geist,
     });
     zaehleHoch(punkte);
