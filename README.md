@@ -11546,7 +11546,56 @@ Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 
 ### Nicht blinzeln (Dezember 2026)
 
-**Nicht blinzeln** (`nicht-blinzeln.js`, `dontBlink`) PLATZHALTER
+Nachts im Museum: Der Wächter steht mitten in einer Rotunde, und seine Lampe
+folgt dem Finger. **Was in ihrem Licht steht, erstarrt und zerbröckelt. Was im
+Dunkeln steht, kommt näher, und zwar umso schneller, je länger niemand
+hinschaut.** Wer bei ihm ankommt, tippt ihm auf die Schulter, und die Runde ist
+aus.
+
+**Steuerung:** Die Lampe zeigt vom Wächter zum Finger, sofort, egal wie weit weg
+er liegt; losgelassen bleibt sie stehen. Die Maus führt auch ohne Klick, A und D
+oder ← und → drehen.
+
+**Punkte:** am Rand einer, auf dem farbigen Teppichring zwei, zum Greifen nah
+drei – und nah zerbröckelt eine Figur auch rascher. Ritter zählen doppelt. Auf der
+Tafel steht, woher die Punkte kamen.
+
+**Die Säle** wechseln alle 20 Sekunden mit dem Schlag der Uhr. Beim Schlag steht
+alles still; was im alten Saal noch steht, bleibt dort (`SAELE`, `kommen`).
+
+| Uhr | Saal | neu |
+| --- | --- | --- |
+| Mitternacht | Antikensaal | Marmorstatuen |
+| 1 | Rüstkammer | Ritter: brauchen fast doppelt so viel Licht |
+| 2 | Säulenhalle | hinter Säulen kommt kein Licht hin; einmal je Saal ein Blitz, in dem alles erstarrt |
+| 3 | Dinosaal | ein Skelett schleicht im Kreis; Licht auf einem Knochen hält es an, ohne Schädel fällt es zusammen |
+| 4 | Spiegelsaal | ein Spiegel wirft den Strahl auf die andere Seite; Spiegelbilder kommen zu zweit; die Lampe hat einen Wackelkontakt |
+| 5 | Gemäldegalerie | drei steigen aus demselben Rahmen und gehen auseinander |
+| 6 | Ägyptensaal | Mumien werden zu Sand und stehen einmal wieder auf, Katzen sind schnell |
+| 7 | – | die Sonne geht auf: alles zerfällt, +10; danach beginnt die zweite Nacht, gemischt und schneller |
+
+**Eine Regel für alles Licht** (`beleuchtet`): Kegel, Rückwurf im Spiegel, Blitz
+und Morgen halten gleich an und machen gleich Risse. Risse kommen erst nach
+`GLUT` (8 Schritte) am Stück: Wer die Lampe nur im Kreis wirbelt, hält niemanden
+auf. Neue Figuren erscheinen nie im Licht, nur hinter Säulen, wo es ohnehin
+nicht hinkommt.
+
+**Bild:** Jeder Saal wird zweimal vorgemalt, bei Licht und bei Nacht
+(`saalBild`); der Kegel zeigt einen Ausschnitt des hellen. Der Kreis bis zum
+Messingrand ist auf jedem Bildschirm ganz zu sehen, auf dem Rand läuft die Stunde
+herum. Jede Figur ist eine Zeichnung (`MALE`) in sieben Haltungen, aus der ein
+Bild im Licht und ein Schattenriss werden (`sprite`): Dort können später gemalte
+Bilder stehen. Die Haltung wechselt nur, während sie im Dunkeln vorrückt – im
+Licht steht sie jedes Mal anders da als vorhin.
+
+**Klänge** (`nichtblinzeln.*`, elf erzeugte und zwei Schleifen): Schritte,
+Blech und Knochen hört man im Dunkeln, sobald etwas auf dem Teppich ist; das Herz
+klopft mit der Nähe.
+
+**Prüfung** (Block 4g126): alle Regeln einzeln am Kern, wer in welchem Saal
+steht, blindes Kreisen und Zappeln, Finger, Maus und Tasten, der ganze Kreis auf
+fünf Bildschirmen, ohne dass der Satz vor dem Start darüberliegt, und jede Figur
+als Schluss.
 
 ### Ringkuh (Dezember 2026)
 

@@ -38609,15 +38609,106 @@ try {
   // Loch in der Wand: Ende.
 
   // --- 4g126. Nicht blinzeln ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Der Nachtwächter mit der Lampe: Im Licht erstarrt und zerbröckelt alles, im Dunkeln kommt es näher. Geprüft
+  // werden jede Regel einzeln am Kern (Zonen, Ritter, Säulen, Spiegel, Skelett, Mumien, Blitz, Wackelkontakt,
+  // Sonnenaufgang), wer in welchem Saal steht, blindes Kreisen und Zappeln, Finger, Maus und Tasten im Browser
+  // und dass der ganze Kreis auf jedem Bildschirm zu sehen ist.
   {
-    await kernSpiel({
+    const winkel = (f) => (nr, kern) => (S) => ({ a: (((Math.round(f(S, kern, nr)) % 1024) + 1024) % 1024), b: 0, c: 0 }), dreht = (v) => winkel((S, kern) => (S.tick * kern.DT * v * 1024) / 6.2832);
+    const { kern, rein } = await kernSpiel({
       pfad: "nicht-blinzeln", name: "Nicht blinzeln", id: "dontBlink", global: "LernappNichtBlinzeln", vor: "nbl", art: "h", fassung: "h1",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      kurve: { neuling: [25, 55], geuebt: [48, 100], koenner: [85, 160], perfekt: [150, 330] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+      blind: { nichts: winkel(() => 768), langsam: dreht(1), kreist: dreht(4), wirbelt: dreht(13), hinher: winkel((S, k) => 768 + 512 * k.sinus(S.tick * k.DT * 2)), zappelt: winkel((S, k, nr) => k.wuerfel(nr * 131 + Math.floor(S.tick / 30))() * 1024) }, blindAnteil: 0.4,
     });
+    const { K, ART } = kern, HZ = 1000 / K.TAKT_MS, stufe = (w) => Math.round((w * K.STUFEN) / (2 * Math.PI)), MIT = 7;
+    // Ein leerer Saal, in dem nur steht, was die Prüfung hineinstellt
+    const saal = (nr, w = 0) => { const S = kern.neuerLauf({ saat: 5 }); S.saal = nr; S.t = 300; S.naechste = 1e9; S.blitzUm = S.flackUm = S.dinoUm = 0; S.F = []; S.hand = { a: stufe(w), b: 0, c: 0 }; return S; };
+    const stell = (S, art, a, r, o = {}) => kern.neueFigur(S, art, a, { r, pr: r, wach: 0, schief: 0, ...o }), lauf = (S, n) => { for (let i = 0; i < n && !S.aus; i += 1) kern.schritt(S, S.hand); return S; };
+    // Bis die Figur im Licht zerfällt: wie viele Schritte, wie viele Punkte, und ob sie sich dabei rührte
+    const licht = (nr, art, r, o) => { const S = saal(nr), f = stell(S, art, 0, r, o); let n = 0, ruhig = true; while (S.punkte === 0 && n < 400) { lauf(S, 1); n += 1; if (Math.abs(f.r - r) > 1e-9) ruhig = false; } return { n, p: S.punkte, ruhig, da: S.F.length }; };
+    const rand = licht(0, 0, 8.5), mitte = licht(0, 0, 5.5), nah = licht(0, 0, 2.6), ritter = licht(1, 1, 8.5);
+    pruefe([rand, mitte, nah, ritter].every((e) => e.ruhig && e.da === 0) && rand.p === 1 && mitte.p === 2 && nah.p === 3 && nah.n < mitte.n && mitte.n < rand.n && rand.n < 1.1 * HZ && ritter.p === 2 && ritter.n > rand.n * 1.6,
+      `Nicht blinzeln: Im Licht muss eine Figur erstarren und zerbröckeln, nah rascher und für mehr Punkte, der Ritter zäher und doppelt: ${JSON.stringify({ rand, mitte, nah, ritter })}`);
+    // Im Dunkeln kommt sie, und immer rascher; ein kurzer Blick hält sie auf.
+    {
+      const S = saal(0, Math.PI), f = stell(S, 0, 0, 9), weg = []; for (let i = 0; i < 3; i += 1) { const r = f.r; lauf(S, 60); weg.push(r - f.r); }
+      S.hand.a = 0; const r = f.r; lauf(S, 30); const steht = f.r === r && f.hell; S.hand.a = 512; const vor = f.r; lauf(S, 60);
+      pruefe(weg[0] > 0.3 && weg[1] > weg[0] * 1.4 && weg[2] > weg[1] * 1.2 && steht && vor - f.r < weg[2], `Nicht blinzeln: Im Dunkeln kommt die Figur nicht immer rascher, oder ein Blick hält sie nicht auf: ${JSON.stringify({ weg, steht, danach: vor - f.r })}`);
+      lauf(S, 900); pruefe(S.aus && S.grund === "marmor" && S.F.includes(f), `Nicht blinzeln: Wer nicht hinschaut, wird nicht erwischt: ${S.grund}`);
+    }
+    // Hinter der Säule kommt kein Licht hin; sie muss aber aussen herum und ist dann zu sehen.
+    {
+      const a = kern.saeulenWinkel(1), S = saal(2, a), f = stell(S, 0, a, 8.6), T = saal(2, a), g = stell(T, 0, a + 0.24, 8.6); lauf(S, 30); lauf(T, 30); const dahinter = !f.hell && f.r < 8.6, daneben = g.hell && g.r === 8.6; let durch = false, hellAb = 0;
+      for (let i = 0; i < 1500 && !S.aus && S.F.length; i += 1) { lauf(S, 1); if (f.r > K.SAEULE_R - K.SAEULE && f.r < K.SAEULE_R + K.SAEULE * 0.6 && Math.abs(kern.dreh(f.a, a)) * f.r < K.SAEULE) durch = true; if (f.hell && !hellAb) hellAb = f.r; }
+      pruefe(dahinter && daneben && !durch && hellAb > 4 && hellAb < 6.6 && S.punkte === 2, `Nicht blinzeln: Die Säule wirft keinen Schatten, oder die Figur geht durch sie hindurch: ${JSON.stringify({ dahinter, daneben, durch, hellAb, punkte: S.punkte })}`);
+    }
+    // Der Spiegel wirft das Licht auf die andere Seite, und zwei Figuren zerbröckeln zugleich.
+    {
+      const m = kern.platzWinkel(4, kern.SPIEGEL[0]), S = saal(4, m + 0.24), f = stell(S, 3, m + 0.5, 7), g = stell(S, 3, m + Math.PI - 0.24, 7); lauf(S, 20); const beide = f.hell && g.hell; lauf(S, 60); const T = saal(4, m + 0.6), h = stell(T, 3, m + Math.PI - 0.24, 7); lauf(T, 20);
+      pruefe(beide && S.punkte === 2 && S.F.length === 0 && !h.hell, `Nicht blinzeln: Der Spiegel wirft das Licht nicht zurück, oder auch dann, wenn die Lampe nicht auf ihn zeigt: ${JSON.stringify({ beide, punkte: S.punkte, daneben: h.hell })}`);
+    }
+    // Die Mumie zerfällt zu Sand und steht wieder auf; wer auf dem Sand bleibt, ist sie los.
+    {
+      const S = saal(6), f = stell(S, 5, 0, 8.4); lauf(S, 70); const sand = f.stufe === 1 && f.sand > 0 && S.punkte === 1; S.hand.a = 512; lauf(S, K.SAND + 60); const auf = f.sand === 0 && f.r < 8.4 && S.F.length === 1; S.hand.a = 0; lauf(S, 60);
+      const T = saal(6); stell(T, 5, 0, 8.4); lauf(T, 130); pruefe(sand && auf && S.F.length === 0 && T.F.length === 0 && T.punkte === 2, `Nicht blinzeln: Die Mumie setzt sich nicht wieder zusammen, oder sie ist nicht loszuwerden: ${JSON.stringify({ sand, auf, uebrig: S.F.length, dabeigeblieben: [T.F.length, T.punkte] })}`);
+    }
+    // Das Skelett: Licht auf einem Knochen hält das ganze Tier an; ist der Schädel weg, fällt es zusammen.
+    {
+      const teile = () => Array.from({ length: K.KNOCHEN }, () => ({ l: 0, da: true, hell: false, glut: 0 })), S = saal(3), f = stell(S, MIT, 0, 7, { sinn: 1, teile: teile() }), schwanz = kern.knochen(f, 5).a; S.hand.a = stufe(schwanz); const a = f.a; lauf(S, 25); const steht = f.a === a && f.r === 7; lauf(S, 25); const stuecke = f.teile.filter((t) => !t.da).length;
+      S.hand.a = 0; lauf(S, 110); const T = saal(3, Math.PI), g = stell(T, MIT, 0, 7, { sinn: 1, teile: teile() }); lauf(T, 40); pruefe(steht && stuecke > 0 && stuecke < 5 && S.F.length === 0 && Math.abs(g.a) > 0.1 && g.r < 7, `Nicht blinzeln: Das Skelett hält im Licht nicht an, zerfällt nicht mit dem Schädel oder schleicht im Dunkeln nicht herum: ${JSON.stringify({ steht, stuecke, uebrig: S.F.length, a: g.a, r: g.r })}`);
+      T.an = false; lauf(T, 800); pruefe(T.grund === "dino", `Nicht blinzeln: Das Skelett kommt nie an: ${T.grund}`);
+    }
+    // Der Blitz hält alle an; beim Wackelkontakt ist die Lampe kurz weg, vorher flackert sie.
+    {
+      const S = saal(2, Math.PI), f = stell(S, 0, 0, 6), g = stell(S, 0, 1.2, 6); S.blitzUm = 320; lauf(S, 20); const r = f.r; lauf(S, 30); const erstarrt = f.r === r && f.hell && g.hell; lauf(S, 60); const T = saal(4), h = stell(T, 1, 0, 8.8); T.flackUm = 301; lauf(T, Math.round(K.FLACKERN * 0.6)); const nochHell = h.hell; lauf(T, K.FLACKERN); const weg = !T.an && !h.hell; lauf(T, K.DUNKEL); pruefe(erstarrt && S.F.length === 2 && !f.hell && nochHell && weg && T.an, `Nicht blinzeln: Der Blitz oder der Wackelkontakt wirkt nicht: ${JSON.stringify({ erstarrt, nochHell, weg, wiederAn: T.an })}`);
+    }
+    // Wer wo steht: Neues kommt erst in seinem Saal; nie taucht eine Figur im Licht auf (ausser hinter einer Säule).
+    {
+      const wer = Array.from({ length: 9 }, () => new Set()), falsch = []; let morgen = 0, imLicht = 0, saele = 0;
+      for (let nr = 1; nr <= 14; nr += 1) {
+        const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 7919 + 13))), P = kern.pilotNeu({ guete: "perfekt", saat: nr + 1 }), H = { a: 0, b: 0, c: 0 };
+        while (!S.aus && S.tick < 24000) { if (S.tick % 2 === 0) Object.assign(H, kern.pilot(S, P)); kern.schritt(S, H); for (const e of S.ereignis) { if (e.art === "wach") { wer[Math.min(8, S.saal)].add(ART[e.f.art].name); if (S.an && S.saal % K.SAELE !== 2 && e.f.art !== MIT && Math.abs(kern.dreh(e.f.a, S.w)) < K.HALB - 0.16) imLicht += 1; } if (e.art === "morgen") morgen += 1; } S.ereignis.length = 0; }
+        saele = Math.max(saele, S.saal); if (S.saal < 4) falsch.push([nr, S.saal]);
+      }
+      const l = wer.map((s) => [...s].sort().join(",")); pruefe(l[0] === "marmor" && l[1] === "marmor,ritter" && l[2] === "marmor,ritter" && l[3] === "dino,urmensch" && l[4] === "spiegelbild" && l[5] === "gemaelde" && l[6] === "katze,mumie" && l[7].includes("marmor") && l[7].includes("katze"), `Nicht blinzeln: Im falschen Saal: ${JSON.stringify(l)}`);
+      pruefe(morgen >= 7 && saele >= 8 && falsch.length === 0 && imLicht === 0, `Nicht blinzeln: Fast fehlerlos kommt man nicht bis zum Morgen, eine Welt ist unlösbar, oder etwas taucht mitten im Licht auf: ${JSON.stringify({ morgen, saele, falsch, imLicht })}`);
+    }
+    // Die Rechnung auf der Tafel geht auf.
+    { const P = kern.pilotNeu({ guete: "koenner", saat: 9 }), S = rein(8, (T) => kern.pilot(T, P)); pruefe(S.punkte > 20 && S.bilanz.reduce((n, b) => n + b[1], 0) === S.punkte, `Nicht blinzeln: Die Rechnung geht nicht auf: ${JSON.stringify([S.punkte, S.bilanz])}`); }
+
+    // Im Browser: Finger, Maus und Tasten, und der ganze Kreis auf jedem Bildschirm
+    {
+      const { kontext, seite } = await neueSeite({ width: 390, height: 664 }, { handy: true });
+      await seite.goto(`${BASIS}/nicht-blinzeln`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappNichtBlinzeln?.bereit?.(), null, { timeout: 30000 });
+      const platz = []; for (const [width, height] of [[390, 664], [320, 568], [844, 390], [768, 1024], [1440, 900]]) {
+        await seite.setViewportSize({ width, height }); await seite.waitForTimeout(450);
+        platz.push(await seite.evaluate(() => { const G = window.LernappNichtBlinzeln, v = G.view, r = 10.1 * v.s, h = document.getElementById("nbl-stage").getBoundingClientRect(), unter = [...document.querySelectorAll(".cm-bar > *, .gs-leiste")].filter((e) => e.getBoundingClientRect().height > 0).map((e) => e.getBoundingClientRect()); const deckt = unter.some((b) => { const x = Math.max(b.left, Math.min(v.ox, b.right)), y = Math.max(b.top - h.top, Math.min(v.oy, b.bottom - h.top)); return Math.hypot(x - v.ox, y - v.oy) < r - 2; }); return { w: innerWidth, ganz: v.ox - r >= -1 && v.ox + r <= v.cssW + 1 && v.oy - r >= 0 && v.oy + r <= v.cssH + 1, deckt, figur: Math.round(3.4 * v.s), ...(() => { const p = document.querySelector(".nbl-prompt"), c = getComputedStyle(p), b = p.getBoundingClientRect(), x = Math.max(b.left - h.left, Math.min(v.ox, b.right - h.left)), y = Math.max(b.top - h.top, Math.min(v.oy, b.bottom - h.top)), z = document.createRange(); z.selectNodeContents(p); return { satzDa: c.opacity === "1" && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight, satzFrei: Math.hypot(x - v.ox, y - v.oy) >= r - 4, zeilen: new Set([...z.getClientRects()].map((e) => Math.round(e.top))).size }; })() }; }));
+      }
+      pruefe(platz.every((p) => p.ganz && !p.deckt && p.figur >= 48), `Nicht blinzeln: Der Kreis passt nicht aufs Bild, liegt unter der Leiste, oder die Figuren sind zu klein: ${JSON.stringify(platz)}`);
+      pruefe(platz.every((p) => p.satzDa && p.satzFrei && p.zeilen <= 3), `Nicht blinzeln: Der Satz vor dem Start fehlt, liegt über dem Kreis oder braucht mehr als drei Zeilen: ${JSON.stringify(platz)}`);
+      await seite.setViewportSize({ width: 390, height: 664 }); await seite.waitForTimeout(450);
+      const mitteXY = await seite.evaluate(() => { const v = window.LernappNichtBlinzeln.view, r = document.querySelector(".nbl-feld").getBoundingClientRect(); return [r.left + v.ox, r.top + v.oy]; });
+      const zeiger = (art, dx, dy, typ, id = 5) => seite.evaluate(([art, x, y, typ, id]) => { const ziel = art === "pointerdown" ? document.querySelector(".nbl-canvas") : window; ziel.dispatchEvent(new PointerEvent(art, { bubbles: true, cancelable: true, pointerId: id, pointerType: typ, clientX: x, clientY: y, button: 0, buttons: art === "pointerup" ? 0 : 1 })); }, [art, mitteXY[0] + dx, mitteXY[1] + dy, typ, id]);
+      const stand = (n = 2) => seite.evaluate((n) => { const G = window.LernappNichtBlinzeln; for (let i = 0; i < n; i += 1) G.takt(0.0335); return { phase: G.state.phase, a: G.hand.a }; }, n);
+      await zeiger("pointerdown", 100, 0, "touch"); await seite.evaluate(() => window.LernappNichtBlinzeln.stopLoop()); const los = await stand();
+      await zeiger("pointermove", 0, 120, "touch"); const unten = await stand(); await zeiger("pointermove", -30, -30, "touch"); const linksOben = await stand(); await zeiger("pointermove", 80, 80, "touch", 9); const zweiter = await stand(); await zeiger("pointerup", -30, -30, "touch"); await zeiger("pointermove", 90, 0, "touch"); const bleibt = await stand();
+      await zeiger("pointermove", 90, 0, "mouse", 1); const maus = await stand();
+      const taste = async (code, n) => { await seite.evaluate((c) => document.dispatchEvent(new KeyboardEvent("keydown", { code: c, bubbles: true, cancelable: true })), code); const s = await stand(n); await seite.evaluate((c) => document.dispatchEvent(new KeyboardEvent("keyup", { code: c, bubbles: true })), code); return s; };
+      const rechts = await taste("ArrowRight", 5), links = await taste("KeyA", 10), ruht = await stand(5), nahe = (x, y) => Math.abs(((x - y + 1536) % 1024) - 512) <= 3, zu = (x, y) => ((y - x + 1536) % 1024) - 512;
+      pruefe(los.phase === "spiel" && nahe(los.a, 0) && nahe(unten.a, 256) && nahe(linksOben.a, 640) && zweiter.a === linksOben.a && bleibt.a === linksOben.a && nahe(maus.a, 0) && zu(maus.a, rechts.a) > 60 && zu(rechts.a, links.a) < -150 && ruht.a === links.a,
+        `Nicht blinzeln: Finger, Maus oder Tasten führen die Lampe nicht sofort und richtig: ${JSON.stringify({ los, unten, linksOben, zweiter, bleibt, maus, rechts, links, ruht })}`);
+      // Jede Figur kann einen erwischen: Der Satz auf der Tafel nennt sie, und das Bild zeigt sie bis zuletzt. Jeder Klang ist angelegt.
+      const ende = await seite.evaluate(() => {
+        const G = window.LernappNichtBlinzeln, st = G.state, kn = G.kern, l = []; const T = window.ArcadeKlang, alt = T?.ton; const ids = new Set(); if (T) T.ton = (id, o) => { ids.add(id); return alt?.call(T, id, { ...o, laut: 0 }); };
+        for (let art = 0; art < kn.ART.length; art += 1) { document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.losGehts(); const S = st.S; S.saal = [0, 1, 3, 4, 5, 6, 6, 3][art]; S.F = []; S.naechste = 1e9; S.t = 100; G.hand.a = 0; kn.neueFigur(S, art, 3 + art * 0.2, { r: 2.4, pr: 2.4, wach: 0, weg: 2, sinn: 1, teile: Array.from({ length: 7 }, () => ({ l: 0, da: true, hell: false, glut: 0 })) }); for (let i = 0; i < 400 && !st.endet; i += 1) { G.takt(1 / 60); if (i % 8 === 0) G.zeichnen(); } const opfer = st.opfer; for (let i = 0; i < 90; i += 1) { G.takt(1 / 60); if (i % 12 === 0) G.zeichnen(); } G.finish(); l.push([S.grund, opfer?.art === art, document.querySelector(".cm-panel")?.innerText.replace(/\s+/g, " ") || ""]); }
+        if (T) T.ton = alt; return { l, ids: [...ids] };
+      });
+      pruefe(ende.l.every(([grund, da], i) => grund === ART[i].name && da) && new Set(ende.l.map((e) => (e[2].match(/[A-ZÄÖÜ][^·\d]{8,60} · \d+ s/) || [""])[0].replace(/ · .*/, ""))).size === ART.length, `Nicht blinzeln: Nicht jede Figur kommt an, oder die Tafel nennt sie nicht: ${JSON.stringify(ende.l)}`);
+      const ohneRegel = await klassenOhneRegel(seite); pruefe(ohneRegel.length === 0, `Nicht blinzeln: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
+      await kontext.close();
+    }
   }
   // Nicht blinzeln: Ende.
 

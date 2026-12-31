@@ -516,7 +516,8 @@
     lavaEscape: 9,
     // Loch in der Wand: PLATZHALTER wallPose
     wallPose: 9,
-    // Nicht blinzeln: PLATZHALTER dontBlink
+    // Nicht blinzeln: Nachts im Museum folgt die Lampe dem Finger; im Licht erstarren und zerbröckeln die Figuren, im
+    // Dunkeln kommen sie näher. Alle zwanzig Sekunden ein neuer Saal, um sieben geht die Sonne auf.
     dontBlink: 9,
     // Ringkuh: PLATZHALTER cowFight
     cowFight: 9,
