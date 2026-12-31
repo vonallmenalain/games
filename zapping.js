@@ -2967,17 +2967,25 @@
     A.rest = Math.min(A.rest + dt * 1000, 60);
     while (A.rest >= K.TAKT_MS) {
       A.rest -= K.TAKT_MS;
-      const e = pilot.ein(A.P, A.S);
-      A.ein.an = e.an; A.ein.li = e.li; A.ein.re = e.re; A.ein.zx = e.zx; A.ein.zy = e.zy; A.ein.probe = true;
       merkeVor(A.S);
-      kern.schritt(A.S, A.ein);
+      schauSchritt(A);
       ereignisse(A.S, true);
       if (A.S.aus || A.S.phase === "pause") { schauNeu(); break; }
     }
   }
+  // Nie vom Anfang an, sonst meint man, die eigene Runde laufe schon: Der Kater
+  // zappt seit Stunden, draussen ist es Nacht. Still vorgespult.
+  const SCHAU_AB = 15, SCHAU_TAG = 2;
+  function schauSchritt(A) { const e = pilot.ein(A.P, A.S); A.ein.an = e.an; A.ein.li = e.li; A.ein.re = e.re; A.ein.zx = e.zx; A.ein.zy = e.zy; A.ein.probe = true; kern.schritt(A.S, A.ein); }
   function schauNeu() {
-    const S = kern.neuerLauf(Math.floor(Math.random() * 4294967296));
-    state.schau = { S, P: pilot.pilotNeu({}), ein: { an: false, li: false, re: false, zx: 0, zy: 0, probe: true }, rest: 0 };
+    let S;
+    for (let versuch = 0; versuch < 8; versuch += 1) {
+      S = kern.neuerLauf(Math.floor(Math.random() * 4294967296));
+      state.schau = { S, P: pilot.pilotNeu({}), ein: { an: false, li: false, re: false, zx: 0, zy: 0, probe: true }, rest: 0 };
+      for (let n = 0; n < 9000 && !S.aus && S.nr < SCHAU_AB; n += 1) schauSchritt(state.schau);
+      S.ereignis.length = 0;
+      if (!S.aus) break;
+    }
     buehne.fuer = null; umgeschaltet(S, "schalten");
   }
 
@@ -3269,7 +3277,7 @@
   // ---------------------------------------------------------------------------
   function losGehts() {
     if (state.phase !== "bereit") return;
-    state.phase = "spiel"; state.schau = null; state.rest = 0; bits = 0; state.plus = null;
+    state.phase = "spiel"; state.schau = null; state.rest = 0; bits = 0; state.plus = null; tagWechsel(0);
     vorher.clear(); umgeschaltet(state.S, "schalten"); handLeer();
     shell.setPhase("play");
     gegner?.los();
@@ -3284,7 +3292,7 @@
     zufall.neu();
     shell.setPhase("intro");
     state.S = kern.neuerLauf(Math.floor(zufall.zahl() * 4294967296));
-    Object.assign(state, { phase: "bereit", punkte: 0, grund: "", endet: 0, seitEnde: 0, zeit: 0, bildZeit: 0, rest: 0, blitz: 0, stoss: 0, plus: null, tag: 0 });
+    Object.assign(state, { phase: "bereit", punkte: 0, grund: "", endet: 0, seitEnde: 0, zeit: 0, bildZeit: 0, rest: 0, blitz: 0, stoss: 0, plus: null, tag: SCHAU_TAG });
     laune("ruhig"); state.launeSeit = 9; bits = 0; vorher.clear(); himmelOben = false; handLeer();
     state.neuling = !((Number(store.read()?.runs) || 0) >= 3);
     if (state.autopilotArt) state.autopilot = pilot.pilotNeu(state.autopilotArt);
@@ -3295,7 +3303,7 @@
     promptEl = shell.el("p", "cm-prompt zap-prompt", "");
     shell.play.append(promptEl, buildPlatz());
     view.cssW = 0; view.cssH = 0; pult.neu = true; lichtJetzt = ""; katerBei = -1;
-    messen(); nachtSetzen(0); promptSetzen();
+    messen(); nachtSetzen(SCHAU_TAG); promptSetzen();
     schauNeu();
     last = performance.now();
     frame = window.requestAnimationFrame(loop);
@@ -3342,7 +3350,7 @@
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     neueRunde();
-    state.phase = "zuschauen"; state.schau = null; state.rest = 0; state.autopilot = null;
+    state.phase = "zuschauen"; state.schau = null; state.rest = 0; state.autopilot = null; tagWechsel(0);
     umgeschaltet(state.S, "schalten");
     shell.setPhase("play");
     zuschauer.los();

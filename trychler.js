@@ -3227,19 +3227,17 @@
   // Vor dem Start: Hinter dem Satz zieht schon ein Trychler durch die Nacht –
   // man sieht die ganze Regel, bevor man sie liest.
   // ---------------------------------------------------------------------------
+  // Nie auf dem Dorfplatz, wo die eigene Runde beginnt – sonst meint man, sie
+  // laufe schon: Die Schau steigt am Waldrand ein, dem zweiten Ort.
+  const SCHAU_ORT = 1, SCHAU_AB = 32000, SCHAU_BIS = K.ORTE[2] - 600;
   function schauNeu() {
-    const liste = [];
-    const zahl = Math.random;
-    for (let i = 0; i < 60; i += 1) {
-      const s = Math.floor(zahl() * 4), u = 0.2 + zahl() * 0.6, n = 1 + Math.floor(zahl() * 3);
-      for (let j = 0; j < n; j += 1) {
-        const q = u + (j - (n - 1) / 2) * 0.075;
-        const o = s === 0 ? [K.W * q, -1, 0, 1] : s === 1 ? [K.W + 1, K.H * q, -1, 0] : s === 2 ? [K.W * q, K.H + 1, 0, -1] : [-1, K.H * q, 1, 0];
-        liste.push({ t: 100 + i * 2300, art: "irr", x: o[0], y: o[1], nx: o[2], ny: o[3], w: zahl(), dazu: 0 });
-      }
-    }
-    state.S = kern.neuerLauf({ liste, reicheBis() {} });
-    state.schau = pilot.pilotNeu({ einfaelle: 18, weit: 18, saat: 1 + Math.floor(zahl() * 1e6) });
+    const S = kern.neuerLauf(kern.neuerPlan(Math.random)), L = S.plan.liste, P = pilot.pilotNeu({ einfaelle: 18, weit: 18, saat: 1 + Math.floor(Math.random() * 1e6) });
+    S.tick = Math.round(SCHAU_AB / K.TAKT_MS); S.ms = S.tick * K.TAKT_MS;
+    while (S.pi < L.length && L[S.pi].t <= S.ms) S.pi += 1;
+    // Die ersten Geister sind schon da.
+    for (let i = 0; i < 80 && !S.aus; i += 1) { const o = pilot.ziel(S, P); kern.schritt(S, kern.eingabe(o.x, o.y)); }
+    S.ereignis.length = 0;
+    state.S = S; state.schau = P; state.zx = S.zx; state.zy = S.zy;
   }
   function bereitTakt(dt) {
     state.rest = Math.min(state.rest + dt * 1000, 120);
@@ -3250,7 +3248,7 @@
       zielSetzen(o.x, o.y);
       kern.schritt(S, kern.eingabe(state.zx, state.zy));
       for (const e of S.ereignis) schauBild(e);
-      if (S.aus || S.ms > 120000) schauNeu();
+      if (S.aus || S.ms > SCHAU_BIS) { schauNeu(); break; }
     }
   }
   // Was die Schau zeigt – stumm.
@@ -3270,7 +3268,8 @@
     state.ein = kern.eingabe(state.zx, state.zy);
     state.rest = 0;
     state.schau = null;
-    klangwelle(x, y, 1.3);
+    // Zurück auf den Dorfplatz: Mit derselben Welle, die sonst weiterführt.
+    if (state.ort) ortWechseln(0, x, y); else klangwelle(x, y, 1.3);
   }
 
   // ---------------------------------------------------------------------------
@@ -3305,10 +3304,9 @@
     state.endet = 0;
     state.zeit = 0;
     state.rest = 0;
-    state.ort = 0;
+    state.ort = SCHAU_ORT;
     state.wechsel = null;
     state.versatz = null;
-    state.zx = K.W / 2; state.zy = K.H * 0.6;
     for (const p of state.teile) p.da = false;
     for (const p of state.spur) { p.v = 0; p.t = -9; }
     state.risse.length = 0;

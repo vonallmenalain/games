@@ -1505,14 +1505,18 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     while (state.rest >= 1 && !S.aus) { state.rest -= 1; schritte(S, state.autopilot); }
     if (S.aus) state.rest = 0;
   }
-  // Vor dem Start führt sich das Spiel selbst vor, auf einer eigenen Strecke.
-  let demoSaat = 4, demoLand = null, startLand = null;
+  // Vor dem Start führt sich das Spiel selbst vor, auf einer eigenen Strecke – nie vom Anfang an, sonst
+  // meint man, die eigene Runde laufe schon. Still vorgespult: Zu sehen ist er erst in der zweiten Welt.
+  const DEMO_SAATEN = [5, 7, 9, 12], DEMO_S = 32; let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length), demoLand = null, startLand = null;
+  const demoDa = () => Boolean(B.welt[1]?.da);
   function demoNeu() {
-    demoSaat += 1; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))); if (demoLand) landWeg(demoLand); demoLand = neuesLand(S.W); state.demo = { S, P: kern.pilotNeu({ guete: "perfekt", saat: demoSaat }), rest: 0 };
-    landWaehlen(demoLand); bildNeu(S); landTakt(0, 99); state.blende = [0, 0, 0, 1];
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length; const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))), P = kern.pilotNeu({ guete: "perfekt", saat });
+    for (let n = 0; n < 9000 && !S.aus && !(S.W.A[S.ai].w === 1 && S.s > S.W.A[S.ai].s0 + 60); n += 1) { for (const e of kern.pilot(S, P)) kern.tu(S, e.art); kern.schritt(S); }
+    S.ereignis.length = 0; if (demoLand) landWeg(demoLand); demoLand = neuesLand(S.W); state.demo = { S, P, rest: 0, bis: S.tick + DEMO_S * HZ };
+    landWaehlen(demoLand); bildNeu(S); landTakt(RK.s - 9, 99); state.blende = [0, 0, 0, 1]; ladeEl?.remove(); ladeEl = null;
   }
   function demoTakt(dt) {
-    if (!bereit) return; if (!state.demo || state.demo.S.aus || state.demo.S.tick > 70 * HZ) demoNeu();
+    if (!bereit) return; if (!state.demo && !demoDa()) { landWaehlen(startLand); return; } if (!state.demo || state.demo.S.aus || state.demo.S.tick > state.demo.bis) demoNeu();
     const X = state.demo; X.rest = Math.min(X.rest + dt * HZ, 12); while (X.rest >= 1 && !X.S.aus) { X.rest -= 1; schritte(X.S, X.P); }
     // Nebenbei entsteht schon die Strecke, auf der es losgeht
     if (startLand && !startLand.fertig) { landWaehlen(startLand); landTakt(0, 1); landWaehlen(demoLand); }
@@ -1611,7 +1615,7 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   function streckeWaehlen() { state.demo = null; if (demoLand) { landWeg(demoLand); demoLand = null; } landWaehlen(startLand); if (!startLand.fertig) landTakt(0, 99); state.blende = [0, 0, 0, 1]; }
   function losGehts() {
     if (state.phase !== "bereit") return;
-    streckeWaehlen(); state.phase = "spiel"; state.rest = 0; gehalten.clear(); bildNeu(state.S);
+    ladeEl?.remove(); ladeEl = null; streckeWaehlen(); state.phase = "spiel"; state.rest = 0; gehalten.clear(); bildNeu(state.S);
     shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); ortZeigen(LAND[0].titel); zittern(8);
   }
   function startRun() {
@@ -1622,8 +1626,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
     promptEl = shell.el("p", "cm-prompt tf2-prompt", "Halten: Die Rakete steigt. Loslassen: Sie sinkt.");
     shell.play.append(promptEl, buildPlatz());
     if (!B.gl) { promptEl.hidden = true; ladeEl = shell.el("div", "tf2-laden"); ladeEl.append(shell.el("p", "tf2-fehlt", "Tunnelflug 2 braucht 3D-Grafik (WebGL 2). In diesem Browser ist sie nicht verfügbar.")); feld.append(ladeEl); return; }
-    if (!bereit) { ladeEl = shell.el("div", "tf2-laden"); if (fehlt) fehltZeigen(); else ladeEl.append(shell.el("div", "tf2-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = true; }
-    messen(true); if (bereit) demoNeu();
+    if (!bereit || !demoDa()) { ladeEl = shell.el("div", "tf2-laden"); if (fehlt) fehltZeigen(); else ladeEl.append(shell.el("div", "tf2-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = !bereit; }
+    messen(true); if (bereit && demoDa()) demoNeu();
     last = performance.now(); frame = window.requestAnimationFrame(loop);
   }
   let ladeAnteil = 0, ersteBilder = null, fehlt = false;
@@ -1632,7 +1636,8 @@ void main(){ vec2 z=vU-uSog.yz; float r=length(z*vec2(uSog.w,1.)); vec2 st=z*uSo
   function ladeErste() { let da = 0; const l = [ladeWelt(0), ladeGaeste()]; l.forEach((p) => p.then(() => { da += 1; ladeStand(da / l.length); })); return Promise.all(l).then((x) => Boolean(x[0])); }
   function geladen(gut) {
     if (!gut) { fehlt = true; if (ladeEl) fehltZeigen(); return; }
-    bereit = true; ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false; messen(true); if (state.phase === "bereit") demoNeu();
+    // Ab jetzt startet ein Tipp die Runde; die Vorführung (demoTakt) beginnt, sobald die zweite Welt da ist.
+    bereit = true; if (promptEl) promptEl.hidden = false; messen(true); ladeWelt(1);
   }
 
   function zaehleHoch(ziel) {

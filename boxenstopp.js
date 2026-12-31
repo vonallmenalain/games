@@ -599,6 +599,11 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
   const TYPEN = Object.keys(FIGUR);
   const ERST = ["fern-0", "boden", "bank", "w-rot", "f-rot", "w-tuerkis", "f-tuerkis", "r-slick", "r-alt", "r-platt", "mutter", "nabe", "schrauber", "stutzen", "deckelzu", "zapf", "saeule", "ampel", "uhr", "decke", "hand", "nase-rot", "nase-tuerkis"];
   const DANN = ["schwamm", "dreck-0", "dreck-1", "dreck-2", "dreck-3", "w-taxi", "f-taxi", "f-kuh", "f-leichen", "w-gelb", "f-gelb", "nase-gelb", "fern-1", "w-glace", "f-glace", "w-post", "f-post", "f-seifenkiste", "f-traktor", "w-seifenkiste", "r-regen", "g-rot", "g-tuerkis", "g-taxi", "g-gelb", "w-leichen", "w-traktor", "fern-2", "w-kuh", "nase-kuh", "nasekaputt-kuh", "nasekaputt-tuerkis", "nasekaputt-rot", "nasekaputt-gelb", "pfuetze", "loescher", "flamme", "w-kaese", "f-kaese", "gummi", "posten", "postenliegt", "postenschlaf", "huhn", "reporterin", "reporterdreh", "eismann", "hochzeit", "r-spikes", "fern-3", ...TYPEN.slice(4).map((t) => `g-${t}`), "g-kuh"].filter((n, i, l) => l.indexOf(n) === i);
+  // Davon zuerst, was die Vorführung zeigt (demoNeu).
+  const DEMO_BILDER = [
+    "schwamm", "dreck-0", "dreck-1", "dreck-2", "dreck-3", "w-taxi", "f-taxi", "f-kuh", "f-leichen", "w-gelb", "f-gelb", "nase-gelb", "fern-1", "w-glace", "f-glace", "w-post", "f-post", "f-seifenkiste",
+    "f-traktor", "w-seifenkiste", "r-regen", "g-rot", "g-tuerkis", "g-taxi", "g-gelb", "w-leichen", "w-traktor", "fern-2", "w-kuh", "nase-kuh", "nasekaputt-kuh", "pfuetze", "w-kaese", "posten"
+  ];
   const quelle = new Map();          // die geladenen Bilder selbst
   function ladeListe(liste, zugleich, melde) {
     let i = 0, fertig = 0; melde?.(0);
@@ -1361,11 +1366,16 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     }
     if (S.aus) state.rest = 0;
   }
-  // Vor dem Start führt sich die Box selbst vor.
-  let demoSaat = 4;
-  function demoNeu() { demoSaat += 1; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))); state.demo = { S, P: kern.pilotNeu({ guete: "geuebt", saat: demoSaat, lern: 0, denk: 0.4, fehler: 0, tank: 0 }), rest: 0 }; abgleichen(S); gesehen = 0; }
+  // Vor dem Start führt sich die Box selbst vor – nie mit den ersten Wagen, sonst meint man, die eigene
+  // Runde laufe schon. Geprüfte Läufe, still vorgespult: Zu sehen ist der Betrieb im Regen.
+  const DEMO_SAATEN = [12, 7, 2, 10], DEMO_S = 32; let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length), demoDa = false;
+  function demoNeu() {
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length; const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))), P = kern.pilotNeu({ guete: "geuebt", saat, lern: 0, denk: 0.4, fehler: 0, tank: 0 });
+    for (let n = 0; n < 9000 && !S.aus && S.wetter.art !== kern.REGEN; n += 1) { for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); kern.schritt(S); }
+    S.ereignis.length = 0; state.demo = { S, P, rest: 0, bis: S.tick + DEMO_S * HZ }; abgleichen(S);
+  }
   function demoTakt(dt) {
-    if (!bereit || !L) return; if (!state.demo || state.demo.S.kommt.nr > 7) demoNeu();
+    if (!demoDa || !L) return; if (!state.demo || state.demo.S.aus || state.demo.S.tick > state.demo.bis) demoNeu();
     const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 8); while (D.rest >= 1) { D.rest -= 1; for (const e of kern.pilot(D.S, D.P)) kern.tu(D.S, e.art, e.p); kern.schritt(D.S); if (D.S.ereignis.length) ereignisse(D.S); if (!state.demo) return; }
   }
   function nebenbei(dt) {
@@ -1425,7 +1435,7 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
   // ---------------------------------------------------------------------------
   function losGehts() {
     if (state.phase !== "bereit") return;
-    state.phase = "spiel"; state.demo = null; state.rest = 0; state.ansage = null; abgleichen(state.S); gesehen = 0; state.tatSeit = state.zeit;
+    state.phase = "spiel"; state.demo = null; state.rest = 0; ladeEl?.remove(); ladeEl = null; state.ansage = null; abgleichen(state.S); gesehen = 0; state.tatSeit = state.zeit;
     shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START, 0); kulissenAn(); zittern(8);
   }
   function startRun() {
@@ -1436,13 +1446,17 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     griffe.clear(); tasten.clear(); hinweis = null; wackel.clear(); shell.setCount(0); gegner?.runde(); shell.clear();
     promptEl = shell.el("p", "cm-prompt bxs-prompt", "Räder wechseln, tanken, putzen und raus damit. Fährt einer unfertig los oder wartet zu lange, ist Schluss.");
     shell.play.append(promptEl, buildPlatz()); view.cssW = 0; view.cssH = 0;
-    if (!bereit) { ladeEl = shell.el("div", "bxs-laden"); ladeEl.append(shell.el("div", "bxs-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = true; }
-    messen(true); if (bereit) demoNeu();
+    if (!demoDa) { ladeEl = shell.el("div", "bxs-laden"); ladeEl.append(shell.el("div", "bxs-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = !bereit; }
+    messen(true); if (demoDa) demoNeu();
     last = performance.now(); frame = window.requestAnimationFrame(loop);
   }
   let ladeAnteil = 0, ersteBilder = null, alles = false;
   function ladeStand(k) { ladeAnteil = k; const b = ladeEl?.firstChild; if (b) b.style.setProperty("--k", String(k)); }
-  function geladen() { bereit = true; ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false; if (state.phase === "bereit") demoNeu(); ladeListe(DANN, 3).then(() => { alles = true; }); }
+  // Ab dem ersten Schwung startet ein Tipp die Runde; die Vorführung wartet noch auf ihre Bilder.
+  function geladen() {
+    bereit = true; if (promptEl) promptEl.hidden = false;
+    ladeListe(DEMO_BILDER, 6).then(() => { demoDa = true; ladeEl?.remove(); ladeEl = null; if (state.phase === "bereit") demoNeu(); return ladeListe(DANN.filter((n) => !DEMO_BILDER.includes(n)), 3); }).then(() => { alles = true; });
+  }
   function zaehleHoch(ziel) {
     const zahlEl = host.querySelector(".cm-result-score"); if (!zahlEl) return;
     if (ruhig() || ziel <= 1) { zahlEl.textContent = String(ziel); return; }

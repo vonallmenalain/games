@@ -830,7 +830,7 @@
       if (e.art === "start") {
         state.leiter.push({ def: e.a.def, a: e.a, zeit: state.zeit, ein: -1, fang: null });
         const G = S.G;
-        if (G && e.a.def.i === 0 && G.neu && NEU_TEXT[G.neu] && (!state.hinweis || state.hinweis.text !== NEU_TEXT[G.neu])) {
+        if (G && !state.stumm && e.a.def.i === 0 && G.neu && NEU_TEXT[G.neu] && (!state.hinweis || state.hinweis.text !== NEU_TEXT[G.neu])) {
           // Der Satz steht schon in der Pause davor (pauseTakt) – hier nur,
           // falls er noch fehlt.
           state.hinweis = { text: NEU_TEXT[G.neu], ab: state.zeit, g: G.g };
@@ -959,7 +959,7 @@
     const S = bildLauf();
     // Der Wind im Bild folgt dem der Gruppe (in der Pause schon dem der nächsten).
     const G = S?.G || (S ? kern.gruppe(S.W, S.gNr + 1) : null);
-    const w = state.phase === "bereit" ? 0 : (G?.wind || 0);
+    const w = G?.wind || 0;
     state.wind += (w - state.wind) * Math.min(1, dt * 1.6);
     pauseTakt();
     // Rauch aus den Kaminen und den Bränden, Glut.
@@ -985,18 +985,29 @@
 
   // Vor dem Start: Eine Vorführung auf einer eigenen Welt zeigt, worum es
   // geht – ein Leitblitz wächst, ein Ableiter steht, der Blitz wird gefangen.
+  // Nie vom Anfang an, sonst meint man, die eigene Runde laufe schon: Sie ist
+  // still vorgespult, mitten ins Gewitter.
   // Stumm, mit gedämpftem Licht; die Runde selbst beginnt mit dem ersten Tipp
   // auf ihrer eigenen Welt.
+  const DEMO_AB = 26, DEMO_BIS = 38;    // von der 27. bis zur 39. Entladung
   function neueVorfuehrung() {
-    const saat = Math.floor(Math.random() * 4294967296) >>> 0;
-    state.demo = kern.neuerLauf(kern.neueWelt(wuerfelVon(saat)));
-    state.demo.naechsteAb = 700;
-    state.demoPilot = pilot.pilotNeu({ ab: 0.48, saat: saat ^ 0x5bd1 });
-    state.demoRest = 0;
+    for (let versuch = 0; versuch < 8; versuch += 1) {
+      const saat = Math.floor(Math.random() * 4294967296) >>> 0, S = kern.neuerLauf(kern.neueWelt(wuerfelVon(saat))), p = pilot.pilotNeu({ ab: 0.48, saat: saat ^ 0x5bd1 });
+      for (let n = 0; n < 9000 && !S.aus && (S.gNr < DEMO_AB || S.G); n += 1) {
+        kern.schritt(S);
+        if (S.tick % K.EIN === 0) { const x = pilot.ziel(S, p); if (x !== null) kern.tippe(S, x); }
+      }
+      S.ereignis.length = 0; S.leben = K.LEBEN - 1;
+      state.demo = S; state.demoPilot = p; state.demoRest = 0;
+      if (!S.aus) break;
+    }
+    // Ein Haus brennt schon.
+    const x = 18 + Math.random() * 64;
+    state.feuer = [{ x, ort: gebaeudeBei(x), zeit: state.zeit - 1, wanderer: false, saat: Math.random() * 1000 }];
   }
 
   function vorfuehrungTakt(dt) {
-    if (!state.demo || state.demo.aus || (state.demo.gNr >= 5 && !state.demo.G)) neueVorfuehrung();
+    if (!state.demo || state.demo.aus || (state.demo.gNr >= DEMO_BIS && !state.demo.G)) neueVorfuehrung();
     const D = state.demo;
     state.demoRest = Math.min(state.demoRest + dt * 1000, 200);
     state.stumm = true;
@@ -1021,6 +1032,8 @@
     state.leiter = [];
     state.ruten = [];
     state.zahlen = [];
+    state.feuer = [];
+    state.hinweis = null;
     state.flashZeit = -9;
   }
 
@@ -2349,7 +2362,7 @@
   // verlorenes brennt.
   function zeichneLeben() {
     const d = view.dpr;
-    const leben = state.S ? state.S.leben : K.LEBEN;
+    const leben = bildLauf()?.leben ?? K.LEBEN;
     const s = 10 * d;
     const schritt = s * 2.6;
     const x0 = 12 * d;

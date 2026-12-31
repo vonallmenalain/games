@@ -312,6 +312,27 @@ Strom, eine feste Zahl Runden wie bei Wo hält der Zug? oder wenigstens ein
 Deckel wie beim Heizer. Eine Runde, die eine Viertelstunde dauern kann, ist
 keine Runde mehr, die man jemandem schickt.
 
+**Die Vorführung vor dem Start zeigt nie den Spielanfang.** Führt sich ein
+Spiel vor dem ersten Tipp selbst vor, sah das bis Ende Dezember 2026 genauso
+aus wie die eigene Runde: gleicher Ort, gleicher erster Gegner – man meinte,
+man spiele schon. Darum beginnt sie in 25 Spielen jetzt in einem späteren
+Abschnitt, der anders aussieht (andere Welt, Abend, dichter Betrieb):
+`demoNeu` baut einen Lauf mit geprüfter Saat und spult ihn mit dem Piloten
+still vor, bevor das erste Bild kommt; nach rund einer halben Minute oder
+nach einem Fehler folgt der nächste. Der Tipp stellt alles auf den Anfang
+zurück (Ort, Licht, Bühne, Seite), sichtbar, wo es passt. Drei Dinge dazu:
+Braucht der Abschnitt Bilder, die sonst erst nach dem Start kommen, laden sie
+gleich nach den ersten; bis sie da sind, bleibt der Balken stehen, tippen kann
+man schon. Rechnet der Pilot zu lange (Drehtür, Schwarzes Loch), stehen seine
+Züge als Liste im Spiel – nach einer Änderung am Kern neu aufzeichnen. Und
+was später überraschen soll (der Traum im Schlafwandler, Mitternacht in der
+Drehtür), zeigt sie nicht. Zwei Spiele stehen vor dem Start still an einem
+späteren Ort (`spaeter`, der eigene Lauf wartet in `state.eigen`): Abbruch im
+Nachtquartier, die Töpferscheibe vor einem späten Gefäss am Abend, mit vollem
+Regal. Neue Spiele kommen in die Liste im Prüfblock 4g131
+(`check-spiele.mjs`): später Beginn, läuft durch, Tipp und «Neu» beginnen
+richtig. Ein ruhendes Bild vor dem Start geht genauso gut.
+
 ### Die Spiele vom Oktober 2026
 
 Kurze Runden, schnell schwerer, viel Können: Jedes würfelt seine Welt aus
@@ -5887,8 +5908,8 @@ unter seinem Ziel steht. Hochkant (390×844) steht ein eigenes, kleineres
 Dorf (neun Teile statt vierzehn: Häuser, Kirche, Turm, Tannen, Weide) in
 anderthalbfacher Grösse, damit man die
 Häuser erkennt; quer und am Rechner das ganze Dorf. Auf dem Startbild läuft
-eine stumme Vorführung (eine zufällige Welt, die ersten fünf Gruppen, von
-einem Piloten gefangen) – das erste Bild ist schon ein Gewitter. Für Neue
+eine stumme Vorführung (die Entladungen 27 bis 39, von einem Piloten
+gefangen; ein Haus brennt schon) – das erste Bild ist schon ein Gewitter. Für Neue
 (die ersten drei Runden) steht in den ersten zwei Gruppen ein Satz unten:
 «Tipp dorthin, wo der hellste Ast einschlägt – je früher, desto mehr».
 
@@ -8451,8 +8472,8 @@ wenn die Bilder zu lange brauchen – und wieder fein, wenn das nichts bringt.
 Ohne WebGL (oder ohne Grafikchip) liegt unten dasselbe als gemaltes Bild
 (`grundMalen`), und ein zweites, hell beleuchtetes scheint um den Trychler
 und in den Klangwellen durch. Vor dem Start zieht hinter
-dem Satz schon ein Trychler durch die Nacht; der erste Tipp fegt seine
-Geister weg. Im Querformat liegt die Welt gedreht im Bild, der Lauf ist
+dem Satz ein Trychler am Waldrand durch die Nacht; der erste Tipp fegt seine
+Geister weg, und eine Klangwelle öffnet den Dorfplatz. Im Querformat liegt die Welt gedreht im Bild, der Lauf ist
 derselbe. Vierzehn Klänge aus vorhandenen: Glocke, Hackbrett, Verpuffen,
 Atem am Rand, Klack der Maske, Holzblock für den Schnabel, Donner für den
 Bozen, Wind und Schritte.
@@ -8537,7 +8558,8 @@ eigener Palette (`PLAKATE`), Rot gehört den Äpfeln. Wechselt die Stimmung,
 läuft das neue Plakat als Kreis aus dem getroffenen Apfel; ist die Runde aus,
 verliert das Blatt seine Farben vom gefallenen Apfel aus. Ab drei Äpfeln mit
 einem Bolzen hält die Zeit kurz den Atem an (nur fürs Auge: Gerechnet wird in
-denselben Schritten). Vor dem Start führt sich das Spiel selbst vor.
+denselben Schritten). Vor dem Start führt sich das Spiel selbst vor, am
+Abend; der Tipp blendet zurück nach Altdorf.
 
 **Flüssig.** Jedes Plakat wird einmal gemalt, in rund 50 kleinen Stücken über
 viele Bilder verteilt (`malTakt`, höchstens 3 ms je Bild, und immer schon
@@ -8928,7 +8950,8 @@ zweite Bild, das Bedienfeld nur bei einer Änderung. Den Grund des nächsten
 Kanals malt `grundHolen` im Schneegestöber, seine Figuren liegen als Bilder
 im `lager`, das der übernächste Kanal wieder räumt. Der Kater döst, spitzt beim
 Umschalten die Ohren, freut sich und macht bei jeder Sicherung einen Buckel.
-Vor dem Start zappt das Gerät für sich durch die Kanäle. Wer reduzierte
+Vor dem Start zappt das Gerät für sich durch die Kanäle, ab dem fünfzehnten
+und bei Nacht vor dem Fenster. Wer reduzierte
 Bewegung wünscht, sieht kein Wackeln und kein Reissen. In der Live-Runde
 leuchtet am unteren Bildrand je Person ein Lämpchen, solange ihr Gerät läuft.
 
@@ -9941,7 +9964,7 @@ Nach einem Fehler ist 0,9 s Schonzeit, in der ersten Arie 1,5 s (`SCHON0`).
 sieben Bühnenbilder aus mehreren Reihen, die im Hintergrund in Häppchen
 entstehen (`malenTakt`). Das Glas bricht das Bühnenbild hinter sich
 (`GLAS_FS`), die Stimme ist ein eigenes Leuchtband (`BAND_FS`). Vor dem Start
-singt der Pilot stumm vor. Kommen die Bilder zu langsam, sinkt die Auflösung
+singt der Pilot stumm die dritte Arie vor; der Tipp baut die erste Bühne auf. Kommen die Bilder zu langsam, sinkt die Auflösung
 (`gueteTakt`) – immer **vor** dem Zeichnen, sonst blitzt ein leeres Bild auf.
 Ohne WebGL 2 malt dieselbe Funktion `blatt` auf eine 2D-Leinwand (`?ohnegl`).
 
@@ -10921,7 +10944,7 @@ Hoch wie quer sieht man 7,4 Einheiten voraus (`VORAUS`), also gleich viele
 Sekunden. Gerechnet wird mit 120 Schritten je Sekunde: Bei 60 ginge ein
 Sechzigstel verloren, und hier entscheiden Hundertstel.
 
-**Vor dem Start** führt sich das Spiel vor, und ein kleines Schild zeigt, wann es
+**Vor dem Start** führt sich das Spiel vor (in der zweiten Welt), und ein kleines Schild zeigt, wann es
 drückt und ob «kurz» oder «halten» (`.ris-druck`). **Solange gehalten wird, reisst
 es hörbar:** ein Rauschen, das immer höher wird (`riss.reisst`). Am Schluss sagt
 die Tafel, woran es lag: zu spät gedrückt, zu kurz, der letzte war noch nicht zu,
@@ -11560,7 +11583,7 @@ Je Welt gibt es drei Bilder (`bilder/tunnelflug-2/`): Himmel, Stoffe und
 Ausgeschnittenes, auf grossen, scharfen Bildschirmen die Fassung `-g`. Vor dem
 Start laden nur Dschungel und Gäste, die nächste Welt kommt unterwegs, was hinter
 einem liegt, geht (`weltenTakt`). Vor dem Start führt sich das Spiel auf einer
-eigenen Strecke selbst vor. Ist ein Bild neu, braucht `STAND` in `tunnelflug-2.js`
+eigenen Strecke selbst vor, in der zweiten Welt; die lädt gleich nach der ersten. Ist ein Bild neu, braucht `STAND` in `tunnelflug-2.js`
 eine höhere Nummer, sonst schneidet das Spiel aus dem alten Bild im Zwischenspeicher
 falsche Stücke; `pruefen.mjs` hält den Abdruck des Ordners fest und meldet es.
 

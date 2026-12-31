@@ -757,7 +757,6 @@
     phase: "bereit",        // bereit | spiel | zuschauen | ende
     S: null,                // der Lauf des Kerns
     demo: null,             // vor dem Start: ein Lauf, der sich selbst vorführt
-    abgang: null,           // sein Heer, das beim Start verblasst
     punkte: 0, grund: "", endet: 0, dauer: 0,
     zeit: 0,                // die Bildzeit (s) – läuft immer
     rest: 0,                // was vom letzten Bild an Spielzeit übrig blieb (ms)
@@ -1825,7 +1824,7 @@
   function malTakt(ms = 3) {
     if (!view.rahmen || !maler) return;
     const k = state.seite, t0 = performance.now();
-    for (const q of [k, k + 1]) {
+    for (const q of state.phase === "bereit" ? [k, 0, k + 1] : [k, k + 1]) {
       const b = seiteHolen(q);
       if (!b.fertig) { do { const zu = b.gang.next().done; trocknen(b); if (zu) { b.fertig = true; b.gang = null; break; } } while (performance.now() - t0 < ms); return; }
       if (!b.oben) { b.oben = maler.lade(b.c); return; }
@@ -2096,7 +2095,6 @@
       if (z.art === "pech") { lege("krater", z.x, 0.02, 0, 1.7 * auf, 1.3); for (let i = 0; i < 9; i += 1) { const u = (i - 4) / 4, h = (0.75 + 0.35 * sin(t * 13 + i * 2.2)) * rst * auf * (1.25 - 0.5 * Math.abs(u)); lege("flamme", z.x + u * z.b, 0, 0.14 * sin(t * 9 + i), i % 2 ? 1 : -1, h * 1.35); } lege("glut", z.x, 0.6, 0, 2.3, 1.4, 0.5 * rst); }
     }
     // --- Das Heer: die Grossen zuerst, damit niemand hinter ihnen verschwindet
-    if (state.abgang) { const a = 1 - (state.zeit - state.abgang.seit) / 0.22; if (a > 0) for (const f of state.abgang.S.feinde) feind(f, state.abgang.S, a); else state.abgang = null; }
     for (let p = 0; p < 2; p += 1) for (const f of S.feinde) {
       if (f.weg || (f.art === "turm" || f.art === "drache" || f.art === "ramme") !== (p === 0)) continue;
       const a = Math.min(1, f.alt * DT / 0.3, klemm((R.x1 + 0.5 - f.x + f.b * 0.5) / 1.1, 0, 1));
@@ -2506,11 +2504,17 @@
     if (S.aus) state.rest = 0;
   }
 
-  // Vor dem Start führt sich das Spiel selbst vor: ein Pilot auf einer eigenen Welt.
-  let demoSaat = 4;
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Geprüfte Läufe, still vorgespult: Aufgeschlagen ist schon die dritte Seite, die Nacht.
+  const DEMO_SAATEN = [3, 4, 5], DEMO_S = 34, demoDa = (S) => S.k >= 2 && S.feinde.length > 1;
+  let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
   function demoNeu() {
-    demoSaat += 1;
-    state.demo = { S: kern.neuerLauf(kern.neueWelt(demoSaat * 7919)), p: pilot.pilotNeu({ pause: 0.35, hand: 0.02, sicht: 0.4, saat: demoSaat }), rest: 0, pause: state.demo ? 0.5 : 0 };
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length;
+    const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(saat * 7919)), p = pilot.pilotNeu({ pause: 0.35, hand: 0.02, sicht: 0.4, saat });
+    for (let n = 0; n < 6000 && !S.aus && !demoDa(S); n += 1) kern.schritt(S, pilot.hand(S, p));
+    S.ereignis.length = 0;
+    if (state.demo) umblaettern(S.k); else state.seite = S.k;
+    state.demo = { S, p, rest: 0, bis: S.tick + DEMO_S * 1000 / K.TAKT_MS, pause: state.demo ? 0.5 : 0 };
     state.gesehen.clear(); state.mauerDa = 1; state.ranke = 0; state.neu = 0;
   }
   function demoTakt(dt) {
@@ -2522,7 +2526,7 @@
     while (D.rest >= K.TAKT_MS) {
       D.rest -= K.TAKT_MS;
       kern.schritt(D.S, pilot.hand(D.S, D.p));
-      if (D.S.k > 0) { demoNeu(); return; }
+      if (D.S.tick > D.bis) { demoNeu(); return; }
       ereignisse(D.S);
       if (state.demo !== D) return;
     }
@@ -2550,7 +2554,7 @@
     state.zeit += dt;
     if (state.phase === "zuschauen") zuschauenTakt();
     else if (state.phase === "bereit") {
-      if (state.titel && state.zeit > 0.75) { umblaettern(0, 1.15); state.titel = false; ton("blatt", { laut: 0.7 }, 0); }
+      if (state.titel && state.zeit > 0.75) { umblaettern(state.seite, 1.15); state.titel = false; ton("blatt", { laut: 0.7 }, 0); }
       demoTakt(dt);
     } else if (state.phase === "spiel" && !state.endet) spielTakt(dt);
     else if (state.phase === "spiel") { state.S.ms += dt * 1000; gegner?.takt(state.punkte, state.ort); }
@@ -2575,7 +2579,7 @@
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
-    state.demo = null; state.titel = false; state.wende = null;
+    state.demo = null; state.titel = false; state.wende = null; state.seite = 0;
     wirkungLeeren(); state.gesehen.clear(); state.ranke = 0; state.neu = 0; state.mauerDa = 1;
     state.phase = "zuschauen";
     shell.setPhase("play");
@@ -2613,8 +2617,9 @@
   // oder im Live-Modus zum gemeinsamen Start (game-shell.js, live.los).
   function losGehts() {
     if (state.phase !== "bereit") return;
-    if (state.titel) { umblaettern(0, 0.8); state.titel = false; }
-    state.abgang = state.demo ? { S: state.demo.S, seit: state.zeit } : null;
+    // Der eigene Lauf beginnt auf der ersten Seite: Es wird zurückgeblättert.
+    if (state.titel || state.seite) { umblaettern(0, 0.6); state.titel = false; }
+    wirkungLeeren();
     state.phase = "spiel";
     state.demo = null;
     state.rest = 0; state.probe = 0; state.folge.length = 0;
@@ -2633,7 +2638,7 @@
     shell.setPhase("intro");
     state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
     Object.assign(state, {
-      phase: "bereit", demo: null, abgang: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, lupe: 0, haelt: false, probe: 0, schauC: 0,
+      phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, lupe: 0, haelt: false, probe: 0, schauC: 0,
       ort: { a: 215, b: 0, c: 0 }, seite: 0, titel: false, wende: null, drachenflug: null, rubrik: null, ring: null, ranke: 0, neu: 0, mauerDa: 1, torAuf: 0, duck: 1,
       pendel: 0, pendelV: 0, glocke: 0, glockeV: 0, stoss: 0, schein: 0, blitz: 0, eile: 0.1,
     });
@@ -2656,7 +2661,7 @@
     state.titel = erstesMal && !ruhig();
     erstesMal = false;
     demoNeu();
-    seiteHolen(0, true);
+    seiteHolen(state.seite, true);
 
     last = performance.now();
     frame = window.requestAnimationFrame(loop);

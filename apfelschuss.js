@@ -1647,7 +1647,7 @@
     const sz = state.szene;
     if (!sz || !view.markt) return;
     const n = Math.max(0, sz.akt);
-    const reihe = sz.art === "schuss" ? [{ art: "markt", akt: sz.akt + 1 }, { art: "schuss", akt: sz.akt + 1, n: sz.n + 1 }]
+    const reihe = state.phase === "bereit" ? [{ art: "markt", akt: 0 }, { art: "markt", akt: n + (sz.art === "schuss" ? 1 : 0) }, { art: "schuss", akt: n, n }] : sz.art === "schuss" ? [{ art: "markt", akt: sz.akt + 1 }, { art: "schuss", akt: sz.akt + 1, n: sz.n + 1 }]
       : sz.akt < 0 ? [{ art: "markt", akt: 0 }] : [{ art: "schuss", akt: n, n }, { art: "markt", akt: n + 1 }];
     const t0 = performance.now();
     for (const z of reihe) {
@@ -2677,12 +2677,19 @@
     if (S.aus) state.rest = 0;
   }
 
-  // Vor dem Start führt sich das Spiel selbst vor: ein Pilot auf einer eigenen Welt.
-  let demoSaat = 11;
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Geprüfte Läufe, still vorgespult: Zu sehen ist er erst im zweiten Akt.
+  const DEMO_SAATEN = [3, 4, 5], DEMO_S = 34, demoDa = (S) => S.k >= 5 && !S.schuss && S.dinge.length > 0;
+  let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
   function demoNeu() {
-    demoSaat += 1;
-    const r = kern.wuerfel(demoSaat * 7919);
-    state.demo = { S: kern.neuerLauf(kern.neueWelt(r)), p: pilot.pilotNeu({ pause: 0.75, sicht: 0.5, geduld: 0.55, mut: 1.4, saat: demoSaat }), rest: 0 };
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length;
+    const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919)));
+    const D = { S, p: pilot.pilotNeu({ pause: 0.75, sicht: 0.5, geduld: 0.55, mut: 1.4, saat }), rest: 0, bis: 0 };
+    for (let n = 0; n < 6000 && !S.aus && !demoDa(S); n += 1) kern.schritt(S, pilot.hand(S, D.p));
+    S.ereignis.length = 0; D.bis = S.tick + DEMO_S * 1000 / K.TAKT_MS;
+    const zu = { art: "markt", akt: S.A.akt };
+    if (state.demo) wechsle(zu, 0, 3.2, 0.7); else { state.szene = zu; state.wechsel = null; }
+    state.demo = D; state.stecken.length = 0; state.wort = { text: farbenVon(zu).wort, t0: -9, dauer: 1e9 };
   }
   function demoTakt(dt) {
     const D = state.demo;
@@ -2695,7 +2702,7 @@
       kern.schritt(D.S, h);
       ereignisse(D.S);
       if (!state.demo) { demoNeu(); return; }
-      if (D.S.k >= 3) { demoNeu(); return; }
+      if (D.S.tick > D.bis && !D.S.schuss) { demoNeu(); return; }
     }
   }
 
@@ -2785,7 +2792,7 @@
     startRun();
     state.demo = null;
     effekteLeeren();
-    state.wort = null;
+    state.wort = null; state.szene = { art: "markt", akt: 0 }; state.wechsel = null; state.stecken.length = 0;
     state.phase = "zuschauen";
     shell.setPhase("play");
     zuschauer.los();
@@ -2837,7 +2844,9 @@
     state.sehne = 0;
     state.jubel = 0;
     state.stecken.length = 0;
-    if (state.wort) { state.wort.t0 = state.zeit - 9; state.wort.dauer = 9.45; }
+    // Der eigene Lauf beginnt in Altdorf: Sein Plakat geht im gezeigten auf.
+    wechsle({ art: "markt", akt: 0 }, 0, 3.2, ruhig() ? 0.2 : 0.5);
+    state.wort = { text: "ALTDORF", t0: state.zeit + 0.1, dauer: 1.7 };
     shell.setPhase("play");
     zugLesen();
     aufzeichnen();
@@ -2858,7 +2867,7 @@
       phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, lupe: 0, los: null, schauC: 0, probe: 0,
       ort: { a: 90, b: 0, c: 0 }, w: Math.PI / 2, handW: null, sehne: 0, rueck: 0, bolzenDa: 1, laube: 0, knecht: 0, windBild: 0, windWeg: 0, wolkenWeg: 0,
       stecken: [], fleck: null, letzter: null, schreck: 0, sprung: 0, apfelFall: null, stoss: 0, ansage: null, angesagt: new Set(), jubel: 0, raunen: 0, wechsel: null,
-      szene: { art: "markt", akt: 0 }, wort: { text: "ALTDORF", t0: erstesMal ? 0.55 : -9, dauer: 1e9 },
+      szene: { art: "markt", akt: 0 }, wort: null,
     });
     state.hand.q = kern.qAus(Math.PI / 2); state.hand.st = 0; state.hand.zieht = false;
     state.neuling = !((Number(store.read()?.runs) || 0) >= 3);
@@ -2879,10 +2888,9 @@
     messen();
     promptSetzen();
     // Beim allerersten Mal liegt das Plakat in zwei Farben da – dann läuft die Farbe hinein.
-    if (erstesMal && !ruhig()) { state.szene = { art: "markt", akt: -1 }; wechsle({ art: "markt", akt: 0 }, 0, 3.2, 0.9, 0.25); }
-    erstesMal = false;
     demoNeu();
-    plakatHolen({ art: "markt", akt: 0 }, true);
+    if (erstesMal && !ruhig()) { const zu = state.szene; state.szene = { art: "markt", akt: -1 }; state.wort.t0 = 0.55; wechsle(zu, 0, 3.2, 0.9, 0.25); plakatHolen(zu, true); }
+    erstesMal = false;
     plakatHolen(state.szene, true);
 
     last = performance.now();

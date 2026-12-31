@@ -1330,14 +1330,23 @@
     while (state.rest >= 1 && !S.aus) { state.rest -= 1; schritte(S, state.autopilot); }
     if (S.aus) state.rest = 0;
   }
-  // Vor dem Start führt sich das Spiel selbst vor.
-  let demoSaat = 2;
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Zu sehen ist der dichte Betrieb kurz vor Mitternacht.
+  // Den Piloten so weit vorauszurechnen dauert zu lange. Darum stehen hier seine Züge ([Schritt, Zug]) bis
+  // dahin, still nachgespielt; ab dann dreht er wieder selbst. Ändert sich der Kern, müssen sie neu her.
+  const DEMO = [
+    { saat: 10, zuege: [[194, 2], [378, 3], [394, 4], [410, 3], [614, 2], [730, 3], [938, 2], [1078, 3], [1218, 4], [1330, 3], [1454, 4], [1522, 2], [1622, 4], [1654, 3], [1690, 2], [1987, 4], [2018, 2], [2170, 4], [2238, 3], [2306, 4], [2342, 3], [2510, 2], [2738, 3], [2810, 4], [2847, 2], [2854, 3], [2918, 4], [2942, 3], [3018, 2], [3033, 3], [3074, 4], [3110, 3], [3491, 2], [3554, 3], [3606, 4], [3626, 2], [3674, 4], [3730, 2], [3794, 4], [3882, 3], [4035, 4], [4134, 3], [4147, 2], [4490, 3], [4613, 4], [4657, 3], [4786, 2], [4850, 3], [4854, 4], [4874, 2], [4954, 4], [4958, 2], [4975, 3], [5074, 4], [5078, 2], [5170, 4], [5186, 2], [5338, 4], [5383, 2], [5470, 3], [5474, 2], [5526, 4], [5650, 2], [5674, 4], [5678, 3], [5806, 4], [5862, 2], [5927, 4], [5930, 3]] },
+    { saat: 11, zuege: [[194, 2], [378, 3], [450, 4], [578, 3], [638, 2], [834, 3], [1038, 2], [1158, 3], [1214, 4], [1310, 3], [1450, 2], [1466, 4], [1530, 2], [1642, 3], [1970, 4], [2006, 3], [2063, 4], [2082, 2], [2439, 4], [2450, 3], [2662, 4], [2762, 2], [2887, 3], [2946, 2], [3103, 3], [3354, 2], [3470, 3], [3782, 2], [3885, 3], [3970, 4], [4026, 3], [4155, 4], [4162, 2], [4178, 3], [4286, 4], [4354, 3], [4382, 4], [4406, 3], [4465, 4], [4474, 2], [4670, 4], [4746, 2], [4790, 4], [4806, 3], [4838, 4], [4862, 3], [4950, 4], [4978, 2], [5150, 3], [5214, 4], [5234, 3], [5278, 4], [5306, 3], [5358, 2], [5370, 3], [5442, 4], [5567, 3], [5615, 4], [5626, 2], [5634, 4], [5638, 3], [5762, 4], [5858, 3], [5926, 4], [5934, 3]] },
+    { saat: 13, zuege: [[194, 2], [378, 3], [502, 4], [606, 2], [722, 3], [847, 2], [1035, 3], [1309, 2], [1486, 3], [2030, 4], [2118, 2], [2202, 4], [2262, 2], [2475, 3], [2662, 4], [2686, 3], [2835, 2], [2982, 3], [3026, 2], [3350, 3], [3426, 2], [3542, 4], [3578, 2], [3773, 4], [3782, 3], [4286, 4], [4342, 2], [4441, 4], [4502, 3], [4742, 2], [4830, 4], [4863, 2], [4959, 4], [4971, 2], [5030, 3], [5050, 2], [5234, 3], [5282, 2], [5290, 4], [5294, 3], [5314, 4], [5338, 3], [5434, 4], [5458, 3], [5482, 2], [5566, 4], [5666, 2], [5735, 4], [5746, 3], [5879, 2]] },
+    { saat: 14, zuege: [[194, 2], [493, 3], [734, 4], [774, 3], [906, 2], [1018, 3], [1094, 4], [1226, 3], [1274, 4], [1442, 3], [1498, 2], [1614, 3], [1954, 4], [2078, 3], [2202, 2], [2382, 3], [2394, 4], [2406, 3], [2510, 2], [2803, 4], [2814, 3], [2846, 2], [2937, 3], [3346, 2], [3442, 4], [3462, 3], [3566, 4], [3614, 2], [3882, 4], [3918, 2], [3978, 3], [4030, 4], [4102, 2], [4183, 3], [4338, 2], [4658, 3], [4734, 4], [4774, 2], [4949, 3], [4970, 4], [5002, 3], [5174, 4], [5214, 3], [5290, 4], [5297, 3], [5482, 4], [5610, 3], [5807, 2], [5882, 4], [5938, 2]] }
+  ], DEMO_AB = 5940, DEMO_S = 34; let demoNr = Math.floor(Math.random() * DEMO.length);
   function demoNeu() {
-    demoSaat += 1; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))); state.demo = { S, P: kern.pilotNeu({ guete: "perfekt", saat: demoSaat }), rest: 0 };
-    bildNeu(S); state.stumm = true; for (let i = 0; i < 190; i += 1) schritte(S, state.demo.P); state.stumm = false;
+    demoNr = (demoNr + 1) % DEMO.length; const { saat, zuege } = DEMO[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))); let i = 0;
+    while (!S.aus && S.tick < DEMO_AB) { for (; i < zuege.length && zuege[i][0] === S.tick; i += 1) kern.tu(S, zuege[i][1]); kern.schritt(S); }
+    S.ereignis.length = 0; state.demo = { S, P: kern.pilotNeu({ guete: "perfekt", saat }), rest: 0, bis: S.tick + DEMO_S * HZ }; bildNeu(S);
   }
   function demoTakt(dt) {
-    if (!bereit) return; if (!state.demo || state.demo.S.aus || state.demo.S.tick > 64 * HZ) demoNeu();
+    if (!bereit) return; if (!state.demo || state.demo.S.aus || state.demo.S.tick > state.demo.bis) demoNeu();
     const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 8); while (D.rest >= 1 && !D.S.aus) { D.rest -= 1; schritte(D.S, D.P); }
   }
   // Alles, was nur zum Bild gehört, auf Anfang

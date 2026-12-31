@@ -1160,7 +1160,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
 
   function zeichnen(dt = 0) {
     if (!gl || grafikWeg || !view.cssW) return; const S = lauf();
-    if (!bereit || !S) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0.05, 0.047, 0.07, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    if (!bereit || !S || (state.phase === "bereit" && !demoDa)) { gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(0.05, 0.047, 0.07, 1); gl.clear(gl.COLOR_BUFFER_BIT); return; }
     const w = Math.max(2, Math.round(canvas.width * guete.stufe)), h = Math.max(2, Math.round(canvas.height * guete.stufe)); flaechen(w, h); ausschnittSetzen(S);
     const b = kamera.beben, t = state.zeit, z = kamera.zoom, bx = b ? b * (0.6 * Math.sin(t * 71) + 0.4 * Math.sin(t * 113 + 1)) : 0, by = b ? b * (0.6 * Math.cos(t * 83) + 0.4 * Math.sin(t * 97 + 2)) : 0; sicht.w = view.w / z; sicht.h = view.h / z; sicht.x0 = 960 - sicht.w / 2 + bx; sicht.y0 = view.y0 + (view.h - sicht.h) / 2 + by; KK[0] = sicht.x0; KK[1] = sicht.y0; KK[2] = 2 / sicht.w; KK[3] = 2 / sicht.h;
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); strahlRechnen(S); brandMalen(dt, S); lichterSammeln(S); fuellen(S);
@@ -1196,7 +1196,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     if (cssW === view.cssW && cssH === view.cssH && dpr === view.dpr && frei === view.frei) return; const hoch = view.hoch, A1 = ausschnitt(cssW, cssH); view.wy = A1.wy; Object.assign(view, { cssW, cssH, dpr, frei }); view.hoch = A1.hoch;
     const pw = Math.round(cssW * dpr), ph = Math.round(cssH * dpr); if (canvas.width !== pw) canvas.width = pw; if (canvas.height !== ph) canvas.height = ph; grossErlaubt = pw / A1.w * 1.6 * 657 > 1560 && Math.max(pw, ph) > 1700; if (zieht) loslassen(); host.style.setProperty("--gol-frei", `${frei}px`);
     // Vor dem Start gilt der Lauf für diesen Ausschnitt; gestartet behält er seinen.
-    if (state.phase === "bereit" && state.S && state.S.wy !== view.wy) { state.S = kern.neuerLauf(state.saat, view.wy); if (bereit) demoNeu(); } if (bereit && hoch !== view.hoch && lauf()) welche(lauf().nr); const S = lauf(); if (S) ausschnittSetzen(S);
+    if (state.phase === "bereit" && state.S && state.S.wy !== view.wy) { state.S = kern.neuerLauf(state.saat, view.wy); if (demoDa) demoNeu(); } if (bereit && hoch !== view.hoch && lauf()) welche(lauf().nr); const S = lauf(); if (S) ausschnittSetzen(S);
   }
 
   // ---------------------------------------------------------------------------
@@ -1231,12 +1231,19 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     }
     if (S.aus) state.rest = 0;
   }
-  let demoSaat = 11;
-  function demoNeu() { // vor dem Start führt sich das Spiel selbst vor
-    demoSaat += 1; const S = kern.neuerLauf(demoSaat * 7919, view.wy); state.demo = { S, P: kern.pilotNeu({ guete: "fehlerlos", pause: 26, zeit: 2.4, saat: demoSaat }), rest: 0 }; alleWeg(); kolossDa(S); S.ereignis.length = 0; poseNeu(); kamera.nebel = 0;
+  // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
+  // laufe schon. Geprüfte Läufe, still vorgespult:
+  // Zu sehen ist er erst gegen den zweiten Koloss, den Leviathan. Dessen Bilder lädt demoLaden gleich nach den ersten.
+  const DEMO_SAATEN = [12, 13, 14, 15], DEMO_S = 34, DEMO_BILDER = () => [...figurBilder(1), himmelName(1), "tentakel"]; let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length), demoDa = false;
+  function demoNeu() {
+    let S, P; for (let mal = 0; mal < DEMO_SAATEN.length; mal += 1) {
+      demoNr = (demoNr + 1) % DEMO_SAATEN.length; const saat = DEMO_SAATEN[demoNr]; S = kern.neuerLauf(saat * 7919, view.wy); P = kern.pilotNeu({ guete: "fehlerlos", pause: 26, zeit: 2.4, saat });
+      for (let n = 0; n < 9000 && !S.aus && S.nr < 1; n += 1) { for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); kern.schritt(S); } if (!S.aus) break;
+    }
+    state.demo = { S, P, rest: 0, bis: S.tick + DEMO_S * HZ }; alleWeg(); kolossDa(S); S.ereignis.length = 0; poseNeu(); kamera.nebel = 0;
   }
   function demoTakt(dt) {
-    if (!bereit) return; if (!state.demo || state.demo.S.aus || state.demo.S.phase === "strahl" || state.demo.S.nr) demoNeu(); const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 8);
+    if (!demoDa) return; if (!state.demo || state.demo.S.aus || state.demo.S.phase === "strahl" || state.demo.S.nr > 1 || state.demo.S.tick > state.demo.bis) demoNeu(); const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 8);
     while (D.rest >= 1) { D.rest -= 1; for (const e of kern.pilot(D.S, D.P)) kern.tu(D.S, e.art, e.p); kern.schritt(D.S); if (D.S.ereignis.length) ereignisse(D.S); }
   }
   let letzterDt = 0;
@@ -1288,7 +1295,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   // ---------------------------------------------------------------------------
   const ENDE_MS = 1750;
   function losGehts() {
-    if (state.phase !== "bereit") return; state.phase = "spiel"; state.demo = null; state.rest = 0; alleWeg(); fahne = null; blitze.length = 0; kamera.nebel = 0; shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START, state.S.wy); state.letzterZug = -9; kids()?.vibrate?.(8); ereignisse(state.S); ton("goliath.start", { laut: 0.8 });
+    if (state.phase !== "bereit") return; state.phase = "spiel"; state.demo = null; state.rest = 0; ladeEl?.remove(); ladeEl = null; alleWeg(); fahne = null; blitze.length = 0; kamera.nebel = 0; shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START, state.S.wy); state.letzterZug = -9; kids()?.vibrate?.(8); ereignisse(state.S); poseNeu(); ton("goliath.start", { laut: 0.8 });
   }
   function startRun() {
     if (grafikWeg && gl) { if (!shell.live) { location.reload(); return; } gl = null; } // die Grafik ist während der Runde ausgestiegen
@@ -1298,7 +1305,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     shell.setCount(0); gegner?.runde(); shell.clear(); promptEl = shell.el("p", "cm-prompt gol-prompt", "Halten lädt auf, Wischen schiesst zurück. Perfekt ist der Schuss voll geladen und genau am Lichtbogen."); shell.play.append(promptEl, buildPlatz()); view.cssW = 0;
     state.S = kern.neuerLauf(state.saat, view.wy); messen(); if (state.S.wy !== view.wy) state.S = kern.neuerLauf(state.saat, view.wy); ausschnittSetzen(state.S);
     if (!gl) { promptEl.hidden = true; feld.append(shell.el("p", "gol-fehler", grafikWeg ? "Die Grafik ist ausgestiegen – bitte die Seite neu öffnen." : "Dieses Gerät kann die Grafik nicht zeigen (WebGL 2 fehlt).")); return; }
-    if (!bereit) { ladeEl = shell.el("div", "gol-laden"); ladeEl.append(shell.el("div", "gol-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = true; } else { welche(0); demoNeu(); }
+    if (!demoDa) { ladeEl = shell.el("div", "gol-laden"); ladeEl.append(shell.el("div", "gol-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = !bereit; } else { welche(0); demoNeu(); }
     last = performance.now(); frame = window.requestAnimationFrame(loop);
   }
   // Eine Leinwand für den ganzen Besuch: Ihr Grafikspeicher bleibt über die Runden.
@@ -1315,10 +1322,12 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   let ladeAnteil = 0, ersteBilder = null;
   function ladeStand(k) { ladeAnteil = k; ladeEl?.firstChild?.style.setProperty("--k", String(k)); }
+  // Ab jetzt startet ein Tipp die Runde; die Vorführung wartet noch auf ihren Koloss.
+  async function demoLaden() { await Promise.all(DEMO_BILDER().map(lade)); demoDa = true; ladeEl?.remove(); ladeEl = null; if (state.phase === "bereit") demoNeu(); }
   async function laden() {
     if (!gl) return; bauen(); messen(); const erst = [...figurBilder(0), himmelName(0), "held", "fels", "teile", "fx-feuer", "fx-staub", "fx-stoss"]; let n = 0; await Promise.all(erst.map((q) => lade(q).then(() => { n += 1; ladeStand(n / erst.length); })));
     try { for (const k in PROG) fertig(PROG[k]); } catch (e) { console.error(e); gl = null; startRun(); return; }
-    bereit = true; ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false; if (state.phase === "bereit") demoNeu();
+    bereit = true; if (promptEl) promptEl.hidden = false; await demoLaden();
     // Alles Weitere im Hintergrund, der Reihe nach
     for (const q of ["tentakel", "prisma", ...figurBilder(1), himmelName(1), ...figurBilder(2), himmelName(2), "fahne"]) await lade(q);
   }

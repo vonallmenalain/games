@@ -603,7 +603,7 @@
     neuling: true,
     beruehrung: false,
     hinweis: null, hinweisBis: 0,
-    vorspann: null,         // das Haus, das beim ersten Laden einstürzt
+    eigen: null,            // der eigene Lauf, solange vor dem Start das Bild von später steht
     autopilot: null,        // spielt der eingebaute Pilot? (Vorführung, Prüfskripte)
     autopilotArt: {},
   };
@@ -621,7 +621,6 @@
   let zuschauer = null;
   let klDiesel = null;
   let klSeil = null;
-  let ersteRunde = true;
 
   function clearStep() {
     if (stepTimer) { window.clearTimeout(stepTimer); stepTimer = null; }
@@ -1992,7 +1991,6 @@
     bautenTakt(dt);
     teileTakt(dt);
     todTakt(dt);
-    vorspannTakt(dt);
     // Diesel: ein Wölklein aus dem Auspuff.
     if (laeuft && Math.random() < dt * (3 + S.vf)) puff(S.f - 5.3, 4.5, -1.5 - Math.random(), 2.5, 0.35, 0.8, licht.nacht > 0.5 ? "#8088ac" : "#e9dfe0", false, 1);
   }
@@ -2031,8 +2029,8 @@
     o.f = misch(v.f, S.f, k); o.kx = misch(v.kx, S.kx, k); o.l = misch(v.l, S.l, k);
     if (state.nachlauf) { o.x = state.nachlauf.x; o.y = state.nachlauf.y; } else { o.x = misch(v.x, S.x, k); o.y = misch(v.y, S.y, k); }
     if (state.phase === "bereit") {
-      const V = state.vorspann, w = V ? V.w : 0.075 * Math.sin(state.zeit * 2.4);
-      if (V) { o.kx = V.kx; o.l = V.l; } else { o.kx = misch(o.kx, hand.x, 1); o.l = hand.l; }
+      const w = 0.075 * Math.sin(state.zeit * 2.4);
+      o.kx = misch(o.kx, hand.x, 1); o.l = hand.l;
       o.x = o.f + o.kx + o.l * Math.sin(w); o.y = K.HJ - o.l * Math.cos(w); state.sprung.x = o.x - (S.f + S.kx); state.sprung.y = o.y - (K.HJ - S.l); state.sprung.kx = o.kx - S.kx; state.sprung.l = o.l - S.l; state.sprung.t = 1;
     } else if (state.sprung.t > 0) {
       // Vom Bild vor dem Start weich in den Lauf des Kerns hinüber.
@@ -2053,37 +2051,21 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Der Vorspann: Beim ersten Mal zeigt die Kugel gleich, was sie kann.
+  // Das Bild vor dem Start: nie der eigene Anfang, sonst meint man, die Runde
+  // laufe schon. Der Kran steht spät am Weg, im Quartier bei Nacht.
   // ---------------------------------------------------------------------------
-  function vorspannStarten() {
-    const H = { id: -1, art: "backstein", x0: 5.5, x1: 10.7, w: 5.2, nf: 2, n: 3, k: 3, h: 3, fest: [1, 1, 1], sch: [0, 0, 0], frei: true, zuend: 0, tot: false, saat: 4711, raeumt: 0 };
-    state.bauten.set(-1, bauNeu(H));
-    state.vorspann = { t: 0, w: -0.46, v: 0, kx: 7.1, l: 12.4, H, los: false };
+  function spaeter() {
+    let q = 4711; const wurf = () => { q = (q * 16807) % 2147483647; return q / 2147483647; };
+    const D = kern.neuerLauf(kern.neueWelt(wurf)), W = D.W, ab = kern.QUARTIER[2] + 12;
+    kern.weltBis(W, ab + 70); D.h = W.h = W.h.filter((H) => H.x0 >= ab);
+    D.f = W.h[0].x0 - 9.5; D.x = D.f + D.kx;
+    return D;
   }
-  function vorspannSchlag() {
-    const V = state.vorspann;
-    if (!V || V.los) return;
-    V.los = true;
-    const B = state.bauten.get(-1), x = V.H.x0, y = 5.2;
-    aufbrechen(B, x + 0.6, y, 2.5, 9, 4); einsturz(B, 1, 1, "kugel", 12);
-    V.H.k = 1; V.rest = 0.55;
-    teil(R.stern, x, y, 0, 0, 3.6, 0.11, { f: "#fffbe0", fall: 0, hell: 1, wuchs: 9 });
-    state.stoss = 0.7; state.zoom = 0.7; state.ruckV -= 5; hopsen(x, 1);
-    ton("abbruchbirne.stein", { laut: 0.8 }, 0); ton("abbruchbirne.einsturz", { laut: 0.8 }, 0);
-  }
-  function vorspannTakt(dt) {
-    const V = state.vorspann;
-    if (!V) return;
-    V.t += dt;
-    if (state.phase !== "bereit" && !V.los) vorspannSchlag();
-    if (V.los && V.rest > 0) { V.rest -= dt; if (V.rest <= 0) { const B = state.bauten.get(-1); if (B) { einsturz(B, 0, 1, "druck", 0); V.H.k = 0; V.H.tot = true; } } }
-    if (V.t < 0.35) return;
-    if (V.t > 4.2 && Math.abs(V.w) < 0.1) { state.vorspann = null; return; }
-    // Ein Pendel fürs Auge; nach dem Schlag schwingt es aus, und die Hand
-    // bekommt die Laufkatze.
-    V.v += (-(K.G / V.l) * Math.sin(V.w) - V.v * (V.los ? 1.5 : 0)) * dt; V.w += V.v * dt;
-    if (!V.los && V.kx + V.l * Math.sin(V.w) > V.H.x0 - K.R) { vorspannSchlag(); V.v *= 0.55; }
-    if (V.los) { const u = Math.min(1, dt * 1.8); V.kx += (hand.x - V.kx) * u; V.l += (hand.l - V.l) * u; }
+  function eigenNehmen() {
+    if (!state.eigen) return;
+    state.S = state.eigen; state.eigen = null;
+    merkeVor(state.S); state.bauten.clear(); state.schwenk = 0; orteSetzen(0);
+    for (const p of state.spur) { p[0] = state.o.x; p[1] = state.o.y; }
   }
 
   // ---------------------------------------------------------------------------
@@ -2175,6 +2157,7 @@
   function zuschauenStarten() {
     if (!zuschauer?.lauf) return;
     startRun();
+    eigenNehmen();
     state.phase = "zuschauen";
     shell.setPhase("play");
     zuschauer.los();
@@ -2202,6 +2185,7 @@
   // gemeinsamen Start (game-shell.js, live.los).
   function losGehts() {
     if (state.phase !== "bereit") return;
+    eigenNehmen();
     state.phase = "spiel";
     state.rest = 0;
     shell.setPhase("play");
@@ -2218,7 +2202,8 @@
     shell.closeOverlay();
     zufall.neu();
     shell.setPhase("intro");
-    state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
+    state.eigen = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
+    state.S = spaeter();
     state.phase = "bereit";
     state.punkte = 0; state.grund = ""; state.endet = 0; state.dauer = 0; state.rest = 0; state.halt = 0;
     state.zx = kern.ZX_AB; state.zl = kern.ZL_AB;
@@ -2226,7 +2211,7 @@
     state.bauten.clear();
     state.schilder.length = 0;
     state.stoss = 0; state.ruck = 0; state.ruckV = 0; state.blitz = 0; state.zoom = 0; state.wind = 0; state.schwenk = 0;
-    state.tod = null; state.nachlauf = null; state.vorspann = null; state.sprung = { x: 0, y: 0, kx: 0, l: 0, t: 0 };
+    state.tod = null; state.nachlauf = null; state.sprung = { x: 0, y: 0, kx: 0, l: 0, t: 0 };
     state.geister = [];
     for (const T of TEILE) T.da = false;
     for (const T of PUFFS) T.da = false;
@@ -2244,8 +2229,6 @@
     shell.play.append(shell.el("p", "cm-prompt abb-prompt", satz0), buildPlatz());
     view.cssW = 0;
     messen();
-    if (ersteRunde && !shell.live && !zuschauer) vorspannStarten();
-    ersteRunde = false;
     orteSetzen(0);
     for (const p of state.spur) { p[0] = state.o.x; p[1] = state.o.y; }
 

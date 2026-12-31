@@ -1038,14 +1038,17 @@ void main(){
     while (state.rest >= 1 && !S.aus) { state.rest -= 1; schritte(S, state.autopilot); }
     if (S.aus) state.rest = 0;
   }
-  // Vor dem Start führt sich das Spiel selbst vor und zeigt, wann es drückt.
-  let demoSaat = 2;
+  // Vor dem Start führt sich das Spiel selbst vor und zeigt, wann es drückt – nie vom Anfang an, sonst meint
+  // man, die eigene Runde laufe schon. Geprüfte Läufe, still vorgespult: Zu sehen ist er erst in der
+  // zweiten Welt, mit der dritten hinter dem Riss.
+  const DEMO_SAATEN = [5, 6, 7], DEMO_S = 26, demoDa = () => demoOhne || (weltDa(1) && weltDa(2)); let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length), demoOhne = false;
   function demoNeu() {
-    demoSaat += 1; const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(demoSaat * 7919))); state.demo = { S, P: kern.pilotNeu({ guete: "perfekt", saat: demoSaat }), rest: 0, an: 0, aus: -9 };
-    bildNeu(S); state.stumm = true; for (let i = 0; i < 130; i += 1) schritte(S, state.demo.P); state.stumm = false;
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length; const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))); state.demo = { S, P: kern.pilotNeu({ guete: "perfekt", saat }), rest: 0, an: 0, aus: -9, bis: 0 };
+    bildNeu(S); state.stumm = true; let da = 0; for (let n = 0; n < 6000 && !S.aus && da < 70; n += 1) { schritte(S, state.demo.P); if (S.welt) da += 1; } state.stumm = false;
+    state.demo.bis = S.tick + DEMO_S * HZ; planen(S.welt, S.x); ladeEl?.remove(); ladeEl = null;
   }
   function demoTakt(dt) {
-    if (!bereit) return; if (!state.demo || state.demo.S.aus || state.demo.S.x > 190) demoNeu();
+    if (!bereit || (!state.demo && !demoDa())) return; if (!state.demo || state.demo.S.aus || state.demo.S.tick > state.demo.bis) demoNeu();
     const D = state.demo; D.rest = Math.min(D.rest + dt * HZ, 16); while (D.rest >= 1 && !D.S.aus) { D.rest -= 1; const vor = D.S.an; schritte(D.S, D.P); if (D.S.an && !vor) { D.an = state.zeit; satzStellen(); } if (!D.S.an && vor) D.aus = state.zeit; }
     const an = D.S.an, lang = (an ? state.zeit : D.aus) - D.an > 0.17; if (!druckEl) return; druckEl.classList.toggle("ist-an", an); druckEl.classList.toggle("ist-da", an || state.zeit - D.aus < 0.45); druckEl.lastChild.textContent = lang ? "halten" : "kurz";
   }
@@ -1159,7 +1162,7 @@ void main(){
 
   function losGehts() {
     if (state.phase !== "bereit") return;
-    state.phase = "spiel"; state.demo = null; state.rest = 0; bildNeu(state.S); ladeWelt(0); ladeWelt(1); ladeWelt(2);
+    state.phase = "spiel"; state.demo = null; state.rest = 0; ladeEl?.remove(); ladeEl = null; bildNeu(state.S); ladeWelt(0); ladeWelt(1); ladeWelt(2);
     shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); zittern(8); ton("riss.hinein", { laut: 0.5 }, 0);
   }
   function startRun() {
@@ -1170,8 +1173,8 @@ void main(){
     promptEl = shell.el("p", "cm-prompt ris-prompt", "Kurz drücken reisst ein kleines Loch auf, halten ein grosses. Erst wenn es zu ist, geht das nächste auf.");
     druckEl = shell.el("p", "ris-druck"); druckEl.setAttribute("aria-hidden", "true"); druckEl.append(shell.el("i"), shell.el("span", "", "kurz"));
     shell.play.append(promptEl, druckEl, buildPlatz());
-    if (!bereit) { ladeEl = shell.el("div", "ris-laden"); ladeEl.append(shell.el("div", "ris-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = true; }
-    messen(true); if (bereit) { ladeWelt(0); ladeWelt(1); demoNeu(); }
+    if (!bereit || !demoDa()) { ladeEl = shell.el("div", "ris-laden"); ladeEl.append(shell.el("div", "ris-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = !bereit; }
+    messen(true); if (bereit) { ladeWelt(0); ladeWelt(1); ladeWelt(2); if (demoDa()) demoNeu(); }
     last = performance.now(); frame = window.requestAnimationFrame(loop);
   }
   let ladeAnteil = 0, alles = false, ersteBilder = null;
@@ -1182,10 +1185,11 @@ void main(){
   }
   const vorholen = (n) => Promise.all(weltBilder(n).map((x) => datei(B.gross && !wieLaden(x).klein ? `${x}-g` : x).catch(() => null)));
   function geladen() {
-    bereit = true; ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false; if (state.phase === "bereit") demoNeu();
+    // Ab jetzt startet ein Tipp die Runde; die Vorführung (demoTakt) beginnt, sobald die dritte Welt da ist.
+    bereit = true; if (promptEl) promptEl.hidden = false;
     // Der Rest im Hintergrund, eine Welt nach der anderen. Von den späteren werden nur die
     // Dateien geholt; Speicher brauchen sie erst, wenn sie drankommen.
-    if (!B.zwei) ladeWelt(2).then(() => vorholen(3)).then(() => vorholen(4)).then(() => vorholen(5)).then(() => { alles = true; }); else alles = true;
+    if (!B.zwei) ladeWelt(2).then(() => { demoOhne = !weltDa(2); }).then(() => vorholen(3)).then(() => vorholen(4)).then(() => vorholen(5)).then(() => { alles = true; }); else alles = true;
   }
 
   function zaehleHoch(ziel) {
