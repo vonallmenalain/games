@@ -38668,8 +38668,8 @@ try {
       const vorrat = await seite.evaluate(() => {
         const G = window.LernappRueckstoss, S = G.state.S, c = document.querySelector(".rks-stage canvas"), d = c.width / c.getBoundingClientRect().width, q = c.getContext("2d"), aus = [];
         for (const x of [0, -4.6, 4.6]) for (const mag of [3, 2, 1, 0]) {
-          S.mag = mag; S.bal = []; S.x = S.px = x; S.vx = S.vy = 0; S.y = S.py = S.cam + 7; for (let i = 0; i < 40; i += 1) { G.state.zeit += 1 / 60; G.zeichnen(); }
-          const [fx, fy] = G.zuBild(x, S.y), orte = [0, 1, 2].map((i) => G.kugelOrt(fx, fy, i)), voll = orte.map(([a, b]) => { const [r, , bl] = q.getImageData(Math.round(a * d), Math.round(b * d), 1, 1).data; return r > 200 && r - bl > 60; });
+          S.mag = mag; S.bal = []; S.x = S.px = x; S.vx = S.vy = 0; S.y = S.py = S.cam + 7; G.anfang(S); G.state.ruck = G.state.tritt = 0; for (let i = 0; i < 40; i += 1) { G.state.zeit += 1 / 60; G.zeichnen(); }
+          const [fx, fy] = G.zuBild(x, S.y), orte = [0, 1, 2].map((i) => G.kugelOrt(fx, fy, i)), voll = orte.map(([a, b]) => { const [r, gr] = q.getImageData(Math.round(a * d), Math.round(b * d), 1, 1).data; return r > 200 && gr > 140; });
           if (voll.filter(Boolean).length !== mag || voll.slice(0, mag).includes(false) || orte.some(([a, b]) => a < 8 || a > c.width / d - 8 || b < 8) || Math.hypot(orte[1][0] - orte[0][0], orte[1][1] - orte[0][1]) < 16) aus.push([x, mag, voll, orte.map((o) => o.map(Math.round))]);
         }
         return aus;

@@ -1120,7 +1120,7 @@
   // Ablauf
   // ---------------------------------------------------------------------------
   function losGehts() {
-    if (state.phase !== "bereit") return; state.phase = "spiel"; state.demo = null; state.rest = 0; state.zeit = 0; anfang(state.S);
+    if (state.phase !== "bereit") return; state.phase = "spiel"; state.demo = null; state.rest = 0; state.zeit = 0; if (bilderDa) { ladeEl?.remove(); ladeEl = null; } anfang(state.S);
     shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); kids()?.vibrate?.(8);
   }
   function startRun() {
