@@ -520,7 +520,8 @@
     dontBlink: 9,
     // Ringkuh: PLATZHALTER cowFight
     cowFight: 9,
-    // Kantönligeist: PLATZHALTER cantonClaim
+    // Kantönligeist: Der Geist von Bern zieht ein Band über die Schweizer Karte; was es umschliesst, gehört ihm, wer
+    // es vorher kreuzt, wirft ihn hinaus – freie Fahrt in alle Richtungen statt Felder.
     cantonClaim: 9,
     // Lasso: PLATZHALTER lassoLoop
     lassoLoop: 9,

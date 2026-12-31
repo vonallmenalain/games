@@ -11554,7 +11554,48 @@ Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 
 ### Kantönligeist (Dezember 2026)
 
-**Kantönligeist** (`kantoenligeist.js`, `cantonClaim`) PLATZHALTER
+**Kantönligeist** (`kantoenligeist.js`, `cantonClaim`): eine Papierkarte der
+Schweiz, und du bist der Geist von Bern. **Der Finger zieht die Richtung, der
+Geist läuft von selbst.** Im eigenen Land ist er sicher. Draussen zieht er ein
+Band hinter sich her; kommt er damit heim, klappt alles Umschlossene rot um.
+Kreuzt vorher jemand das Band, ist die Runde aus. Umgekehrt gilt es auch: Wer
+ein fremdes Band durchfährt, ist den Rivalen los, und dessen Land wird frei.
+
+**Keine Felder, keine Ecken.** Gerechnet wird mit freien Richtungen (64 Stufen,
+Wendekreis 0,7 Einheiten, 1 Einheit = 10 km). Wem was gehört, steht in einem
+feinen Raster von 1,25 km (`B` × `H`); gemalt werden daraus runde Umrisse
+(`umriss`), damit man die Zellen nie sieht. Die 26 Kantone stehen als Umrisse im
+Kern (`KANTONE`); wer die Karte ändert, prüft mit dem Block 4g128, ob die Orte
+noch im richtigen Kanton liegen.
+
+**Punkte:** 1 je Tausendstel der Schweiz, 20 je (fast) ganzen Kanton, 15 je
+hinausgeworfenen Geist, 250 für drei Fünftel des Landes; danach beginnt die
+Karte neu, mit wacheren Gegnern. Was du schon einmal hattest, zählt noch ein
+Viertel – sonst lohnt es sich, dasselbe Land im Kreis zu holen und zu verlieren.
+
+**Die anderen** (`ARTEN`: Bauer, Jäger, Nimmersatt, Flinker) schlafen am Anfang
+und wachen gestaffelt auf. Ab 17 s kommt alle 19 s einer dazu, angekündigt durch
+seinen pochenden Kanton und ein fernes Alphorn. Wer dich jagt, trägt ein rotes
+Ausrufezeichen und zeigt sich am Bildrand, bevor er im Bild ist. Ein ganz kurzes
+Band (`NACHSICHT`, rund 2 Einheiten) kann noch niemand kreuzen. Je länger es
+wird, desto mehr Geister kommen; wer daheim hockt, wird nach einer Weile
+eingekreist (`einkreisen`). Alle 15 s liegt etwas auf der Karte: Beim **Fondue**
+bleiben die anderen kleben, der **Föhn** macht dich schneller.
+
+Simuliert mit Händen, die spät sehen und zittern (`kern.pilot`), 60 Läufe je
+Zeile, Median:
+
+| Güte | Runde | Punkte |
+| --- | --- | --- |
+| Neuling | 41 s | 334 |
+| geübt | 74 s | 553 |
+| Könner | 99 s | 763 |
+| fehlerlose Hand | 103 s | 776 (bestes Zehntel ab 1326) |
+
+Nichts tun trägt 0 Punkte. Kleine Kreise, Vierecke und Pendeln halten rund
+100 s, bringen aber höchstens gut die Hälfte des Neulings. Ein grosser Kreis,
+blind immer weiter gefahren (Radius 45 km), kommt auf vier Fünftel – das ist
+allerdings schon eine Schlaufe um neues Land, also das Spiel selbst.
 
 ### Lasso (Dezember 2026)
 

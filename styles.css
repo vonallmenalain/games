@@ -4849,10 +4849,12 @@ h2 {
   backdrop-filter: blur(10px) saturate(1.3);
   text-shadow: none;
 }
-.kge-stage .kge-prompt { top: calc(var(--cm-oben) + 8px); }
+/* Der Satz vor dem Start steht unten: Oben und in der Mitte soll man Bern und
+   den eigenen Geist sehen. Die Übersicht dort kommt erst mit dem Start. */
+.kge-stage .kge-prompt { top: auto; bottom: calc(8px + var(--safe-bottom, 0px)); }
 .kge-stage:not([data-phase="intro"]) .kge-prompt { opacity: 0; }
 .kge-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
-.kge-feld { width: 100%; background: #4a1418; }
+.kge-feld { width: 100%; background: #9db7b4; }
 .kge-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 /* === Kantönligeist – Ende === */
 

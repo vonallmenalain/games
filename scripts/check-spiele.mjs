@@ -38635,15 +38635,103 @@ try {
   // Ringkuh: Ende.
 
   // --- 4g128. Kantönligeist ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Freie Fahrt über die Karte der Schweiz: Was das eigene Band umschliesst,
+  // gehört Bern; wer es vorher kreuzt, wirft den Besitzer hinaus. Geprüft wird
+  // jede Regel einzeln am Kern, dass die Karte stimmt, dass Kreisen und
+  // Pendeln vor der Haustür nicht trägt, und im Browser Finger, Tasten und was
+  // vor dem Start frei bleiben muss.
   {
-    await kernSpiel({
+    const { kern, rein } = await kernSpiel({
       pfad: "kantoenligeist", name: "Kantönligeist", id: "cantonClaim", global: "LernappKantoenligeist", vor: "kge", art: "h", fassung: "h1",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
-      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+      kurve: { neuling: [24, 60], geuebt: [45, 105], koenner: [65, 150] }, steigt: 1.2, laeufe: 40,
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling).
+      // Kleine Kreise und Vierecke leben lang, holen aber immer dasselbe Land.
+      blindAnteil: 0.6,
+      blind: {
+        nichts: () => () => ({ a: 0 }), westen: () => () => ({ a: 33 }), kreis: () => (S) => ({ a: 1 + Math.floor(S.tick / 2) % 64 }), viereck: () => (S) => ({ a: 1 + 16 * (Math.floor(S.tick / 60) % 4) }), pendeln: () => (S) => ({ a: 1 + 32 * (Math.floor(S.tick / 80) % 2) }),
+        zufall: (nr, k) => { const z = k.wuerfel(nr); let a = 1; return (S) => { if (S.tick % 40 === 0) a = 1 + Math.floor(z() * 64); return { a }; }; },
+      },
     });
+    const { K } = kern, karte = kern.karteBauen();
+    // Die Karte: 26 Kantone, und die Orte liegen, wo sie hingehören.
+    const orte = { BE: [7.45, 46.95], ZH: [8.54, 47.37], GE: [6.14, 46.2], BS: [7.59, 47.555], TI: [8.95, 46.0], GR: [9.83, 46.5], VS: [7.36, 46.23], UR: [8.64, 46.88], JU: [7.34, 47.36], AI: [9.41, 47.33], SH: [8.63, 47.7], NE: [6.93, 46.99], TG: [9.1, 47.58] };
+    const daneben = Object.entries(orte).filter(([k, [l, b]]) => kern.KANTONE[karte.kanton[kern.zelle((l - 5.9) * 7.62, (47.85 - b) * 11.12)]]?.[0] !== k).map(([k]) => k);
+    pruefe(kern.KANTONE.length === 26 && karte.groesse.every((n) => n > 0) && daneben.length === 0, `Kantönligeist: Auf der Karte fehlt ein Kanton, oder ein Ort liegt im falschen: ${daneben.join(", ")}`);
+
+    // Eine leere Schweiz mit dir allein; andere kommen nur, wo sie gebraucht werden.
+    const allein = (nr = 1) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr))); for (let i = 0; i < S.besitz.length; i += 1) if (S.besitz[i] > 1 && S.besitz[i] !== K.AUSSEN) kern.gib(S, i, 0); for (const p of S.leute) if (p && p.id > 1) { p.da = false; p.kommt = 1e9; } S.dingAb = 1e9; S.ereignis.length = 0; return S; };
+    const stell = (p, x, y, w) => { p.x = p.px = x; p.y = p.py = y; p.w = w; p.soll = w; };
+    const fahr = (S, a, n, bis) => { const l = []; for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S, { a, b: 0, c: 0 }); l.push(...S.ereignis.splice(0)); if (bis?.(S)) break; } return l; };
+    const NORD = 49, OST = 1, SUED = 17, WEST = 33;
+    // Ein Band von Hand: Der Kanton k steht draussen, sein Band führt von (x0, y) nach (x1, y).
+    const mitBand = (S, id, k, x0, x1, y) => { const p = S.leute[id]; kern.einziehen(S, p, k); p.da = true; p.schlaf = 1e9; p.draussen = true; for (let x = x0; x <= x1; x += K.Z / 2) { const i = kern.zelle(x, y); if (S.spur[i] !== id) { S.spur[i] = id; p.sz.push(i); } p.sx.push(x); p.sy.push(y); } stell(p, x1, y, 0); return p; };
+
+    // Umschliessen: hinaus nach Freiburg, ein Bogen, wieder heim – alles darin gehört dir.
+    {
+      const S = allein(), ich = S.leute[1]; stell(ich, 12.2, 11.2, Math.PI); const vor = ich.land; fahr(S, WEST, 300, () => ich.x < 5.6); const draussen = ich.draussen && ich.sz.length > 8; fahr(S, SUED, 90, () => ich.y > 13.6); const l = fahr(S, OST, 400, () => !ich.draussen), n = l.find((e) => e.art === "nimm" && e.wer === 1);
+      pruefe(draussen && !S.aus && n && ich.land - vor === n.n && n.n * K.Z * K.Z > 5 && S.besitz[kern.zelle(6.8, 12.4)] === 1 && S.punkte > 9 && ich.sz.length === 0 && !S.spur.includes(1), `Kantönligeist: Eine Schlaufe bringt nicht, was in ihr liegt: ${JSON.stringify({ draussen, aus: S.grund, n: n?.n, dazu: ich.land - vor, punkte: S.punkte })}`);
+      // Dasselbe Land ein zweites Mal zählt nur noch ein Viertel.
+      const erst = S.punkte; for (let i = 0; i < S.besitz.length; i += 1) if (S.besitz[i] === 1 && karte.kanton[i] !== 0) kern.gib(S, i, 0); stell(ich, 12.2, 11.2, Math.PI); fahr(S, WEST, 300, () => ich.x < 5.6); fahr(S, SUED, 90, () => ich.y > 13.6); fahr(S, OST, 400, () => !ich.draussen && ich.x > 9);
+      pruefe(S.punkte > erst && S.punkte - erst < erst * 0.5, `Kantönligeist: Verlorenes Land zählt beim zweiten Mal voll oder gar nicht: ${erst} → ${S.punkte}`);
+    }
+    // Ein fremdes Band durchfahren: Der Geist ist draussen, sein Land wird frei.
+    {
+      const S = allein(), ich = S.leute[1], p = mitBand(S, 2, kern.KANTONE.findIndex((k) => k[0] === "TI"), 7, 10.5, 9), hatte = p.land; stell(ich, 9, 10.4, -Math.PI / 2); const l = fahr(S, NORD, 80, () => !p.da), r = l.find((e) => e.art === "raus");
+      pruefe(hatte > 100 && r?.wer === 2 && r.durch === 1 && r.punkte === K.PUNKT_RAUS && !p.da && !S.besitz.includes(2) && !S.spur.includes(2) && S.raus === 1 && S.punkte >= K.PUNKT_RAUS && !S.aus, `Kantönligeist: Wer ein fremdes Band kreuzt, wirft den Besitzer nicht richtig hinaus: ${JSON.stringify({ hatte, r, da: p.da, punkte: S.punkte, aus: S.grund })}`);
+    }
+    // Umgekehrt gilt es auch; ein ganz kurzes Band kann noch niemand treffen.
+    const gekreuzt = (weit) => {
+      const S = allein(), ich = S.leute[1], p = S.leute[2]; kern.einziehen(S, p, kern.KANTONE.findIndex((k) => k[0] === "TI")); p.da = true; p.schlaf = 1e9; stell(ich, 8.6, 11.2, Math.PI); fahr(S, WEST, 300, () => ich.sz.length >= weit); const i = ich.sz[Math.floor(ich.sz.length / 2)], x = (i % K.B + 0.5) * K.Z, y = (Math.floor(i / K.B) + 0.5) * K.Z;
+      stell(p, x, y - 0.6, Math.PI / 2); p.schlaf = 0; ich.v = 0; const n = ich.sz.length; for (let k = 0; k < 14 && !S.aus; k += 1) { p.soll = Math.PI / 2; p.w = Math.PI / 2; p.ziele = [x, y + 3]; kern.schritt(S, { a: WEST, b: 0, c: 0 }); } return { n, aus: S.aus, grund: S.grund, wer: S.wer };
+    };
+    { const lang = gekreuzt(K.NACHSICHT + 12), kurz = gekreuzt(4); pruefe(lang.aus && lang.grund === "linie" && kern.KANTONE[lang.wer]?.[0] === "TI" && !kurz.aus, `Kantönligeist: Dein Band wird nicht gekreuzt, oder ein ganz kurzes schon: ${JSON.stringify({ lang, kurz })}`); }
+    // Über das eigene Band: draussen einmal im Kreis herum.
+    { const S = allein(), ich = S.leute[1]; stell(ich, 8.6, 11.2, Math.PI); fahr(S, WEST, 200, () => ich.x < 5.2); for (let a = WEST; !S.aus && a < WEST + 90; a += 1) fahr(S, 1 + (a - 1) % 64, 1); pruefe(S.aus && S.grund === "selbst", `Kantönligeist: Ein Kreis über das eigene Band tut nichts: ${S.grund || "läuft weiter"}`); }
+    // An der Landesgrenze gleitet man entlang, in jede Richtung und ohne stehen zu bleiben.
+    {
+      const l = []; for (let r = 0; r < 16; r += 1) { const S = allein(), ich = S.leute[1]; let steht = 0, raus = 0; for (let n = 0; n < 520 && !S.aus; n += 1) { const x = ich.x, y = ich.y; kern.schritt(S, { a: 1 + r * 4, b: 0, c: 0 }); S.ereignis.length = 0; if (Math.hypot(ich.x - x, ich.y - y) < 0.004) steht += 1; if (kern.randBei(ich.x, ich.y) <= 0) raus += 1; } if (steht > 90 || raus) l.push({ r, steht, raus }); }
+      pruefe(l.length === 0, `Kantönligeist: An der Landesgrenze bleibt man hängen oder fällt aus der Schweiz: ${JSON.stringify(l)}`);
+    }
+    // Ein ganzer Kanton zählt einmal, auch wenn er zwischendurch verloren geht.
+    {
+      const S = allein(), zg = kern.KANTONE.findIndex((k) => k[0] === "ZG"), alle = (wem) => { for (let i = 0; i < S.besitz.length; i += 1) if (karte.kanton[i] === zg) kern.gib(S, i, wem); return fahr(S, 0, 40).filter((e) => e.art === "kanton" || e.art === "verloren").map((e) => `${e.art}${e.punkte ?? ""}`).join(); };
+      stell(S.leute[1], 11, 11, 0); const a = [alle(1), S.bonus, alle(0), alle(1), S.bonus]; pruefe(a[0] === `kanton${K.PUNKT_KANTON}` && a[1] === K.PUNKT_KANTON && a[2] === "verloren" && a[4] === K.PUNKT_KANTON, `Kantönligeist: Ein ganzer Kanton zählt nicht oder mehrmals: ${JSON.stringify(a)}`);
+    }
+    // Fast die ganze Schweiz: Es gibt Punkte, und die Karte beginnt neu mit Bern.
+    { const S = allein(), ich = S.leute[1]; for (let i = 0, n = 0; i < S.besitz.length && n < karte.land * K.ZIEL; i += 1) if (S.besitz[i] !== K.AUSSEN) { kern.gib(S, i, 1); n += 1; } const l = fahr(S, 0, 1); pruefe(S.stufe === 2 && l.some((e) => e.art === "stufe") && S.bonus >= K.PUNKT_LAND && kern.anteil(S) < 0.2 && S.leute.filter((p) => p?.da).length >= 4 && ich.da && !S.aus, `Kantönligeist: Nach der ganzen Schweiz geht es nicht weiter: ${JSON.stringify({ stufe: S.stufe, bonus: S.bonus, anteil: kern.anteil(S) })}`); }
+    // Fondue hält die anderen fest, der Föhn macht dich schneller.
+    {
+      const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))), ich = S.leute[1]; for (const p of S.leute) if (p) p.schlaf = 0; fahr(S, 0, 30); S.ding = { art: "fondue", x: ich.x, y: ich.y, bis: S.tick + 500 }; fahr(S, 0, 2); const wo = S.leute.slice(2).filter((p) => p.da).map((p) => [p, p.x, p.y]); fahr(S, 0, 30); const klebt = wo.length > 3 && wo.every(([p, x, y]) => Math.hypot(p.x - x, p.y - y) < 0.3), v = ich.v;
+      S.ding = { art: "foehn", x: ich.x, y: ich.y, bis: S.tick + 500 }; fahr(S, 0, 3); pruefe(klebt && S.foehn > 0 && ich.v > v * 1.15, `Kantönligeist: Fondue oder Föhn tun nichts: ${JSON.stringify({ klebt, v, dann: ich.v })}`);
+    }
+    // Ganze Läufe: Die Zahl geht auf, und wer nachrückt, sagt sich vorher an.
+    {
+      const l = []; for (const nr of [2, 5, 9]) { const P = kern.pilotNeu({ guete: "koenner", saat: nr }), S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr))), h = { a: 0, b: 0, c: 0 }, ruf = {}; let ohne = 0, neu = 0; while (!S.aus && S.tick < 20000) { if (S.tick % 2 === 0) Object.assign(h, kern.pilot(S, P)); kern.schritt(S, h); for (const e of S.ereignis.splice(0)) { if (e.art === "stufe") ruf.alle = S.tick; if (e.art === "ruf") ruf[e.wer] = S.tick; if (e.art === "einzug" && S.tick > 5) { neu += 1; if (!(S.tick - ruf[e.wer] > 60)) ohne += 1; } } }
+        const summe = Math.floor(S.genommen * 250 / karte.land) + S.kantone * K.PUNKT_KANTON + S.raus * K.PUNKT_RAUS + (S.stufe - 1) * K.PUNKT_LAND; if (!S.aus || summe !== S.punkte || ohne || !neu) l.push({ nr, summe, punkte: S.punkte, neu, ohne, aus: S.aus }); }
+      pruefe(l.length === 0, `Kantönligeist: Die Punkte gehen nicht auf, oder jemand rückt ohne Ansage nach: ${JSON.stringify(l)}`);
+    }
+    void rein;
+
+    // Im Browser: Vor dem Start sind Bern und der Geist frei, der Satz ist kurz.
+    const { kontext, seite } = await neueSeite({ width: 390, height: 664 });
+    await seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (!window.__still) f(t); }); });
+    await seite.goto(`${BASIS}/kantoenligeist`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappKantoenligeist?.bereit?.(), null, { timeout: 30000 });
+    const start = []; for (const [width, height] of [[390, 664], [320, 568], [844, 390], [1440, 900]]) {
+      await seite.setViewportSize({ width, height }); await seite.waitForTimeout(120);
+      start.push(await seite.evaluate((name) => { const G = window.LernappKantoenligeist; G.halte(5); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.messen(); G.zeichnen(); const f = document.querySelector(".kge-canvas").getBoundingClientRect(), s = document.querySelector(".kge-prompt"), r = s.getBoundingClientRect(), v = G.view, p = G.state.S.leute[1], x = f.left + v.ox + p.x * v.s, y = f.top + v.oy + p.y * v.s, u = v.s * 1.5, w = document.createRange(); w.selectNodeContents(s); return { name, zeilen: new Set([...w.getClientRects()].map((z) => Math.round(z.top))).size, frei: r.top > y + u && y - u > v.oben && x > u && x < f.width - u, oben: Math.round(r.top - y) }; }, `${width}x${height}`));
+    }
+    pruefe(start.every((s) => s.frei && s.zeilen <= 3), `Kantönligeist: Vor dem Start verdeckt der Satz den Geist, oder er ist länger als drei Zeilen: ${JSON.stringify(start)}`);
+    // Echter Finger: aufsetzen und ziehen gibt die Richtung, der Anker wandert nach, loslassen heisst geradeaus.
+    await seite.setViewportSize({ width: 390, height: 664 }); await seite.evaluate(() => { const G = window.LernappKantoenligeist; window.__still = true; G.stopLoop(); G.halte(5); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); });
+    const lauf = (n) => seite.evaluate((m) => { const G = window.LernappKantoenligeist; G.stopLoop(); for (let i = 0; i < m; i += 1) G.takt(1 / 60); const p = G.state.S.leute[1]; return { a: G.hand.a, w: Math.round((p.w * 180 / Math.PI % 360 + 360) % 360), phase: G.state.phase }; }, n);
+    await seite.mouse.move(200, 400); await seite.mouse.down(); await seite.mouse.move(240, 400, { steps: 5 }); const ost = await lauf(24); await seite.mouse.move(240, 330, { steps: 8 }); const nord = await lauf(30); await seite.mouse.up(); const los = await lauf(10);
+    await seite.keyboard.down("ArrowDown"); await seite.keyboard.down("KeyA"); const schraeg = await lauf(40); await seite.keyboard.up("ArrowDown"); await seite.keyboard.up("KeyA");
+    pruefe(ost.phase === "spiel" && (ost.w < 25 || ost.w > 335) && nord.w > 250 && nord.w < 300 && los.a === 0 && Math.abs(los.w - nord.w) < 12 && Math.abs(schraeg.w - 135) < 8, `Kantönligeist: Finger oder Tasten führen nicht: ${JSON.stringify({ ost, nord, los, schraeg })}`);
+    // Mitten im Lauf sieht man das eigene Umland, und die Tafel erklärt die Zahl.
+    const mitte = []; for (const [width, height] of [[320, 568], [844, 390]]) { await seite.setViewportSize({ width, height }); await seite.waitForTimeout(80); mitte.push(await seite.evaluate(() => { const G = window.LernappKantoenligeist, st = G.state; G.halte(9); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "koenner", saat: 9 }); G.losGehts(); let weg = 0, n = 0; for (; n < 2400 && !st.endet; n += 1) { G.takt(1 / 60); const v = G.view, p = st.S.leute[1], x = v.ox + p.x * v.s, y = v.oy + p.y * v.s; if (x < v.s || y < v.oben || x > v.cssW - v.s || y > v.cssH - 0.5 * v.s) weg += 1; } G.zeichnen(); G.autopilot(false); const k = G.kasse(st.S); return { n, weg, summe: k ? k.reduce((a, z) => a + z.punkte, 0) === st.S.punkte : true }; })); }
+    pruefe(mitte.every((m) => m.n > 300 && m.weg === 0 && m.summe), `Kantönligeist: Der eigene Geist gerät aus dem Bild, oder die Tafel rechnet falsch: ${JSON.stringify(mitte)}`);
+    await kontext.close();
   }
   // Kantönligeist: Ende.
 
