@@ -2,7 +2,7 @@
 // den das Bild zeigt. Man sieht den Maulwurf
 // über den Kristallhöhlen; die Lava staut sich in seinem Becken, vor ihm Gold und Edelsteine.
 export default {
-  bereit: () => Boolean(window.LernappLavaflucht?.bereit?.()),
+  bereit: () => Boolean(window.LernappLavaflucht?.bereit?.() && window.LernappLavaflucht.bilderDa()),
   spiele: () => {
     const G = window.LernappLavaflucht, st = G.state, saat = 64;
     G.halte(saat);

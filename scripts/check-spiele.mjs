@@ -22,7 +22,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { SPIELE } from "./seiten-bauen.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
@@ -38713,7 +38713,8 @@ try {
   // einzeln in einer Kammer am Kern (Gefälle, Stein, Fressen, Tropfen, Druck, Becken,
   // Gas, Brocken, Graben, Punkte, die drei Enden), dass sie stetig schneller wird und
   // niemand länger als zwei Minuten durchhält, dass es nie eine Sackgasse gibt, und
-  // im Browser echte Finger, Maus und Tasten auf mehreren Bildschirmen.
+  // im Browser echte Finger, Maus und Tasten auf mehreren Bildschirmen, die Bilder und
+  // die Anzeige am Rand, wie weit die Lava noch weg ist.
   {
     // Blind hin und her zwischen den Rändern, st: wie steil (rad unter der Waagrechten)
     const lvfZick = (st) => () => { let s = 1; return (S) => { if (S.x > 62) s = -1; if (S.x < 9) s = 1; const w = s > 0 ? st : Math.PI - st; return { a: Math.round(w / Math.PI * 32), b: 0, c: 1 }; }; };
@@ -38819,9 +38820,11 @@ try {
       const sicht = await seite.evaluate(() => {
         const G = window.LernappLavaflucht, r = document.querySelector(".lvf-stage canvas").getBoundingClientRect(), satz = document.querySelector(".lvf-prompt"), p = satz.getBoundingClientRect(), s = G.view.s, strecke = document.createRange(); strecke.selectNodeContents(satz);
         const zu = (x, y, rad, k) => { const [a, b] = G.zuBild(x, y); return a + r.left + rad * s > k.left && a + r.left - rad * s < k.right && b + r.top + rad * s > k.top && b + r.top - rad * s < k.bottom; }, knoepfe = [...document.querySelectorAll(".cm-bar button, .cm-bar a, .gs-chip")].map((e) => [e.className, e.getBoundingClientRect()]).filter(([, k]) => k.width > 0), [, my] = G.zuBild(G.maul.x, G.maul.y), [vl] = G.zuBild(0, 0), [vr] = G.zuBild(71, 0);
-        return { zeilen: new Set([...strecke.getClientRects()].map((z) => Math.round(z.top))).size, maulwurf: zu(G.maul.x, G.maul.y, 4, p), vulkan: zu(60, -4, 4, p), krater: knoepfe.filter(([, k]) => zu(60, -6, 1.2, k)).map(([n]) => n), satzImBild: p.left >= r.left && p.right <= r.right && p.bottom <= r.bottom + 1, maulImBild: my > 0 && my < r.height - 20, welt: vl >= 0 && vr <= r.width, gross: +(s * 7).toFixed(1) };
+        return { zeilen: new Set([...strecke.getClientRects()].map((z) => Math.round(z.top))).size, maulwurf: zu(G.maul.x, G.maul.y, 4, p), vulkan: zu(60, -4, 4, p), krater: knoepfe.filter(([, k]) => zu(60, -6, 1.2, k)).map(([n]) => n), satzImBild: p.left >= r.left && p.right <= r.right && p.bottom <= r.bottom + 1, maulImBild: my > 0 && my < r.height - 20, welt: vl >= 0 && vr <= r.width, gross: +(s * 7).toFixed(1),
+          // Der Schacht mit dem Abstand zur Lava liegt im Bild, unter den Knöpfen und über dem Satz.
+          schacht: (() => { const { b, x, y0, y1 } = G.schacht, k = { l: x - b * 1.05 + r.left, r: x + b * 1.05 + r.left, o: y0 + r.top, u: y1 + b * 1.05 + r.top }; return k.l >= r.left && k.r <= r.right && k.u - k.o > 90 && ![p, ...knoepfe.map(([, e]) => e)].some((e) => k.l < e.right && k.r > e.left && k.o < e.bottom && k.u > e.top); })() };
       });
-      pruefe(sicht.zeilen >= 1 && sicht.zeilen <= (height < 500 ? 4 : 3) && !sicht.maulwurf && !sicht.vulkan && !sicht.krater.length && sicht.satzImBild && sicht.maulImBild && sicht.welt && sicht.gross >= 22, `Lavaflucht: Vor dem Start ist auf ${width}×${height} etwas verdeckt oder nicht im Bild: ${JSON.stringify(sicht)}`);
+      pruefe(sicht.zeilen >= 1 && sicht.zeilen <= (height < 500 ? 4 : 3) && !sicht.maulwurf && !sicht.vulkan && !sicht.krater.length && sicht.satzImBild && sicht.maulImBild && sicht.welt && sicht.schacht && sicht.gross >= 22, `Lavaflucht: Vor dem Start ist auf ${width}×${height} etwas verdeckt oder nicht im Bild: ${JSON.stringify(sicht)}`);
       const stand = () => seite.evaluate(() => { const G = window.LernappLavaflucht, r = document.querySelector(".lvf-stage canvas").getBoundingClientRect(), [x, y] = G.zuBild(G.maul.x, G.maul.y); return { phase: G.state.phase, a: G.richtung.a, c: G.richtung.c, x: x + r.left, y: y + r.top, soll: Math.round(G.state.S.soll / Math.PI * 32), tick: G.state.S.tick }; }), geht = (n) => seite.evaluate((n) => { for (let i = 0; i < n; i += 1) window.LernappLavaflucht.takt(1 / 60); }, n);
       if (handy) {
         // Der erste Finger beginnt schon; es zählt, wohin er vom Aufsetzen aus zieht, egal wo er liegt.
@@ -38847,6 +38850,19 @@ try {
       const { kontext, seite } = await neueSeite({ width: 390, height: 700 });
       await seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (!window.__still) f(t); }); });
       await seite.goto(`${BASIS}/lavaflucht`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLavaflucht?.bereit?.(), null, { timeout: 30000 });
+      // Alle Bilder kommen an und werden eingebaut, höchstens eines je Bild auf dem Schirm.
+      const bilderDa = await seite.waitForFunction(() => window.LernappLavaflucht.bilderDa(), null, { timeout: 20000 }).then(() => true, () => false), geholt = await seite.evaluate(() => performance.getEntriesByType("resource").filter((e) => e.name.includes("/bilder/lavaflucht/") && e.name.includes("?v=")).length);
+      pruefe(bilderDa && geholt === readdirSync(path.join(WURZEL, "bilder", "lavaflucht")).length, `Lavaflucht: Nicht alle Bilder kommen an: ${JSON.stringify({ bilderDa, geholt })}`);
+      // Die Anzeige rechnet den Weg durch die Gänge, nicht die Luftlinie: gerade, um die Ecke, durch einen
+      // zweiten Gang; ein Pfropfen aus Stein sperrt ihn. Und sie rührt die Welt nicht an.
+      const abstand = await seite.evaluate(() => {
+        const G = window.LernappLavaflucht, { zelle, setz, K } = G.kern, Z = K.ZELLE, raus = {};
+        const kammer = () => { const S = G.kern.neuerLauf(G.kern.neueWelt(G.kern.wuerfel(5))); S.t = 20; S.vorn = 0; S.abstand = 555; fuelle(S, 2, 30, 69, 130, Z.ERDE); return S; }, fuelle = (S, a, b, c, d, v) => { for (let y = b; y <= d; y += 1) for (let x = a; x <= c; x += 1) setz(S, x, y, v); }, summe = (S) => S.w.reduce((a, v, i) => (a * 31 + v * (i % 97 + 1)) % 1000003, 7);
+        { const S = kammer(); fuelle(S, 30, 40, 36, 100, Z.LUFT); fuelle(S, 30, 40, 36, 44, Z.LAVA); S.x = 33; S.y = 98; const vor = summe(S), a = G.lavaWeg(S); raus.gerade = a >= 52 && a <= 56; raus.stumm = summe(S) === vor && zelle(S, 33, 98) === Z.LUFT; fuelle(S, 30, 40, 36, 74, Z.LAVA); const b = G.lavaWeg(S); raus.sinkt = a - b >= 28 && a - b <= 32; fuelle(S, 30, 80, 36, 84, Z.STEIN); raus.pfropfen = G.lavaWeg(S) === 555; }
+        { const S = kammer(); fuelle(S, 10, 40, 16, 100, Z.LUFT); fuelle(S, 10, 94, 60, 100, Z.LUFT); fuelle(S, 10, 40, 16, 44, Z.LAVA); S.x = 58; S.y = 97; const a = G.lavaWeg(S); raus.ecke = a > 84 && a < 104; fuelle(S, 50, 60, 56, 94, Z.LUFT); fuelle(S, 50, 60, 56, 66, Z.LAVA); const b = G.lavaWeg(S); raus.andererGang = b < 40 && b > 24; }
+        return raus;
+      });
+      pruefe(Object.keys(abstand).length === 6 && Object.values(abstand).every((v) => v === true), `Lavaflucht: Der Abstand zur Lava stimmt nicht: ${JSON.stringify(abstand)}`);
       const reise = await seite.evaluate(() => {
         window.__still = true; const G = window.LernappLavaflucht, st = G.state, c = document.querySelector(".lvf-stage canvas"), k = document.createElement("canvas"), q = k.getContext("2d", { willReadFrequently: true }), bilder = new Map(); k.width = k.height = 4;
         for (const saat of [2, 5, 13, 17, 20]) {
@@ -38874,6 +38890,14 @@ try {
       }
       pruefe(Object.values(enden).every((v) => v === true), `Lavaflucht: Ein Ende stimmt nicht, oder die Tafel nennt es nicht: ${JSON.stringify(enden)}`);
       await kontext.close();
+    }
+    // Kommt kein einziges Bild, wird alles gezeichnet, und gespielt wird trotzdem.
+    {
+      const vorFehler = fehlerAufSeite.length, { kontext, seite } = await neueSeite({ width: 390, height: 700 }); await kontext.route("**/bilder/lavaflucht/**", (r) => r.abort());
+      await seite.goto(`${BASIS}/lavaflucht`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLavaflucht?.bereit?.(), null, { timeout: 30000 });
+      const ohne = await seite.evaluate(() => { const G = window.LernappLavaflucht, st = G.state; G.halte(3); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "koenner", saat: 3 }); G.losGehts(); for (let n = 0; n < 900 && !st.endet; n += 1) { G.takt(1 / 60); if (n % 60 === 0) G.zeichnen(); } G.autopilot(false); const c = document.querySelector(".lvf-stage canvas"), k = document.createElement("canvas"), q = k.getContext("2d"); k.width = k.height = 8; q.drawImage(c, 0, 0, 8, 8); const d = [...q.getImageData(0, 0, 8, 8).data].filter((_, i) => i % 4 < 3); return { meter: st.S.meter, hell: Math.max(...d), dunkel: Math.min(...d) }; });
+      pruefe(ohne.meter > 20 && ohne.hell - ohne.dunkel > 40, `Lavaflucht: Ohne Bilder fehlt etwas: ${JSON.stringify(ohne)}`);
+      await kontext.close(); fehlerAufSeite.push(...fehlerAufSeite.splice(vorFehler).filter((x) => !/Failed to load resource|ERR_FAILED/.test(x)));
     }
   }
   // Lavaflucht: Ende.

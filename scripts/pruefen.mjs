@@ -149,7 +149,7 @@ pruefe("SW lässt admin.html aussen vor", !sw.includes("admin.html"));
 // neue Nummer: Am 30.12.2026 fehlte sie beim Tierbogen von Tunnelflug 2, und
 // wer schon gespielt hatte, sah aus dem alten Bild falsch geschnittene Stücke
 // durch die Luft schweben. Hier steht zu jeder Nummer der Abdruck des Ordners.
-for (const [seite, stand, abdruck] of [["tunnelflug-2", "?v=2", "5b87fa2f038be4ec"]]) {
+for (const [seite, stand, abdruck] of [["tunnelflug-2", "?v=2", "5b87fa2f038be4ec"], ["lavaflucht", "?v=1", "32eb9af82a0c09cf"]]) {
   const ordner = path.join(WURZEL, "bilder", seite), h = createHash("sha256");
   for (const d of readdirSync(ordner).sort()) { h.update(d); h.update(readFileSync(path.join(ordner, d))); }
   const ist = h.digest("hex").slice(0, 16);
