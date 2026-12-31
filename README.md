@@ -10735,7 +10735,7 @@ eintönig. In `z4` suchte das Spiel den Griff aus, und von unten kam Feuer nach;
 `z6` lohnt es sich auch, den Koloss zu zerstören. Alte Bestwerte sind nicht vergleichbar,
 im Adminbereich lässt sich die Liste leeren.
 
-**Der Handgriff.** Hell und mit feinem Ring stehen die Griffe da, die das Seil gerade
+**Der Handgriff.** Hell leuchten die Griffe, die das Seil gerade
 erreicht (`reichbar`, `REICH`), auch daneben, zwei Reihen höher und darunter. Wohin es
 geht, sagt der Finger (`griffBei`): zum Griff darunter oder gleich daneben. Liegt er
 weiter weg, zählt die Richtung, und wer nur unten links oder rechts drückt, zieht schräg
@@ -10749,7 +10749,7 @@ unteren Rand niemanden hinunterzieht.
   erst wenn sich der Finger selbst bewegt hat, nicht wenn nur das Bild durchfährt.
 
 Loslassen muss man nie im richtigen Moment: Am Griff hängt er von selbst. Mit der Maus
-zeigt ein kräftiger Ring, wohin ein Klick führt. Mit Tasten: Pfeile oder A und D schräg
+leuchtet der Griff auf, zu dem ein Klick führt. Mit Tasten: Pfeile oder A und D schräg
 hinauf, Pfeil hoch oder W gerade hinauf, Leertaste zum Festhalten. Eine Sackgasse gibt es
 nicht: Von den äussersten Schultern reicht das Seil bis zum Auge.
 
@@ -10808,8 +10808,20 @@ Runde dreifach. Fertig ist es, wenn dich etwas trifft. Vor jedem Koloss steht er
 wieder auf dem Felsen und wartet auf den Druck.
 
 **Die Figur** ist eine Puppe mit Gelenken (`puppeTakt`, `HALTUNG`, `beuge`): Hüfte, Brust, Kopf, Arme und Beine folgen Federn, Hände und Füsse
-suchen Haken und Wand, der Umhang ist ein Stück Tuch, das Seilende hängt nach.
+suchen Haken und Wand, der Umhang ist ein Stück Tuch.
 `glieder.webp` ist das Blatt mit den Körperteilen.
+
+**Haken und Seil** (`seilTakt`, `ketteTakt`, `hakenSetzen`): Vom Haken läuft das Seil zur Hand und
+hängt dahinter lose weiter, beides Ketten mit Gewicht und Luftwiderstand. Der Haken ist
+schwer und dreht sich um seinen Schaft (acht Ansichten je Koloss). Beim Wurf fliegt er aus der
+Hand, das Seil schlägt Wellen und strafft sich. Fällt der Kletterer, sitzt der Haken erst
+noch: Das Seil läuft durch die Hand, spannt sich, dann reisst er mit Funken aus und fällt an der Leine
+mit. `griffe.webp` enthält Haken und Griffe, `seil.webp` ein Stück Seil. Beides ist mit Blender
+modelliert und mit dem Himmelsbild des jeweiligen Kolosses beleuchtet, darum passt es zum Bild.
+
+**Die Griffe** (`griffeSetzen`) leuchten aus sich heraus, ohne Zeichen darüber: beim Titanen Glut, beim Leviathan
+Meeresleuchten, bei der Königin Licht im Kristall. Dunkel heisst zu weit weg, hell heisst erreichbar,
+und das Ziel strahlt.
 
 Gemessen mit dem eingebauten Spieler (je 120 Läufe; Mitte):
 
@@ -10849,7 +10861,7 @@ hoch und quer getrennt; `-g` sind die Fassungen für grosse Bildschirme. Die Wol
 Wasser vor den Beinen sind dasselbe Himmelsbild noch einmal. Lahmt ein Gerät, sinkt die
 Auflösung von selbst (`guete`).
 
-**Aufgezeichnet** werden Züge (`fassung: "z5"`): a ist der Schritt (120 je Sekunde), b was
+**Aufgezeichnet** werden Züge (`fassung: "z6"`): a ist der Schritt (120 je Sekunde), b was
 (1 links, 2 rechts, 3 los, 5 festhalten, ab 8 der Griff mit seiner Nummer), c die Nummer.
 Welcher Griff es ist, entscheidet das Gerät des Spielers, denn nur dort weiss man, wo der
 Finger lag; der Kern prüft, ob das Seil so weit reicht. Im Multiplayer trägt jeder Zug die beiden davor
