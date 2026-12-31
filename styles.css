@@ -4707,6 +4707,8 @@ h2 {
 .rks-stage .rks-prompt { top: calc(var(--cm-oben) + 8px); }
 .rks-stage:not([data-phase="intro"]) .rks-prompt { opacity: 0; }
 .rks-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
+/* Auf dem kleinsten Handy drei Zeilen statt vier: Der Himmel über ihr bleibt frei. */
+@media (max-width: 374px) { .rks-stage .rks-prompt { max-width: calc(100% - 12px); padding: 6px 9px; font-size: 0.8rem; } }
 .rks-feld { width: 100%; background: #5a2038; }
 .rks-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 /* === Rückstoss – Ende === */

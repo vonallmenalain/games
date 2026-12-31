@@ -510,7 +510,8 @@
     // Tunnelflug 2: Der Tunnelflug in 3D, von hinten gesehen – halten steigt, loslassen sinkt; sechs Welten,
     // dazwischen Röhren, die immer enger werden (WebGL, Bilder in bilder/tunnelflug-2/).
     rocketFlight: 9,
-    // Rückstoss: PLATZHALTER recoil
+    // Rückstoss: Der Schuss ist der einzige Antrieb – wer tippt, schiesst dorthin und fliegt davon weg.
+    // Treffer laden nach, Ballone auf einer Linie zählen viel mehr; vom Dorffest bis in den Weltraum.
     recoil: 9,
     // Lavaflucht: PLATZHALTER lavaEscape
     lavaEscape: 9,
