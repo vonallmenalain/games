@@ -184,6 +184,7 @@
     { id: "cantonClaim", titel: "Kantönligeist", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kantoenligeist", einheit: "Punkte" },
     { id: "lassoLoop", titel: "Lasso", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.lasso", einheit: "Punkte" },
     { id: "planetSoup", titel: "Planetensuppe", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.planetensuppe", einheit: "Punkte" },
+    { id: "sinkhole", titel: "Loch", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.loch", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

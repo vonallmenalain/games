@@ -24,7 +24,8 @@ Oder, wenn der Admin den Link selbst gewählt hat, kurz:
 ## Wie das hier gebaut ist
 
 Kein Build-Werkzeug, kein Framework, keine Abhängigkeiten im Browser ausser
-dem Firebase-SDK. Die Site sind die Dateien im Wurzelverzeichnis; Netlify
+dem Firebase-SDK. Nur «Loch» bringt für sein 3D-Bild three.js mit, als Datei im
+Repo (`loch/`), geladen erst, wenn jemand das Spiel öffnet. Die Site sind die Dateien im Wurzelverzeichnis; Netlify
 kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
 
     index.html            die Startseite «arcade»: alle Spiele als Bilder,
@@ -12152,6 +12153,47 @@ wirft.
 - **Bild:** Jeder Himmelskörper ist eine einmal gemalte Kugel (`OBERFLAECHE`),
   darüber liegt ein Schatten, der sich nach der Sonne dreht (`SCHATTEN`). Wer
   gemalte Bilder einsetzen will, tauscht die Einträge in `KUGEL`.
+
+### Loch (Dezember 2026)
+
+**Loch** (`loch.js`, `sinkhole`) ist ein Loch im Boden, das alles frisst, was
+schmaler ist als es selbst: Hühner, Autos, Chalets, Kirchen, Wolkenkratzer,
+zuletzt ganze Berggipfel. Der Finger zieht, das Loch folgt; am Computer führt
+die Maus, Pfeile und WASD gehen auch. Das Loch bleibt in der Bildmitte, die
+Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
+
+- **Das Beben ist die Uhr.** Solange die Erde bebt, wächst das Loch; hört das
+  Beben auf, ist die Runde vorbei. Oben steht, wie viele Sekunden noch bleiben,
+  daneben ein Seismograf, dessen Ausschlag mit der Zeit schrumpft. Am Anfang
+  sind es 20 Sekunden, mehr werden es nie, und jeder Bissen gibt etwas zurück.
+  Die Regler heissen `BEBEN`.
+- **Mild am Anfang, eng am Schluss:** Bis zur 18. Sekunde ist die Uhr fast immer
+  voll. Danach gibt derselbe Bissen immer weniger Zeit, darum endet jede Runde.
+  Am meisten bringt, was nur knapp hineinpasst: Zuletzt bleibt nur dabei, wer
+  das Loch rasch verbreitert. Vorher jagten Betonmischer das Loch; sie kamen aus
+  dem Nichts, und das wirkte beliebig.
+- **Punkte:** 50 für jede Verdopplung der Breite (die reine Breite wächst
+  exponentiell und taugt darum nicht als Zahl), dazu 1 bis 10 je Bissen, je
+  knapper er hineinpasst.
+- **Lernkurve** (Median des Bots): stehen bleiben 20 s, planlos 51 s, ungeübt 59 s
+  und 160 Punkte, mit etwas Übung 75 s und 280, gut 95 s und gut 510.
+- **Die Welt** hängt nur vom Ort ab: Jeder Lauf beginnt an einer anderen Stelle
+  derselben unendlichen Schweiz. Gerechnet wird in Schritten von 8,25 ms, was
+  gleichzeitig hineinfällt, nach festem Schlüssel sortiert. Dieselbe Saat mit
+  derselben Hand gibt darum denselben Lauf, hoch wie quer.
+- **Aufzeichnung** (`l1`): alle 33 ms die Hand (128 Richtungen oder keine), dazu
+  Ort und Breite zur Kontrolle. Beim Zuschauen entsteht der Lauf daraus neu;
+  `damals.geholt` zählt, wie oft etwas zurechtgerückt werden musste, und muss
+  null sein.
+- **Das Bild** ist three.js mit eigenen Schattierern: Häuser brechen in Stücke,
+  kippen und rutschen hinein, der Rand bricht nach. Unsichtbar wird dabei nichts,
+  auch nicht vor dem Loch. Wird es dem Gerät zu viel, sinkt die Auflösung.
+- **Dateien** in `loch/`: three.js, `modelle.bin` (alle Gebäude und Fahrzeuge),
+  Oberflächen und Klänge. Wer eine davon ändert, zählt `STAND` in `loch.js`
+  hoch, sonst liefert der Speicher die alte.
+- **Startbilder:** `node scripts/filme-aufnehmen.mjs --standbild loch`. Weil der
+  Rechner beim Aufnehmen langsamer malt als das Spiel läuft, rechnet
+  `vorMitBild(Sekunden)` die Einstürze mit; `vor(Sekunden)` überspringt sie.
 
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 

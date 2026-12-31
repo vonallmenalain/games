@@ -133,4 +133,5 @@ export const SPIELE = {
   "cantonClaim": ["Kantönligeist", "Punkte"],
   "lassoLoop": ["Lasso", "Punkte"],
   "planetSoup": ["Planetensuppe", "Punkte"],
+  "sinkhole": ["Loch", "Punkte"],
 };
