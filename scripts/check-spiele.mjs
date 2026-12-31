@@ -39348,15 +39348,16 @@ try {
 
   // --- 4g129. Lasso ----
   // Ein Seil mit dem Finger um die Herde ziehen: Kreuzt es sich, ist gefangen,
-  // wer drin ist (Wert aller mal ihre Zahl); ein Stier darin ist das Ende, und
-  // wenn die Sonne weg ist, auch. Geprüft wird das Gemeinsame, dann jede Regel
-  // einzeln am Kern, dann die echte Maus auf vier Bildschirmen.
+  // wer drin ist (Wert aller mal ihre Zahl). Verloren wird nur gegen Stiere:
+  // Einer in der Schlinge ist sofort das Ende, und wer lange nichts fängt, den
+  // rennt einer um. Geprüft wird das Gemeinsame, dann jede Regel einzeln am
+  // Kern, dann die echte Maus auf vier Bildschirmen.
   {
     const RUND = (S, x, y, r, w) => ({ a: Math.round((x + r * Math.cos(w)) * 16), b: Math.round((y + r * Math.sin(w)) * 16), c: 1 });
     const { kern } = await kernSpiel({
-      pfad: "lasso", name: "Lasso", id: "lassoLoop", global: "LernappLasso", vor: "las", art: "h", fassung: "h1",
-      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 44, 72, 102 und 133
-      kurve: { neuling: [26, 60], geuebt: [48, 95], koenner: [72, 135], perfekt: [95, 300] },
+      pfad: "lasso", name: "Lasso", id: "lassoLoop", global: "LernappLasso", vor: "las", art: "h", fassung: "h2",
+      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 38, 51, 79 und 185
+      kurve: { neuling: [25, 52], geuebt: [36, 78], koenner: [55, 120], perfekt: [110, 290] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
       blind: {
         nichts: () => () => ({ a: 0, b: 0, c: 0 }),
@@ -39368,8 +39369,8 @@ try {
     });
     const { K, ART } = kern;
     // Eine leere Weide, auf der nichts nachkommt
-    const leer = (t = 0) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))); S.tiere = []; S.herden = []; S.tick = Math.round(t / kern.DT / 2) * 2; for (const k of ["naechsteHerde", "naechsterStier", "naechsteStampede", "naechsterHund", "naechstesGold", "naechsteWut", "wandAb"]) S[k] = 1e9; return S; };
-    const setze = (S, art, x, y) => kern.tierNeu(S, art, x, y + ART[art].mitte, { bleibt: 1e9, rast: 1e9 });
+    const leer = (t = 0) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))); S.tiere = []; S.herden = []; S.tick = Math.round(t / kern.DT / 2) * 2; for (const k of ["naechsteHerde", "naechsterStier", "naechsteStampede", "naechsterHund", "naechstesGold", "wandAb", "geduldBis"]) S[k] = 1e9; return S; };
+    const setze = (S, art, x, y) => kern.tierNeu(S, art, x, y + ART[art].mitte, { bleibt: 1e9, rast: 1e9, sprint: 1e9 });
     // Zieht einen Kreis, bis Teil einer Umdrehung; los: am Ende loslassen. Zurück kommt, was geschah.
     const zieh = (S, x, y, r, { teil = 1.1, los = true, n = 26, ab = 0 } = {}) => { const e = [], tu = (H) => { for (let i = 0; i < 2 && !S.aus; i += 1) { kern.schritt(S, H); e.push(...S.ereignis); S.ereignis.length = 0; } }; let H; for (let i = 0; i <= n * teil && !S.aus; i += 1) { H = RUND(S, x, y, r, ab + i / n * 2 * Math.PI); tu(H); } if (los) tu({ ...H, c: 0 }); return e; };
     const art = (e, a) => e.filter((x) => x.art === a);
@@ -39380,12 +39381,16 @@ try {
       const S2 = leer(); setze(S2, "gold", 5, 5.5); zieh(S2, 5, 5.5, 1.3); const S3 = leer(); zieh(S3, 5, 5.5, 1.3);
       pruefe(e.length === 1 && e[0].n === 3 && e[0].wert === 6 && S.punkte === 18 && S.tiere.length === 1 && S2.punkte === 10 && S3.punkte === 0 && !S3.aus, `Lasso: Die Punkte stimmen nicht: ${JSON.stringify({ faenge: e.map((x) => [x.n, x.wert, x.punkte]), punkte: S.punkte, da: S.tiere.length, gold: S2.punkte, leer: S3.punkte })}`);
     }
-    // Der Stier: klar drin ist das Ende, am Rand nicht; und loslassen schliesst nie um ihn.
+    // Der Stier: Einer genügt, und es ist sofort aus, auch beim Loslassen nahe am Anfang. Nur gestreift ist er nicht drin,
+    // und wer weit vor dem Anfang loslässt, fängt niemanden, auch ihn nicht.
     {
       const drin = leer(); setze(drin, "stier", 5, 5.5); setze(drin, "schaf", 5.6, 5); zieh(drin, 5, 5.5, 1.7);
-      const rand = leer(); setze(rand, "stier", 5 + 1.7 - K.STIER * 0.6, 5.5); setze(rand, "schaf", 4.6, 5.5); zieh(rand, 5, 5.5, 1.7, { ab: 2 });
-      const los = leer(); setze(los, "stier", 5, 5.5); setze(los, "schaf", 5.6, 5); const e = zieh(los, 5, 5.5, 1.7, { teil: 0.93 });
-      pruefe(drin.aus && drin.grund === "stier" && drin.punkte === 0 && !rand.aus && rand.punkte === 1 && !los.aus && los.punkte === 0 && art(e, "fallen").length === 1 && los.seil.length === 0, `Lasso: Der Stier in der Schlinge: ${JSON.stringify({ drin: [drin.aus, drin.grund, drin.punkte], rand: [rand.aus, rand.punkte], los: [los.aus, los.punkte, e.map((x) => x.art)] })}`);
+      const knapp = leer(); setze(knapp, "stier", 5 + 1.7 - 0.25, 5.5); setze(knapp, "schaf", 4.6, 5.5); zieh(knapp, 5, 5.5, 1.7, { ab: 2 });
+      const rand = leer(); setze(rand, "stier", 5 + 1.7 + 0.06, 5.5); setze(rand, "schaf", 4.6, 5.5); zieh(rand, 5, 5.5, 1.7, { ab: 2 });
+      const los = leer(); setze(los, "stier", 5, 5.5); setze(los, "schaf", 5.6, 5); zieh(los, 5, 5.5, 1.7, { teil: 0.93 });
+      const weit = leer(); setze(weit, "stier", 5, 5.5); setze(weit, "schaf", 5.6, 5); const e = zieh(weit, 5, 5.5, 1.7, { teil: 0.55 });
+      const tot = (S) => S.aus && S.grund === "stier" && S.punkte === 0;
+      pruefe(tot(drin) && tot(knapp) && tot(los) && !rand.aus && rand.punkte === 1 && !weit.aus && weit.punkte === 0 && art(e, "fallen").length === 1 && weit.seil.length === 0, `Lasso: Der Stier in der Schlinge: ${JSON.stringify({ drin: [drin.aus, drin.grund, drin.punkte], knapp: [knapp.aus, knapp.punkte], los: [los.aus, los.punkte], rand: [rand.aus, rand.punkte], weit: [weit.aus, weit.punkte, e.map((x) => x.art)] })}`);
     }
     // Loslassen nahe am Anfang schliesst auch, weit weg davon fällt das Seil hin. Ein Kringel vom Zittern ist keine Schlinge.
     {
@@ -39399,17 +39404,42 @@ try {
       for (let y = 1; y < 10; y += 0.5) geh(0.5, y); for (let x = 0.5; x < 9.5; x += 0.5) geh(x, 10); for (let y = 10; y > 2; y -= 0.5) geh(9.5, y); const anfang = S.seil.slice(0, 2);
       pruefe(laengstes > K.SEIL - 0.5 && laengstes <= K.SEIL + 0.01 && anfang[1] > 4, `Lasso: Das Seil ist länger als erlaubt, oder sein Anfang rutscht nicht nach: ${JSON.stringify({ laengstes, anfang })}`);
     }
-    // Die Sonne: ohne Fang ist es nach START Sekunden dunkel; ein Fang hebt sie, ein grosser mehr, später weniger.
+    // Keine Uhr: Ohne Stier geht es ewig weiter. Aber wer lange nichts fängt, den nimmt einer aufs Korn: Er trabt vor den
+    // Reiter, scharrt lange genug und rennt ihn um. Ein Fang vertreibt ihn, und später wartet er weniger lange.
     {
-      const S = leer(); while (!S.aus) kern.schritt(S, { a: 0, b: 0, c: 0 }); const plus = (n, t) => { const Q = leer(t); Q.rest = 8; for (let i = 0; i < n; i += 1) setze(Q, "schaf", 4.4 + (i % 3) * 0.6, 5 + Math.floor(i / 3) * 0.6); let vor = 0; const e = zieh(Q, 5, 5.5, 1.9); vor = Q.rest; const O = leer(t); O.rest = 8; zieh(O, 5, 5.5, 1.9); return art(e, "fang").length === 1 ? vor - O.rest : -1; };
-      const einer = plus(1, 0), fuenf = plus(5, 0), spaet = plus(5, 90), sek = S.tick * kern.DT;
-      pruefe(S.grund === "licht" && sek > K.START - 1.5 && sek <= K.START + 0.1 && einer > 0.4 && fuenf > einer * 5 && spaet > 0.5 && spaet < fuenf * 0.6, `Lasso: Die Sonne als Uhr: ${JSON.stringify({ grund: S.grund, sek, einer, fuenf, spaet })}`);
+      const ruhe = leer(); for (let i = 0; i < 24000 && !ruhe.aus; i += 1) { kern.schritt(ruhe, { a: 0, b: 0, c: 0 }); ruhe.ereignis.length = 0; }
+      const warte = (S, fang) => { const e = []; let gefangen = 0; for (let i = 0; i < 4000 && !S.aus; i += 2) { if (fang && !gefangen && e.some((x) => x[0] === "droht")) { gefangen = S.tick; for (const x of zieh(S, 7.5, 4, 1.2)) e.push([x.art, S.tick]); if (S.jaeger) e.push(["bleibt", S.tick]); break; } for (let k = 0; k < 2 && !S.aus; k += 1) { kern.schritt(S, { a: 0, b: 0, c: 0 }); for (const x of S.ereignis) e.push([x.art, S.tick, x.x, x.y]); S.ereignis.length = 0; } } return e; };
+      const A = leer(20); A.geduldBis = A.tick; const e = warte(A, false), wann = (a) => e.find((x) => x[0] === a)?.[1] ?? -1, droht = e.find((x) => x[0] === "droht") || [];
+      const B = leer(20); B.geduldBis = B.tick; setze(B, "schaf", 7.5, 4); const f = warte(B, true), hat = (a) => f.some((x) => x[0] === a);
+      const g = [0, 30, 60, 120, 240].map(kern.geduld);
+      pruefe(!ruhe.aus && A.grund === "hoerner" && Math.abs(droht[2] - K.VORN.x) < 0.5 && Math.abs(droht[3] - K.VORN.y) < 0.5 && (wann("droht") - wann("jagt")) * kern.DT > 1 && (A.tick - wann("droht")) * kern.DT >= 0.75 && hat("fang") && hat("kehrt") && !hat("bleibt") && !B.aus && B.geduldBis > B.tick + 3 / kern.DT && g.every((x, i) => x > 2.5 && (!i || x < g[i - 1])),
+        `Lasso: Wer nichts fängt: ${JSON.stringify({ ruhe: ruhe.aus, grund: A.grund, e, f: f.map((x) => x[0]), aus: B.aus, bis: (B.geduldBis - B.tick) * kern.DT, g })}`);
     }
-    // Ein Stier sieht das Seil: Er scharrt lange genug, rennt dann geradeaus und zerreisst es – aus ist deswegen nichts.
+    // Es werden immer mehr Stiere, ohne Deckel, und sie sprinten immer öfter, mit kürzerer Ansage (aber nie ohne).
     {
-      const S = leer(60); S.naechsteWut = 0; const b = setze(S, "stier", 8.2, 5.4); b.modus = "geht"; const e = []; for (let i = 0; i < 150 && !S.aus; i += 1) { const H = RUND(S, 4.4, 5.4, 1.8, Math.PI + Math.min(i / 26, 0.62) * 2 * Math.PI); for (let k = 0; k < 2; k += 1) { kern.schritt(S, H); for (const x of S.ereignis) e.push([x.art, S.tick]); S.ereignis.length = 0; } }
-      const wann = (a) => e.find((x) => x[0] === a)?.[1] ?? -1;
-      pruefe(!S.aus && wann("scharrt") > 0 && (wann("stoss") - wann("scharrt")) * kern.DT >= 0.7 && wann("riss") > wann("stoss"), `Lasso: Der wütende Stier: ${JSON.stringify({ aus: S.aus, e: e.filter((x) => x[0] !== "wurf") })}`);
+      const T = Array.from({ length: 121 }, (_, i) => i * 5), n = T.map(kern.stiereSoll), pause = T.map(kern.sprintPause), an = T.map(kern.ansage), hk = T.map(kern.haken), nie = (l, f) => l.every((x, i) => !i || f(x, l[i - 1]));
+      pruefe(n[0] === 0 && n[1] === 0 && n[4] >= 1 && n[4] <= 2 && n[12] >= 3 && n[24] >= 8 && n[120] > n[60] * 2 && nie(n, (a, b) => a >= b) && nie(pause, (a, b) => a < b) && pause[4] > 6 && pause[24] < 3.5 && nie(an, (a, b) => a < b) && an[4] > 0.5 && an[120] > 0.25 && nie(hk, (a, b) => a >= b) && hk[4] === 0 && hk[24] > 0.5,
+        `Lasso: Die Stiere werden nicht stetig mehr und wilder: ${JSON.stringify({ n: n.filter((_, i) => i % 12 === 0), pause: pause.slice(0, 25), ansage: an.slice(0, 25) })}`);
+    }
+    // Ein Sprint: Er scharrt, steht dabei still und schaut schon dorthin, dann rennt er kurz und gerade – jedes Mal
+    // anderswohin; liegt ein Seil, oft mitten hinein. Es hält, und schliesst es sich um ihn, ist es aus.
+    {
+      const viertel = new Set(), kurz = [], falsch = []; let hinein = 0, gerissen = 0, haken = 0;
+      for (let nr = 1; nr <= 40; nr += 1) {
+        const S = leer(70); S.z = kern.wuerfel(nr * 97); const b = setze(S, "stier", 5, 5.2); b.rast = 0; b.sprint = S.tick; let ab = null, von = null, bis = null; b.modus = "geht";
+        for (let i = 0; i < 240 && !bis; i += 1) { kern.schritt(S, { a: 0, b: 0, c: 0 }); for (const x of S.ereignis) { if (x.art === "scharrt") ab = [S.tick, b.x, b.y, b.dx, b.dy]; if (x.art === "stoss") { von = [S.tick, b.x, b.y]; if (Math.abs(b.x - ab[1]) + Math.abs(b.y - ab[2]) > 0.35 || (S.tick - ab[0]) * kern.DT < 0.4 || b.dx !== ab[3] || b.dy !== ab[4]) falsch.push([nr, b.x - ab[1], b.y - ab[2], (S.tick - ab[0]) * kern.DT]); } if (x.art === "haken") { haken += 1; bis ||= [S.tick, b.x, b.y]; } } S.ereignis.length = 0; if (von && !bis && b.modus === "geht") bis = [S.tick, b.x, b.y]; }
+        if (!bis) { falsch.push([nr, "kein Sprint"]); continue; } const dx = bis[1] - von[1], dy = bis[2] - von[2]; kurz.push([(bis[0] - von[0]) * kern.DT, Math.hypot(dx, dy)]); viertel.add(`${dx > 0}${dy > 0}`);
+        // Mit einem halben Seil auf der Weide
+        const Q = leer(100); Q.z = kern.wuerfel(nr * 131); const c = setze(Q, "stier", 8.6, 5.4); Object.assign(c, { modus: "geht", rast: 0, zx: c.x, zy: c.y, sprint: Q.tick + 60 }); const e = []; for (let i = 0; i < 100 && !Q.aus; i += 1) { const H = RUND(Q, 5.4, 5.4, 1.8, Math.PI + Math.min(i / 26, 0.62) * 2 * Math.PI); for (let k = 0; k < 2; k += 1) { kern.schritt(Q, H); e.push(...Q.ereignis); Q.ereignis.length = 0; } if (Math.hypot(c.x - 5.4, c.y - ART.stier.mitte - 5.4) < 1.2) { hinein += 1; if (Q.seil.length < 10) gerissen += 1; break; } }
+      }
+      const zeit = kurz.map((x) => x[0]), weit = kurz.map((x) => x[1]);
+      pruefe(!falsch.length && viertel.size === 4 && Math.max(...zeit) <= 0.8 && Math.min(...zeit) > 0.1 && Math.max(...weit) < 4.5 && Math.max(...weit) > 1.8 && haken > 4 && hinein >= 10 && !gerissen, `Lasso: Die Sprints der Stiere: ${JSON.stringify({ falsch: falsch.slice(0, 5), viertel: [...viertel], zeit: [Math.min(...zeit), Math.max(...zeit)], weit: [Math.min(...weit), Math.max(...weit)], haken, hinein, gerissen })}`);
+    }
+    // Lauter winzige, sichere Schlingen: Das geht eine Weile gut, bringt aber weniger als ein Neuling in kurzer Zeit holt, und endet am Stier.
+    {
+      const mini = (S0) => { let ziel = null, n = 0, ruhe = 0; return (S) => { const nichts = { a: 0, b: 0, c: 0 }; if (!ziel) { ruhe -= 1; if (ruhe > 0) return nichts; let best = 0; for (const q of S.tiere) if (q.art !== "stier" && q.x > 0.3 && q.x < 9.7 && q.y > 0.8 && q.y < 10.8) { let d = 9; for (const b of S.tiere) if (b.art === "stier") d = Math.min(d, Math.hypot(b.x - q.x, b.y - q.y)); if (d > best && d > 1.45) { best = d; ziel = q; } } if (!ziel) return nichts; n = 0; } n += 1; const H = RUND(S, ziel.x, ziel.y - ART[ziel.art].mitte, 0.55, n / 14 * 2 * Math.PI); H.a = Math.max(0, H.a); H.b = Math.max(0, H.b); if (n > 16 || !S.tiere.includes(ziel)) { ziel = null; ruhe = 10; H.c = 0; } return H; }; };
+      const l = [], neu = []; for (let nr = 1; nr <= 11; nr += 1) for (const [f, wo] of [[mini(), l], [null, neu]]) { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 311))), P = kern.pilotNeu({ guete: "neuling", saat: nr }); let H = null; while (!S.aus && S.tick < 30000) { if (S.tick % 2 === 0) H = f ? f(S) : kern.pilot(S, P); kern.schritt(S, H); S.ereignis.length = 0; } wo.push([S.punkte, S.tick * kern.DT, S.aus]); }
+      const mitte = (x, i) => x.map((q) => q[i]).sort((a, b) => a - b)[x.length >> 1]; pruefe(l.every((q) => q[2]) && mitte(l, 0) / mitte(l, 1) < mitte(neu, 0) / mitte(neu, 1) * 0.4 && mitte(l, 0) < mitte(neu, 0) * 1.2, `Lasso: Winzige Schlingen tragen zu weit (Punkte, Sekunden, aus): ${JSON.stringify({ mini: l, neuling: neu })}`);
     }
     // Ganze Läufe: Gefangen ist genau, wer im Bild in der Schlinge ist; alles kommt vor; die Stampede kündigt sich an.
     {
@@ -39417,7 +39447,7 @@ try {
       for (let nr = 1; nr <= 6; nr += 1) {
         const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 101))), P = kern.pilotNeu({ guete: "perfekt", saat: nr }), H = { a: 0, b: 0, c: 0 };
         while (!S.aus && S.tick < 12000) {
-          if (S.tick % 2 === 0) Object.assign(H, kern.pilot(S, P)); kern.schritt(S, H); da.add(kern.GEGENDEN[S.gegend % 5]); if (S.tick < 7.9 / kern.DT) meisteStiere = Math.max(meisteStiere, S.tiere.filter((q) => q.art === "stier").length);
+          if (S.tick % 2 === 0) Object.assign(H, kern.pilot(S, P)); kern.schritt(S, H); da.add(kern.GEGENDEN[S.gegend % 5]); if (S.tick < 8.9 / kern.DT) meisteStiere = Math.max(meisteStiere, S.tiere.filter((q) => q.art === "stier").length);
           for (const e of S.ereignis) {
             da.add(e.art); if (e.art === "grollen") grollen = S.tick; if (e.art === "stampede") frist = Math.min(frist, (S.tick - grollen) * kern.DT);
             if (e.art !== "fang") continue; faenge += 1; const im = (q, m) => kern.innen(e.form, q.x, q.y - ART[q.art].mitte) || kern.abstand(e.form, q.x, q.y - ART[q.art].mitte) <= m;
@@ -39426,28 +39456,36 @@ try {
           S.ereignis.length = 0;
         }
       }
-      const fehlt = [...kern.GEGENDEN, "fang", "stier", "hund", "gold", "grollen", "stampede", "staub", "blitz", "schreck"].filter((x) => !da.has(x));
+      const fehlt = [...kern.GEGENDEN, "fang", "stier", "hund", "gold", "grollen", "stampede", "staub", "blitz", "schreck", "scharrt", "stoss", "haken"].filter((x) => !da.has(x));
       pruefe(faenge > 300 && !falsch.length && !fehlt.length && frist >= 1.5 && meisteStiere === 0, `Lasso: In ganzen Läufen stimmt etwas nicht: ${JSON.stringify({ faenge, falsch: falsch.slice(0, 4), fehlt, frist, meisteStiere })}`);
     }
-    // Die echte Maus, auf vier Bildschirmen: Der erste Griff beginnt die Runde und zieht schon das Seil. Die ganze Weide, der Reiter und die Sonne sind zu sehen, und der Satz davor verdeckt die erste Herde nicht.
+    // Die echte Maus, auf vier Bildschirmen: Der erste Griff beginnt die Runde und zieht schon das Seil. Die ganze Weide, der Reiter und der Platz vor ihm sind zu sehen, und der Satz davor verdeckt die erste Herde nicht.
     {
       const { kontext, seite } = await neueSeite({ width: 390, height: 664 }), stand = [];
       await seite.goto(`${BASIS}/lasso`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLasso?.bereit?.(), null, { timeout: 30000 });
       for (const [width, height] of [[390, 664], [320, 568], [844, 390], [1440, 900]]) {
         await seite.setViewportSize({ width, height }); await seite.evaluate(() => { window.LernappLasso.halte(5); document.querySelector(".cm-bar-left .cm-icon-again")?.click(); }); await seite.waitForTimeout(250);
         const o = await seite.evaluate(() => {
-          const G = window.LernappLasso, V = G.view, satz = document.querySelector(".las-prompt").getBoundingClientRect(), T = G.state.S.tiere.filter((q) => q.x > 0 && q.x < 10 && q.art === "schaf").slice(0, 3), [x, y] = G.zuBild(T.reduce((n, q) => n + q.x, 0) / 3, T.reduce((n, q) => n + q.y, 0) / 3 - 0.2), [l, o2] = G.zuBild(0, 0), [r, u] = G.zuBild(10, 11), feld = document.querySelector(".las-feld").getBoundingClientRect(), zahl = document.querySelector(".cm-count")?.getBoundingClientRect(), R = V.reiter;
-          return { x: x + feld.left, y: y + feld.top, s: V.s, frei: satz.bottom <= y + feld.top - 1.4 * V.s || satz.left >= r + feld.left - 1.5 * V.s, zeilen: satz.height <= 70 || V.cssW > V.cssH, passt: l >= 0 && r <= V.cssW && o2 >= V.oben && u <= V.cssH + 1, reiter: (R.x - 0.4 * R.g) * V.s + V.ox >= -2 && (R.y - 2.2 * R.g) * V.s + V.oy < V.cssH - 20, sonne: V.sonne.unten - V.sonne.oben >= 30 && V.sonne.x + V.sonne.r < V.cssW && (V.sonne.x < zahl.left - 4 || V.sonne.oben > zahl.bottom - 4) };
+          const G = window.LernappLasso, V = G.view, satz = document.querySelector(".las-prompt").getBoundingClientRect(), T = G.state.S.tiere.filter((q) => q.x > 0 && q.x < 10 && q.art === "schaf").slice(0, 3), [x, y] = G.zuBild(T.reduce((n, q) => n + q.x, 0) / 3, T.reduce((n, q) => n + q.y, 0) / 3 - 0.2), [l, o2] = G.zuBild(0, 0), [r, u] = G.zuBild(10, 11), feld = document.querySelector(".las-feld").getBoundingClientRect(), R = V.reiter, [vx, vy] = G.zuBild(G.K.VORN.x, G.K.VORN.y);
+          return { x: x + feld.left, y: y + feld.top, s: V.s, frei: satz.bottom <= y + feld.top - 1.4 * V.s || satz.left >= r + feld.left - 1.5 * V.s, zeilen: satz.height <= 70 || V.cssW > V.cssH, passt: l >= 0 && r <= V.cssW && o2 >= V.oben && u <= V.cssH + 1, reiter: (R.x - 0.4 * R.g) * V.s + V.ox >= -2 && (R.y - 2.2 * R.g) * V.s + V.oy < V.cssH - 20, vorn: vx > R.x * V.s + V.ox + V.s && vx < V.cssW - V.s && vy < V.cssH - V.s * 0.5 && vy > V.cssH * 0.5 };
         });
         const r = 1.9 * o.s; await seite.mouse.move(o.x + r, o.y); await seite.mouse.down(); const los = await seite.evaluate(() => window.LernappLasso.state.phase);
         for (let i = 1; i <= 14; i += 1) { const w = i / 14 * Math.PI * 1.95; await seite.mouse.move(o.x + Math.cos(w) * r, o.y + Math.sin(w) * r * 0.95); await seite.waitForTimeout(12); }
         await seite.mouse.up(); await seite.waitForFunction(() => window.LernappLasso.state.punkte > 0, null, { timeout: 2500 }).catch(() => {});
-        stand.push({ width, los, frei: o.frei && o.zeilen, passt: o.passt, reiter: o.reiter, sonne: o.sonne, punkte: await seite.evaluate(() => window.LernappLasso.state.punkte) });
+        stand.push({ width, los, frei: o.frei && o.zeilen, passt: o.passt, reiter: o.reiter, vorn: o.vorn, punkte: await seite.evaluate(() => window.LernappLasso.state.punkte) });
       }
-      pruefe(stand.every((q) => q.los === "spiel" && q.frei && q.passt && q.reiter && q.sonne && q.punkte >= 9), `Lasso: Die Maus fängt die erste Herde nicht, oder auf einem Bildschirm fehlt etwas: ${JSON.stringify(stand)}`);
+      pruefe(stand.every((q) => q.los === "spiel" && q.frei && q.passt && q.reiter && q.vorn && q.punkte >= 9), `Lasso: Die Maus fängt die erste Herde nicht, oder auf einem Bildschirm fehlt etwas: ${JSON.stringify(stand)}`);
       // Die Leertaste beginnt auch; ohne Finger liegt kein Seil da.
       await seite.evaluate(() => document.querySelector(".cm-bar-left .cm-icon-again")?.click()); await seite.waitForTimeout(150); await seite.evaluate(() => document.activeElement?.blur()); await seite.keyboard.press("Space");
       const t = await seite.evaluate(() => ({ phase: window.LernappLasso.state.phase, seil: window.LernappLasso.state.S.seil.length })); pruefe(t.phase === "spiel" && t.seil === 0, `Lasso: Die Leertaste beginnt die Runde nicht: ${JSON.stringify(t)}`);
+      // Es wird nie dunkel: keine Gegend, auch spät nicht. Wer nur zuschaut, wird umgerannt, und die Tafel sagt es.
+      const hell = await seite.evaluate(() => {
+        const G = window.LernappLasso, S = G.state.S, klein = document.createElement("canvas"), q = klein.getContext("2d", { willReadFrequently: true }), l = {}, alt = [S.gegend, S.tick]; klein.width = klein.height = 40;
+        for (const spaet of [0, 9000]) for (let i = 0; i < 5; i += 1) { S.gegend = i; S.tick = alt[1] + spaet; for (let n = 0; n < 4; n += 1) G.zeichnen(); q.drawImage(document.querySelector(".las-canvas"), 0, 0, 40, 40); const d = q.getImageData(0, 0, 40, 40).data; let s = 0; for (let k = 0; k < d.length; k += 4) s += 0.3 * d[k] + 0.59 * d[k + 1] + 0.11 * d[k + 2]; l[`${G.kern.GEGENDEN[i]}${spaet}`] = Math.round(s / 1600); }
+        [S.gegend, S.tick] = alt; for (let n = 0; n < 1500 && !G.state.endet; n += 1) G.takt(1 / 60); return { l, grund: G.state.grund, sek: Math.round(S.tick * G.kern.DT) };
+      });
+      await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {}); const tafel = await seite.evaluate(() => document.querySelector(".cm-panel")?.innerText || "");
+      pruefe(Object.values(hell.l).every((x) => x >= 105) && hell.grund === "hoerner" && hell.sek >= 12 && hell.sek <= 20 && /Vom Stier umgerannt · \d+ s/.test(tafel), `Lasso: Eine Gegend ist dunkel, oder wer nichts tut, wird nicht umgerannt: ${JSON.stringify({ ...hell, tafel })}`);
       await kontext.close();
     }
   }

@@ -839,8 +839,8 @@ export const SPIELE = [
   {
     seite: "lasso", spiel: "lassoLoop", page: "lasso", js: "lasso.js",
     titel: "Lasso", buehne: { id: "las-stage", klasse: "cm-stage las-stage" },
-    text: "Lasso: Zieh mit dem Finger eine Schlinge um die Herde – je mehr Tiere auf einmal drin sind, desto mehr zählt jedes. Aber nie um den Stier: Wer den einfängt, fliegt aus dem Sattel. Jeder Fang hält die Sonne oben; ist sie weg, ist Schluss.",
-    baut: "die Prärie im Abendlicht, die Herde, den Stier und die Schlinge aus Seil",
+    text: "Lasso: Zieh mit dem Finger eine Schlinge um die Herde – je mehr Tiere auf einmal drin sind, desto mehr zählt jedes. Aber nie um einen Stier: Ist auch nur einer mit drin, ist sofort Schluss. Es werden immer mehr, sie sprinten immer öfter los – und wer trödelt, den rennt einer um.",
+    baut: "die Prärie, die Herde, die Stiere und die Schlinge aus Seil",
   },
   {
     seite: "planetensuppe", spiel: "planetSoup", page: "planetensuppe", js: "planetensuppe.js",
