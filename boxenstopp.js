@@ -1404,7 +1404,9 @@ precision mediump float;in vec2 t;in vec4 c;in float w;in vec2 p;uniform sampler
     for (const z of zuschauer.seit(gesehenBis, Infinity)) { gesehenBis = z.t; for (const e of zugAuspacken(z)) { zugListe.push(e); if (e.a < state.S.tick) spaet = true; } }
     if (spaet) { zugListe.sort((x, y) => x.nr - y.nr); neuAufbauen(); }
     while (zugAnker + 1 < zugListe.length && zugListe[zugAnker + 1].t <= jetztMs) zugAnker += 1;
-    const anker = zugListe[zugAnker], verzug = zuschauer.live ? 30 : 2, ziel = Math.floor(anker ? anker.a + (jetztMs - anker.t) * (HZ / 1000) : jetztMs * (HZ / 1000)) - verzug;
+    // Live gut eine Sekunde hinterher: Kommt ein Zug spät oder geht er verloren, bringt ihn erst der nächste mit –
+    // mit weniger Abstand müsste von vorn gerechnet werden, und das Bild spränge.
+    const anker = zugListe[zugAnker], verzug = zuschauer.live ? 66 : 2, ziel = Math.floor(anker ? anker.a + (jetztMs - anker.t) * (HZ / 1000) : jetztMs * (HZ / 1000)) - verzug;
     // Vorgespult: Bis kurz davor wird ohne Bild und Ton gerechnet.
     if (ziel - state.S.tick > 200) { state.stumm = true; for (let n = 0; n < 9000 && state.S.tick < ziel - 60 && !state.S.aus; n += 1) zuschauSchritt(); state.stumm = false; abgleichen(state.S); state.punkte = state.S.punkte; shell.setCount(state.punkte); }
     for (let n = 0; n < 200 && state.S.tick < ziel && !state.S.aus; n += 1) zuschauSchritt();
