@@ -1402,7 +1402,31 @@
     "kantoenligeist.ende": { s: "kge-ende" },
     // === Kantönligeist: Klangplätze – Ende ===
     // === Lasso: Klangplätze – Anfang ===
+    // Das Seil (Wurf, Surren, Zuziehen, Reissen), die Tiere, die Hufe der
+    // Stampede, das Wetter jeder Gegend und das letzte Licht.
+    "lasso.wurf": { s: "las-wurf" },
+    "lasso.surren": { s: "a-fahrtwind", schleife: true },
+    "lasso.fang": { s: "las-fang" },
+    "lasso.knall": { s: "las-knall" },
+    "lasso.leer": { s: "las-leer" },
+    "lasso.riss": { s: "las-riss" },
+    "lasso.muh": { s: "las-muh" },
+    "lasso.schaf": { s: "las-schaf" },
+    "lasso.wiehern": { s: "las-wiehern" },
+    "lasso.huf": { s: "las-huf" },
+    "lasso.stier": { s: "las-stier" },
+    "lasso.scharren": { s: "las-scharren" },
+    "lasso.hund": { s: "las-hund" },
+    "lasso.gold": { s: "las-gold" },
+    "lasso.grollen": { s: "las-grollen" },
+    "lasso.staub": { s: "las-staub" },
+    "lasso.blitz": { s: "las-blitz" },
+    "lasso.takt": { s: "las-takt" },
+    "lasso.dunkel": { s: "las-dunkel" },
     "lasso.ende": { s: "las-ende" },
+    "lasso.wind": { s: "a-wind", schleife: true },
+    "lasso.nacht": { s: "a-grillen", schleife: true },
+    "lasso.regen": { s: "a-regen", schleife: true },
     // === Lasso: Klangplätze – Ende ===
     // === Planetensuppe: Klangplätze – Anfang ===
     "planetensuppe.wurf": { s: "pls-wurf" },
@@ -3186,7 +3210,38 @@
     "kge-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
     // === Kantönligeist: erzeugte Klänge – Ende ===
     // === Lasso: erzeugte Klänge – Anfang ===
-    "las-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Das Seil fliegt: ein Hauch, der anschwillt und weg ist.
+    "las-wurf": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.16, f: 420 * h, f2: 980 * h, q: 1.1, a: 0.05, r: 0.1, laut: 0.3 }); },
+    // Zugezogen: Der Hanf läuft durch die Öse, dann ein dumpfer Ruck.
+    "las-fang": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.12, f: 1300 * h, f2: 420 * h, q: 1.4, a: 0.008, r: 0.07, laut: 0.35 }); ton(142 * h, t + 0.09, { f2: 58 * h, gleit: 0.12, r: 0.2, laut: 0.55 }); rausch(t + 0.09, { dauer: 0.07, typ: "lowpass", f: 620, f2: 180, r: 0.07, laut: 0.4 }); },
+    // Ein grosser Fang: Peitschenknall, gedämpft, mit Nachhall im Tal.
+    "las-knall": (t) => { rausch(t + 0.06, { dauer: 0.035, f: 1700, f2: 520, q: 0.7, a: 0.001, r: 0.05, laut: 0.6 }); ton(210, t + 0.06, { f2: 62, gleit: 0.06, a: 0.001, r: 0.14, laut: 0.4 }); rausch(t + 0.2, { dauer: 0.05, typ: "lowpass", f: 700, f2: 260, a: 0.01, r: 0.16, laut: 0.16 }); },
+    "las-leer": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.13, typ: "lowpass", f: 760 * h, f2: 240, a: 0.01, r: 0.1, laut: 0.3 }); ton(96 * h, t + 0.03, { f2: 66, gleit: 0.08, r: 0.09, laut: 0.18 }); },
+    // Das Seil reisst: trocken, und das Ende schwirrt nach.
+    "las-riss": (t) => { rausch(t, { dauer: 0.06, f: 950, f2: 280, q: 0.8, a: 0.001, r: 0.08, laut: 0.6 }); ton(104, t, { typ: "triangle", f2: 78, gleit: 0.3, a: 0.002, r: 0.42, vib: 15, laut: 0.34, tief: 700 }); },
+    "las-muh": (t, o) => { const h = Number(o?.hoehe) || 1; ton(122 * h, t, { typ: "sawtooth", f2: 94 * h, gleit: 0.6, a: 0.09, h: 0.26, r: 0.28, tief: 480, vib: 5, laut: 0.4 }); ton(244 * h, t + 0.03, { typ: "triangle", f2: 188 * h, gleit: 0.6, a: 0.1, h: 0.2, r: 0.24, tief: 620, laut: 0.12 }); },
+    // Ein Schaf: kurze Stösse, die meckern.
+    "las-schaf": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 7; i += 1) ton((212 - i * 5) * h, t + i * 0.056, { typ: "sawtooth", a: 0.008, h: 0.016, r: 0.045, tief: 1050, laut: 0.24 - i * 0.02 }); },
+    // Ein Pferd schnaubt durch die Nüstern.
+    "las-wiehern": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 9; i += 1) rausch(t + i * 0.034, { dauer: 0.016, typ: "lowpass", f: (820 - i * 45) * h, a: 0.004, r: 0.02, laut: 0.42 - i * 0.03 }); ton(150 * h, t, { f2: 104 * h, gleit: 0.28, a: 0.02, r: 0.26, laut: 0.12, tief: 500 }); },
+    "las-huf": (t, o) => { const h = Number(o?.hoehe) || 1; ton(84 * h, t, { f2: 48 * h, gleit: 0.05, a: 0.002, r: 0.08, laut: 0.5 }); rausch(t, { dauer: 0.02, typ: "lowpass", f: 420 * h, f2: 160, a: 0.001, r: 0.045, laut: 0.4 }); },
+    // Der Stier: zwei Stimmen, die sich reiben, und viel Luft.
+    "las-stier": (t, o) => { const h = Number(o?.hoehe) || 1; ton(82 * h, t, { typ: "sawtooth", f2: 58 * h, gleit: 0.7, a: 0.05, h: 0.34, r: 0.32, tief: 420, laut: 0.42 }); ton(87 * h, t, { typ: "sawtooth", f2: 60 * h, gleit: 0.7, a: 0.05, h: 0.3, r: 0.3, tief: 380, laut: 0.32 }); rausch(t, { dauer: 0.5, typ: "lowpass", f: 520 * h, f2: 220, a: 0.05, r: 0.26, laut: 0.26 }); },
+    // Er scharrt zweimal im Sand und schnaubt.
+    "las-scharren": (t) => { for (const d of [0, 0.27]) rausch(t + d, { dauer: 0.15, f: 760, f2: 330, q: 0.7, a: 0.015, r: 0.08, laut: 0.42 }); rausch(t + 0.52, { dauer: 0.2, typ: "lowpass", f: 560, f2: 260, a: 0.02, r: 0.12, laut: 0.45 }); },
+    "las-hund": (t) => { for (const d of [0, 0.21]) { ton(196, t + d, { typ: "sawtooth", f2: 112, gleit: 0.08, a: 0.006, h: 0.02, r: 0.08, tief: 820, laut: 0.34 }); rausch(t + d, { dauer: 0.05, typ: "lowpass", f: 900, f2: 380, r: 0.05, laut: 0.2 }); } },
+    // Das goldene Pferd: eine Gitarre, drei tiefe Saiten.
+    "las-gold": (t) => { [110, 165, 220].forEach((f, i) => ton(f, t + i * 0.05, { typ: "triangle", a: 0.003, r: 0.9, tief: 900, laut: 0.24 })); },
+    // Die Stampede kommt: ein Grollen, in dem man Hufe hört.
+    "las-grollen": (t) => { rausch(t, { dauer: 1.9, typ: "lowpass", f: 110, f2: 230, a: 0.9, r: 0.7, laut: 0.8 }); for (let i = 0; i < 24; i += 1) ton(66 + (i % 5) * 5, t + 0.25 + i * 0.072 + (i % 3) * 0.013, { f2: 44, gleit: 0.05, a: 0.003, r: 0.07, laut: 0.08 + i * 0.011 }); },
+    "las-staub": (t) => { rausch(t, { dauer: 1.35, f: 280, f2: 640, q: 0.5, a: 0.6, r: 0.6, laut: 0.42 }); },
+    "las-blitz": (t) => { rausch(t, { dauer: 0.09, f: 1100, f2: 300, q: 0.5, a: 0.001, r: 0.1, laut: 0.6 }); rausch(t + 0.05, { dauer: 0.8, typ: "lowpass", f: 420, f2: 80, a: 0.03, r: 1.0, laut: 0.8 }); ton(64, t + 0.04, { f2: 34, gleit: 0.5, a: 0.01, r: 0.8, laut: 0.5 }); },
+    // Die letzten Sekunden Licht: eine Trommel, weit weg.
+    "las-takt": (t) => { ton(104, t, { typ: "triangle", f2: 62, gleit: 0.09, a: 0.003, r: 0.2, tief: 600, laut: 0.6 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 420, r: 0.06, laut: 0.4 }); },
+    // Die Sonne ist weg: ein tiefer Ton, dann eine Eule.
+    "las-dunkel": (t) => { ton(147, t, { f2: 98, gleit: 0.9, a: 0.06, h: 0.2, r: 0.9, laut: 0.3 }); ton(73.4, t, { f2: 49, gleit: 0.9, a: 0.06, h: 0.2, r: 0.9, laut: 0.3 }); ton(292, t + 0.85, { f2: 270, gleit: 0.1, a: 0.04, h: 0.06, r: 0.09, laut: 0.16 }); ton(300, t + 1.12, { f2: 262, gleit: 0.35, a: 0.06, h: 0.2, r: 0.2, laut: 0.18 }); },
+    // Aus dem Sattel gerissen: ein Ruck, der Aufschlag, und er schleift durch den Sand davon.
+    "las-ende": (t) => { ton(160, t + 0.42, { f2: 62, gleit: 0.1, r: 0.16, laut: 0.45 }); ton(104, t + 0.86, { f2: 42, gleit: 0.12, a: 0.003, r: 0.26, laut: 0.7 }); rausch(t + 0.86, { dauer: 0.08, typ: "lowpass", f: 640, f2: 200, r: 0.12, laut: 0.5 }); rausch(t + 0.98, { dauer: 0.8, f: 520, f2: 300, q: 0.6, a: 0.06, r: 0.5, laut: 0.28 }); },
     // === Lasso: erzeugte Klänge – Ende ===
     // === Planetensuppe: erzeugte Klänge – Anfang ===
     // Losgelassen: ein weicher Zug nach innen, tiefer bei grossen Körpern.
@@ -3378,7 +3433,9 @@
     "kge-ende": 3,
     // Kantönligeist: Pegel – Ende
     // Lasso: Pegel – Anfang
-    "las-ende": 3,
+    "las-wurf": 9, "las-fang": -1, "las-knall": 5, "las-leer": 6, "las-riss": 7, "las-muh": -5, "las-schaf": 2,
+    "las-wiehern": 8, "las-huf": 8, "las-stier": -5, "las-scharren": 8, "las-hund": 1, "las-gold": -1, "las-grollen": 5,
+    "las-staub": 3, "las-takt": 4, "las-dunkel": -7, "las-ende": -4,
     // Lasso: Pegel – Ende
     // Planetensuppe: Pegel – Anfang
     "pls-wurf": 2,
