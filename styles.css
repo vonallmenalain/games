@@ -4735,8 +4735,12 @@ h2 {
 .rks-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
 /* Auf dem kleinsten Handy drei Zeilen statt vier: Der Himmel über ihr bleibt frei. */
 @media (max-width: 374px) { .rks-stage .rks-prompt { max-width: calc(100% - 12px); padding: 6px 9px; font-size: 0.8rem; } }
-.rks-feld { width: 100%; background: #5a2038; }
+.rks-feld { width: 100%; background: #2a1c33; }
 .rks-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.rks-laden { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(#5b3a4c, #c98a72 58%, #3a2a2b); }
+.rks-balken { position: relative; width: min(46%, 220px); height: 5px; border-radius: 3px; overflow: hidden; background: rgb(255 240 224 / 0.22); }
+.rks-balken::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #ffe2b0; transform: scaleX(var(--k, 0)); transform-origin: 0 50%; transition: transform 0.2s ease-out; }
+.rks-fehlt { max-width: 30ch; margin: 0; padding: 0 20px; color: #fff3e4; text-align: center; line-height: 1.45; }
 /* === Rückstoss – Ende === */
 
 /* === Lavaflucht (lavaflucht.js) – Anfang === */
