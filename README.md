@@ -14825,6 +14825,9 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   den Lehrerinnen vorbei in den Stall, sattelt, sammelt fünf Mondsterne und
   geht zurück ins Bett. Wer erwischt wird, fängt vor der
   Tür neu an; beim dritten Mal schlafen die Lehrerinnen ein.
+* **Masken** aus dem Bastelhaus zieht man im Zimmer mit einem Tipp auf das
+  Mädchen ab (`maskeUm`); sie hängen dann an der Kastentür, und ein Tipp darauf
+  zieht sie wieder an. Zu zweit stehen beide Mädchen im Zimmer.
 * **In die bösen Häuser kann man hinein:** Lichter suchen macht ein Haus hell
   (`stand.haus`, `stand.dhaus`). Im Düsterland öffnen fünf helle Häuser die
   Burg mit der Schattenkönigin (`stand.fertig.schatten`).

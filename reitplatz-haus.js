@@ -212,7 +212,7 @@
       const m = { ...this.m }, l = st().masken;
       if (!l.some((q) => q.nr === m.nr && q.f === m.f && Boolean(q.stern) === Boolean(m.stern))) { l.push(m); if (l.length > 16) l.shift(); }
       this.fertig = 0.01; R.leisteZu(); klang("verwandlung"); R.sichern();
-      spaeter(1.1, () => { st().look[ST.wer].maske = { ...m, an: 1 }; R.sichern(); klang("juhu"); stoss(430, 760, GOLD, 40, 480); R.sprich("bastel-3"); });
+      spaeter(1.1, () => { st().look[ST.wer].maske = { ...m, an: 1 }; R.sichern(); klang("juhu"); stoss(430, 760, GOLD, 40, 480); R.sprich("bastel-4"); });
       spaeter(4.6, () => { this.fertig = 0; this.leiste(this.art); });
     },
     tick(dt) { this.pop = max(0, this.pop - dt * 3); if (this.fertig) this.fertig += dt; },
