@@ -4762,7 +4762,12 @@ h2 {
   backdrop-filter: blur(10px) saturate(1.3);
   text-shadow: none;
 }
-.liw-stage .liw-prompt { top: calc(var(--cm-oben) + 8px); }
+/* Der Satz steht unten über dem Wasser: Oben kommt die Wand, und ihr Loch soll
+   man vor dem Start ganz sehen. Quer ist dafür links neben der Bahn Platz. */
+.liw-stage .liw-prompt { top: auto; bottom: calc(10px + var(--safe-bottom, 0px)); }
+@media (orientation: landscape) and (max-height: 499px) {
+  .liw-stage .liw-prompt { left: calc(14px + var(--safe-left, 0px)); right: auto; bottom: 52px; max-width: 32%; transform: none; }
+}
 .liw-stage:not([data-phase="intro"]) .liw-prompt { opacity: 0; }
 .liw-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
 .liw-feld { width: 100%; background: #3b1f5c; }
