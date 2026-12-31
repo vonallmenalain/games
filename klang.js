@@ -1367,7 +1367,21 @@
     "lasso.ende": { s: "las-ende" },
     // === Lasso: Klangplätze – Ende ===
     // === Planetensuppe: Klangplätze – Anfang ===
+    "planetensuppe.wurf": { s: "pls-wurf" },
+    "planetensuppe.plumps": { s: "pls-plumps" },
+    "planetensuppe.schale": { s: "pls-schale" },
+    "planetensuppe.nova": { s: "pls-nova" },
+    "planetensuppe.eis": { s: "pls-eis" },
+    "planetensuppe.loch": { s: "pls-loch" },
+    "planetensuppe.schluck": { s: "pls-schluck" },
+    "planetensuppe.loeffel": { s: "pls-loeffel" },
+    "planetensuppe.klapper": { s: "pls-klapper" },
+    "planetensuppe.strudel": { s: "pls-strudel" },
+    "planetensuppe.kochen": { s: "pls-kochen" },
+    "planetensuppe.ausbruch": { s: "pls-ausbruch" },
+    "planetensuppe.ueber": { s: "pls-ueber" },
     "planetensuppe.ende": { s: "pls-ende" },
+    "planetensuppe.brodeln": { s: "a-kessel", schleife: true },
     // === Planetensuppe: Klangplätze – Ende ===
   };
 
@@ -3069,7 +3083,43 @@
     "las-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
     // === Lasso: erzeugte Klänge – Ende ===
     // === Planetensuppe: erzeugte Klänge – Anfang ===
-    "pls-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Losgelassen: ein weicher Zug nach innen, tiefer bei grossen Körpern.
+    "pls-wurf": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.24, f: 520 * h, f2: 210 * h, q: 1.1, a: 0.02, r: 0.16, laut: 0.4 }); ton(240 * h, t, { f2: 120 * h, gleit: 0.2, a: 0.012, r: 0.2, laut: 0.16 }); },
+    // Er setzt in der Suppe auf: ein dumpfer Plumps mit einer Blase hinterher.
+    "pls-plumps": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); ton(150 * h, t, { f2: 74 * h, gleit: 0.08, a: 0.002, r: 0.15, laut: 0.55 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 760 * h, f2: 240, a: 0.001, r: 0.06, laut: 0.34 }); ton(210 * h, t + 0.09, { f2: 390 * h, gleit: 0.06, a: 0.006, r: 0.05, laut: 0.12 }); },
+    // Zwei gleiche verschmelzen: eine Klangschale, je grösser, desto tiefer. In
+    // der Kette schwingt eine zweite Schale mit, eine Quinte darüber.
+    "pls-schale": (t, o) => {
+      const f = 220 * (Number(o?.hoehe) || 1), k = Math.min(5, Number(o?.kette) || 1), lang = 0.75 * Math.sqrt(300 / f);
+      [[1, 0.34, 1], [1.006, 0.16, 1.1], [2.71, 0.1, 0.55], [4.95, 0.035, 0.25]].forEach(([m, laut, r]) => ton(f * m, t, { a: 0.004, r: lang * r, laut }));
+      for (let i = 1; i < k; i += 1) ton(f * [1, 1.5, 2, 2.25, 3][i], t + 0.05 * i, { a: 0.004, r: lang * 0.7, laut: 0.13 });
+      rausch(t, { dauer: 0.03, typ: "lowpass", f: 900, a: 0.001, r: 0.028, laut: 0.24 }); ton(f * 0.5, t, { f2: f * 0.42, gleit: 0.12, a: 0.002, r: 0.16, laut: 0.24 });
+    },
+    // Zwei Jupiter: Erst zieht sich alles zusammen, dann der grosse Knall.
+    "pls-nova": (t) => {
+      rausch(t, { dauer: 0.2, f: 240, f2: 1500, q: 1, a: 0.16, r: 0.03, laut: 0.3 }); ton(96, t + 0.18, { f2: 26, gleit: 0.8, a: 0.002, r: 1.3, laut: 0.7 });
+      rausch(t + 0.18, { dauer: 1.5, typ: "lowpass", f: 2600, f2: 110, a: 0.002, r: 1.3, laut: 0.6 }); [110, 165, 220, 277].forEach((f, i) => ton(f, t + 0.24 + i * 0.03, { a: 0.02, r: 1.7, laut: 0.1 }));
+    },
+    // Eis zerspringt: trocken, mit ein paar Splittern
+    "pls-eis": (t) => { rausch(t, { dauer: 0.06, f: 1700, q: 0.8, a: 0.0006, r: 0.055, laut: 0.6 }); for (let i = 0; i < 7; i += 1) { const s = t + 0.02 + i * 0.024 + Math.random() * 0.02; ton(820 + Math.random() * 900, s, { typ: "triangle", a: 0.0006, r: 0.05, laut: 0.11 }); } ton(170, t, { f2: 90, gleit: 0.05, a: 0.001, r: 0.08, laut: 0.35 }); },
+    // Das Miniloch geht auf: ein Sog, der tiefer wird
+    "pls-loch": (t) => { ton(132, t, { f2: 38, gleit: 0.85, a: 0.05, h: 0.35, r: 0.55, laut: 0.5, vib: 6 }); rausch(t, { dauer: 0.95, f: 900, f2: 150, q: 1.6, a: 0.12, r: 0.4, laut: 0.4 }); },
+    // … und schluckt
+    "pls-schluck": (t, o) => { const h = Number(o?.hoehe) || 1; ton(330 * h, t, { f2: 82 * h, gleit: 0.17, a: 0.006, r: 0.12, laut: 0.4 }); rausch(t, { dauer: 0.16, f: 1100 * h, f2: 260 * h, q: 2.2, a: 0.02, r: 0.08, laut: 0.3 }); ton(120 * h, t + 0.17, { f2: 70 * h, gleit: 0.05, a: 0.002, r: 0.1, laut: 0.4 }); },
+    // Der Löffel kommt: Metall streicht über den Tellerrand.
+    "pls-loeffel": (t) => { rausch(t, { dauer: 1.5, f: 700, f2: 1300, q: 3.2, a: 0.7, r: 0.5, laut: 0.34 }); [523, 784].forEach((f, i) => ton(f, t + 0.1, { f2: f * 1.04, gleit: 1.2, a: 0.6, h: 0.3, r: 0.6, laut: 0.05 - i * 0.015, vib: 5 })); },
+    // … und stösst an
+    "pls-klapper": (t) => { [[392, 0.2, 0.34], [1010, 0.1, 0.16], [1880, 0.04, 0.07]].forEach(([f, laut, r]) => ton(f, t, { a: 0.001, r, laut })); rausch(t, { dauer: 0.03, f: 1500, q: 1, a: 0.0006, r: 0.028, laut: 0.35 }); ton(120, t, { f2: 70, gleit: 0.07, a: 0.002, r: 0.13, laut: 0.4 }); },
+    // Der Strudel zieht an und lässt wieder nach.
+    "pls-strudel": (t) => { rausch(t, { dauer: 5.6, f: 260, f2: 460, q: 1.5, a: 1.7, r: 1.8, laut: 0.4 }); rausch(t + 0.3, { dauer: 4.8, typ: "lowpass", f: 170, f2: 300, a: 1.4, r: 1.6, laut: 0.36 }); },
+    // Die Sonne kocht hoch: Blasen, immer dichter
+    "pls-kochen": (t) => { let s = t; for (let i = 0; i < 15; i += 1) { const f = 120 + i * 9 + Math.random() * 40; ton(f, s, { f2: f * 1.8, gleit: 0.05, a: 0.004, r: 0.05, laut: 0.12 + i * 0.016 }); s += 0.19 - i * 0.0095; } rausch(t, { dauer: 1.8, typ: "lowpass", f: 160, f2: 620, a: 1.5, r: 0.2, laut: 0.34 }); },
+    // … und schwappt über
+    "pls-ausbruch": (t) => { ton(104, t, { f2: 34, gleit: 0.4, a: 0.003, r: 0.55, laut: 0.65 }); rausch(t, { dauer: 0.7, typ: "lowpass", f: 1900, f2: 170, a: 0.004, r: 0.6, laut: 0.55 }); },
+    // Einer ragt über den Rand: ein tiefes Beben
+    "pls-ueber": (t) => { for (let i = 0; i < 5; i += 1) ton(82 + i * 4, t + i * 0.085, { typ: "triangle", f2: 66 + i * 4, gleit: 0.06, a: 0.004, r: 0.07, laut: 0.3 + i * 0.03 }); },
+    // Er treibt davon: Es reisst, dann zieht er hinaus, und weit weg klingt eine Schale.
+    "pls-ende": (t) => { ton(74, t, { f2: 58, gleit: 0.4, a: 0.01, h: 0.25, r: 0.2, laut: 0.42, vib: 14 }); rausch(t + 0.42, { dauer: 1.1, f: 380, f2: 1500, q: 1.1, a: 0.05, r: 0.9, laut: 0.4 }); ton(262, t + 0.44, { f2: 96, gleit: 1, a: 0.01, h: 0.2, r: 0.9, laut: 0.24 }); [98, 147, 266].forEach((f, i) => ton(f, t + 1.15, { a: 0.02, r: 1.4 - i * 0.3, laut: 0.2 - i * 0.055 })); },
     // === Planetensuppe: erzeugte Klänge – Ende ===
   };
 
@@ -3225,7 +3275,20 @@
     "las-ende": 3,
     // Lasso: Pegel – Ende
     // Planetensuppe: Pegel – Anfang
-    "pls-ende": 3,
+    "pls-wurf": 2,
+    "pls-plumps": 1,
+    "pls-schale": -2.5,
+    "pls-nova": -2.5,
+    "pls-eis": 8,
+    "pls-loch": -8.5,
+    "pls-schluck": -1,
+    "pls-loeffel": 1,
+    "pls-klapper": 6,
+    "pls-strudel": -1,
+    "pls-kochen": 1,
+    "pls-ausbruch": 0,
+    "pls-ueber": -2,
+    "pls-ende": -4,
     // Planetensuppe: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };

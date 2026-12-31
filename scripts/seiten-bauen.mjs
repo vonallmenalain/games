@@ -845,8 +845,8 @@ export const SPIELE = [
   {
     seite: "planetensuppe", spiel: "planetSoup", page: "planetensuppe", js: "planetensuppe.js",
     titel: "Planetensuppe", buehne: { id: "pls-stage", klasse: "cm-stage pls-stage" },
-    text: "Planetensuppe: Alles fällt zur Sonne hin – wirf Monde und Planeten hinein, und zwei gleiche verschmelzen zum nächstgrösseren. Vom Kieselstein bis zum Ringplaneten, bis es eng wird. Was zu lange über den Rand ragt, beendet die Runde.",
-    baut: "den Weltraum, die Sonne in der Mitte und die Planeten, die sich um sie drängen",
+    text: "Planetensuppe: Alles fällt zur Sonne hin – wirf Monde und Planeten hinein, und zwei gleiche verschmelzen zum nächstgrösseren. Vom Asteroiden bis zum Jupiter, und ab und zu rührt ein grosser Löffel um. Treibt einer über den Rand davon, ist die Runde aus.",
+    baut: "den Weltraum, den Teller mit der Sonne darin und die Planeten, die sich um sie drängen",
   },
 ];
 

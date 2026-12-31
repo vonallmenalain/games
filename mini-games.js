@@ -524,7 +524,7 @@
     cantonClaim: 9,
     // Lasso: PLATZHALTER lassoLoop
     lassoLoop: 9,
-    // Planetensuppe: PLATZHALTER planetSoup
+    // Planetensuppe: ein Teller, eine Sonne, zwei gleiche verschmelzen – seit 31.12.2026 dabei
     planetSoup: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss

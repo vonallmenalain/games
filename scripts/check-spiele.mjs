@@ -38661,15 +38661,91 @@ try {
   // Lasso: Ende.
 
   // --- 4g130. Planetensuppe ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Ziehen führt den Wartenden um den Teller, loslassen wirft ihn zur Sonne;
+  // zwei gleiche verschmelzen. Geprüft: die Regeln einzeln am Kern (Stufen,
+  // Punkte, Treffer und Kette, Supernova, Eis, Miniloch, Frist, Rand und die
+  // Schonzeit beim Umrühren), dass der Haufen ruhig liegt und niemand durch die
+  // Sonne gedrückt wird, und die Hand: Finger, Maus und Tasten.
   {
-    await kernSpiel({
+    const { kern, rein } = await kernSpiel({
       pfad: "planetensuppe", name: "Planetensuppe", id: "planetSoup", global: "LernappPlanetensuppe", vor: "pls", art: "z", fassung: "z1",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
-      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => [] }, blindAnteil: 1,
+      kurve: { neuling: [55, 115], geuebt: [65, 125], koenner: [85, 180] },
+      // Ohne Plan: immer dorthin, irgendwohin, reihum, hin und her, oder gar nicht
+      blind: {
+        nichts: () => () => [], gleich: () => (S) => (S.lade ? [] : [{ art: 1, p: 3000 }]),
+        irgendwohin: (nr, kern) => { const z = kern.wuerfel(nr * 31); let w = 0; return (S) => { if (S.lade) { w = 70; return []; } w -= 1; return w >= 0 ? [] : [{ art: 1, p: Math.floor(z() * 4096) }]; }; },
+        reihum: () => { let p = 0, w = 0; return (S) => { if (S.lade) { w = 50; return []; } w -= 1; if (w >= 0) return []; p = (p + 430) % 4096; return [{ art: 1, p }]; }; },
+        hinUndHer: () => { let n = 0, w = 0; return (S) => { if (S.lade) { w = 40; return []; } w -= 1; if (w >= 0) return []; n += 1; return [{ art: 1, p: n % 2 ? 1024 : 3072 }]; }; },
+      }, blindAnteil: 0.62, laeufe: 25,
     });
+    const { K, TU, PLANET, EIS, LOCH } = kern, leer = () => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))); S.k = []; S.evAb = 1e9; S.frist = 1e9; return S; };
+    const lauf = (S, n) => { const l = []; for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S); l.push(...S.ereignis); S.ereignis.length = 0; } return l; };
+    // Oben auf der Sonne liegt einer der Stufe st; drauf fällt einer der Stufe wst.
+    const drauf = (st, wst, art = PLANET) => { const S = leer(), b = kern.neuKoerper(S, PLANET, st, 0, -(K.SONNE + K.R[st]), 0, 0); b.drin = true; S.jetzt = { art, stufe: wst }; kern.tu(S, TU.WURF, 3072); S.frist = 1e9; return { S, l: lauf(S, 90) }; };
+    // Jede Stufe: zwei gleiche geben die nächste, ein direkter Treffer zählt doppelt.
+    // Nebeneinander, wie sie im Haufen liegen, zählt es einfach.
+    const neben = (i) => { const S = leer(), d = K.SONNE + K.R[i], w = kern.winkel(K.R[i], Math.sqrt(d * d - K.R[i] * K.R[i])); for (const v of [-1, 1]) kern.neuKoerper(S, PLANET, i, Math.sin(w * v) * d, -Math.cos(w * v) * d, 0, 0).drin = true; return { S, l: lauf(S, 30) }; };
+    const einfach = K.R.slice(0, 7).map((_, i) => { const { S } = neben(i); return S.k.length === 1 && S.k[0].stufe === i + 1 && S.punkte === (i + 1) * (i + 2) / 2; });
+    pruefe(einfach.every(Boolean), `Planetensuppe: Zwei gleiche, die sich berühren, geben nicht die nächste Stufe: ${JSON.stringify(einfach)}`);
+    const stufen = K.R.slice(0, 5).map((_, i) => { const { S, l } = drauf(i, i), e = l.find((x) => x.art === "verschmolzen"); return S.k.length === 1 && S.k[0].stufe === i + 1 && e?.treffer && e.kette === 2 && S.punkte === (i + 1) * (i + 2); });
+    pruefe(stufen.every(Boolean), `Planetensuppe: Zwei gleiche geben nicht überall die nächste Stufe mit doppelten Punkten: ${JSON.stringify(stufen)}`);
+    const fremd = drauf(3, 1); pruefe(fremd.S.k.length === 2 && fremd.S.punkte === 0, `Planetensuppe: Zwei verschiedene bleiben nicht nebeneinander liegen: ${fremd.S.k.length} Körper, ${fremd.S.punkte} Punkte.`);
+    pruefe(K.R.every((r, i) => !i || r > K.R[i - 1] * 1.12), `Planetensuppe: Die Stufen sind nicht deutlich verschieden gross: ${K.R.join(", ")}`);
+    // Die Kette: Venus auf Venus, und die neue Erde berührt gleich die nächste.
+    { const S = leer(), d = (i) => K.SONNE + K.R[i], w = (i) => { const s = K.R[3] + K.R[i] + 0.06, c = (d(3) ** 2 + d(i) ** 2 - s * s) / (2 * d(3) * d(i)); return Math.acos(c); };
+      for (const [i, v] of [[3, 0], [4, w(4)], [2, -w(2)]]) kern.neuKoerper(S, PLANET, i, Math.sin(v) * d(i), -Math.cos(v) * d(i), 0, 0).drin = true;
+      S.jetzt = { art: PLANET, stufe: 3 }; kern.tu(S, TU.WURF, 3072); S.frist = 1e9; const l = lauf(S, 150).filter((e) => e.art === "verschmolzen");
+      pruefe(l.length === 2 && l[0].kette === 2 && l[1].kette === 3 && S.punkte === 10 * 2 + 15 * 3, `Planetensuppe: Die Kette zählt nicht immer eins mehr: ${JSON.stringify({ kette: l.map((e) => e.kette), punkte: S.punkte })}`); }
+    // Zwei Jupiter: die Supernova räumt weg, was nahe ist.
+    { const { S, l } = neben(7), n = l.find((e) => e.art === "supernova"); pruefe(n && n.punkte === 150 && S.k.length === 0 && S.nova === 1, `Planetensuppe: Zwei Jupiter geben keine Supernova: ${JSON.stringify({ n, koerper: S.k.length })}`); }
+    // Eis verschmilzt nicht, zerspringt aber, wenn nebenan etwas verschmilzt.
+    { const S = leer(), a = kern.neuKoerper(S, PLANET, 2, 0, -(K.SONNE + K.R[2]), 0, 0), w = 0.86, e = kern.neuKoerper(S, EIS, 0, Math.sin(w) * (K.SONNE + K.EIS_R), -Math.cos(w) * (K.SONNE + K.EIS_R), 0, 0); a.drin = e.drin = true; lauf(S, 60); const vorher = S.k.length; S.jetzt = { art: PLANET, stufe: 2 }; kern.tu(S, TU.WURF, 3072); S.frist = 1e9; const l = lauf(S, 120);
+      pruefe(vorher === 2 && l.some((x) => x.art === "eis") && !S.k.some((b) => b.art === EIS) && S.teile.rest === 5, `Planetensuppe: Eis zerspringt nicht, wenn nebenan etwas verschmilzt: ${JSON.stringify({ vorher, arten: S.k.map((b) => b.art), teile: S.teile })}`); }
+    // Das Miniloch geht auf, schluckt Nachbarn und verschwindet.
+    { const { S, l } = drauf(4, 0, LOCH); lauf(S, 60); pruefe(l.some((e) => e.art === "loch-auf") && l.some((e) => e.art === "geschluckt") && S.k.length === 0 && S.punkte === 5, `Planetensuppe: Das Miniloch schluckt seinen Nachbarn nicht: ${JSON.stringify({ arten: l.map((e) => e.art), punkte: S.punkte })}`); }
+    // Wer zögert, dem fällt er von selbst – dort, wo er zuletzt stand. Die Frist schrumpft.
+    { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))), n = S.frist; let t = 0; while (S.wuerfe === 0 && t < 600) { kern.schritt(S); t += 1; } const fr = [0, 30, 60, 120, 240].map(kern.fristZu); pruefe(t === n && t >= 240 && fr.every((x, i) => !i || x < fr[i - 1]) && fr[4] >= 70, `Planetensuppe: Die Frist stimmt nicht: nach ${t} statt ${n} Schritten, dann ${fr.join(", ")}`); }
+    // Über dem Rand: gut zwei Sekunden, dann ist Schluss – aber die Uhr steht, solange der Löffel rührt.
+    { const hoch = (E) => { const S = leer(); for (let i = 0; i < 3; i += 1) kern.neuKoerper(S, PLANET, 7 - i, 0, -(K.SONNE + K.R[7] + [0, K.R[7] + K.R[6], K.R[7] + 2 * K.R[6] + K.R[5]][i]), 0, 0).drin = true; if (E) S.ev = { art: "wind", ab: 0, bis: 400, dreh: 0 }; lauf(S, 1200); return S; }, ohne = hoch(false), mit = hoch(true);
+      pruefe(ohne.aus && /^rand[56]$/.test(ohne.grund) && ohne.tick >= 130 && ohne.tick < 260 && mit.tick > 400, `Planetensuppe: Was über den Rand ragt, treibt nicht nach gut zwei Sekunden davon, oder die Uhr läuft beim Umrühren weiter: ${JSON.stringify([ohne.tick, ohne.grund, mit.tick, mit.grund])}`); }
+    // Der Haufen: Niemand steckt in der Sonne, nie fliegt einer aus dem Bild, und in Ruhe rührt sich nichts.
+    { let sonne = 0, weit = 0, regt = 0, viele = 0; for (let nr = 1; nr <= 6; nr += 1) {
+      const P = kern.pilotNeu({ guete: "geuebt", saat: nr }); let S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 7919 + 13)));
+      while (!S.aus && S.wuerfe < 20) { for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); kern.schritt(S); S.ereignis.length = 0; viele = Math.max(viele, S.k.length); for (const b of S.k) { const d = kern.laenge(b.x, b.y); sonne = Math.max(sonne, S.sonne + b.r - d); weit = Math.max(weit, d); } }
+      if (S.aus) continue; S.ev = null; S.evAb = 1e9; S.frist = 1e9; lauf(S, 300); S.frist = 1e9; for (let i = 0; i < 60 && !S.aus; i += 1) { kern.schritt(S); for (const b of S.k) regt = Math.max(regt, kern.laenge(b.x - b.px, b.y - b.py)); } S = null; }
+      pruefe(sonne < 0.1 && weit < 6 && regt < 0.004 && viele >= 9, `Planetensuppe: Der Haufen liegt nicht ruhig, oder jemand steckt in der Sonne: ${JSON.stringify({ sonne, weit, regt, viele })}`); }
+    // Die Runde geht auch für den Besten einmal zu Ende, und die Teile geben die Punkte.
+    { const P = kern.pilotNeu({ guete: "perfekt", saat: 4 }), S = rein(3, (s) => kern.pilot(s, P)); pruefe(S.aus && S.teile.grund + S.teile.mal + S.teile.rest === S.punkte && S.gesehen >= 5, `Planetensuppe: Auch der beste Pilot kommt nie ans Ende, oder die Teile geben nicht die Punkte: ${JSON.stringify([S.tick, S.punkte, S.teile])}`); }
+
+    // Die Hand: Finger, Maus und Tasten
+    {
+      const { kontext, seite } = await neueSeite({ width: 320, height: 568 });
+      await seite.goto(`${BASIS}/planetensuppe`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappPlanetensuppe?.bereit?.(), null, { timeout: 30000 });
+      const wo = (x, y) => seite.evaluate(([x, y]) => { const G = window.LernappPlanetensuppe, r = document.querySelector(".pls-canvas").getBoundingClientRect(), [a, b] = G.zuBild(x, y); return [r.left + a, r.top + b]; }, [x, y]);
+      const stand = () => seite.evaluate(() => { const G = window.LernappPlanetensuppe, S = G.state.S; return { phase: G.state.phase, wuerfe: S.wuerfe, winkel: S.winkel, zeiger: G.kern.stufeAus(G.zeiger.w), lade: S.lade, frist: S.frist }; });
+      // Alles im Bild: die ganze Umlaufbahn samt dem grössten Wartenden, unter der Leiste, und die Leiter der Planeten
+      const bild = await seite.evaluate(() => { const G = window.LernappPlanetensuppe, v = G.view, R = G.K.BAHN + G.K.R[3], L = G.leiter; return { links: G.zuBild(-R, 0)[0], rechts: v.cssW - G.zuBild(R, 0)[0], oben: G.zuBild(0, -R)[1] - v.oben, unten: L.y - L.r - G.zuBild(0, R)[1], leiter: v.cssH - L.y - L.r, klein: G.K.R[0] * v.s }; });
+      pruefe(bild.links >= 0 && bild.rechts >= 0 && bild.oben >= 0 && bild.unten >= -4 && bild.leiter >= 0 && bild.klein >= 10, `Planetensuppe: Auf 320 × 568 ist nicht alles im Bild oder der kleinste zu klein: ${JSON.stringify(bild)}`);
+      const [mx, my] = await wo(0, 0);
+      await seite.mouse.move(mx, my - 100); await seite.mouse.down(); const a = await stand(); await seite.mouse.move(mx + 100, my, { steps: 5 }); const b = await stand(); await seite.mouse.up(); await seite.waitForTimeout(80); const c = await stand();
+      const nahe = (p, q) => Math.abs(((p - q + 2048 + 4096) % 4096) - 2048) < 40;
+      pruefe(a.phase === "spiel" && a.wuerfe === 0 && nahe(a.zeiger, 3072) && nahe(b.zeiger, 0) && b.wuerfe === 0 && c.wuerfe === 1 && nahe(c.winkel, 0), `Planetensuppe: Ziehen führt nicht rundherum, oder Loslassen wirft nicht dort, wo der Finger war: ${JSON.stringify([a, b, c])}`);
+      // Zu früh getippt: Der Wurf geht nicht verloren, er kommt, sobald geladen ist.
+      await seite.mouse.move(mx - 90, my); await seite.mouse.down(); await seite.mouse.up(); const d = await stand(); await seite.waitForFunction(() => window.LernappPlanetensuppe.state.S.wuerfe === 2, null, { timeout: 3000 }).catch(() => {}); const e = await stand();
+      pruefe(d.wuerfe === 1 && d.lade > 0 && e.wuerfe === 2 && nahe(e.winkel, 2048), `Planetensuppe: Ein Tipp während des Ladens geht verloren: ${JSON.stringify([d, e])}`);
+      // Tasten: Pfeile drehen (rechts im Uhrzeigersinn), die Leertaste wirft.
+      await seite.waitForFunction(() => window.LernappPlanetensuppe.state.S.lade === 0, null, { timeout: 3000 }).catch(() => {}); const vor = await stand(); await seite.keyboard.down("ArrowRight"); await seite.waitForTimeout(260); await seite.keyboard.up("ArrowRight"); const nach = await stand(); await seite.keyboard.press("Space"); await seite.waitForTimeout(80); const f = await stand();
+      const weg = ((nach.zeiger - vor.zeiger + 2048 + 4096) % 4096) - 2048; pruefe(weg > 60 && f.wuerfe === 3 && nahe(f.winkel, nach.zeiger), `Planetensuppe: Pfeile und Leertaste führen nicht: ${JSON.stringify([vor, nach, f])}`);
+      // Fällt er von selbst, während der Finger noch hält, gilt das Loslassen gleich danach nicht dem Nächsten.
+      const selbst = await seite.evaluate(() => {
+        const G = window.LernappPlanetensuppe, st = G.state; G.stopLoop(); while (st.S.lade > 0) G.takt(1 / 60); G.fingerAn(9, ...G.zuBild(0, 3)); st.S.frist = 5; const vor = st.S.wuerfe; for (let i = 0; i < 12; i += 1) G.takt(1 / 60); const gefallen = [st.S.wuerfe - vor, st.S.winkel]; G.fingerAus(9); for (let i = 0; i < 50; i += 1) G.takt(1 / 60); const danach = st.S.wuerfe - vor;
+        G.fingerAn(9, ...G.zuBild(0, 3)); G.fingerAus(9); return { gefallen, danach, dann: st.S.wuerfe - vor };
+      });
+      pruefe(selbst.gefallen[0] === 1 && nahe(selbst.gefallen[1], 1024) && selbst.danach === 1 && selbst.dann === 2, `Planetensuppe: Fällt der Wartende von selbst, wirft das Loslassen gleich noch einen: ${JSON.stringify(selbst)}`);
+      await kontext.close();
+    }
   }
   // Planetensuppe: Ende.
 
