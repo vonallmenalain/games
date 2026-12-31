@@ -12,6 +12,7 @@
     "pruefen:viererreihe": "node scripts/check-viererreihe.mjs",
     "pruefen:zwei": "node scripts/check-zwei.mjs",
     "pruefen:einhorninsel": "node scripts/check-einhorninsel.mjs",
+    "pruefen:himmelzweit": "node scripts/check-himmelzweit.mjs",
     "pruefen:vier": "node scripts/check-vier.mjs",
     "pruefen:lesen": "node scripts/check-lesen.mjs",
     "bilder": "node scripts/filme-aufnehmen.mjs --standbild",

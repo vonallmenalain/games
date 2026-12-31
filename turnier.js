@@ -1627,27 +1627,28 @@
     let duelleTakt = 0;
     stand.duelle = [];
     const zweiImTurnier = (t) => {
-      const bekannt = (m.ZWEI_SPIELER || []).map((z) => z.id);
       const liste = Array.isArray(t?.zweiSpieler) ? t.zweiSpieler : (t?.viererreihe ? ["viererreihe"] : []);
-      return liste.filter((id) => bekannt.includes(id));
+      return liste.filter((id) => m.zweiSpiel?.(id));
     };
     // Die eigenen Spiele im Turnier (mini-games.js, EIGENE_SPIELE): allein
     // gespielt und ohne Bestenliste. Sie stehen vorne in der Zeile unter
     // «Allein» – oder, hat das Turnier sonst kein Spiel allein, als grosse
-    // Karten vor denen zu zweit.
+    // Karten vor denen zu zweit. Eines, das man auch zu zweit spielen kann
+    // (zwei), steht zusätzlich dort.
     const eigeneImTurnier = (t) => (m.EIGENE_SPIELE || []).map((e) => e.id)
       .filter((id) => Array.isArray(t?.zweiSpieler) && t.zweiSpieler.includes(id));
     // Ob es gerade Spiele zu zweit gibt – auch unter dem Reiter «Allein»
     // wird gefragt, wer wartet: Der Ruf oben und der Reiter «Zu zweit»
     // zeigen es.
     const zweiDa = () => Boolean(wirt.isConnected && stand.t && lage(stand.t) === "laeuft" && zweiImTurnier(stand.t).length);
-    function zweiBauen(t, ids) {
+    // allein: So viele der ersten Karten sind eigene Spiele für eines allein.
+    function zweiBauen(t, ids, allein) {
       zweiKacheln.clear();
       zweiWirt = el("div", "tn-zwei-karten");
-      ids.forEach((id) => {
-        const k = m.zweiKachel?.(id, t.id, { gross: true });
+      ids.forEach((id, i) => {
+        const k = m.zweiKachel?.(id, t.id, { gross: true, zuZweit: i >= allein, daneben: ids.lastIndexOf(id) !== i });
         if (!k) return;
-        zweiKacheln.set(id, k);
+        if (i >= allein) zweiKacheln.set(id, k);
         zweiWirt.append(k);
       });
       return zweiWirt;
@@ -1704,7 +1705,7 @@
     // Unter «Zu zweit» stehen auch die Spiele zu viert (vier.js) – dann sagt
     // es der Reiter.
     function reiterWort() {
-      const arten = new Set(zweiImTurnier(stand.t).map((spiel) => Boolean((m.ZWEI_SPIELER || []).find((z) => z.id === spiel)?.vier)));
+      const arten = new Set(zweiImTurnier(stand.t).map((spiel) => Boolean(m.zweiSpiel?.(spiel)?.vier)));
       return arten.has(true) ? (arten.has(false) ? "Zu zweit & viert" : "Zu viert") : "Zu zweit";
     }
     function reiterZeichnen(allein, zuZweit) {
@@ -1737,7 +1738,7 @@
       const t = stand.t;
       if (!t || !zweiDa()) return;
       const ruf = (d, zurueck) => {
-        const spiel = (m.ZWEI_SPIELER || []).find((z) => z.id === d.spiel);
+        const spiel = m.zweiSpiel?.(d.spiel);
         if (!spiel) return;
         const a = el("a", `tn-vr-ruf${zurueck ? " ist-zurueck" : ""}`);
         a.dataset.zwei = d.spiel;
@@ -1850,7 +1851,7 @@
           hinweisZeile.remove();
           if (!zweiWirt?.classList.contains("tn-zwei-karten") || !zweiWirt.isConnected || zweiWirt.dataset.fuer !== karten.join()) {
             zweiWirt?.remove();
-            wirt.append(zweiBauen(t, karten));
+            wirt.append(zweiBauen(t, karten, karten.length - zwei.length));
             zweiWirt.dataset.fuer = karten.join();
           }
           zweiZeigen();

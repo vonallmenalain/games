@@ -17,7 +17,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte, VIER, EIGENE, eigeneSkripte } from "./seiten-bauen.mjs";
+import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte, VIER, EIGENE, EIGENE_ZWEI, eigeneSkripte } from "./seiten-bauen.mjs";
+import { regeln as himmelRegeln, leitung as himmelLeitung } from "./himmel-probe.mjs";
 import { logikLaden as vierLogik, stimmeOffen as vierStimme, VIER_SEITEN } from "./vier-stimme.mjs";
 import { probeSpiel as vierProbe } from "./vier-probe.mjs";
 import vm from "node:vm";
@@ -90,7 +91,7 @@ for (const s of SPIELE) {
 }
 
 // --- 4. Was eine Seite lädt, liegt auch da ----------------------------------
-const alleSkripte = new Set([...hubSkripte(), ...adminSkripte(), ...ZWEI.flatMap(zweiSkripte), ...EIGENE.flatMap(eigeneSkripte)]);
+const alleSkripte = new Set([...hubSkripte(), ...adminSkripte(), ...ZWEI.flatMap(zweiSkripte), ...EIGENE.flatMap(eigeneSkripte), ...EIGENE_ZWEI.flatMap(zweiSkripte)]);
 for (const s of SPIELE) for (const d of seitenSkripte(s)) alleSkripte.add(d);
 for (const datei of alleSkripte) {
   if (datei.startsWith("http")) continue;
@@ -188,7 +189,7 @@ for (const name of ["icon-32.png", "icon-180.png", "vorschau.jpg"]) {
 pruefe("Die App heisst «arcade»", manifest.name === "arcade" && manifest.short_name === "arcade");
 // Ein geteilter Link (WhatsApp & Co.) zeigt Titel, einen kurzen Satz und das
 // Logo – das Bild nur über eine volle Adresse.
-for (const datei of ["index.html", "turnier.html", "live.html", ...ZWEI.map((z) => `${z.seite}.html`), ...EIGENE.map((e) => `${e.seite}.html`), ...SPIELE.map((sp) => `${sp.seite}.html`)]) {
+for (const datei of ["index.html", "turnier.html", "live.html", ...ZWEI.map((z) => `${z.seite}.html`), ...[...EIGENE, ...EIGENE_ZWEI].map((e) => `${e.seite}.html`), ...SPIELE.map((sp) => `${sp.seite}.html`)]) {
   const html = lies(datei);
   pruefe(`${datei}: Vorschau mit Bild`, html.includes('<meta property="og:image" content="https://games.alae.app/icons/vorschau.jpg" />'));
   pruefe(`${datei}: Vorschau mit Titel und Satz`, /<meta property="og:title" content="(?:[^"]+ · )?arcade" \/>/.test(html) && /<meta property="og:description" content="[^"]{10,80}" \/>/.test(html));
@@ -209,14 +210,15 @@ for (const s of SPIELE) {
 {
   const ordner = path.join(WURZEL, "bilder", "himmelszauber");
   const da = new Set(readdirSync(ordner));
-  const quellen = ["himmelszauber.js", "himmelszauber-bild.js", "himmelszauber-flug.js"].map(lies).join("\n");
+  const quellen = ["himmelszauber.js", "himmelszauber-bild.js", "himmelszauber-flug.js", "himmelzweit.js"].map(lies).join("\n");
   const { SAETZE } = await import("./himmelszauber-stimme.mjs");
   for (const id of Object.keys(SAETZE)) pruefe(`Himmelszauber: der Satz s-${id}.mp3 liegt da`, da.has(`s-${id}.mp3`));
   for (const [id, satz] of Object.entries(SAETZE)) pruefe(`Himmelszauber: «${satz}» ist ein ganzer Satz (ein einzelnes Wort nuschelt die Stimme)`, satz.trim().split(/\s+/).length >= 3);
   for (const n of ["k-sturm-1", "k-sturm-2", "k-eis"]) pruefe(`Himmelszauber: der Klang ${n}.mp3 liegt da`, da.has(`${n}.mp3`));
-  for (const [, id] of quellen.matchAll(/sprich\("([\w-]+)"/g)) pruefe(`Himmelszauber: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  for (const [, id] of quellen.matchAll(/sprich\((?:\d+, )?"([\w-]+)"/g)) pruefe(`Himmelszauber: der Satz «${id}» ist geschrieben`, id in SAETZE);
   // Was der Flug zum ersten Mal erklärt, und was zu zweit anders heisst.
-  for (const [, id] of quellen.matchAll(/\blernen\("([\w-]+)"\)/g)) if (!["himmel", "steuern2"].includes(id)) pruefe(`Himmelszauber: «${id}» wird beim ersten Mal erklärt`, id in SAETZE);
+  for (const [, id] of quellen.matchAll(/\blernen\("([\w-]+)"\)/g)) if (id !== "himmel") pruefe(`Himmelszauber: «${id}» wird beim ersten Mal erklärt`, id in SAETZE);
+  for (const id of ["schutz2", "blase", "blase-ich", "warten", "wo-tablet"]) pruefe(`Himmelszauber: der Satz «${id}» für zwei Tablets wird gebraucht und ist geschrieben`, quellen.includes(`"${id}"`) && id in SAETZE);
   for (const id of ["hundert", "alle", "rekord", "ende"]) pruefe(`Himmelszauber: der Satz «${id}» hat auch eine Fassung für zwei`, `${id}2` in SAETZE);
   for (const n of ["magie-schutz", "knallwolke"]) pruefe(`Himmelszauber: das Bild ${n} liegt da`, da.has(`${n}.webp`));
   for (const m of ["wasser", "sturm", "feuer", "eis", "regenbogen"]) {
@@ -2149,7 +2151,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   const zweiJs = lies("zwei.js");
   const ZWEI_IN_MINI = [...(miniJs.match(/const ZWEI_SPIELER = \[([\s\S]*?)\];/)?.[1] || "").matchAll(/\{ id: "([a-z]+)", seite: "([a-z]+)"/g)].map((m) => ({ id: m[1], seite: m[2] }));
   const ZWEI_IN_REGELN = [...(regeln.match(/function zweiSpielerSpiele\(\) \{\s*return \[([^\]]*)\];/)?.[1] || "").matchAll(/"([a-z]+)"/g)].map((m) => m[1]);
-  const EIGENE_IN_MINI = [...(miniJs.match(/const EIGENE_SPIELE = \[([\s\S]*?)\];/)?.[1] || "").matchAll(/\{ id: "([a-z]+)", seite: "([a-z]+)"/g)].map((m) => ({ id: m[1], seite: m[2] }));
+  const EIGENE_IN_MINI = [...(miniJs.match(/const EIGENE_SPIELE = \[([\s\S]*?)\];/)?.[1] || "").matchAll(/\{ id: "([a-z]+)", seite: "([a-z]+)", titel: "([^"]+)"(?:, zwei: "([a-z]+)")?/g)].map((m) => ({ id: m[1], seite: m[2], titel: m[3], zwei: m[4] }));
   pruefe(`Die Spiele zu zweit und die eigenen sind überall dieselben: seiten-bauen.mjs (${ZWEI.length} + ${EIGENE.length}), mini-games.js (${ZWEI_IN_MINI.length} + ${EIGENE_IN_MINI.length}), firestore.rules (${ZWEI_IN_REGELN.length})`,
     ZWEI.length > 0 && ZWEI.length === ZWEI_IN_MINI.length && EIGENE.length === EIGENE_IN_MINI.length && ZWEI.length + EIGENE.length === ZWEI_IN_REGELN.length
     && [...ZWEI, ...EIGENE].every((z, i) => { const m = [...ZWEI_IN_MINI, ...EIGENE_IN_MINI][i]; return m?.seite === z.seite && ZWEI_IN_REGELN.includes(m.id); }));
@@ -2165,7 +2167,15 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     pruefe(`${e.seite}: hinaus geht es ins Turnier oder in den Adminbereich, aus denen man kam`,
       /function hinaus\(\)/.test(quelle) && /`\/turnier\?t=\$\{encodeURIComponent\(turnier\)\}`/.test(quelle) && /miniAdmin: "zu"/.test(quelle));
   }
-  for (const z of ZWEI) {
+  // Ein eigenes Spiel, das man auch zu zweit spielt – nur an zwei Tablets, auf
+  // seiner eigenen Seite im Rahmen von zwei.js, mit derselben Kennung.
+  pruefe("Welches eigene Spiel eine Seite zu zweit hat, steht in seiten-bauen.mjs (zwei) und mini-games.js gleich",
+    EIGENE_ZWEI.length > 0 && EIGENE.map((e) => `${e.seite}:${e.titel}:${e.zwei?.seite || ""}`).join() === EIGENE_IN_MINI.map((m) => `${m.seite}:${m.titel}:${m.zwei || ""}`).join());
+  for (const z of EIGENE_ZWEI) {
+    const html = lies(`${z.seite}.html`);
+    pruefe(`${z.seite}.html steht in keiner Suchmaschine und trägt den Titel des Spiels`, /name="robots" content="noindex/.test(html) && html.includes(`data-titel="${z.titel}"`) && html.includes(`<title>${z.titel} `));
+  }
+  for (const z of [...ZWEI, ...EIGENE_ZWEI]) {
     const html = lies(`${z.seite}.html`);
     pruefe(`${z.seite}.html trägt data-page="${z.seite}" und den Platz [data-zwei]`, html.includes(`data-page="${z.seite}"`) && html.includes("data-zwei"));
     pruefe(`${z.seite}.html lädt den Rahmen vor dem Spiel, und die Realtime Database`,
@@ -2174,7 +2184,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     pruefe(`${z.seite}.html lädt kein firebase-auth – wer spielt, meldet sich nicht an`, !html.includes("firebase-auth"));
     pruefe(`SW kennt ${z.seite}.html`, sw.includes(`"./${z.seite}.html"`));
     pruefe(`${z.seite} ist kein Spiel mit Bestenliste (nicht in SPIELE, nicht in miniSpiele)`,
-      !SPIELE.some((x) => x.seite === z.seite) && !inRegeln.includes(ZWEI_IN_MINI.find((m) => m.seite === z.seite)?.id));
+      !SPIELE.some((x) => x.seite === z.seite) && !inRegeln.includes([...ZWEI_IN_MINI, ...EIGENE_IN_MINI].find((m) => m.seite === z.seite || m.zwei === z.seite)?.id));
     const quelle = lies(z.js[z.js.length - 1]);
     pruefe(`${z.js[z.js.length - 1]} meldet sich beim Rahmen an (LernappZwei.starte) und baut nur auf seiner Seite`,
       /\.starte\(\{/.test(quelle) && new RegExp(`dataset\\?\\.page !== "${z.seite}"`).test(quelle));
@@ -2215,7 +2225,11 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     && /reiterZeichnen\(spiele\.length && spiele\.length \+ eigene\.length, zwei\.length\);/.test(turnierJsVr)
     && /const karten = !spiele\.length \? \[\.\.\.eigene, \.\.\.zwei\] : reiterWahl === "zwei" \? zwei : \[\];/.test(turnierJsVr)
     && /vorne: eigeneZeile,/.test(turnierJsVr)
-    && /m\.zweiKachel\?\.\(id, t\.id, \{ gross: true \}\)/.test(turnierJsVr) && !/\n\s+vorne,\n/.test(turnierJsVr));
+    && /m\.zweiKachel\?\.\(id, t\.id, \{ gross: true, zuZweit: i >= allein, daneben: ids\.lastIndexOf\(id\) !== i \}\)/.test(turnierJsVr) && !/\n\s+vorne,\n/.test(turnierJsVr));
+  pruefe("Ein eigenes Spiel mit einer Seite für zwei Tablets steht im Turnier auch unter «Zu zweit», und wer dort wartet, wird gefunden",
+    /const zweiSpiel = \(id\) => ZWEI_NACH_ID\.get\(id\) \|\| null;/.test(miniJs) && /EIGENE_SPIELE\.filter\(\(s\) => s\.zwei\)\.map\(\(s\) => \(\{ \.\.\.s, seite: s\.zwei/.test(miniJs)
+    && /liste\.filter\(\(id\) => m\.zweiSpiel\?\.\(id\)\)/.test(turnierJsVr) && /const spiel = m\.zweiSpiel\?\.\(d\.spiel\);/.test(turnierJsVr)
+    && /zweiBauen\(t, karten, karten\.length - zwei\.length\)/.test(turnierJsVr) && (zweiJs.match(/mini\(\)\?\.zweiSpiel\?\./g) || []).length === 3);
   pruefe("Die Karten zu zweit im Turnier: ein Raster, Zeilen so hoch wie die Karten, oben beginnt es mit dem ersten Spiel",
     /\.tn-zwei-karten \{[^}]*grid-auto-rows: max-content;[^}]*align-content: safe center;/.test(css));
   pruefe("Die Turnierseite fragt, wer wartet – bei welchem Spiel (cloud.js, offeneDuelle, partieOffen)",
@@ -2276,6 +2290,12 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       && (!sp.stufen || (typeof sp.computer === "function" && Object.keys(sp.stufen).length > 0)));
     pruefe(`${z.seite}: die Kachel auf der Startseite hat ein Bild (mini-games.js, ZWEI_KUNST)`, new RegExp(`\\n    ${id}\\(bild\\) \\{`).test(`\n${kunst}`));
   }
+
+  // --- Himmelmagie an zwei Tablets (himmelzweit.js, himmelszauber-flug.js) ---
+  // Zwei Flüge nebeneinander, durch eine träge Leitung verbunden (himmel-probe.mjs).
+  for (const [satz, stimmt] of [...himmelRegeln(), ...himmelLeitung()]) pruefe(`Himmelmagie zu zweit: ${satz}`, stimmt);
+  pruefe("Himmelmagie: An einem Tablet fliegt nur eines – zu zweit führt der Knopf auf die Seite für zwei Tablets",
+    /karte\("ist-zweit", "Zu zweit", "an zwei Tablets", \(\) => zuSeite\("himmelzweit"\)\)/.test(lies("himmelszauber.js")) && !/hmz-haelfte|Z\.paar\b/.test(lies("himmelszauber.js")) && !/\.hmz-haelfte\b/.test(css));
 
   // --- Die Spiele zu viert (vier.js, vier-kern.js) ---
   {

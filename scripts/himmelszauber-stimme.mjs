@@ -16,7 +16,7 @@ const STIMME = { name: "de-DE-Chirp3-HD-Sulafat", tempo: 0.98 };
 
 // Immer ganze Sätze: Ein einzelnes Wort («Eismagie!») nuschelt diese Stimme.
 export const SAETZE = {
-  start: "Möchtest du allein fliegen oder zu zweit?",
+  start: "Möchtest du allein fliegen? Oder zu zweit, mit zwei Tablets?",
   wer: "Wer möchtest du heute sein? Pegasus? Alihorn? Oder Einhorn?",
   pegasus: "Du bist ein Pegasus!",
   alihorn: "Du bist ein Alihorn, mit Flügeln und mit Horn!",
@@ -57,13 +57,12 @@ export const SAETZE = {
   "himmel-neu": "Und jetzt darfst du dir im Stall deinen Himmel aussuchen!",
   rekord: "Neuer Rekord! Super geflogen!",
   ende: "Schöner Flug! Noch einmal?",
-  // Zu zweit
-  "paar-tiere": "Zu zweit! Jedes Kind sucht sich ein Tier aus.",
-  "paar-magie": "Jetzt wählt jedes Kind zwei Magien. Die Schutz-Magie habt ihr immer dabei!",
-  "paar-fehlt": "Jedes Kind braucht zwei Magien!",
-  steuern2: "Zieht mit dem Finger! Links steuert das eine Kind, rechts das andere.",
-  schutz2: "Und wenn es gefährlich wird: Tippt auf den Schutz! Den habt ihr immer.",
-  blase: "Oh, ein Tier schwebt in einer Blase! Flieg hin und berühre es, dann ist es wieder frei.",
+  // Zu zweit, an zwei Tablets (himmelzweit.js)
+  warten: "Super, du bist bereit! Gleich geht es los. Wir warten noch auf das andere Kind.",
+  "wo-tablet": "Wo ist das andere Tablet? Wir warten noch ein bisschen.",
+  schutz2: "Und wenn es gefährlich wird: Tipp auf den Schutz! Den hast du immer.",
+  blase: "Oh, das andere Tier schwebt in einer Blase! Flieg hin und berühre es, dann ist es wieder frei.",
+  "blase-ich": "Oh, du schwebst in einer Blase! Flieg zum anderen Tier, dann bist du wieder frei.",
   hundert2: "Zweihundert Punkte zusammen! Ihr habt die Stufe geschafft! Möchtet ihr noch höher hinauf?",
   alle2: "Zweihundert Punkte in der höchsten Stufe! Jetzt gehört euch zwei der ganze Himmel!",
   rekord2: "Neuer Rekord zu zweit! Super geflogen!",

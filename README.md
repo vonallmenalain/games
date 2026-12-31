@@ -60,6 +60,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     garten.html           Gemüsegarten, erzeugt
     einhorninsel.html     Einhorninsel, erzeugt
     himmelszauber.html    Himmelmagie, ein eigenes Spiel, erzeugt
+    himmelzweit.html      Himmelmagie zu zweit, an zwei Tablets, erzeugt
     reitplatzferien.html  Reitplatzferien, ein eigenes Spiel, erzeugt
     admin.html            der Adminbereich, erzeugt
     app.webmanifest       erzeugt
@@ -159,6 +160,8 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     himmelszauber.js      Himmelmagie: Auswahl, Magien, Stall, Spielstand
     himmelszauber-flug.js  der Flug: Stufen, Hindernisse, die 15 Zauber
     himmelszauber-bild.js  seine Bilder und Farben, Stimme, Musik, Klänge
+    himmelzweit.js        Himmelmagie zu zweit: was zwei Tablets ausmachen,
+                          die Leitung, das Warten
     reitplatzferien.js    Reitplatzferien: das Buch, die Knöpfe, die Steuerung,
                           die Malstube, der Spielstand
     reitplatz-spiel.js    seine Welt: Figuren bewegen, Magie, Sprünge, Gegner
@@ -237,6 +240,10 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                                Computer, Duell, Startseite, Turnier
     scripts/check-einhorninsel.mjs  spielt die Einhorninsel zu zweit durch,
                                mit echten Klicks
+    scripts/check-himmelzweit.mjs  spielt Himmelmagie an zwei Tablets, über
+                               eine absichtlich träge Leitung
+    scripts/himmel-probe.mjs   dasselbe ohne Browser, für pruefen.mjs: jeder
+                               Zauber, Punkte, Blase, Neuladen
     scripts/check-vier.mjs     spielt jedes Spiel zu viert auf zwei Tablets:
                                Rahmen, Neuladen, ein Tablet fehlt, Grössen
     scripts/check-<seite>.mjs  je Spiel zu viert: seine Gesten, mit echten
@@ -14794,16 +14801,35 @@ einem oder zwei Einhörnern, ob man allein oder zu zweit fliegt.
   der Hindernisse (`was`) und wie viele davon auf und ab schweben (`pendel`);
   nach 100 zieht das Tempo weiter an. Wer weiterfliegt, kommt über den Knopf
   unter den Punkten trotzdem jederzeit hinauf.
-* **Zu zweit** fliegen zwei Tiere miteinander, am selben Gerät. `starten`
-  bekommt eine Liste `spieler`; was einem Tier gehört, steht in `R.P[nr]`, was
-  beiden gehört, in `R`. Die linke Bildschirmhälfte steuert das eine, die
-  rechte das andere (Tasten: WASD und Pfeile), jede Seite hat ihre Herzen und
-  Magieknöpfe. Dazu haben beide immer die **Schutz-Magie** (`schuetzen`): Sie
-  geht jederzeit auf und lädt nie; dafür prallen auch Sterne an ihr ab. Wer
-  kein Herz mehr hat, schwebt in einer Blase, bis das andere Tier ihn berührt;
-  vorbei ist es erst, wenn beide in der Blase sind. Weil zwei sammeln und
-  einander helfen, liegt das Ziel bei 200 Punkten, und es ist mehr los
-  (`PAAR`). Die Rekorde sind eigene (`rekorde2`), die offenen Stufen dieselben.
+* **Zu zweit** fliegt man nur an zwei Tablets, jedes Kind an seinem – so
+  wollte es das Kind, das es erfunden hat. Das ist die Seite `/himmelzweit`
+  (`EIGENE`, Feld `zwei`; `EIGENE_SPIELE`, Feld `zwei`) im Rahmen von `zwei.js`:
+  eröffnen, Code oder ein Tipp auf «Mit … spielen» im Turnier. Die Kennung
+  bleibt `himmelszauber`; ein Turnier mit dem Spiel zeigt es darum unter
+  «Allein» und unter «Zu zweit». `/himmelszauber` kommt weiter ohne Netz aus,
+  sein Knopf «Zu zweit» führt nur hinüber.
+  * *Der Ablauf* (Auswahl, Stufe, bereit, Ziel, Ende, nochmal) sind Züge, aus
+    denen beide dasselbe rechnen (`lage` in `himmelzweit.js`). Offen ist jede
+    Stufe, die eines der beiden Kinder schon fliegen darf.
+  * *Der Flug* läuft auf beiden Tablets: `starten` bekommt zwei `spieler` und
+    `ich`. Das erste Tablet setzt die Dinge in den Himmel, jedes entscheidet
+    selbst, was sein Tier trifft, holt und zaubert, und schreibt es alle 70 ms
+    dem anderen (`nachricht`, `hoeren`; Pfad `partie/<raum>/live`). Ereignisse
+    gehen so lange mit, bis sie bestätigt sind. Die Listen `BILDER`, `ARTEN`,
+    `WIE`, `SCHILDE` und `EREIGNIS` nur hinten verlängern: Über die Leitung
+    gehen ihre Nummern.
+  * *Dieselbe Welt:* immer 1000 hoch; das schmalere Tablet bestimmt, wie weit
+    nach vorn man fliegen darf. Sucht ein Kind ein Zauberbild aus, läuft die
+    Zeit bei beiden fast nicht. Ein Stern gehört dem Tier, das näher ist.
+  * *Schutz-Magie* (`schuetzen`): Die haben beide immer. Sie geht jederzeit auf
+    und lädt nie; dafür prallen auch Sterne an ihr ab. Wer kein Herz mehr hat,
+    schwebt in einer Blase, bis das andere Tier ihn berührt; vorbei ist es
+    erst, wenn beide in der Blase sind. Weil zwei sammeln und einander helfen,
+    liegt das Ziel bei 200 Punkten, und es ist mehr los (`PAAR`). Die Rekorde
+    sind eigene (`rekorde2`).
+  * *Fehlt das andere Tablet,* bleibt der Himmel stehen. Nach ein paar Sekunden
+    fragt eine Tafel, wo es ist, und bietet an, allein zu fliegen. Kommt es
+    zurück – auch neu geladen –, geht es dort weiter.
 * **Knallwolken** (`KNALL`) glühen und zischen, wenn man in die Nähe kommt; der
   Kreis zeigt, wie weit der Knall reicht. Wegfliegen, wegzaubern oder ein
   Schild hilft; aus dem Knall fliegen Sterne.

@@ -520,7 +520,7 @@
 
   // Ein Raum (oder Code) eines anderen Spiels: dorthin.
   function zuSpiel(spiel, raum) {
-    const ziel = mini()?.ZWEI_SPIELER?.find((s) => s.id === spiel);
+    const ziel = mini()?.zweiSpiel?.(spiel);
     if (!ziel) return false;
     window.location.assign(weg({ raum }, ziel.seite));
     return true;
@@ -811,7 +811,7 @@
     k.type = "button";
     k.dataset.raum = raum;
     k.dataset.spiel = spiel;
-    const ziel = mini()?.ZWEI_SPIELER?.find((z) => z.id === spiel);
+    const ziel = mini()?.zweiSpiel?.(spiel);
     const text = el("span", "vr-wartet-text");
     if (zurueck) {
       gross = gegner ? `Zurück zum Spiel mit ${gegner}` : "Zurück zum Spiel";
@@ -837,7 +837,7 @@
   // anderes ist. wie: «wartet» (im Menü), «auch» (beim eigenen Warten),
   // «neu» (am Brett, wenn das Gegenüber gegangen ist).
   function wartetKnopf(d, wie) {
-    const anderes = d.spiel !== S.spiel.id ? mini()?.ZWEI_SPIELER?.find((z) => z.id === d.spiel) : null;
+    const anderes = d.spiel !== S.spiel.id ? mini()?.zweiSpiel?.(d.spiel) : null;
     const klein = wie === "neu" ? `${d.name} hat ein neues Spiel eröffnet${anderes ? `: ${anderes.titel}` : ""}`
       : wie === "auch" ? `${d.name} wartet auch${anderes ? ` – bei ${anderes.titel}` : ""}`
         : anderes ? `${d.name} wartet bei ${anderes.titel}` : `${d.name} wartet auf dich`;
