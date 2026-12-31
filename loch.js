@@ -706,7 +706,8 @@
       function truemmer(x, z, b, n, h = b * .6, arten = ["holz", "holz", "schiefer"]) { for (let i = 0; i < n; i++) { const w = rnd(TAU), r = rnd(.5) * b; latte(x + Math.cos(w) * r, rnd(.16, 1) * h, z + Math.sin(w) * r, b * rnd(.12, .34) * (h > b ? .6 : 1), wahl(arten), rnd(-.3, .3) * b, rnd(0, .8) * b, rnd(-.3, .3) * b); if (i % 2) stein(x + Math.cos(w) * r, rnd(.05, .3) * b, z + Math.sin(w) * r, b * .045, wahl(["putz", "fels"]), rnd(-.3, .3) * b, rnd(0, .5) * b, rnd(-.3, .3) * b, 1); } }
       function groesse() { W = leinwand.clientWidth || 1; H = leinwand.clientHeight || 1; const d = Math.min(leistung.dpr || 2, window.devicePixelRatio || 1); gl.setPixelRatio(d); gl.setSize(W, H, false); kam.aspect = W / H; }
 
-      function zeichne(dt, laeuft = true) {
+      // still: alles weiterrechnen, was bricht und fällt, aber kein Bild malen
+      function zeichne(dt, laeuft = true, still = false) {
         if (!sp) return; zeit += dt; const ddt = laeuft ? dt : 0, vb = sp.vb; R = mix(R, sp.d / 2, 1 - Math.exp(-9 * dt)); const vx = laeuft ? sp.v[0] : 0, vz = laeuft ? sp.v[1] : 0; ruettel *= Math.exp(-5.5 * dt);
         // --- Kamera
         kine = mix(kine, kineZiel, 1 - Math.exp(-1.7 * dt)); const hoch = W < H * .75, e = mix(hoch ? 44 : 43, hoch ? 22 : 18, kine) * Math.PI / 180, fov = hoch ? 66 : 58, unten = mix(hoch ? .3 : .34, hoch ? .12 : 0, kine), tf = Math.tan(fov * Math.PI / 360); kam.fov = fov; const breite = vb * Math.max(1, kam.aspect * 1.12) * mix(1, .82, kine) * (film && !hoch ? 1.28 : 1), ab = breite / (2 * tf * kam.aspect); blick = [mix(blick[0], sp.r[0] * vb * .1, 1 - Math.exp(-2.5 * dt)), mix(blick[1], sp.r[1] * vb * .1, 1 - Math.exp(-2.5 * dt))];
@@ -772,7 +773,7 @@
         let sn = 0; staub = staub.filter((p) => { p.t += ddt; const q = p.t / p.l; if (q >= 1) return false; const mit = p.fest ? (p.fest === 1 ? 0 : p.fest * Math.exp(-3 * p.t)) : 1, br = Math.exp(-1.8 * p.t); p.x += (p.vx * br - vx * mit) * ddt; p.z += (p.vz * br - vz * mit) * ddt; p.y += p.vy * br * ddt; p.w += p.vw * ddt; const g = p.gr * (1 + p.wachs * (1 - Math.exp(-2.2 * p.t))), a = p.a * Math.min(1, q * 9) * (1 - q) ** 1.3; stA.aPos.setXYZ(sn, p.x, p.y + g * .18, p.z); stA.aArt.setXYZW(sn, g, p.w, a, p.k + (p.y < -.02 * R || p.fest ? 4 : 0)); stA.aFarbe.setXYZW(sn++, p.f[0], p.f[1], p.f[2], 1); return true; }); stG.instanceCount = sn; for (const n in stA) { stA[n].clearUpdateRanges(); stA[n].addUpdateRange(0, sn * stA[n].itemSize); stA[n].needsUpdate = true; }
         // --- Beton
         if (sp.aus) { fuell = Math.min(1, fuell + dt * .75); beton.visible = true; beton.position.y = mix(-1.5, -.09, 1 - (1 - fuell) ** 2) * R; beton.scale.setScalar(R * 1.12); } else { beton.visible = false; fuell = 0; }
-        gl.render(szene, kam); return neuRaster;
+        if (!still) gl.render(szene, kam); return neuRaster;
       }
       // Ein Zaun läuft vor und neben dem Haus, die Felder fallen einzeln
       function zaun(o, x, z) {
@@ -1146,5 +1147,7 @@
     scharf(stufe = 2) { scharf = true; dpr = stufe; welt.setzDpr(dpr); },
     // Vorspulen, ohne zu zeichnen: so viele Sekunden, höchstens bis zum Ende
     vor(sekunden) { eilig = true; for (let i = 0; i < sekunden / DT && phase === "spiel" && !pausiert; i++) eigenerTakt(); eilig = false; welt.neu(spiel, false); anzeige(); },
+    // Wie vor, aber mit allem, was dabei einstürzt: für das Bild der Startseite
+    vorMitBild(sekunden) { for (let i = 0; i < sekunden / DT && phase === "spiel" && !pausiert; i++) { eigenerTakt(); if (i % JE === JE - 1) welt.zeichne(PROBE / 1000, true, true); } anzeige(); },
   };
 })();
