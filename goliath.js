@@ -550,7 +550,7 @@ void main(){ vec2 p=vL/uQ.w,i=floor(p); float d1=9.,d2=9.; vec2 best=vec2(0.); f
   // Alles Kleine: Lichter, Kugeln, Linien, Strahl, Rauch, Filme, Brocken
   const VS_DING = `layout(location=0) in vec4 aA,aB,aC,aD; uniform vec4 uK; out vec2 vE; flat out vec4 vB; flat out vec4 vC; flat out vec4 vD;
 void main(){ vec2 e=vec2(gl_VertexID&1,(gl_VertexID>>1)&1)*2.-1.; vE=e; vB=aB; vC=aC; vD=aD; vec2 w=aA.xy+e.x*aA.zw+e.y*aB.xy; gl_Position=vec4((w.x-uK.x)*uK.z-1.,1.-(w.y-uK.y)*uK.w,0.,1.); }`.replace("in vec4 aA,aB,aC,aD;", "in vec4 aA; layout(location=1) in vec4 aB; layout(location=2) in vec4 aC; layout(location=3) in vec4 aD;");
-  const FS_DING = `in vec2 vE; flat in vec4 vB,vC,vD; out vec4 aus; uniform sampler2D uNo,uFe,uSt,uSo,uTe,uGr,uFa,uFs; uniform float uZ;
+  const FS_DING = `in vec2 vE; flat in vec4 vB,vC,vD; out vec4 aus; uniform sampler2D uNo,uFe,uSt,uSo,uTe,uGr,uFa,uFs,uSe; uniform float uZ;
 ${RAUSCH}
 vec2 zelle(float i,float n){ return (vec2(mod(i,n),floor(i/n))+clamp(vE*.5+.5,.004,.996))/n; }
 vec3 rampe(float h){ return vec3(smoothstep(.0,.42,h)*1.15,smoothstep(.22,.8,h)*.95,smoothstep(.55,1.05,h)*.9); }
@@ -572,7 +572,8 @@ void main(){ int a=int(vB.z+.5); float r=length(vE); vec4 c=vec4(0.);
  else if(a==16){ vec4 p=texture(uGr,mix(vD.xy,vD.zw,vE*.5+.5)); c=vec4(p.rgb*p.a*vC.rgb,p.a)*vC.a; }
  else if(a==19){ vec2 u=vE*.5+.5; u.y=mix(.564,.9965,u.y); vec4 p=texture(uFs,u); p.rgb*=vC.rgb; p.rgb+=p.rgb*vD.yzw*.8; c=vec4(p.rgb*p.a,p.a)*vC.a; }
  else if(a==14){ vec2 u=vE*.5+.5; float k=smoothstep(.72,1.,u.x)*smoothstep(.4,.2,u.y); u.y+=sin(u.x*30.-uZ*9.)*.012*k; vec4 p=texture(uFa,u); c=vec4(p.rgb*p.a*vC.rgb,p.a)*vC.a; }
- else if(a==21){ float y=vE.y,x=(vE.x*.5+.5)*vD.x+vD.y,s=.5+.5*sin(x*.95+y*2.6); vec3 q=mix(vec3(.30,.21,.13),vec3(.86,.75,.58),s)*(1.12-.75*y*y-.25*y); c=vec4(q*vC.rgb,1.)*smoothstep(1.,.72,abs(y))*vC.a; }
+ else if(a==21){ vec4 p=texture(uSe,vec2((vE.x*.5+.5)*vD.x+vD.y,vE.y*.5+.5)); c=vec4(p.rgb*vC.rgb,1.)*p.a*vC.a; }
+ else if(a==22){ c=vec4(texture(uGr,mix(vD.xy,vD.zw,vE*.5+.5)).rgb*vC.rgb*vC.a,0.); }
  else if(a==15){ float b=floor(vB.w); vec2 k=vec2(.5,1.); vec3 p=mix(texture(uSo,zelle(min(b,15.),4.)*k+vec2(.5,0.)).rgb,texture(uSo,zelle(min(b+1.,15.),4.)*k+vec2(.5,0.)).rgb,fract(vB.w)); float m=max(p.r,p.g); c=vec4(vC.rgb*smoothstep(0.,.75,m),smoothstep(.05,.6,m)*vD.x)*vC.a*smoothstep(1.,.8,vE.y); }
  else if(a==17){ vec2 q=abs(vE); float g=max(0.,1.-r); float s=max(0.,1.-q.y*26.)*pow(max(0.,1.-q.x),2.)+max(0.,1.-q.x*30.)*pow(max(0.,1.-q.y*1.5),2.)*.6; c=vec4(vC.rgb*(g*g*g*.7+s)+vec3(1.)*s*.5,0.)*vC.a; }
  else if(a==18){ float x=vE.x*.5+.5,s=vB.w; float o=(nz(vec2(x*.23+s,.1+s))-.5)*1.5+(nz(vec2(x*.9+s,.6))-.5)*.6; o*=smoothstep(0.,.12,x)*mix(1.,smoothstep(1.,.88,x),vD.x); float y=abs(vE.y-o); c=vec4(vec3(1.)*exp(-y*90.)*1.6+vC.rgb*exp(-y*13.)*.8,0.)*vC.a; }
@@ -635,7 +636,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   function lade(name) {
     if (TX.has(name)) return Promise.resolve(); if (laufend.has(name)) return laufend.get(name);
     const g = GROSS.has(name) && (grossErlaubt || nahErlaubt && FIGUREN.includes(name)); // fertige Bilder kommen einzeln auf die Karte, damit im Spiel nichts stockt
-    const p = (async () => { for (const datei of g ? [`${name}-g`, name] : [name, name]) { try { const a = await fetch(`${ORT}${datei}.webp${STAND}`); if (!a.ok) continue; const b = await createImageBitmap(await a.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" }); await new Promise((r) => { warteschlange.push(() => { if (!gl.isContextLost()) TX.set(name, textur(b, { stufen: !name.startsWith("fx-") })); b.close?.(); r(); }); if (state.phase !== "spiel" || !frame) { while (warteschlange.length) warteschlange.shift()(); } }); return; } catch { /* zweiter Versuch */ } } })();
+    const p = (async () => { for (const datei of g ? [`${name}-g`, name] : [name, name]) { try { const a = await fetch(`${ORT}${datei}.webp${STAND}`); if (!a.ok) continue; const b = await createImageBitmap(await a.blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" }); await new Promise((r) => { warteschlange.push(() => { if (!gl.isContextLost()) TX.set(name, textur(b, { stufen: !name.startsWith("fx-"), um: name === "seil" })); b.close?.(); r(); }); if (state.phase !== "spiel" || !frame) { while (warteschlange.length) warteschlange.shift()(); } }); return; } catch { /* zweiter Versuch */ } } })();
     laufend.set(name, p); p.then(() => laufend.delete(name)); return p;
   }
   const warteschlange = [];
@@ -643,7 +644,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   const figurBilder = (k) => [welt(k), `${welt(k)}-k`, `${welt(k)}-n`], handBilder = (k) => (k % 3 === 1 ? ["tentakel"] : [`hand-${welt(k)}-l`, `hand-${welt(k)}-r`]);
   const NETZ_B = 84, NETZ_H = 112; let netz = null, netzLeer = null, dingVao = null, dingBuf = null, armVao = null, armBuf = null, nVao = null, nBuf = null;
   function bauen() {
-    TX.set("leer", textur(new Uint8Array([0, 0, 0, 0]), { w: 1, h: 1, stufen: false })); TX.set("rausch", rauschBild()); TX.set("griffe", textur(griffBogen()));
+    TX.set("leer", textur(new Uint8Array([0, 0, 0, 0]), { w: 1, h: 1, stufen: false })); TX.set("rausch", rauschBild());
     const p = [], ix = []; for (let y = 0; y <= NETZ_H; y += 1) for (let x = 0; x <= NETZ_B; x += 1) p.push(x / NETZ_B, y / NETZ_H); for (let y = 0; y < NETZ_H; y += 1) for (let x = 0; x < NETZ_B; x += 1) { const a = y * (NETZ_B + 1) + x; ix.push(a, a + 1, a + NETZ_B + 1, a + 1, a + NETZ_B + 2, a + NETZ_B + 1); }
     netz = { vao: gl.createVertexArray(), n: ix.length }; gl.bindVertexArray(netz.vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(p), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ix), gl.STATIC_DRAW);
     netzLeer = gl.createVertexArray();
@@ -658,31 +659,21 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   const auf = (F) => { gl.bindFramebuffer(gl.FRAMEBUFFER, F ? F.f : null); gl.viewport(0, 0, F ? F.w : canvas.width, F ? F.h : canvas.height); };
   const voll = () => { gl.bindVertexArray(netzLeer); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); };
 
-  // Griffe, Haken und Kristall sind klein: Sie werden einmal gemalt und kommen als ein Bogen auf die Karte.
-  // Je Zelle 192 × 192: Bügel des Titanen, Kralle des Leviathans, Splitter der Königin, Enterhaken.
-  const BOGEN_B = 1024, BOGEN_H = 512, ZELLE = { griff0: [0, 0, 192, 192], griff1: [192, 0, 192, 192], griff2: [384, 0, 192, 192], haken: [576, 0, 192, 192], ring: [576, 200, 192, 192] }, UV = Object.fromEntries(Object.entries(ZELLE).map(([n, [x, y, b, h]]) => [n, [(x + 1) / BOGEN_B, (y + 1) / BOGEN_H, (x + b - 1) / BOGEN_B, (y + h - 1) / BOGEN_H]]));
-  function griffBogen() {
-    const c = document.createElement("canvas"); c.width = BOGEN_B; c.height = BOGEN_H; const g = c.getContext("2d"); g.lineCap = g.lineJoin = "round";
-    const zelle = (n, tu) => { const [x, y, b, h] = ZELLE[n]; g.save(); g.translate(x + b / 2, y + h / 2); g.scale(3, 3); tu(); g.restore(); }, strich = (lagen, weg) => { for (const [f, b] of lagen) { g.strokeStyle = f; g.lineWidth = b; g.beginPath(); weg(); g.stroke(); } };
-    const dunkel = () => { const v = g.createRadialGradient(2, 5, 4, 2, 5, 28); v.addColorStop(0, "rgba(6,4,10,.75)"); v.addColorStop(1, "rgba(6,4,10,0)"); g.fillStyle = v; g.fillRect(-31, -31, 62, 62); };
-    zelle("griff0", () => { dunkel(); const p = g.createLinearGradient(-12, -16, 12, 8); p.addColorStop(0, "#e6c7a0"); p.addColorStop(0.5, "#a06a44"); p.addColorStop(1, "#4a2b1c"); g.fillStyle = p; g.strokeStyle = "#23130c"; g.lineWidth = 1.6; g.beginPath(); g.roundRect(-13, -16, 26, 14, 4); g.fill(); g.stroke(); g.fillStyle = "#2c1a10"; for (const s of [-9, 9]) { g.beginPath(); g.arc(s, -9, 2, 0, TAU); g.fill(); } strich([["#1c0f0a", 7.5], ["#b9a792", 4.6], ["#fff3df", 1.5]], () => g.arc(0, 4, 10.5, 0, TAU)); });
-    zelle("griff1", () => { dunkel(); strich([["#05131a", 11], ["#2c5b66", 7.6], ["#7fd9d2", 3], ["#e9fffb", 1.1]], () => { g.moveTo(-11, -10); g.bezierCurveTo(-13, 14, 12, 17, 12, -3); }); g.fillStyle = "#e9fffb"; g.beginPath(); g.arc(12, -4, 2.4, 0, TAU); g.fill(); });
-    zelle("griff2", () => { dunkel(); const f = [["#fbe6ff", [[0, -19], [8, -6], [0, 0], [-6, -7]]], ["#7fe9ff", [[8, -6], [10, 9], [0, 0]]], ["#2f9fc4", [[10, 9], [0, 19], [0, 0]]], ["#1b5f8a", [[0, 19], [-9, 8], [0, 0]]], ["#b5f3ff", [[-9, 8], [-6, -7], [0, 0]]]], weg = (l) => { g.moveTo(...l[0]); for (const p of l) g.lineTo(...p); g.closePath(); }; strich([["#0c2340", 3.6]], () => f.forEach(([, l]) => weg(l))); for (const [fa, l] of f) { g.fillStyle = fa; g.beginPath(); weg(l); g.fill(); } });
-    zelle("haken", () => { g.scale(1.7, 1.7); for (const [f, b] of [["rgba(12,10,16,.9)", 5.2], ["#8f97a6", 3.2], ["#eef3ff", 1.1]]) strich([[f, b]], () => { g.moveTo(-15, 0); g.lineTo(3, 0); for (const s of [-1, 1]) { g.moveTo(3, 0); g.bezierCurveTo(12, 0, 13, 11 * s, 2, 13 * s); g.lineTo(-3, 10 * s); } g.moveTo(3, 0); g.lineTo(10, 0); }); });
-    zelle("ring", () => { const v = g.createRadialGradient(0, 0, 17, 0, 0, 30); v.addColorStop(0, "rgba(255,255,255,0)"); v.addColorStop(0.32, "rgba(255,255,255,.12)"); v.addColorStop(0.42, "rgba(255,255,255,1)"); v.addColorStop(0.54, "rgba(255,255,255,1)"); v.addColorStop(0.66, "rgba(255,255,255,.22)"); v.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = v; g.fillRect(-31, -31, 62, 62); });
-    return c;
-  }
+  // Griffe und Haken liegen in einem Bogen (griffe.webp), im Licht des jeweiligen Himmels gerechnet. Oben je Koloss der
+  // Griff, darunter nur sein Leuchten, rechts der Teil, der vor dem Haken liegt; unten je Koloss der Haken in acht
+  // Ansichten, zusammen eine Vierteldrehung um den Schaft (mehr braucht es nicht: Er hat vier Krallen).
+  const UV = {}; { const z = (n, x, y, b, h) => { UV[n] = [(x + 1) / 1024, (y + 1) / 1024, (x + b - 1) / 1024, (y + h - 1) / 1024]; }; for (let k = 0; k < 3; k += 1) { z(`griff${k}`, k * 256, 0, 256, 256); z(`glut${k}`, k * 256, 256, 256, 256); z(`vorn${k}`, 768, k * 128, 256, 128); for (let i = 0; i < 8; i += 1) z(`haken${k}${i}`, i * 128, 512 + k * 168, 128, 168); } }
 
   // ---------------------------------------------------------------------------
   // Was fliegt, brennt und leuchtet (nur fürs Bild; der Kern weiss nichts davon)
   // ---------------------------------------------------------------------------
   const DING_MAX = 640, ARM_N = 40;
   const liste = (max) => ({ f: new Float32Array(16 * max), n: 0, max });
-  const listen = { hinten: liste(120), kern: liste(160), mitte: liste(460), held: liste(160), vorn: liste(DING_MAX) };
+  const listen = { hinten: liste(120), kern: liste(200), mitte: liste(460), held: liste(240), vorn: liste(DING_MAX) };
   // Ein Ding: Mitte, halbe Achse nach rechts (ax, ay) und nach unten (bx, by), Art, Kennzahl, Farbe, Zusatz
   function setz(l, x, y, ax, ay, bx, by, art, zahl, f, a = 1, p = 0, q = 0, r = 0, s = 0) { const L = listen[l]; if (L.n >= L.max) return; const o = L.n * 16, d = L.f; L.n += 1; d[o] = x; d[o + 1] = y; d[o + 2] = ax; d[o + 3] = ay; d[o + 4] = bx; d[o + 5] = by; d[o + 6] = art; d[o + 7] = zahl; d[o + 8] = f[0]; d[o + 9] = f[1]; d[o + 10] = f[2]; d[o + 11] = a; d[o + 12] = p; d[o + 13] = q; d[o + 14] = r; d[o + 15] = s; }
   const rund = (l, x, y, r, art, zahl, f, a, p, q, w = 0) => { const c = Math.cos(w) * r, s = Math.sin(w) * r; setz(l, x, y, c, s, -s, c, art, zahl, f, a, p, q); };
-  const A = { GLOW: 0, FUNKE: 1, RAUCH: 2, KUGEL: 3, RING: 6, FEUER: 7, STAUB: 8, STOSS: 9, TEIL: 10, FAHNE: 14, SAEULE: 15, GLIED: 16, STERN: 17, BLITZ: 18, FELS: 19, SEIL: 21 };
+  const A = { GLOW: 0, FUNKE: 1, RAUCH: 2, KUGEL: 3, RING: 6, FEUER: 7, STAUB: 8, STOSS: 9, TEIL: 10, FAHNE: 14, SAEULE: 15, GLIED: 16, STERN: 17, BLITZ: 18, FELS: 19, SEIL: 21, SCHEIN: 22 };
 
   // Farben je Koloss: Kern, Glut in Rissen, Geschoss, Dunst je Runde
   const FARBE = [
@@ -926,18 +917,21 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   const HELDHOCH = 132, GP = HELDHOCH / 924, ARM1 = 108 * GP, ARM2 = 192 * GP, BEIN1 = 191 * GP, BEIN2 = 246 * GP, GLIED_B = 1024, GLIED_H = 698;
   const GLIED = { umhang: [4, 4, 300, 440], wade: [310, 4, 150, 340], rumpf: [622, 4, 240, 330], schenkel: [868, 4, 150, 250], kapuze: [4, 450, 214, 138], kopf: [224, 450, 123, 132], hand_r: [353, 450, 270, 110], faust_r: [629, 450, 270, 110], hand_l: [4, 594, 271, 100], faust_l: [281, 594, 271, 100], ober_l: [558, 594, 186, 97], ober_r: [750, 594, 176, 92] };
   const SCHULTER = [[-108 * GP, 10 * GP], [108 * GP, 10 * GP]], HUEFTE = [[-46 * GP, 272 * GP], [46 * GP, 272 * GP]];
-  const TUCHX = 6, TUCHY = 9, TUCHLANG = 470 * GP, SEILN = 9;
+  const TUCHX = 6, TUCHY = 9, TUCHLANG = 470 * GP;
+  // Das Seil geht vom Haken zur Hand (leine) und hängt dahinter lose weiter (seil). HAKENM: Weltpunkte je Mass des Hakens;
+  // von der Öse bis dorthin, wo er greift, sind es 1.54 Masse. LOSE: so viel Leine hat er, wenn der Haken mitfällt.
+  const SEILN = 8, LEINEN = 12, HAKENM = 21.7, STIEL = 1.54 * HAKENM, LOSE = 88, GRIFFR = 38;
   function neuerHeld(x = 0, y = 0) {
-    const P = { x, y, vx: 0, vy: 0, ax: 0, ay: 0, w: 0, vw: 0, kopf: 0, phase: 0, t: zufaellig() * 9, hand: [[-22, 34], [22, 34]], fuss: [[-14, 95], [14, 95]], vfuss: [[0, 0], [0, 0]], faust: [0, 0], tuch: [], seil: [], wind: 1 };
+    const P = { x, y, vx: 0, vy: 0, ax: 0, ay: 0, w: 0, vw: 0, kopf: 0, phase: 0, t: zufaellig() * 9, hand: [[-22, 34], [22, 34]], fuss: [[-14, 95], [14, 95]], vfuss: [[0, 0], [0, 0]], faust: [0, 0], tuch: [], seil: [], leine: [], lang: 20, rest: 40, ende: [22, 34], haken: { fest: false, halt: 0, w: 1.57, rolle: 0.3, vr: 0, von: null } };
     for (let j = 0; j < TUCHY; j += 1) for (let i = 0; i < TUCHX; i += 1) { const px = x + (i / (TUCHX - 1) - 0.5) * 32, py = y + j / (TUCHY - 1) * TUCHLANG; P.tuch.push([px, py, px, py]); }
-    for (let i = 0; i < SEILN; i += 1) P.seil.push([x, y + i * 8, x, y + i * 8]); return P;
+    for (const [l, n, d] of [[P.seil, SEILN, 6], [P.leine, LEINEN, 2], [P.leine, 1, STIEL + 22]]) for (let i = 0; i < n; i += 1) { const px = x + 22, py = y + 34 + (l.length === LEINEN && n === 1 ? d : i * d); l.push([px, py, px, py]); } return P;
   }
   let puppe = neuerHeld(); const sturz = { x: 0, y: 0, vx: 0, vy: 0, art: "", dreht: 5, t: 0 };
   // Zwei Knochen zu einem Ziel: gibt Gelenk und Ende zurück. bieg: auf welche Seite es knickt
   function beuge(x0, y0, x1, y1, l1, l2, bieg) { let dx = x1 - x0, dy = y1 - y0; const l = Math.hypot(dx, dy) || 1, d = kl(l, Math.abs(l1 - l2) + 2, l1 + l2 - 0.2); dx *= d / l; dy *= d / l; const b = Math.acos(kl((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)), a = Math.atan2(dy, dx) + b * bieg; return [x0 + Math.cos(a) * l1, y0 + Math.sin(a) * l1, x0 + dx, y0 + dy]; }
   // Ein Takt. o: x, y Ort · w Neigung · hand, fuss Ziele neben dem Ort · faust · zieh wie fest die Hände folgen · seilHand an welcher Hand das lose Ende hängt
   function puppeTakt(P, dt, o) {
-    const nvx = (o.x - P.x) / dt, nvy = (o.y - P.y) / dt; if (Math.hypot(nvx, nvy) > 4000) { const dx = o.x - P.x, dy = o.y - P.y; for (const q of [...P.tuch, ...P.seil]) { q[0] += dx; q[1] += dy; q[2] += dx; q[3] += dy; } }
+    const nvx = (o.x - P.x) / dt, nvy = (o.y - P.y) / dt; if (Math.hypot(nvx, nvy) > 4000) { const dx = o.x - P.x, dy = o.y - P.y; for (const q of [...P.tuch, ...P.seil, ...P.leine]) { q[0] += dx; q[1] += dy; q[2] += dx; q[3] += dy; } }
     else { P.ax += ((nvx - P.vx) / dt - P.ax) * Math.min(1, dt * 30); P.ay += ((nvy - P.vy) / dt - P.ay) * Math.min(1, dt * 30); P.vx = nvx; P.vy = nvy; } P.x = o.x; P.y = o.y; P.t += dt;
     if (o.frei) { P.vw = o.frei; P.w += P.vw * dt; } else { while (P.w > Math.PI) P.w -= TAU; while (P.w < -Math.PI) P.w += TAU; P.vw += ((o.w - P.w) * 130 - P.vw * 15) * dt; P.w += P.vw * dt; }
     P.kopf += ((o.kopf ?? -P.w * 0.5) - P.kopf) * Math.min(1, dt * 10);
@@ -953,9 +947,34 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     }
     const ly = TUCHLANG / (TUCHY - 1), quer = (a, b, l, nur, fa) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1; if (nur && d > l) return; const e = (d - l) / d * fa; a[0] += dx * e; a[1] += dy * e; b[0] -= dx * e; b[1] -= dy * e; };
     for (let n = 0; n < 4; n += 1) for (let j = 1; j < TUCHY; j += 1) for (let i = 0; i < TUCHX; i += 1) { const p = T[j * TUCHX + i], lx = (226 + 90 * j / (TUCHY - 1)) * GP / (TUCHX - 1), v = T[(j - 1) * TUCHX + i], dx = p[0] - v[0], dy = p[1] - v[1], d = Math.hypot(dx, dy) || 1, e = (d - ly) / d; if (j === 1) { p[0] -= dx * e; p[1] -= dy * e; } else { p[0] -= dx * e * 0.5; p[1] -= dy * e * 0.5; v[0] += dx * e * 0.5; v[1] += dy * e * 0.5; } if (i) quer(T[j * TUCHX + i - 1], p, lx, false, 0.28); if (i > 1) quer(T[j * TUCHX + i - 2], p, lx * 1.1, true, 0.3); }
-    // Loses Seilende
-    const S = P.seil, h = P.hand[o.seilHand ?? 1]; S[0][0] = P.x + h[0]; S[0][1] = P.y + h[1]; for (let i = 1; i < SEILN; i += 1) { const p = S[i], vx = (p[0] - p[2]) * 0.985, vy = (p[1] - p[3]) * 0.985; p[2] = p[0]; p[3] = p[1]; p[0] += vx + wx * 3.2 * dt * dt; p[1] += vy + 1100 * dt * dt; }
-    for (let n = 0; n < 3; n += 1) for (let i = 1; i < SEILN; i += 1) { const a = S[i - 1], b = S[i], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, e = (d - 9) / d; if (i === 1) { b[0] -= dx * e; b[1] -= dy * e; } else { a[0] += dx * e / 2; a[1] += dy * e / 2; b[0] -= dx * e / 2; b[1] -= dy * e / 2; } }
+    seilTakt(P, dt, o, wx);
+  }
+  // Eine Kette aus Punkten [x, y, vorher x, vorher y]: der erste sitzt an der Hand, der Rest hat Gewicht und Luftwiderstand.
+  // haken: Die letzten zwei sind Öse und Krallen – starr verbunden, schwer, und die Luft hält sie kaum auf.
+  function ketteTakt(P, Q, lang, dt, wx, haken) {
+    const n = Q.length, oese = haken ? n - 2 : n, l = lang / ((haken ? n - 1 : n) - 1), m = (i) => (!i ? 0 : i < oese ? 1 : i === oese ? 0.4 : 0.07);
+    for (let i = 1; i < n; i += 1) {
+      const p = Q[i], z = Math.exp(-dt * (i < oese ? 2.6 : 0.5)); let vx = (p[0] - p[2]) / dt, vy = (p[1] - p[3]) / dt; const v = Math.hypot(vx, vy); if (v > 2400) { vx *= 2400 / v; vy *= 2400 / v; } const fl = i < oese ? Math.min(v, 900) * 2.4 * Math.sin(P.t * 16 - i * 1.2) / (v || 1) : 0; // im Fahrtwind schlägt das Seil Wellen
+      vx = vx * z + (wx * (i < oese ? 2.2 : 0.3) - vy * fl) * dt; vy = vy * z + (K.SCHWER + vx * fl) * dt; p[2] = p[0]; p[3] = p[1]; p[0] += vx * dt; p[1] += vy * dt;
+    }
+    for (let r = 0; r < 10; r += 1) for (let i = 1; i < n; i += 1) { const a = Q[i - 1], b = Q[i], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, ma = m(i - 1), mb = m(i), f = (d - (i > oese ? STIEL : l)) / d / (ma + mb); a[0] += dx * f * ma; a[1] += dy * f * ma; b[0] -= dx * f * mb; b[1] -= dy * f * mb; }
+  }
+  // o.ende: wo das Seil durch die Hand läuft · o.haken: [x, y, Wurf 0 bis 1] der Griff neben der Figur; ohne ist der Haken frei
+  // o.straff: Schritte seit dem Wurf, dann steht die Leine zwischen Hand und Haken · o.lang, o.rest: Leine und loses Ende
+  function seilTakt(P, dt, o, wx) {
+    const H = P.haken, L = P.leine, e = L[LEINEN - 1], k = L[LEINEN], z = o.ende || P.hand[o.seilHand ?? 1], q = Math.min(1, dt * 40); P.ende[0] += (z[0] - P.ende[0]) * q; P.ende[1] += (z[1] - P.ende[1]) * q; const ax = P.x + P.ende[0], ay = P.y + P.ende[1];
+    P.seil[0][0] = L[0][0] = ax; P.seil[0][1] = L[0][1] = ay; P.rest += ((o.rest ?? (o.haken ? 84 : 22)) - P.rest) * Math.min(1, dt * 5); ketteTakt(P, P.seil, P.rest, dt, wx, false);
+    if (o.haken) { // geworfen oder verhakt
+      const [gx, gy, u] = o.haken; let x = P.x + gx, y = P.y + gy; if (u < 1) { H.von ??= [k[0] - ax, k[1] - ay]; const f = (1 - u) * (1 - u); x = ax + H.von[0] * f + (x - ax) * u * u; y = ay + H.von[1] * f + (y - ay) * u * u; H.rolle += dt * 14; } else H.von = null;
+      let d = Math.hypot(gx, gy) > 6 ? Math.atan2(gy, gx) - H.w : 0; while (d > Math.PI) d -= TAU; while (d < -Math.PI) d += TAU; H.w += d * Math.min(1, dt * (o.straff === undefined ? 14 : 48)); H.fest = u >= 1; H.halt = o.haken[3] ?? 0.8; k[2] = k[0]; k[3] = k[1]; e[2] = e[0]; e[3] = e[1]; k[0] = x; k[1] = y; e[0] = x - Math.cos(H.w) * STIEL; e[1] = y - Math.sin(H.w) * STIEL;
+      const dx = e[0] - ax, dy = e[1] - ay, l = Math.hypot(dx, dy) || 1;
+      if (o.straff !== undefined) { const wackel = 17 * Math.exp(-o.straff * 0.1), zug = u < 1 ? 0.4 : 0.7; P.lang = l; for (let i = 1; i < LEINEN - 1; i += 1) { const t = i / (LEINEN - 1), s = Math.sin(t * Math.PI) * Math.sin(t * 11 - P.t * 50) * wackel, p = L[i]; p[2] = p[0]; p[3] = p[1]; p[0] += (ax + dx * t - dy / l * s - p[0]) * zug; p[1] += (ay + dy * t + dx / l * s - p[1]) * zug; } return; }
+      P.lang += (Math.max(l * 1.03, 58) - P.lang) * Math.min(1, dt * 7); ketteTakt(P, L, P.lang, dt, wx, true); k[0] = x; k[1] = y; e[0] = x - Math.cos(H.w) * STIEL; e[1] = y - Math.sin(H.w) * STIEL; return;
+    }
+    H.von = null; const weg = Math.hypot(e[0] - ax, e[1] - ay); // Er fällt, und noch sitzt der Haken: Das Seil läuft durch die Hand, bis es sich spannt
+    if (H.fest && (H.halt -= dt) > 0 && weg < Math.max(P.lang, LOSE) + 4) { P.lang = Math.max(P.lang, Math.min(weg * 1.02, LOSE)); const f = [k[0], k[1], e[0], e[1]]; ketteTakt(P, L, P.lang, dt, wx, true); [k[0], k[1], e[0], e[1]] = f; return; }
+    if (H.fest) { H.fest = false; H.vr = (zufaellig() < 0.5 ? -1 : 1) * (2.5 + 3 * zufaellig()); for (const p of [k, e]) { p[2] = p[0]; p[3] = p[1]; } if (!state.stumm) funken(k[0], k[1], 7, 260, WARM); } // er reisst aus
+    P.lang += ((o.lang ?? LOSE) - P.lang) * Math.min(1, dt * 5); ketteTakt(P, L, P.lang, dt, wx, true); H.vr *= Math.exp(-dt * 0.5); H.rolle += H.vr * dt; H.w = Math.atan2(k[1] - e[1], k[0] - e[0]);
   }
   // Haltungen: Ziele für Hände und Füsse, neben dem Ort und schon in Weltrichtung
   const HALTUNG = {
@@ -971,16 +990,17 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     sturz: (P, dreht) => { const r = P.t * 13; return { w: 0, frei: dreht, hand: [drehe(-30 + 6 * Math.sin(r), -14 + 20 * Math.sin(r * 0.9), P.w), drehe(30 + 6 * Math.cos(r), -10 + 20 * Math.cos(r * 0.8), P.w)], fuss: [drehe(-19 + 9 * Math.sin(r * 0.7), 76 + 12 * Math.cos(r), P.w), drehe(19 + 9 * Math.cos(r * 0.6), 80 + 12 * Math.sin(r), P.w)], faust: [0, 0], zieh: [16, 16], wind: 1e-3 }; },
   };
   const seite = { zuletzt: 1 };
+  const neben = (S, g) => { const O = heldOrt(S), [x, y] = griffSicht(S, g); return [(x - O.x) / O.m, (y - O.y) / O.m]; }; // ein Griff, von der Figur aus und in ihrem Mass
   // Ein Schritt lang bewegen, was zum Kletterer gehört: die Haltung kommt aus dem Zustand des Kerns.
   function heldSchritt(S, dt = kern.DT) {
-    const P = puppe; if (S.phase === "steht" || S.phase === "auf") { puppeTakt(P, dt, { x: 0, y: 0, ...HALTUNG.stehen(P) }); return; }
+    const P = puppe; if (S.phase === "steht" || S.phase === "auf") { puppeTakt(P, dt, { x: 0, y: 0, ...HALTUNG.stehen(P), lang: 14, rest: 34 }); return; }
     if (S.phase === "anflug") { // er holt aus, wirft, und das Seil reisst ihn ins Bild hinein
-      const u = S.seit / K.ANFLUG, vor = kl(u / 0.13); let o; if (vor < 1) { o = HALTUNG.stehen(P); o.hand[1] = [misch(20, 8, vor), misch(47, -40, vor)]; o.fuss = [[-14, 100 - 12 * vor], [14, 100 - 12 * vor]]; o.zieh = [40, 40]; } else { const O = heldOrt(S), dx = S.am.x - O.x, dy = S.am.y - O.y, l = Math.hypot(dx, dy) || 1; o = HALTUNG.flug(P, 0, -200, 1); o.hand[1] = [dx / l * 42, dy / l * 42 - 6]; o.w = kl(dx / l, -1, 1) * 0.35; o.zieh = [26, 60]; } puppeTakt(P, dt, { x: 0, y: 12 * vor - 260 * kl((u - 0.13) / 0.6), ...o }); return;
+      const u = S.seit / K.ANFLUG, vor = kl(u / 0.13); let o; if (vor < 1) { o = HALTUNG.stehen(P); o.lang = 26; o.rest = 40; o.hand[1] = [misch(20, 8, vor), misch(47, -40, vor)]; o.fuss = [[-14, 100 - 12 * vor], [14, 100 - 12 * vor]]; o.zieh = [40, 40]; } else { const O = heldOrt(S), dx = S.am.x - O.x, dy = S.am.y - O.y, l = Math.hypot(dx, dy) || 1; o = HALTUNG.flug(P, 0, -200, 1); o.hand[1] = [dx / l * 42, dy / l * 42 - 6]; o.w = kl(dx / l, -1, 1) * 0.35; o.zieh = [26, 60]; o.rest = 26; o.haken = [...neben(S, S.am), kl((u - 0.13) / 0.1)]; o.straff = Math.max(0, u - 0.13) * K.ANFLUG * HZ; } puppeTakt(P, dt, { x: 0, y: 12 * vor - 260 * kl((u - 0.13) / 0.6), ...o }); return;
     }
     if (S.phase === "fall") { puppeTakt(P, dt, { x: S.x, y: S.y, ...(S.vy < -40 ? HALTUNG.flug(P, S.vx, S.vy, seite.zuletzt) : HALTUNG.segeln(P)) }); return; }
     let o; if (S.zust === "seil" && S.ziel) {
-      const dx = S.ziel.x - S.x, dy = S.ziel.y - S.y, l = Math.hypot(dx, dy) || 1; if (S.zugZeit < K.WURF + 1) { o = HALTUNG.flug(P, S.vx, Math.min(S.vy, -100), seite.zuletzt); o.hand[seite.zuletzt < 0 ? 0 : 1] = [dx / l * 42, dy / l * 42]; o.zieh = [70, 70]; } else { P.phase += dt * 3.3; o = HALTUNG.seil(P, dx / l, dy / l); }
-    } else if (S.zust === "griff" && S.am) { const an = S.beben?.an; o = HALTUNG.griff(P, S.am.x - S.x, S.am.y - S.y, an ? kl(Math.sin((S.beben.t - S.beben.warn) * 5.2) * 2) : 0); if (an) { o.beinTraeg = 0.5; o.wind = 260 * Math.sin(S.beben.t * 9); } }
+      const dx = S.ziel.x - S.x, dy = S.ziel.y - S.y, l = Math.hypot(dx, dy) || 1; if (S.zugZeit < K.WURF + 1) { o = HALTUNG.flug(P, S.vx, Math.min(S.vy, -100), seite.zuletzt); o.hand[seite.zuletzt < 0 ? 0 : 1] = [dx / l * 42, dy / l * 42]; o.zieh = [70, 70]; } else { P.phase += dt * 3.3; o = HALTUNG.seil(P, dx / l, dy / l); } o.haken = [...neben(S, S.ziel), kl(S.zugZeit / (K.WURF + 1))]; o.straff = S.zugZeit;
+    } else if (S.zust === "griff" && S.am) { const an = S.beben?.an; o = HALTUNG.griff(P, S.am.x - S.x, S.am.y - S.y, an ? kl(Math.sin((S.beben.t - S.beben.warn) * 5.2) * 2) : 0); o.haken = [...neben(S, S.am), 1, S.am.kern >= 0 ? 0.05 : 0.8]; if (an) { o.beinTraeg = 0.5; o.wind = 260 * Math.sin(S.beben.t * 9); } }
     else o = HALTUNG.flug(P, S.vx, S.vy, seite.zuletzt); puppeTakt(P, dt, { x: S.x, y: S.y, ...o });
   }
   function heldSturz(dt) { // getroffen: Er stürzt aus dem Bild
@@ -1013,8 +1033,9 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
     for (let j = 0; j < TUCHY - 1; j += 1) for (let i = 0; i < TUCHX - 1; i += 1) for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 0], [1, 1], [0, 1]]) { const n = (j + b) * TUCHX + i + a, q = T[n]; ecke(X(q[0] - P.x), Y(q[1] - P.y), (ux + (i + a) / (TUCHX - 1) * ub) / GLIED_B, (uy + (j + b) / (TUCHY - 1) * uh) / GLIED_H, hell[n]); }
     starr("kapuze", 110, 58, 0, 0, w, 1.02);
   }
-  // Ein Seil als Kette kurzer Stücke; ein Seil trägt sein Muster mit, damit es beim Ziehen läuft
-  function seilMalen(l, punkte, dick, ab = 0) { let lang = ab; for (let i = 1; i < punkte.length; i += 1) { const a = punkte[i - 1], b = punkte[i], dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy); if (n < 0.2) continue; const q = 0.5 + dick * 0.35 / n, w = [1, 1, 1]; setz(l, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, dx * q, dy * q, -dy / n * dick * 1.5, dx / n * dick * 1.5, A.SEIL, 0, [0.06, 0.04, 0.04], 0.8, 0, 0); setz(l, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, dx * q, dy * q, -dy / n * dick, dx / n * dick, A.SEIL, 0, w, 1, n / dick * 1.8, lang); lang += n / dick * 1.8; } }
+  const rundung = (p, n = 3) => { const r = [p[0]]; for (let i = 0; i < p.length - 1; i += 1) { const a = p[Math.max(0, i - 1)], b = p[i], c = p[i + 1], d = p[Math.min(p.length - 1, i + 2)]; for (let k = 1; k <= n; k += 1) { const t = k / n; r.push([0, 1].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t))); } } return r; };
+  // Ein Seil als Kette kurzer Stücke aus dem Bild seil.webp (ein Bild ist 4.12 halbe Dicken lang). Es trägt sein Muster vom ersten Punkt aus mit.
+  function seilMalen(l, punkte, dick, f, a = 1) { const mehr = a < 1 ? 0 : 0.3; let lang = 0; for (let i = 1; i < punkte.length; i += 1) { const p = punkte[i - 1], b = punkte[i], dx = b[0] - p[0], dy = b[1] - p[1], n = Math.hypot(dx, dy); if (n < 0.2) continue; const q = 0.5 + dick * mehr / n, s = dx > dy ? 1 : -1; setz(l, (p[0] + b[0]) / 2, (p[1] + b[1]) / 2, dx * q, dy * q, -dy / n * dick * s, dx / n * dick * s, A.SEIL, 0, f, a, (n / dick + mehr * 2) / 4.12, lang - mehr / 4.12); lang += n / dick / 4.12; } }
   const stempel = (l, zelle, x, y, r, w = 0, f = [1, 1, 1], a = 1, hoch = 1) => { const c = Math.cos(w) * r, s = Math.sin(w) * r; setz(l, x, y, c, s, -s * hoch, c * hoch, A.GLIED, 0, f, a, ...UV[zelle]); };
   const schatten = (l, x, y, r, a) => rund(l, x, y, r, A.GLOW, 0, [0, 0, 0], 1, a * 1.7, 0);
 
@@ -1070,7 +1091,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   }
   const verborgen = (S) => scherben.some((q) => q.ganz) || (S.koloss === 2 && S.phase === "fall" && S.seit >= 136);
   function maleDinge(name) {
-    const L = listen[name]; if (!L.n) return; nimm("ding"); u4("uK", ...KK); u1("uZ", state.zeit); ["rausch", "fx-feuer", "fx-staub", "fx-stoss", "teile", "griffe", "fahne", "fels"].forEach((n, i) => bild(["uNo", "uFe", "uSt", "uSo", "uTe", "uGr", "uFa", "uFs"][i], i, TX.get(n)));
+    const L = listen[name]; if (!L.n) return; nimm("ding"); u4("uK", ...KK); u1("uZ", state.zeit); ["rausch", "fx-feuer", "fx-staub", "fx-stoss", "teile", "griffe", "fahne", "fels", "seil"].forEach((n, i) => bild(["uNo", "uFe", "uSt", "uSo", "uTe", "uGr", "uFa", "uFs", "uSe"][i], i, TX.get(n)));
     gl.bindVertexArray(dingVao); gl.bindBuffer(gl.ARRAY_BUFFER, dingBuf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, L.f, 0, L.n * 16); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, L.n);
   }
 
@@ -1078,22 +1099,31 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   const streu = (a) => { const q = Math.sin(a * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); };
   // Wo ein Griff zu sehen ist: Der Koloss lebt, und seine Griffe gehen mit
   const griffSicht = (S, g) => ortSicht(S.koloss, g.px, g.py, g.kern < 0 ? 0.72 : KERNTIEFE[S.koloss][g.kern]);
-  function griffeSetzen(S) { // die Griffe: hell, was das Seil erreicht, und ein Ring um den, zu dem es geht
-    const a = kl((0.75 - blick.weit) * 2); if (a <= 0 || S.phase !== "klettern") return; const k = S.koloss, t = state.zeit, x0 = view.x0 - 60, x1 = view.x0 + view.w + 60, y0 = view.y0 - 60, y1 = view.y0 + view.h + 60, c = farbe(S).ton[runde2(S)], frei = !state.endet && !S.beben?.an, nah = new Set(frei ? kern.reichbar(S) : []);
-    const ring = (g, R, st) => { const [x, y] = griffSicht(S, g), f = st * a; rund("kern", x, y, R * 1.9, A.GLOW, 0, [0.3 * f, 0.3 * f, 0.3 * f], 1, 0, 0); stempel("kern", "ring", x, y, R * 1.32, 0, [1, 1, 1], 0.95 * f); };
-    const gross = (g) => g.kern >= 0 && S.kerne[g.kern], zeigt = frei && zeiger ? kern.griffBei(S, ...zeiger(), (g) => griffSicht(S, g)) : null;
-    for (const g of S.griffe) { if (g.x < x0 || g.x > x1 || g.y < y0 || g.y > y1) continue; const da = nah.has(g) || g === S.ziel; if (da && g !== S.ziel && g !== zeigt && g !== S.danach) ring(g, gross(g) ? 58 : 26, 0.42); if (gross(g)) continue; const [x, y] = griffSicht(S, g), h = da || g === S.am ? 1.12 : 0.62; stempel("kern", `griff${k}`, x, y, 33, g === S.am ? -S.phi * 0.25 : 0, c.map((v) => v * h), a); }
-    for (const g of new Set([zeigt, S.ziel, S.danach])) if (g && frei) ring(g, (gross(g) ? 62 : 30) + 2 * Math.sin(t * 6), 1);
+  // Was das Seil erreicht, glimmt auf; der Griff, zu dem es geht, leuchtet stark. Kein Zeichen liegt darüber: Das Licht
+  // kommt aus dem Griff selbst – beim Titanen Glut, beim Leviathan Meeresleuchten, bei der Königin Licht im Kristall.
+  const SCHEIN = [[1, 0.5, 0.16], [0.22, 0.9, 0.86], [0.42, 0.86, 1]], schein = new WeakMap(); let scheinZeit = 0;
+  function griffeSetzen(S) {
+    const a = kl((0.75 - blick.weit) * 2), t = state.zeit, dt = kl(t - scheinZeit, 0, 0.1); scheinZeit = t; if (a <= 0 || S.phase !== "klettern") return;
+    const k = S.koloss, x0 = view.x0 - 60, x1 = view.x0 + view.w + 60, y0 = view.y0 - 60, y1 = view.y0 + view.h + 60, c = farbe(S).ton[runde2(S)], f = SCHEIN[k], frei = !state.endet && !S.beben?.an, nah = new Set(frei ? kern.reichbar(S) : []), zeigt = frei && zeiger ? kern.griffBei(S, ...zeiger(), (g) => griffSicht(S, g)) : null;
+    for (const g of S.griffe) {
+      if (g.x < x0 || g.x > x1 || g.y < y0 || g.y > y1) continue; const soll = frei && (g === zeigt || g === S.ziel || g === S.danach) ? 2 : nah.has(g) || g === S.am ? 1 : 0; let v = schein.get(g) ?? 0; v += (soll - v) * Math.min(1, dt * (soll > v ? 16 : 7)); schein.set(g, v);
+      const [x, y] = griffSicht(S, g), wach = Math.min(1, v), voll2 = Math.max(0, v - 1), puls = ruhig() ? 1 : 1 + 0.08 * Math.sin(t * 2.3 + g.px) * wach + 0.16 * Math.sin(t * 7.5) * voll2, licht2 = (0.2 * wach + 0.42 * voll2) * puls * a, schimmer = (r, s) => rund("kern", x, y, r, A.GLOW, 0, f.map((q) => q * licht2 * s), 1, 0, 0);
+      if (g.kern >= 0 && S.kerne[g.kern]) { if (v > 0.02) { const h = farbe(S).kern; rund("kern", x, y, 130 + 40 * voll2, A.GLOW, 0, h.map((q) => q * licht2 * 1.7), 1, 0, 0); if (voll2 > 0.02) rund("kern", x, y, 190, A.STERN, 0, h, 0.75 * voll2 * puls * a, 0, 0); } continue; }
+      schatten("kern", x + 3, y + 5, 47, 0.5 * a); if (v > 0.02) schimmer(74 + 26 * voll2, 1); const h = 0.72 + 0.28 * wach + 0.1 * voll2; stempel("kern", `griff${k}`, x, y, GRIFFR, 0, c.map((q) => q * h), a);
+      const s = (0.1 + 0.8 * wach + 0.75 * voll2) * puls * [1, 0.78, 0.42][k]; setz("kern", x, y, GRIFFR, 0, 0, GRIFFR, A.SCHEIN, 0, [s, s, s], a, ...UV[`glut${k}`]); if (voll2 > 0.02) { schimmer(46, 1.3); rund("kern", x, y, 88, A.STERN, 0, f, 0.55 * voll2 * puls * a, 0, 0); }
+    }
+  }
+  function hakenSetzen(S, O) { // Seil und Haken, wie die Puppe sie führt (seilTakt)
+    const Q = puppe, k = S.koloss, m = O.m, um = (q) => [O.x + (q[0] - Q.x) * m, O.y + (q[1] - Q.y) * m], dick = Math.max(2.5 * m, 1.1 / view.p), wand = S.phase === "klettern" ? 1 : 0, c = farbe(S).ton[runde2(S)].map((v) => misch(v, 1, 0.5)), hanf = c.map((v, i) => v * [[0.86, 0.76, 0.62], [0.66, 0.66, 0.68], [0.8, 0.68, 0.62]][k][i]), e = um(Q.leine[LEINEN - 1]), h = um(Q.leine[LEINEN]), w = Math.atan2(h[1] - e[1], h[0] - e[0]), r = Math.max(HAKENM * m, 7 / view.p), cx = h[0] - Math.cos(w) * 0.66 * r, cy = h[1] - Math.sin(w) * 0.66 * r, b = 0.823 * r, l = 1.08 * r, s = Math.sin(w), q = Math.cos(w), zelle = UV[`haken${k}${Math.floor((Q.haken.rolle % 1 + 1) % 1 * 8) % 8}`];
+    const ende = rundung(Q.seil.map(um)), leine = rundung(Q.leine.slice(0, LEINEN).map(um).reverse()); for (const z of [ende, leine]) seilMalen("held", wand ? z.map(([x, y]) => [x + 5, y + 9]) : z, dick * 1.35, [0, 0, 0], wand ? 0.3 : 0.45);
+    const haken = (x, y, f, a) => setz("held", x, y, -s * b, q * b, -q * l, -s * l, A.GLIED, 0, f, a, ...zelle); if (wand) haken(cx + 5, cy + 9, [0, 0, 0], 0.34); seilMalen("held", ende, dick, hanf); haken(cx, cy, c.map((v) => v * 1.05), 1);
+    const g = Q.haken.fest && (S.am || S.ziel); if (wand && g && !(g.kern >= 0 && S.kerne[g.kern])) { const [x, y] = griffSicht(S, g); setz("held", x, y, GRIFFR, 0, 0, GRIFFR / 2, A.GLIED, 0, c, 1, ...UV[`vorn${k}`]); } seilMalen("held", leine, dick, hanf);
   }
   function heldSetzen(S, O) { // Fels, Schatten, Seil und Haken
-    const p0 = puppe, dunkel = S.koloss === 1 || runde2(S) === 1, hand = (i) => [O.x + p0.hand[i][0] * O.m, O.y + p0.hand[i][1] * O.m], ton1 = farbe(S).ton[runde2(S)];
+    const dunkel = S.koloss === 1 || runde2(S) === 1, ton1 = farbe(S).ton[runde2(S)];
     if (O.fels > 0) { const b = 430 * O.fm; setz("held", O.fx + 4 * O.fm, O.fy + b * 0.17 + 6 * O.fm, b / 2, 0, 0, b * 0.203, A.FELS, 0, ton1.map((v) => v * 0.94), O.fels, 0, 0.1, 0.1, 0.12); schatten("held", O.fx, O.fy, 42 * O.fm, 0.5 * O.fels * (1 - (O.u || 0) * 4 > 0 ? 1 : 0)); }
-    if (state.endet) return; const m = O.m; if (dunkel || S.phase === "fall" || S.phase === "anflug" && O.u > 0) rund("held", O.x, O.y + 26 * m, 125 * m, A.GLOW, 0, [1, 0.96, 0.88].map((v) => v * (S.phase === "fall" ? 0.4 : 0.2)), 1, 0, 0); else if (S.phase === "klettern") { schatten("held", O.x + 13, O.y + 46, 82, 0.62); schatten("held", O.x + 9, O.y + 4, 44, 0.4); }
-    const dick = (b) => Math.max(b * m, 1.1 / view.p);
-    if (S.phase === "anflug") { const u = S.seit / K.ANFLUG; if (u < 0.13) return; const l = kl((u - 0.13) / 0.1), [zx, zy] = ortSicht(S.koloss, S.am.px, S.am.py, 0.72), [ax, ay] = hand(1), ex = misch(ax, zx, l), ey = misch(ay, zy, l); seilMalen("held", [[ax, ay], [misch(ax, ex, 0.5), misch(ay, ey, 0.5) - 26 * m * (1 - O.u)], [ex, ey]], dick(2.4)); stempel("held", "haken", ex, ey, Math.max(22 * m, 7 / view.p), Math.atan2(ey - ay, ex - ax)); return; }
-    if (S.phase !== "klettern") return;
-    if (S.zust === "seil" && S.ziel) { const [zx, zy] = ortSicht(S.koloss, S.ziel.px, S.ziel.py, 0.72), u = kl(S.zugZeit / (K.WURF + 1)), x = O.x, y = O.y, hx = misch(x, zx, u), hy = misch(y, zy, u), dx = hx - x, dy = hy - y, l = Math.hypot(dx, dy) || 1, zapp = 15 * Math.exp(-S.zugZeit * 0.108), pkt = []; for (let i = 0; i <= 8; i += 1) { const t = i / 8, q = Math.sin(t * Math.PI) * Math.sin(t * 13 + state.zeit * 50) * zapp; pkt.push([x + dx * t - dy / l * q, y + dy * t + dx / l * q]); } seilMalen("held", pkt, dick(2.6), -l * 0.7); stempel("held", "haken", hx, hy, 24, Math.atan2(dy, dx)); }
-    seilMalen("held", p0.seil.map((q) => [O.x + (q[0] - p0.x) * m, O.y + (q[1] - p0.y) * m]), dick(1.8)); if (S.zust === "griff" && S.am) stempel("held", "haken", S.am.x, S.am.y, 22, -Math.PI / 2 - S.phi * 0.5); else if (S.zust === "flug") { const e = p0.seil[SEILN - 1], v = p0.seil[SEILN - 2]; stempel("held", "haken", O.x + (e[0] - p0.x) * m, O.y + (e[1] - p0.y) * m, 20 * m, Math.atan2(e[1] - v[1], e[0] - v[0])); }
+    if (state.endet) { if (S.phase === "klettern") hakenSetzen(S, O); return; } const m = O.m; if (dunkel || S.phase === "fall" || S.phase === "anflug" && O.u > 0) rund("held", O.x, O.y + 26 * m, 125 * m, A.GLOW, 0, [1, 0.96, 0.88].map((v) => v * (S.phase === "fall" ? 0.4 : 0.2)), 1, 0, 0); else if (S.phase === "klettern") { schatten("held", O.x + 13, O.y + 46, 82, 0.62); schatten("held", O.x + 9, O.y + 4, 44, 0.4); }
+    hakenSetzen(S, O);
   }
   function fuellen(S, O) {
     for (const k in listen) listen[k].n = 0; const t = state.zeit, k = S.koloss, f = farbe(S), m = platz(k).m, sichtbar = !verborgen(S), z = ZELLEN[k]; griffeSetzen(S); heldSetzen(S, O);
@@ -1321,7 +1351,7 @@ void main(){ vec2 u=vU,v=vec2(u.x*uA.x,u.y); for(int i=0;i<3;i++){ if(uQ[i].w==0
   // Ab jetzt startet ein Tipp die Runde; die Vorführung wartet noch auf ihren Koloss.
   async function demoLaden() { await Promise.all([...figurBilder(1), himmelName(1), ...handBilder(1)].map(lade)); demoDa = true; ladeEl?.remove(); ladeEl = null; if (state.phase === "bereit") demoNeu(); }
   async function laden() {
-    if (!gl) return; bauen(); messen(); const erst = [...figurBilder(0), himmelName(0), "glieder", "fels", "teile", "fx-feuer", "fx-staub"]; let n = 0; await Promise.all(erst.map((q) => lade(q).then(() => { n += 1; ladeStand(n / erst.length); })));
+    if (!gl) return; bauen(); messen(); const erst = [...figurBilder(0), himmelName(0), "glieder", "griffe", "seil", "fels", "teile", "fx-feuer", "fx-staub"]; let n = 0; await Promise.all(erst.map((q) => lade(q).then(() => { n += 1; ladeStand(n / erst.length); })));
     try { for (const k in PROG) fertig(PROG[k]); } catch (e) { console.error(e); gl = null; startRun(); return; }
     bereit = true; if (promptEl) promptEl.hidden = false; await demoLaden();
     // Alles Weitere im Hintergrund, der Reihe nach

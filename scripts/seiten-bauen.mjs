@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2026-12-31-21";
+export const FASSUNG = "2026-12-31-23";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -802,9 +802,9 @@ export const SPIELE = [
   },
   {
     seite: "rueckstoss", spiel: "recoil", page: "rueckstoss", js: "rueckstoss.js",
-    titel: "Rückstoss", buehne: { id: "rks-stage", klasse: "cm-stage rks-stage" },
-    text: "Rückstoss: Jeder Schuss wirft dich in die Gegenrichtung – mehr Antrieb hast du nicht. Tipp auf die Ballone, sie laden dein Rohr nach, und mehrere auf einer Linie zählen viel mehr und schleudern dich hoch hinauf. Vom Dorffest hinauf durch Wolken und Gewitter bis dorthin, wo der Himmel schwarz wird.",
-    baut: "den Himmel über dem Dorffest, die Ballone, die Raben und die Kanonierin mit ihrem Rohr",
+    titel: "Rückstoss", buehne: { id: "rks-stage", klasse: "cm-stage rks-stage" }, gross: "bilder/rueckstoss",
+    text: "Rückstoss: Jeder Schuss wirft dich in die Gegenrichtung – mehr Antrieb hast du nicht. Tipp auf die Ballone, sie laden dein Rohr nach, und mehrere auf einer Linie zählen viel mehr und schleudern dich hoch hinauf. Vom Dorffest am Abend geht es hinauf durch Wolken, Felsen und Gewitter bis unter das Polarlicht und zu den Sternen.",
+    baut: "den gemalten Himmel vom Abend bis in die Nacht, die Ballone, die Raben und die Kanonierin mit ihrem Rohr",
   },
   {
     seite: "lavaflucht", spiel: "lavaEscape", page: "lavaflucht", js: "lavaflucht.js",

@@ -10735,7 +10735,7 @@ eintönig. In `z4` suchte das Spiel den Griff aus, und von unten kam Feuer nach;
 `z6` lohnt es sich auch, den Koloss zu zerstören. Alte Bestwerte sind nicht vergleichbar,
 im Adminbereich lässt sich die Liste leeren.
 
-**Der Handgriff.** Hell und mit feinem Ring stehen die Griffe da, die das Seil gerade
+**Der Handgriff.** Hell leuchten die Griffe, die das Seil gerade
 erreicht (`reichbar`, `REICH`), auch daneben, zwei Reihen höher und darunter. Wohin es
 geht, sagt der Finger (`griffBei`): zum Griff darunter oder gleich daneben. Liegt er
 weiter weg, zählt die Richtung, und wer nur unten links oder rechts drückt, zieht schräg
@@ -10749,7 +10749,7 @@ unteren Rand niemanden hinunterzieht.
   erst wenn sich der Finger selbst bewegt hat, nicht wenn nur das Bild durchfährt.
 
 Loslassen muss man nie im richtigen Moment: Am Griff hängt er von selbst. Mit der Maus
-zeigt ein kräftiger Ring, wohin ein Klick führt. Mit Tasten: Pfeile oder A und D schräg
+leuchtet der Griff auf, zu dem ein Klick führt. Mit Tasten: Pfeile oder A und D schräg
 hinauf, Pfeil hoch oder W gerade hinauf, Leertaste zum Festhalten. Eine Sackgasse gibt es
 nicht: Von den äussersten Schultern reicht das Seil bis zum Auge.
 
@@ -10808,8 +10808,20 @@ Runde dreifach. Fertig ist es, wenn dich etwas trifft. Vor jedem Koloss steht er
 wieder auf dem Felsen und wartet auf den Druck.
 
 **Die Figur** ist eine Puppe mit Gelenken (`puppeTakt`, `HALTUNG`, `beuge`): Hüfte, Brust, Kopf, Arme und Beine folgen Federn, Hände und Füsse
-suchen Haken und Wand, der Umhang ist ein Stück Tuch, das Seilende hängt nach.
+suchen Haken und Wand, der Umhang ist ein Stück Tuch.
 `glieder.webp` ist das Blatt mit den Körperteilen.
+
+**Haken und Seil** (`seilTakt`, `ketteTakt`, `hakenSetzen`): Vom Haken läuft das Seil zur Hand und
+hängt dahinter lose weiter, beides Ketten mit Gewicht und Luftwiderstand. Der Haken ist
+schwer und dreht sich um seinen Schaft (acht Ansichten je Koloss). Beim Wurf fliegt er aus der
+Hand, das Seil schlägt Wellen und strafft sich. Fällt der Kletterer, sitzt der Haken erst
+noch: Das Seil läuft durch die Hand, spannt sich, dann reisst er mit Funken aus und fällt an der Leine
+mit. `griffe.webp` enthält Haken und Griffe, `seil.webp` ein Stück Seil. Beides ist mit Blender
+modelliert und mit dem Himmelsbild des jeweiligen Kolosses beleuchtet, darum passt es zum Bild.
+
+**Die Griffe** (`griffeSetzen`) leuchten aus sich heraus, ohne Zeichen darüber: beim Titanen Glut, beim Leviathan
+Meeresleuchten, bei der Königin Licht im Kristall. Dunkel heisst zu weit weg, hell heisst erreichbar,
+und das Ziel strahlt.
 
 Gemessen mit dem eingebauten Spieler (je 120 Läufe; Mitte):
 
@@ -10849,7 +10861,7 @@ hoch und quer getrennt; `-g` sind die Fassungen für grosse Bildschirme. Die Wol
 Wasser vor den Beinen sind dasselbe Himmelsbild noch einmal. Lahmt ein Gerät, sinkt die
 Auflösung von selbst (`guete`).
 
-**Aufgezeichnet** werden Züge (`fassung: "z5"`): a ist der Schritt (120 je Sekunde), b was
+**Aufgezeichnet** werden Züge (`fassung: "z6"`): a ist der Schritt (120 je Sekunde), b was
 (1 links, 2 rechts, 3 los, 5 festhalten, ab 8 der Griff mit seiner Nummer), c die Nummer.
 Welcher Griff es ist, entscheidet das Gerät des Spielers, denn nur dort weiss man, wo der
 Finger lag; der Kern prüft, ob das Seil so weit reicht. Im Multiplayer trägt jeder Zug die beiden davor
@@ -11654,16 +11666,36 @@ ihr), fegt sie Raben und Satelliten weg (2 Punkte, volles Rohr); Blitze bleiben 
 Alle 56 Einheiten beginnt eine neue Gegend (5 Punkte): Dorffest, über den Wolken
 (Wind), Rabenschlucht (Raben schauen erst am Rand herein, picken Ballone weg, geben
 abgeschossen 2 Punkte), Gewitter (Wolken laden gut eine Sekunde lang sichtbar auf,
-dann schlägt es senkrecht ein), Abendrot (auf Heissluftballonen kann man landen, das
+dann schlägt es senkrecht ein), Polarlicht (auf Heissluftballonen kann man landen, das
 Rohr ist voll, der Ballon sinkt weg) und Weltraum (sie fällt langsamer, Satelliten,
 grosse Wetterballone zählen doppelt). Danach beginnt es von vorn, nachts und
 schneller. Ist länger als 0,3 Sekunden kein Ballon unter ihr, steigt einer auf
 (`leerSeit`): Wer noch einen Schuss hat, findet bald wieder ein Ziel.
 
-Alles ist gezeichnet, es gibt keine Bilddateien. Was in Mengen vorkommt, wird
-einmal in fester Grösse gemalt und dann auf ganze Bildpunkte gelegt (`lege`,
-`inGroesse`), der Himmel je Gegend einmal ganz (`himmelMalen`, nur der jetzige und
-der nächste bleiben). Vergrössert gelegt brauchte ein Bild gut dreimal so lang.
+**Wie viele Schuss noch da sind**, zeigen drei goldene Kugeln im Bogen über ihrem Helm
+(`maleVorrat`): Leere Plätze sind dunkel, die letzte Kugel glüht rot, und ist das Rohr leer,
+pulsieren alle drei. Vorher steckten sie winzig im Rohr, auf dem Handy war das nicht zu
+sehen. Am Rand rücken sie ins Bild (`kugelOrt`), und nach einem Treffer fliegt je Kugel ein
+Licht vom Ballon zurück zu ihr.
+
+**Der Himmel ist ein einziges gemaltes Band** (`bilder/rueckstoss/himmel-0` bis `-6`, mit
+Higgsfield gemalt): goldener Abend über dem Dorffest, Abendrot über den Wolken, Rabenfels,
+Gewitter, Polarlicht, Sterne. Jede Kachel geht ohne Naht in die nächste über; Kachel 6 führt
+aus den Sternen zurück zu Kachel 1, von da an liegt die Nacht darüber (`nachtBild`). Davor
+ziehen Wolken, Laternen und Sternschnuppen in eigenem Tempo (`maleZwischen`, `maleWaende`).
+Figur, Ballone, Raben und Wolken stehen in `dinge` und `wolken`, Mündungsfeuer und Rauch in
+`blitz` und `rauch`. Von jeder grossen Datei gibt es eine feinere (`-g`) für scharfe und
+grosse Bildschirme. Wer ein Bild tauscht, zählt `STAND` in `rueckstoss.js` hoch.
+
+Gewartet wird vor dem Start nur auf das, was gleich zu sehen ist (`ladeBilder`, mit
+Balken), der Rest kommt im Hintergrund. Fehlt eine Kachel noch, steht dort ein Verlauf in
+ihren Farben. Der Rechenkern weiss davon nichts: Das neue Bild hat keine Regel verändert.
+
+**Der Schuss** besteht aus Strahl, gemaltem Mündungsfeuer (14 Bilder), Druckwellen (`ring`),
+Rauchkragen und Funken; ab zwei Treffern zieht sie einen Schweif aus Bändern in den Farben
+der getroffenen Ballone hinter sich her (`maleSpur`). Wolken und Himmel werden einmal in
+ihrer Grösse gemalt und dann auf ganze Bildpunkte gelegt (`setzeGenau`): Vergrössert gelegt
+brauchte ein Bild gut doppelt so lang. Gemalte Stücke sind darum auch eng zugeschnitten.
 
 **Klänge** (`rueckstoss.*`, 21 Plätze): dreizehn erzeugte (`rks-*`), vier geteilte und
 vier Kulissen, die mit der Gegend wechseln (`kulissenTakt`).
@@ -11677,7 +11709,7 @@ Rohr steht nicht darin.
 einzeln am Kern (auch wie hoch 0 bis 5 Treffer tragen, dass eine Reihe über ihr sie
 nicht stärker hinabwirft und dass sie im Bild bleibt), nie lange ohne Ballon in
 Reichweite, kein Rabe aus dem Nichts, echte Finger, Maus und Leertaste auf vier
-Bildschirmen, alle Gegenden gemalt, jedes Ende mit Grund und Rechnung auf der Tafel,
+Bildschirmen, der Vorrat an Kugeln überall gut zu sehen, alle Gegenden gemalt, jedes Ende mit Grund und Rechnung auf der Tafel,
 derselbe Lauf überall und beim Zuschauen.
 
 ### Lavaflucht (Dezember 2026)

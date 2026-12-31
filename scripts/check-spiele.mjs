@@ -36858,7 +36858,7 @@ try {
     const dateien = await import("node:fs"), goliathText = readFileSync(path.join(WURZEL, "goliath.js"), "utf8");
     // Bilder: alle da, zusammen nicht zu schwer
     const ordner = path.join(WURZEL, "bilder/goliath"), bilder = dateien.readdirSync(ordner), schwer = bilder.filter((f) => !f.endsWith("-g.webp")).reduce((s, f) => s + dateien.statSync(path.join(ordner, f)).size, 0);
-    const fehlend = [...["titan", "leviathan", "koenigin"].flatMap((n) => [n, `${n}-k`, `${n}-n`, ...["", "2"].flatMap((r) => [`himmel-${n}${r}-quer`, `himmel-${n}${r}-hoch`])]), ...["titan", "koenigin"].flatMap((n) => [`hand-${n}-l`, `hand-${n}-r`]), "glieder", "fels", "teile", "tentakel", "fahne", "fx-feuer", "fx-staub", "fx-stoss"].filter((n) => !bilder.includes(`${n}.webp`));
+    const fehlend = [...["titan", "leviathan", "koenigin"].flatMap((n) => [n, `${n}-k`, `${n}-n`, ...["", "2"].flatMap((r) => [`himmel-${n}${r}-quer`, `himmel-${n}${r}-hoch`])]), ...["titan", "koenigin"].flatMap((n) => [`hand-${n}-l`, `hand-${n}-r`]), "glieder", "griffe", "seil", "fels", "teile", "tentakel", "fahne", "fx-feuer", "fx-staub", "fx-stoss"].filter((n) => !bilder.includes(`${n}.webp`));
     pruefe(fehlend.length === 0 && schwer < 10e6, `Goliath: Bilder fehlen oder sind zu schwer: ${JSON.stringify([fehlend, schwer])}`);
     // Klänge: Jeder Name, den das Spiel ruft, hat seinen Platz, und jede Datei liegt da.
     const klangText = readFileSync(path.join(WURZEL, "klang.js"), "utf8"), plaetze = new Map([...klangText.matchAll(/"goliath\.(\w+)": \{ d: "([\w-]+)"/g)].map((m) => [m[1], m[2]]));
@@ -36975,6 +36975,18 @@ try {
     // «Gedrückt halten!» steht da, solange er bebt; der Weg und das Tempo daneben
     const rat = await seite.evaluate(() => { const G = window.LernappGoliath, S = G.state.S, an = (k) => { const e = document.querySelector(k); return Boolean(e?.classList.contains("gol-an")) && (e.textContent || true); }; window.vor(1); const vorher = an(".gol-rat"); S.bebenIn = 0; let n = 0; while (S.zust !== "griff" && n++ < 200) G.takt(1 / 60); G.kern.tu(S, G.kern.TU.HALT); for (let i = 0; i < 200 && !S.beben?.an; i += 1) G.takt(1 / 60); G.takt(1 / 60); const beim = an(".gol-rat"); for (let i = 0; i < 200 && S.beben; i += 1) G.takt(1 / 60); window.vor(3); return { vorher, beim, nachher: an(".gol-rat"), tempo: /×\d/.test(String(an(".gol-tempo"))), weg: an(".gol-weg") }; });
     pruefe(!/halten/.test(rat.vorher) && /halten/.test(rat.beim) && !/halten/.test(rat.nachher) && rat.tempo && rat.weg, `Goliath: Beim Beben steht nicht da, was zu tun ist, oder Weg und Tempo fehlen: ${JSON.stringify(rat)}`);
+    // Was das Seil erreicht, leuchtet aus dem Griff heraus, das andere bleibt dunkel
+    const hell = await seite.evaluate(() => {
+      const G = window.LernappGoliath; G.halte(11); G.neu(); G.halt(); G.losGehts(); G.kern.tu(G.state.S, 1); window.vor(80); const S = G.state.S, g = S.griffe.filter((q) => q.kern < 0 && q.y < -1200 && Math.abs(q.x) < 330)[0]; Object.assign(S, { am: g, ziel: null, zust: "griff", x: g.x, y: g.y + 38, vx: 0, vy: 0 }); for (let i = 0; i < 60; i += 1) { S.steine = []; S.baelle = []; S.hieb = null; G.takt(1 / 60); }
+      G.zeichnen(); const c = document.querySelector(".gol-bild"), gl = c.getContext("webgl2"), f = c.width / G.view.cssW, nah = new Set(G.kern.reichbar(S)), p = new Uint8Array(4), l = [[], []]; for (const q of S.griffe) { if (q.kern >= 0 || q === S.am) continue; const [x, y] = G.griffSicht(S, q), [a, b] = G.zurSeite(x, y - 9); if (a < 20 || a > G.view.cssW - 20 || b < 20 || b > G.view.cssH - 20) continue; gl.readPixels(Math.round(a * f), c.height - Math.round(b * f), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); l[nah.has(q) ? 0 : 1].push(p[0] + p[1] + p[2]); } return l;
+    });
+    pruefe(hell[0].length > 1 && hell[1].length > 0 && Math.min(...hell[0]) > 1.4 * Math.max(...hell[1]), `Goliath: Erreichbare Griffe leuchten nicht heller als die anderen: ${JSON.stringify(hell)}`);
+    // Haken und Seil: am Griff sitzt er fest; fällt er, läuft das Seil aus, dann reisst der Haken aus und fällt an der Leine mit
+    const fall = await seite.evaluate(() => {
+      const G = window.LernappGoliath, S = G.state.S, P = G.puppe(), n = P.leine.length, hand = () => [P.x + P.ende[0], P.y + P.ende[1]], weg = (q, r) => Math.hypot(q[0] - r[0], q[1] - r[1]), ort = G.griffSicht(S, S.am), am = Math.round(weg(P.leine[n - 1], ort)), fest = P.haken.fest; Object.assign(S, { zust: "flug", am: null, ziel: null, vx: 40, vy: -140 }); let haelt = 0, lang = 0, ganz = true;
+      for (let i = 0; i < 150 && S.zust === "flug"; i += 1) { S.steine = []; S.baelle = []; S.hieb = null; G.takt(1 / 120); if (P.haken.fest) haelt += 1; lang = Math.max(lang, weg(P.leine[n - 2], hand())); ganz &&= [...P.leine, ...P.seil].flat().every(Number.isFinite); } return { am, fest, haelt, lang: Math.round(lang), ganz, los: !P.haken.fest, mit: P.leine[n - 1][1] > ort[1] + 60 };
+    });
+    pruefe(fall.am <= 3 && fall.fest && fall.haelt > 10 && fall.haelt < 110 && fall.lang < 130 && fall.ganz && fall.los && fall.mit, `Goliath: Haken und Seil fallen nicht richtig mit: ${JSON.stringify(fall)}`);
 
     // Sitzt neben dem Bild noch ein ganzer Kern, zeigt am Rand ein Pfeil mit den Punkten hin; ist er zerstört oder im Bild, nicht.
     // Zerstört er ihn, steht gross da, was es bringt.
@@ -38615,10 +38627,10 @@ try {
       const blitz = (x, y) => { const S = leer(ORT.GEWITTER); let auf = 0; S.wolke = [{ id: 9, x: 0, y: S.cam + 12, px: 0, py: S.cam + 12, ziel: 12, t: 48, schlag: 0 }]; for (let i = 0; i < 90 && !S.aus; i += 1) { S.x = x; S.y = S.cam + y; S.vy = 0; S.vx = 0; kern.schritt(S); if (!hat(S, "laden")) auf = i; if (hat(S, "blitz") && !S.schlugEin) S.schlugEin = i - auf; } return S; };
       { const drunter = blitz(0, 7), daneben = blitz(1.6, 7), darueber = blitz(0, 13.4); r.blitz = drunter.grund === "blitz" && !daneben.aus && !darueber.aus && daneben.schlugEin >= 60; }
       // Auf dem Heissluftballon landen: Das Rohr ist voll, er sinkt weg, und der nächste Schuss hebt sie ab
-      { const S = leer(ORT.ABENDROT); S.mag = 0; S.vy = -2; S.heiss = [{ id: 9, x: 0, y: S.y - 2, px: 0, py: S.y - 2, vx: 0, v: 0, last: 0, fort: false, f: 0 }]; geht(S, 40); const da = S.sitzt === 9 && S.mag === K.MAG && S.zahl.landungen === 1, y = S.y; geht(S, 90); const sinkt = S.y < y - 0.3; kern.tu(S, TU.TIPP, 3072); r.landung = da && sinkt && !S.sitzt && S.vy > 9; }
-      { const S = leer(ORT.ABENDROT); S.vy = 9; S.heiss = [{ id: 9, x: 0, y: S.y + 1.5, px: 0, py: S.y + 1.5, vx: 0, v: 0, last: 0, fort: false, f: 0 }]; geht(S, 20); r.vonUntenDurch = !S.sitzt && S.y > S.heiss[0].y; }
+      { const S = leer(ORT.POLARLICHT); S.mag = 0; S.vy = -2; S.heiss = [{ id: 9, x: 0, y: S.y - 2, px: 0, py: S.y - 2, vx: 0, v: 0, last: 0, fort: false, f: 0 }]; geht(S, 40); const da = S.sitzt === 9 && S.mag === K.MAG && S.zahl.landungen === 1, y = S.y; geht(S, 90); const sinkt = S.y < y - 0.3; kern.tu(S, TU.TIPP, 3072); r.landung = da && sinkt && !S.sitzt && S.vy > 9; }
+      { const S = leer(ORT.POLARLICHT); S.vy = 9; S.heiss = [{ id: 9, x: 0, y: S.y + 1.5, px: 0, py: S.y + 1.5, vx: 0, v: 0, last: 0, fort: false, f: 0 }]; geht(S, 20); r.vonUntenDurch = !S.sitzt && S.y > S.heiss[0].y; }
       // Im Weltraum fällt sie langsamer, und jede neue Gegend gibt 5
-      { const f = [ORT.ABENDROT, ORT.WELTRAUM].map((o) => { const S = leer(o); S.y += 5; geht(S, 12); return S.vy; }); r.weltraum = f[1] > f[0] * 0.78 && f[1] < 0; }
+      { const f = [ORT.POLARLICHT, ORT.WELTRAUM].map((o) => { const S = leer(o); S.y += 5; geht(S, 12); return S.vy; }); r.weltraum = f[1] > f[0] * 0.78 && f[1] < 0; }
       { const S = leer(); S.cam = S.pcam = K.GEGEND - 0.01; S.y = S.cam + 9; S.vy = 5; geht(S, 3); r.gegend = S.gegend === 1 && S.punkte === K.BONUS && hat(S, "gegend"); }
       return r;
     })();
@@ -38664,6 +38676,17 @@ try {
       // Rohr leer: Es klickt nur, und in der Aufzeichnung steht nichts davon
       await seite.evaluate(() => { window.LernappRueckstoss.state.S.mag = 0; }); const a = await stand(); await tipp(a.x + 50, a.y + 20); const b = await stand();
       const klick = b.schuesse === a.schuesse && b.zuege === a.zuege && b.vx === a.vx && b.phase === "spiel";
+      // Wie viele Schuss noch da sind, steht über ihr: volle Kugeln golden, leere Plätze dunkel, auch am Rand ganz im Bild und gross genug
+      const vorrat = await seite.evaluate(() => {
+        const G = window.LernappRueckstoss, S = G.state.S, c = document.querySelector(".rks-stage canvas"), d = c.width / c.getBoundingClientRect().width, q = c.getContext("2d"), aus = [];
+        for (const x of [0, -4.6, 4.6]) for (const mag of [3, 2, 1, 0]) {
+          S.mag = mag; S.bal = []; S.x = S.px = x; S.vx = S.vy = 0; S.y = S.py = S.cam + 7; G.anfang(S); G.state.ruck = G.state.tritt = 0; for (let i = 0; i < 40; i += 1) { G.state.zeit += 1 / 60; G.zeichnen(); }
+          const [fx, fy] = G.zuBild(x, S.y), orte = [0, 1, 2].map((i) => G.kugelOrt(fx, fy, i)), voll = orte.map(([a, b]) => { const [r, gr] = q.getImageData(Math.round(a * d), Math.round(b * d), 1, 1).data; return r > 200 && gr > 140; });
+          if (voll.filter(Boolean).length !== mag || voll.slice(0, mag).includes(false) || orte.some(([a, b]) => a < 8 || a > c.width / d - 8 || b < 8) || Math.hypot(orte[1][0] - orte[0][0], orte[1][1] - orte[0][1]) < 16) aus.push([x, mag, voll, orte.map((o) => o.map(Math.round))]);
+        }
+        return aus;
+      });
+      pruefe(!vorrat.length, `Rückstoss: Wie viele Schuss noch da sind, ist nicht zu sehen (${width}×${height}): ${JSON.stringify(vorrat)}`);
       pruefe(los.phase === "spiel" && los.schuesse === 0 && los.mag === 3 && l.every(Boolean) && klick, `Rückstoss: Ein Tipp schiesst nicht dorthin (${width}×${height}): ${JSON.stringify({ vor, los, l, klick })}`);
       pruefe(sicht.links >= 0 && sicht.rechts >= 0 && Math.abs(sicht.unten) <= 2 && sicht.frei >= 0 && sicht.ballone >= 4 && !sicht.verdeckt && sicht.zeilen >= 1 && sicht.zeilen <= 3 && sicht.gross >= 20, `Rückstoss: Auf ${width}×${height} ist nicht alles im Bild: ${JSON.stringify(sicht)}`);
       if (!handy) {
