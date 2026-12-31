@@ -1371,7 +1371,19 @@
     "lochwand.raenge": { s: "a-publikum", schleife: true },
     // === Loch in der Wand: Klangplätze – Ende ===
     // === Nicht blinzeln: Klangplätze – Anfang ===
+    "nichtblinzeln.schritt": { s: "nbl-schritt" },
+    "nichtblinzeln.blech": { s: "nbl-blech" },
+    "nichtblinzeln.knochen": { s: "nbl-knochen" },
+    "nichtblinzeln.sand": { s: "nbl-sand" },
+    "nichtblinzeln.riss": { s: "nbl-riss" },
+    "nichtblinzeln.brocken": { s: "nbl-brocken" },
+    "nichtblinzeln.glocke": { s: "nbl-glocke" },
+    "nichtblinzeln.donner": { s: "nbl-donner" },
+    "nichtblinzeln.lampe": { s: "nbl-lampe" },
+    "nichtblinzeln.morgen": { s: "nbl-morgen" },
     "nichtblinzeln.ende": { s: "nbl-ende" },
+    "nichtblinzeln.herz": { s: "a-herz", schleife: true },
+    "nichtblinzeln.nacht": { s: "a-wind", schleife: true },
     // === Nicht blinzeln: Klangplätze – Ende ===
     // === Ringkuh: Klangplätze – Anfang ===
     // Kuhkampf: dumpfe Stösse, Hufe, tiefes Muhen, Glocken je Kuh; ringsum das Publikum.
@@ -3154,7 +3166,28 @@
     "liw-prusten": (t) => { for (let i = 0; i < 7; i += 1) rausch(t + i * 0.034, { dauer: 0.03, f: 700 + Math.random() * 500, q: 1.1, a: 0.004, r: 0.022, laut: 0.4 - i * 0.03 }); ton(150, t, { typ: "sawtooth", f2: 118, gleit: 0.2, a: 0.02, h: 0.12, r: 0.1, laut: 0.1, tief: 620, vib: 24 }); },
     // === Loch in der Wand: erzeugte Klänge – Ende ===
     // === Nicht blinzeln: erzeugte Klänge – Anfang ===
-    "nbl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Nicht blinzeln: Ein Steinfuss schabt im Dunkeln über den Boden und setzt auf.
+    "nbl-schritt": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.93 + Math.random() * 0.14); rausch(t, { dauer: 0.13, f: 420 * h, f2: 230 * h, q: 1.6, a: 0.03, r: 0.05, laut: 0.5 }); ton(88 * h, t + 0.1, { f2: 52 * h, gleit: 0.06, a: 0.002, r: 0.1, laut: 0.5 }); rausch(t + 0.1, { dauer: 0.04, typ: "lowpass", f: 700 * h, r: 0.035, laut: 0.3 }); },
+    // Eine Rüstung: Blech auf Blech, dumpf, mit einem kurzen Nachscheppern.
+    "nbl-blech": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); [0, 0.07, 0.12].forEach((v, i) => { [310, 467, 725].forEach((f, k) => ton(f * h * (1 + i * 0.06), t + v, { typ: "triangle", a: 0.001, r: 0.11 - k * 0.025, laut: (0.16 - k * 0.04) * (1 - i * 0.28) })); rausch(t + v, { dauer: 0.05, f: 1150 * h, q: 1.4, a: 0.001, r: 0.045, laut: 0.24 * (1 - i * 0.3) }); }); ton(96 * h, t, { f2: 58, gleit: 0.06, r: 0.12, laut: 0.35 }); },
+    // Knochen klappern aneinander, hohl und trocken.
+    "nbl-knochen": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); let s = t; for (let i = 0; i < 6; i += 1) { ton((290 + ((i * 97) % 170)) * h, s, { f2: 190 * h, gleit: 0.02, a: 0.001, r: 0.045, laut: 0.36 - i * 0.03 }); rausch(s, { dauer: 0.018, f: 900 * h, q: 3, a: 0.0008, r: 0.015, laut: 0.26 }); s += 0.034 + ((i * 7) % 5) * 0.006; } },
+    // Sand rieselt zusammen oder wieder auf.
+    "nbl-sand": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.5, f: 1500 * h, f2: 620 * h, q: 0.7, a: 0.03, r: 0.32, laut: 0.4 }); rausch(t + 0.02, { dauer: 0.22, typ: "lowpass", f: 420 * h, r: 0.16, laut: 0.35 }); },
+    // Ein Riss springt durch den Stein.
+    "nbl-riss": (t) => { const h = 0.85 + Math.random() * 0.4; rausch(t, { dauer: 0.03, f: 1300 * h, q: 2.2, a: 0.0008, r: 0.026, laut: 0.5 }); ton(230 * h, t, { f2: 120 * h, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.3 }); },
+    // Sie zerfällt: ein dumpfer Schlag, dann poltern die Brocken.
+    "nbl-brocken": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.94 + Math.random() * 0.12); ton(120 * h, t, { f2: 44, gleit: 0.14, a: 0.001, r: 0.2, laut: 0.6 }); rausch(t, { dauer: 0.3, typ: "lowpass", f: 1500 * h, f2: 260, a: 0.002, r: 0.22, laut: 0.55 }); [0.07, 0.13, 0.2, 0.29].forEach((v, i) => { ton((190 - i * 22) * h, t + v, { f2: 80, gleit: 0.03, a: 0.001, r: 0.05, laut: 0.24 - i * 0.04 }); rausch(t + v, { dauer: 0.03, f: 700 * h, q: 1.6, a: 0.001, r: 0.025, laut: 0.2 - i * 0.03 }); }); },
+    // Die Standuhr schlägt die Stunde, tief und lang.
+    "nbl-glocke": (t) => { [[0.5, 0.16, 1.7], [1, 0.26, 1.5], [1.19, 0.14, 1.1], [1.5, 0.07, 0.8], [2, 0.1, 0.8], [2.74, 0.04, 0.35]].forEach(([k, a, r]) => ton(147 * k, t, { a: 0.003, r, laut: a })); rausch(t, { dauer: 0.03, f: 900, q: 1, a: 0.001, r: 0.025, laut: 0.2 }); },
+    // Donner: ein Schlag und ein langes Rollen.
+    "nbl-donner": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.16, typ: "lowpass", f: 2600 * h, f2: 500, a: 0.002, r: 0.13, laut: 0.55 }); rausch(t + 0.04, { dauer: 1.5, typ: "lowpass", f: 320 * h, f2: 90, q: 0.8, a: 0.05, r: 1.1, laut: 0.8 }); ton(62 * h, t + 0.02, { f2: 34, gleit: 0.7, a: 0.02, h: 0.2, r: 0.8, laut: 0.45 }); },
+    // Der Wackelkontakt: ein paar Mal Brummen, dann ein Klick.
+    "nbl-lampe": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.14, 0.22, 0.4].forEach((v, i) => ton(100 * h, t + v, { typ: "sawtooth", a: 0.004, h: 0.03 + i * 0.01, r: 0.03, laut: 0.22, tief: 900 })); rausch(t, { dauer: 0.02, f: 1600 * h, q: 2, a: 0.001, r: 0.016, laut: 0.4 }); rausch(t + 0.4, { dauer: 0.02, f: 1200 * h, q: 2, a: 0.001, r: 0.016, laut: 0.4 }); },
+    // Der Morgen: ein warmer, tiefer Akkord, der aufgeht.
+    "nbl-morgen": (t) => { [43, 50, 55, 59, 62].forEach((n, i) => ton(note(n), t + i * 0.16, { typ: "triangle", a: 0.25, h: 0.5, r: 1.3, laut: 0.17, tief: 1100 })); },
+    // Schluss: ein Tippen auf der Schulter, der Schreck, und die Lampe fällt hin.
+    "nbl-ende": (t) => { ton(170, t, { f2: 90, gleit: 0.04, a: 0.001, r: 0.08, laut: 0.5 }); ton(240, t + 0.1, { typ: "sawtooth", f2: 410, gleit: 0.09, a: 0.01, h: 0.06, r: 0.12, laut: 0.13, tief: 1000 }); [0.92, 1.06, 1.15].forEach((v, i) => { ton(300 - i * 40, t + v, { typ: "triangle", f2: 150, gleit: 0.03, a: 0.001, r: 0.07, laut: 0.4 - i * 0.12 }); rausch(t + v, { dauer: 0.035, f: 900, q: 1.5, a: 0.001, r: 0.03, laut: 0.34 - i * 0.1 }); }); rausch(t + 1.18, { dauer: 0.02, f: 1500, q: 2, a: 0.001, r: 0.016, laut: 0.3 }); },
     // === Nicht blinzeln: erzeugte Klänge – Ende ===
     // === Ringkuh: erzeugte Klänge – Anfang ===
     // Ringkuh: Sie stürmt los – zwei schwere Hufe und Erde, die wegfliegt.
@@ -3424,7 +3457,7 @@
     "liw-glied": 5, "liw-passt": 1, "liw-durch": 4, "liw-klapp": 2, "liw-trommel": 1, "liw-rollen": 3, "liw-vorhang": 6, "liw-tusch": 2, "liw-aufprall": -4, "liw-rutsch": 5, "liw-prusten": 5,
     // Loch in der Wand: Pegel – Ende
     // Nicht blinzeln: Pegel – Anfang
-    "nbl-ende": 3,
+    "nbl-schritt": 0.8, "nbl-blech": 0.5, "nbl-knochen": 2.2, "nbl-sand": 3.8, "nbl-riss": 2.2, "nbl-brocken": -3.6, "nbl-glocke": -1.2, "nbl-donner": -7.4, "nbl-lampe": 0.4, "nbl-morgen": -3.3, "nbl-ende": 1.6,
     // Nicht blinzeln: Pegel – Ende
     // Ringkuh: Pegel – Anfang
     "rku-los": -5, "rku-stoss": -4, "rku-konter": -3, "rku-scharr": 3, "rku-sturm": 0.5, "rku-muh": -3, "rku-plumps": -4, "rku-platsch": -3.5, "rku-glocke": -5, "rku-treichel": -4.5, "rku-riss": -5, "rku-bruch": -4, "rku-pfahl": -1.5, "rku-schnauf": 8, "rku-hopp": 0, "rku-ende": -2,

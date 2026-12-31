@@ -4804,7 +4804,12 @@ h2 {
   backdrop-filter: blur(10px) saturate(1.3);
   text-shadow: none;
 }
-.nbl-stage .nbl-prompt { top: calc(var(--cm-oben) + 8px); }
+/* Der Satz vor dem Start lässt den Kreis frei: hochkant darunter, quer in der Ecke links unten. */
+.nbl-stage .nbl-prompt { top: auto; bottom: calc(8px + var(--safe-bottom, 0px)); }
+@media (min-aspect-ratio: 1/1) {
+  .nbl-stage .nbl-prompt { left: calc(12px + var(--safe-left, 0px)); transform: none; max-width: min(38ch, calc(50vw - 35vh - 20px)); }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) { .nbl-stage .nbl-prompt { padding: 6px 12px; font-size: 0.82rem; } }
 .nbl-stage:not([data-phase="intro"]) .nbl-prompt { opacity: 0; }
 .nbl-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
 .nbl-feld { width: 100%; background: #1c2440; }

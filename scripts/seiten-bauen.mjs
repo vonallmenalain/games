@@ -821,7 +821,7 @@ export const SPIELE = [
   {
     seite: "nicht-blinzeln", spiel: "dontBlink", page: "nicht-blinzeln", js: "nicht-blinzeln.js",
     titel: "Nicht blinzeln", buehne: { id: "nbl-stage", klasse: "cm-stage nbl-stage" },
-    text: "Nicht blinzeln: Nachts im Museum bewegen sich die Statuen, aber nur, wo du nicht hinschaust. Im Licht deiner Lampe erstarren sie und zerbröckeln, im Dunkeln kommen sie näher, und zwar von allen Seiten.",
+    text: "Nicht blinzeln: Nachts im Museum bewegen sich die Statuen – aber nur, wo du nicht hinschaust. Im Licht deiner Lampe erstarren sie und zerbröckeln, im Dunkeln kommen sie näher, und zwar von allen Seiten.",
     baut: "das nächtliche Museum, den Lichtkegel der Lampe und die Statuen, die sich im Dunkeln bewegen",
   },
   {

@@ -517,7 +517,8 @@
     // Loch in der Wand: Eine Wand mit einem Loch in Menschenform rollt heran; antippen, wo Hände und Füsse hinmüssen.
     // Sieben Runden mit je einer neuen Regel (kippen, klappen, kopfüber, Schwarzlicht, zu zweit), dann Zugaben.
     wallPose: 9,
-    // Nicht blinzeln: PLATZHALTER dontBlink
+    // Nicht blinzeln: Nachts im Museum folgt die Lampe dem Finger; im Licht erstarren und zerbröckeln die Figuren, im
+    // Dunkeln kommen sie näher. Alle zwanzig Sekunden ein neuer Saal, um sieben geht die Sonne auf.
     dontBlink: 9,
     // Ringkuh: Kuhkampf von schräg oben – ein Wisch ist ein Stoss, wer über die Kante gerät, ist draussen; wer einer
     // Angreiferin entgegenstösst, kontert. Jeder fünfte Kampf gehört der Königin (alles gezeichnet, keine Bilder).
