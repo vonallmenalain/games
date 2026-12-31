@@ -524,7 +524,8 @@
     // Ringkuh: Kuhkampf von schräg oben – ein Wisch ist ein Stoss, wer über die Kante gerät, ist draussen; wer einer
     // Angreiferin entgegenstösst, kontert. Jeder fünfte Kampf gehört der Königin (alles gezeichnet, keine Bilder).
     cowFight: 9,
-    // Kantönligeist: PLATZHALTER cantonClaim
+    // Kantönligeist: Der Geist von Bern zieht ein Band über die Schweizer Karte; was es umschliesst, gehört ihm, wer
+    // es vorher kreuzt, wirft ihn hinaus – freie Fahrt in alle Richtungen statt Felder.
     cantonClaim: 9,
     // Lasso: Mit dem Finger eine Schlinge um die Herde ziehen – je mehr Tiere auf einmal, desto mehr zählt
     // jedes –, nie um den Stier, und bevor die Sonne weg ist; fünf Gegenden (Canvas 2D, alles von Hand gemalt).

@@ -1431,7 +1431,18 @@
     "ringkuh.grillen": { s: "a-grillen", schleife: true },
     // === Ringkuh: Klangplätze – Ende ===
     // === Kantönligeist: Klangplätze – Anfang ===
+    "kantoenligeist.hinaus": { s: "kge-hinaus" },
+    "kantoenligeist.nimm": { s: "kge-nimm" },
+    "kantoenligeist.kanton": { s: "kge-kanton" },
+    "kantoenligeist.raus": { s: "kge-raus" },
+    "kantoenligeist.wut": { s: "kge-wut" },
+    "kantoenligeist.ruf": { s: "kge-ruf" },
+    "kantoenligeist.fondue": { s: "kge-fondue" },
+    "kantoenligeist.foehn": { s: "kge-foehn" },
+    "kantoenligeist.stufe": { s: "kge-stufe" },
+    "kantoenligeist.wind": { s: "a-wind", schleife: true },
     "kantoenligeist.ende": { s: "kge-ende" },
+    "kantoenligeist.land": { s: "kge-land" },
     // === Kantönligeist: Klangplätze – Ende ===
     // === Lasso: Klangplätze – Anfang ===
     // Das Seil (Wurf, Surren, Zuziehen, Reissen), die Tiere, die Hufe der
@@ -3285,7 +3296,38 @@
     },
     // === Ringkuh: erzeugte Klänge – Ende ===
     // === Kantönligeist: erzeugte Klänge – Anfang ===
-    "kge-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Über die Grenze: Das Band spult sich mit einem weichen Zupf ab.
+    "kge-hinaus": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.96 + Math.random() * 0.08); ton(196 * h, t, { typ: "triangle", f2: 220 * h, gleit: 0.05, a: 0.002, r: 0.1, laut: 0.22 }); rausch(t, { dauer: 0.12, f: 480 * h, f2: 1150 * h, q: 1.1, a: 0.02, r: 0.07, laut: 0.16 }); },
+    // Land geholt: ein satter Stempel, dann klappt Papier um
+    "kge-nimm": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.5, Number(o?.hoehe) || 1));
+      ton(150 * h, t, { f2: 58 * h, gleit: 0.07, a: 0.002, r: 0.16, laut: 0.55 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 900 * h, f2: 260, a: 0.001, r: 0.06, laut: 0.4 });
+      for (let i = 0; i < 4; i += 1) rausch(t + 0.05 + i * 0.03 + Math.random() * 0.012, { dauer: 0.04, f: (1500 - i * 190) * h, q: 1.3, a: 0.006, r: 0.03, laut: 0.12 - i * 0.02 });
+    },
+    // Ein ganzer Kanton: zwei tiefe Marschtöne, die Trommel und ein Fahnentuch
+    "kge-kanton": (t) => {
+      [[196, 0], [262, 0.17]].forEach(([f, d]) => { ton(f, t + d, { typ: "sawtooth", tief: 900, a: 0.018, h: 0.07, r: 0.2, laut: 0.2 }); ton(f / 2, t + d, { typ: "triangle", a: 0.012, h: 0.07, r: 0.2, laut: 0.22 }); rausch(t + d, { dauer: 0.06, typ: "lowpass", f: 700, f2: 240, a: 0.001, r: 0.05, laut: 0.3 }); });
+      for (let i = 0; i < 3; i += 1) rausch(t + 0.3 + i * 0.075, { dauer: 0.07, f: 520 + i * 60, q: 0.9, a: 0.02, r: 0.045, laut: 0.12 });
+    },
+    // Ein Geist ist draussen: Das Band reisst, und ihm geht die Luft aus.
+    "kge-raus": (t, o) => {
+      const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); for (let i = 0; i < 4; i += 1) rausch(t + i * 0.022, { dauer: 0.026, f: (900 + i * 260) * h, q: 1.4, a: 0.001, r: 0.02, laut: 0.3 });
+      ton(250 * h, t + 0.09, { typ: "triangle", f2: 88 * h, gleit: 0.3, a: 0.01, h: 0.1, r: 0.2, laut: 0.26, vib: 9 }); rausch(t + 0.09, { dauer: 0.36, typ: "lowpass", f: 1100 * h, f2: 260, a: 0.02, r: 0.22, laut: 0.24 });
+    },
+    // Einer nimmt dich aufs Korn: ein kurzes, tiefes Horn
+    "kge-wut": (t, o) => { const h = Number(o?.hoehe) || 1; [[110, 0, 0.07], [131, 0.12, 0.13]].forEach(([f, d, lang]) => { ton(f * h, t + d, { typ: "sawtooth", tief: 620, a: 0.012, h: lang, r: 0.08, laut: 0.3 }); ton(f * 1.5 * h, t + d, { typ: "triangle", a: 0.012, h: lang, r: 0.08, laut: 0.1 }); }); },
+    // Ein neuer Kanton rückt aus: das Alphorn von weitem, zwei Töne
+    "kge-ruf": (t) => { [[175, 0, 0.16], [233, 0.24, 0.3]].forEach(([f, d, lang]) => { ton(f, t + d, { typ: "triangle", a: 0.05, h: lang, r: 0.22, laut: 0.24, vib: 2 }); ton(f * 2, t + d, { a: 0.07, h: lang, r: 0.18, laut: 0.05 }); }); },
+    // Fondue: Es blubbert, und die Fäden ziehen.
+    "kge-fondue": (t) => { [[130, 0], [160, 0.09], [120, 0.17], [185, 0.27], [145, 0.36]].forEach(([f, d]) => ton(f, t + d, { f2: f * 2.1, gleit: 0.06, a: 0.006, r: 0.06, laut: 0.4 })); rausch(t + 0.1, { dauer: 0.42, typ: "lowpass", f: 420, f2: 210, a: 0.08, r: 0.24, laut: 0.2 }); },
+    // Föhn: ein warmer Stoss Wind
+    "kge-foehn": (t) => { rausch(t, { dauer: 0.75, f: 260, f2: 900, q: 0.9, a: 0.2, r: 0.4, laut: 0.4 }); rausch(t + 0.12, { dauer: 0.6, typ: "lowpass", f: 320, f2: 700, a: 0.16, r: 0.36, laut: 0.24 }); ton(131, t, { typ: "triangle", f2: 196, gleit: 0.5, a: 0.12, h: 0.2, r: 0.35, laut: 0.12 }); },
+    // Die ganze Schweiz: Trommel und vier Töne hinauf, alles tief gehalten
+    "kge-stufe": (t) => { [[131, 0, 0.1], [165, 0.18, 0.1], [196, 0.36, 0.1], [262, 0.54, 0.42]].forEach(([f, d, lang]) => { ton(f, t + d, { typ: "sawtooth", tief: 950, a: 0.016, h: lang, r: 0.2, laut: 0.2 }); ton(f * 1.5, t + d, { typ: "triangle", a: 0.016, h: lang, r: 0.2, laut: 0.1 }); ton(f / 2, t + d, { typ: "triangle", a: 0.012, h: lang, r: 0.2, laut: 0.2 }); rausch(t + d, { dauer: 0.07, typ: "lowpass", f: 620, f2: 200, a: 0.001, r: 0.06, laut: 0.34 }); }); },
+    // Aus: Das eigene Band reisst, und das Horn sackt ab.
+    "kge-ende": (t) => { for (let i = 0; i < 6; i += 1) rausch(t + i * 0.026, { dauer: 0.03, f: 700 + i * 210, q: 1.3, a: 0.001, r: 0.024, laut: 0.34 }); ton(196, t + 0.2, { typ: "sawtooth", tief: 700, f2: 175, gleit: 0.1, a: 0.015, h: 0.1, r: 0.1, laut: 0.24 }); ton(165, t + 0.44, { typ: "sawtooth", tief: 600, f2: 78, gleit: 0.5, a: 0.015, h: 0.24, r: 0.34, laut: 0.28 }); ton(82, t + 0.44, { typ: "triangle", f2: 45, gleit: 0.5, a: 0.015, h: 0.2, r: 0.3, laut: 0.24 }); },
+    // Kein Land mehr: Der Koffer schnappt zu, zwei müde Töne
+    "kge-land": (t) => { rausch(t, { dauer: 0.05, typ: "lowpass", f: 1300, f2: 400, a: 0.001, r: 0.04, laut: 0.45 }); ton(120, t, { f2: 60, gleit: 0.06, a: 0.002, r: 0.12, laut: 0.4 }); rausch(t + 0.13, { dauer: 0.03, f: 1400, q: 2, a: 0.001, r: 0.025, laut: 0.24 }); [[175, 0.34, 0.16], [131, 0.62, 0.3]].forEach(([f, d, lang]) => ton(f, t + d, { typ: "triangle", f2: f * 0.94, gleit: lang + 0.1, a: 0.03, h: lang, r: 0.24, laut: 0.3 })); },
     // === Kantönligeist: erzeugte Klänge – Ende ===
     // === Lasso: erzeugte Klänge – Anfang ===
     // Das Seil fliegt: ein Hauch, der anschwillt und weg ist.
@@ -3509,7 +3551,7 @@
     "rku-los": -5, "rku-stoss": -4, "rku-konter": -3, "rku-scharr": 3, "rku-sturm": 0.5, "rku-muh": -3, "rku-plumps": -4, "rku-platsch": -3.5, "rku-glocke": -5, "rku-treichel": -4.5, "rku-riss": -5, "rku-bruch": -4, "rku-pfahl": -1.5, "rku-schnauf": 8, "rku-hopp": 0, "rku-ende": -2,
     // Ringkuh: Pegel – Ende
     // Kantönligeist: Pegel – Anfang
-    "kge-ende": 3,
+    "kge-hinaus": 6, "kge-nimm": -0.5, "kge-kanton": -1.1, "kge-raus": 0.5, "kge-wut": -3, "kge-ruf": -5, "kge-fondue": 2.4, "kge-foehn": 3, "kge-stufe": -2.9, "kge-ende": -2.3, "kge-land": -3.3,
     // Kantönligeist: Pegel – Ende
     // Lasso: Pegel – Anfang
     "las-wurf": 9, "las-fang": -1, "las-knall": 5, "las-leer": 6, "las-riss": 7, "las-muh": -5, "las-schaf": 2,
