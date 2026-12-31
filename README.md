@@ -11569,6 +11569,398 @@ gemalt und die Grafikkarte einmal weg, alle Klänge, der Stillstand nach dem End
 und die Tafel, ohne WebGL 2, zweimal Zuschauen, ein sehr langer Flug in der
 Aufzeichnung und der Multiplayer mit verlorenen Zügen.
 
+### Rückstoss (Dezember 2026)
+
+**Rückstoss** (`rueckstoss.js`, `recoil`): Eine Kanonierin schwebt über dem
+Dorffest, und ihr Rohr ist ihr einziger Antrieb. Wer tippt, schiesst dorthin und
+fliegt in die Gegenrichtung davon. Drei Schuss sind im Rohr, jeder Treffer füllt
+es ganz auf. Der Schuss geht durch alles hindurch: ein Ballon gibt 1 Punkt, zwei auf
+einer Linie 3, drei 6, vier 10. Bis zum ersten Schuss schwebt sie; danach steigt das
+Bild mit und sinkt nie wieder, und wer unten hinausfällt, ist fertig.
+
+Alle 24 Einheiten beginnt eine neue Gegend (5 Punkte): Dorffest, über den Wolken
+(Wind), Rabenschlucht (Raben schauen erst am Rand herein, picken Ballone weg, geben
+abgeschossen 2 Punkte), Gewitter (Wolken laden gut eine Sekunde lang sichtbar auf,
+dann schlägt es senkrecht ein), Abendrot (auf Heissluftballonen kann man landen, das
+Rohr ist voll, der Ballon sinkt weg) und Weltraum (sie fällt langsamer, Satelliten,
+grosse Wetterballone zählen doppelt). Danach beginnt es von vorn, nachts und
+schneller. Ist länger als 0,3 Sekunden kein Ballon unter ihr, steigt einer auf
+(`leerSeit`): Wer noch einen Schuss hat, findet bald wieder ein Ziel.
+
+Alles ist gezeichnet, es gibt keine Bilddateien. Was in Mengen vorkommt, wird
+einmal in fester Grösse gemalt und dann auf ganze Bildpunkte gelegt (`lege`,
+`inGroesse`), der Himmel je Gegend einmal ganz (`himmelMalen`, nur der jetzige und
+der nächste bleiben). Vergrössert gelegt brauchte ein Bild gut dreimal so lang.
+
+**Klänge** (`rueckstoss.*`, 21 Plätze): dreizehn erzeugte (`rks-*`), vier geteilte und
+vier Kulissen, die mit der Gegend wechseln (`kulissenTakt`).
+
+**Aufzeichnung** (Fassung `z1`): jeder Schuss als Zug, a der Schritt (60 je Sekunde),
+b die Richtung in 4096steln eines Kreises, c Nummer und Art. Ein Tipp mit leerem
+Rohr steht nicht darin.
+
+**Prüfung** (Block 4g123): die Lernkurve in vier Güten und sechs blinde Muster, jede Regel
+einzeln am Kern, nie lange ohne Ballon in Reichweite, kein Rabe aus dem Nichts, echte
+Finger, Maus und Leertaste auf vier Bildschirmen, alle Gegenden gemalt, jedes Ende
+mit Grund und Rechnung auf der Tafel, derselbe Lauf überall und beim Zuschauen.
+
+### Lavaflucht (Dezember 2026)
+
+Im Garten bricht der Vulkan aus, und der Maulwurf muss hinunter. **Die Lava
+fliesst durch genau den Gang, den er gräbt: gerade hinunter schneller, als er
+graben kann, um die Ecke nur noch langsam.** Wer stur nach unten gräbt, ist nach
+elf Sekunden eingeholt; wer in Kehren gräbt, Wasser anzapft und trotzdem Gold
+mitnimmt, kommt weit.
+
+**Steuerung:** Er gräbt immer. Der Finger zieht ihn, egal wo er liegt: Es zählt
+die Richtung vom Aufsetzen aus, und der Anker läuft nach. Loslassen heisst
+weitergraben, ein blosser Tipp gräbt zum Tipp hin. Die Maus führt ohne Klick,
+Pfeile und WASD gehen auch schräg.
+
+**Punkte:** 1 je Meter Tiefe, 25 je Gold, 60 je Edelstein.
+
+**Acht Schichten**, jede mit einer neuen Sache: Garten, Lehm (Wasser: Lava wird
+zu Stein, der langsam wieder schmilzt), Alte Mine (offene Stollen, durch die auch
+die Lava schiesst, und die Lore voll Gold), Saurierfriedhof (Knochen im Weg),
+Kristallhöhlen (Edelsteine in grossen Hohlräumen), Faule Erde (Gas, das
+explodiert, sobald Lava es berührt), Unterirdischer See, Tiefer Fels (Brocken,
+die fallen, wenn man sie untergräbt; sie verstopfen den Gang oder treffen einen).
+Danach kommen sie gemischt und härter. Nach unten führt immer ein Weg ohne Stein.
+
+**Der Kern** (`lavaflucht.js`, `lavaEscape`) ist ein Feld aus Zellen, 72 breit, im
+Ring von 512 Zeilen: Erde, Luft, Fels, Lava, Wasser, Stein, Gas, Feuer. Die Lava
+rechnet 33 bis 40 Takte in der Sekunde (`lavaTempo`), fällt, läuft schräg und zur
+Seite, drückt nach (auch über einen Buckel) und frisst sich mit der Zeit nach
+unten durch die Erde (`lavaFrass`). Einzelne Tropfen kühlen ab; erst drei Zellen
+Lava am Maulwurf sind das Ende. Aufgezeichnet wird die Richtung in 64 Stufen.
+
+**Das Bild:** Die Erde liegt vorgemalt in zwei Ringen (vorn mit weichen Rändern,
+hinten die Rückwand der Gänge), neu gemalt werden nur Kacheln, in denen sich
+etwas geändert hat. Dazwischen fliessen Lava und Wasser, darüber liegt das Licht:
+Die Glut leuchtet durch die Gänge voraus, bevor man die Lava sieht. Noch ohne
+gemalte Bilder: Alle Dinge stehen in `dingeMalen` und lassen sich dort ersetzen.
+
+**Gemessen** (Pilot, je 60 Runden, Median): Neuling 46 s und 600 Punkte, geübt
+62 s und 1000, Könner 99 s und 2200. Blind hin und her gibt höchstens die Hälfte
+des Neulings.
+
+### Loch in der Wand (Dezember 2026)
+
+**Loch in der Wand** (`loch-in-der-wand.js`, `wallPose`) ist eine Fernsehshow: Eine
+Wand rollt heran, darin ein Loch in Menschenform. Man tippt an, wo Hände und Füsse
+hinmüssen. Stimmt die Haltung, schiesst die Wand sofort heran, und die nächste
+kommt. Stimmt sie nicht, bis die Wand da ist, klebt der Kandidat daran, rutscht
+ins Becken, und es ist aus. Was nicht passte, bleibt an der Wand kleben und steht
+auch auf der Tafel.
+
+**Der Handgriff:** Arme haben fünf Stellungen, Beine drei (`K.ARM`, `K.BEIN`). Der
+nächste Ort, an den eine Hand oder ein Fuss dieser Seite kommt, sagt, welches Glied
+gemeint ist (`naechstesGlied`); wer den Finger liegen lässt und zieht, behält es,
+und jeder Finger hat sein eigenes (`greif`). Ein Tipp, während man durchs Loch
+fliegt, gilt für die nächste Wand (`nachholen`). Am Computer geht es mit der Maus
+oder mit Q/A und E/D für die Arme, Y und C für die Beine; zu zweit hat die rechte
+Figur U/J, O/L, M und den Punkt. Links im Bild ist immer links, auch kopfüber.
+
+**Ob es passt, sagt der Schatten:** Er liegt auf der Wand, wo die Glieder jetzt
+sind. Was stimmt, liegt im Loch und verschwindet darin; was falsch steht, liegt
+dunkel daneben. Farbige Rahmen braucht es dafür nicht. Den ersten zwei Wänden
+hilft in den ersten drei Runden ein blasses Glied (`maleHilfe`).
+
+**Punkte:** je Wand 5, je Runde 2 mehr, dazu bis zu 10, je früher es passt (`durch`).
+
+**Runden** (`RUNDEN`, `neueRunde`): fünf Wände, dann fällt der Vorhang, dahinter
+wechselt die Kulisse, und die nächste Regel wird angesagt.
+
+| Runde | Regel | Kulisse |
+|---|---|---|
+| 1 Aufwärmen | keine | Abendshow |
+| 2 Kippwände | kommen schief und drehen sich erst unterwegs gerade | Jahrmarkt |
+| 3 Klappwände | klappen einmal um, dann gilt ein anderes Loch; wer vorher passt, ist durch | Western |
+| 4 Kopfüber | der Kandidat hängt am Seil, das Loch auch | Zirkus |
+| 5 Schwarzlicht | nur Umriss, Handschuhe, Schuhe und Helm leuchten | Disco |
+| 6 Zu zweit | zwei Löcher, zwei Figuren, beide stellen | Alpen |
+| 7 Finale | kippen und klappen durcheinander | Glitzer |
+| ab 8 Zugabe | gewürfelt: kopfüber, Schwarzlicht, zu zweit oder pur, dazu kippen und klappen | je nachdem |
+
+Wie lange eine Wand braucht, steht in `dauer(n)`: 6,2 Sekunden für die erste, 3,3
+für die zehnte, 1,9 für die dreissigste, 1,3 für die sechzigste. Auch danach wird
+es immer noch schneller. Die erste Wand mit einer neuen Regel lässt etwas mehr Zeit.
+Die Wände hängen nur an der Saat, nicht daran, wie gespielt wird (`vorschau`).
+
+| Pilot | Punkte (unteres Viertel, Mitte, oberes Viertel) | Zeit (Mitte) |
+|---|---|---|
+| Neuling | 129 / 154 / 180 | 39 s |
+| geübt | 393 / 496 / 551 | 68 s |
+| Könner | 959 / 1185 / 1390 | 98 s |
+| fast fehlerlos | 3289 / 3789 / 4578 | 171 s |
+
+Nichts tun und Hin-und-her bringen 0 Punkte, blind alle Stellungen durchzählen 14.
+
+**Das Bild** ist Canvas 2D in echter Perspektive: `zuBild(x, y, d)` stellt ein Ding
+in die Tiefe d (1 ist bei der Figur, `D0` dort, wo die Wände herkommen). Je Kulisse
+wird einmal gemalt (`malKulisse`, `HINTEN`, `THEMEN`), auch die Platten der Wände
+(`malTafel`) und der Vorhang; je Bild kommen Licht, Wand, Figuren und Wasser dazu.
+Jedes Ding hat eine eigene Funktion (`maleFigur`, `maleKopf`, `maleModerator`,
+`maleWand` …), an deren Stelle später Bilder treten können. Der Kandidat schaut
+der Wand entgegen, man sieht ihn von hinten; vor dem Vorhang dreht er sich um.
+
+**Klänge** (`lochwand.*`): elf selbst gebaute (Stoff, Riegel, Trommel, Samt, Tusch
+und der Aufprall), dazu ein Platsch, ein Raunen, Applaus und das Murmeln der Ränge.
+Die Trommel schlägt nur, solange die Haltung nicht stimmt, und immer dichter.
+
+**Aufzeichnung** (Fassung `z1`): Züge, a der Schritt (60 je Sekunde), b Figur × 32 +
+Glied × 8 + Stellung, c Nummer und Art (`meldeZug`).
+
+**Prüfung** (Block 4g125): je Runde genau die angesagte Regel, nie zweimal dieselbe
+Haltung, immer schneller; Punkte früh und spät, das Umklappen, der Name des Glieds;
+im Browser jeder Ort von Hand und Fuss mit echten Zeigern, aufrecht, kopfüber und
+zu zweit, Ziehen, zwei Finger, Tasten, der Tipp während des Durchflugs, und dass auf
+vier Bildschirmen Loch, Schalter und Wasser Platz haben.
+
+### Nicht blinzeln (Dezember 2026)
+
+Nachts im Museum: Der Wächter steht mitten in einer Rotunde, und seine Lampe
+folgt dem Finger. **Was in ihrem Licht steht, erstarrt und zerbröckelt. Was im
+Dunkeln steht, kommt näher, und zwar umso schneller, je länger niemand
+hinschaut.** Wer bei ihm ankommt, tippt ihm auf die Schulter, und die Runde ist
+aus.
+
+**Steuerung:** Die Lampe zeigt vom Wächter zum Finger, sofort, egal wie weit weg
+er liegt; losgelassen bleibt sie stehen. Die Maus führt auch ohne Klick, A und D
+oder ← und → drehen.
+
+**Punkte:** am Rand einer, auf dem farbigen Teppichring zwei, zum Greifen nah
+drei – und nah zerbröckelt eine Figur auch rascher. Ritter zählen doppelt. Auf der
+Tafel steht, woher die Punkte kamen.
+
+**Die Säle** wechseln alle 20 Sekunden mit dem Schlag der Uhr. Beim Schlag steht
+alles still; was im alten Saal noch steht, bleibt dort (`SAELE`, `kommen`).
+
+| Uhr | Saal | neu |
+| --- | --- | --- |
+| Mitternacht | Antikensaal | Marmorstatuen |
+| 1 | Rüstkammer | Ritter: brauchen fast doppelt so viel Licht |
+| 2 | Säulenhalle | hinter Säulen kommt kein Licht hin; einmal je Saal ein Blitz, in dem alles erstarrt |
+| 3 | Dinosaal | ein Skelett schleicht im Kreis; Licht auf einem Knochen hält es an, ohne Schädel fällt es zusammen |
+| 4 | Spiegelsaal | ein Spiegel wirft den Strahl auf die andere Seite; Spiegelbilder kommen zu zweit; die Lampe hat einen Wackelkontakt |
+| 5 | Gemäldegalerie | drei steigen aus demselben Rahmen und gehen auseinander |
+| 6 | Ägyptensaal | Mumien werden zu Sand und stehen einmal wieder auf, Katzen sind schnell |
+| 7 | – | die Sonne geht auf: alles zerfällt, +10; danach beginnt die zweite Nacht, gemischt und schneller |
+
+**Eine Regel für alles Licht** (`beleuchtet`): Kegel, Rückwurf im Spiegel, Blitz
+und Morgen halten gleich an und machen gleich Risse. Risse kommen erst nach
+`GLUT` (8 Schritte) am Stück: Wer die Lampe nur im Kreis wirbelt, hält niemanden
+auf. Neue Figuren erscheinen nie im Licht, nur hinter Säulen, wo es ohnehin
+nicht hinkommt.
+
+**Bild:** Jeder Saal wird zweimal vorgemalt, bei Licht und bei Nacht
+(`saalBild`); der Kegel zeigt einen Ausschnitt des hellen. Der Kreis bis zum
+Messingrand ist auf jedem Bildschirm ganz zu sehen, auf dem Rand läuft die Stunde
+herum. Jede Figur ist eine Zeichnung (`MALE`) in sieben Haltungen, aus der ein
+Bild im Licht und ein Schattenriss werden (`sprite`): Dort können später gemalte
+Bilder stehen. Die Haltung wechselt nur, während sie im Dunkeln vorrückt – im
+Licht steht sie jedes Mal anders da als vorhin.
+
+**Klänge** (`nichtblinzeln.*`, elf erzeugte und zwei Schleifen): Schritte,
+Blech und Knochen hört man im Dunkeln, sobald etwas auf dem Teppich ist; das Herz
+klopft mit der Nähe.
+
+**Prüfung** (Block 4g126): alle Regeln einzeln am Kern, wer in welchem Saal
+steht, blindes Kreisen und Zappeln, Finger, Maus und Tasten, der ganze Kreis auf
+fünf Bildschirmen, ohne dass der Satz vor dem Start darüberliegt, und jede Figur
+als Schluss.
+
+### Ringkuh (Dezember 2026)
+
+**Ringkuh** (`ringkuh.js`, `cowFight`) ist ein Walliser Kuhkampf von schräg oben.
+Ein Wisch, und die eigene Kuh (rotes Halsband, Blesse, weisse Socken) stürmt in
+diese Richtung los; wer über die Kante des Rings gerät, ist draussen. Nach jedem
+Stoss ist sie gut eine Viertelsekunde gebunden, und wer ins Leere stösst, rutscht
+weit: Der eigene Schwung ist die grösste Gefahr. Hinausgestossene Kühe landen im
+Heuhaufen, im Brunnen oder im Matsch und trotten beleidigt davon.
+
+**Kontern** ist das Können: Wer angreift, scharrt vorher mit dem Huf und senkt den
+Kopf. Solange sie scharrt, steht sie von vorn wie ein Fels (von der Seite nicht).
+Stösst man ihr im Sturm entgegen, fliegt sie viel weiter und zählt doppelt.
+
+**Gegnerinnen** (`WESEN`, Punkte in Klammern): die Junge (1, leicht und flink), die
+Eringerin (1), die Schwere (3, träge, aber auszukontern), die Schlaue (2, weicht dem
+ersten Stoss seitlich aus), die Zwillinge (2, greifen gemeinsam an), die Sture (2,
+steht am Rand und wartet) und in jedem fünften Kampf die Königin (5, drei Angriffe
+nacheinander, dann ist sie müde und leicht). Punkte: Wert × 2 beim Konter × die
+wievielte innert 1,4 Sekunden. Die ersten zehn Kämpfe sind immer gleich
+aufgestellt, danach entscheidet die Saat (`aufstellung`), für alle gleich.
+
+**Gegenden** wechseln alle fünf Kämpfe: Alpwiese, Regen (Schlamm, man rutscht
+weiter), Arena, Moorhügel (Stücke der Kante reissen zwei Sekunden vorher ein und
+brechen dann ab), Abend (drei Laternenpfähle: Wer hineinrennt, ist benommen),
+Schnee (am glattesten), dann von vorn mit mehr Wucht. Dauert ein Kampf länger als
+zehn Sekunden, wird der Ring enger; zum nächsten ist er wieder ganz. Darum lohnt es
+sich nicht, nur in der Mitte zu stehen.
+
+**Steuerung**: Ein Stoss löst schon nach 15 Bildpunkten Weg aus, nicht erst beim
+Loslassen. Ein langer Wisch ist ein Stoss; eine neue Richtung oder eine kurze Ruhe
+macht den nächsten scharf. Kommt er zu früh, gilt er gleich nach der Sperre
+(`wunsch`). Am Computer zieht man mit der Maus oder nimmt Pfeile und WASD, zwei
+zugleich gehen schräg: Innert fünf Schritten lenkt ein zweiter Zug den ersten noch
+um. Die Richtung ist auf 1024 Teile gerundet und meint, was man auf dem Bildschirm
+sieht (die schräge Sicht ist eingerechnet).
+
+**Bild**: ohne Bilddateien. Eine Kuh ist eine kleine Puppe aus Ellipsoiden
+(`maleKuh`), die je Bild gedreht, geneigt und auf die Fläche geworfen wird; darum
+stimmt sie aus jeder Richtung, auch kopfüber im Heu. Gegend, Ring und Leute sind je
+Gegend einmal vorgemalt (`welt`), die nächste einen Kampf früher (`vorausBauen`).
+Die Leute werden Punkt für Punkt kopiert, nie skaliert: So kosten sie kaum Malzeit.
+
+**Klänge** (`ringkuh.*`, 22 Plätze): 16 erzeugte (Stösse, Hufe, Muhen, Glocken je
+Kuh), dazu Staunen, Jubel und Raunen aus vorhandenen Aufnahmen und Regen, Grillen
+und Wind, je nach Gegend. Das Raunen folgt dem, was im Ring geschieht.
+
+**Aufzeichnung** (`z1`): jeder Stoss mit Schritt und Richtung.
+
+**Prüfung** (Block 4g127): Lernkurve und blinde Muster, dann jede Regel einzeln in
+gestellten Lagen: Sperre und Rutschweg, Konter, eingestemmte Hufe, Reihe, Königin,
+Schlaue, Zwillinge, Sture, Gewicht, bröckelnde Kante, Laternenpfahl, enger Ring,
+Aufstellung. Im Browser auf vier Bildschirmen: der ganze Ring im Bild, ein langer
+Wisch gleich ein Stoss, acht Richtungen, Tasten und alle sechs Gegenden.
+
+### Kantönligeist (Dezember 2026)
+
+**Kantönligeist** (`kantoenligeist.js`, `cantonClaim`): eine Papierkarte der
+Schweiz, und du bist der Geist von Bern. **Der Finger zieht die Richtung, der
+Geist läuft von selbst.** Im eigenen Land ist er sicher. Draussen zieht er ein
+Band hinter sich her; kommt er damit heim, klappt alles Umschlossene rot um.
+Kreuzt vorher jemand das Band, ist die Runde aus. Umgekehrt gilt es auch: Wer
+ein fremdes Band durchfährt, ist den Rivalen los, und dessen Land wird frei.
+
+**Keine Felder, keine Ecken.** Gerechnet wird mit freien Richtungen (64 Stufen,
+Wendekreis 0,7 Einheiten, 1 Einheit = 10 km). Wem was gehört, steht in einem
+feinen Raster von 1,25 km (`B` × `H`); gemalt werden daraus runde Umrisse
+(`umriss`), damit man die Zellen nie sieht. Die 26 Kantone stehen als Umrisse im
+Kern (`KANTONE`); wer die Karte ändert, prüft mit dem Block 4g128, ob die Orte
+noch im richtigen Kanton liegen.
+
+**Punkte:** 1 je Tausendstel der Schweiz, 20 je (fast) ganzen Kanton, 15 je
+hinausgeworfenen Geist, 250 für drei Fünftel des Landes; danach beginnt die
+Karte neu, mit wacheren Gegnern. Was du schon einmal hattest, zählt noch ein
+Viertel – sonst lohnt es sich, dasselbe Land im Kreis zu holen und zu verlieren.
+
+**Die anderen** (`ARTEN`: Bauer, Jäger, Nimmersatt, Flinker) schlafen am Anfang
+und wachen gestaffelt auf. Ab 17 s kommt alle 19 s einer dazu, angekündigt durch
+seinen pochenden Kanton und ein fernes Alphorn. Wer dich jagt, trägt ein rotes
+Ausrufezeichen und zeigt sich am Bildrand, bevor er im Bild ist. Ein ganz kurzes
+Band (`NACHSICHT`, rund 2 Einheiten) kann noch niemand kreuzen. Je länger es
+wird, desto mehr Geister kommen; wer daheim hockt, wird nach einer Weile
+eingekreist (`einkreisen`). Alle 15 s liegt etwas auf der Karte: Beim **Fondue**
+bleiben die anderen kleben, der **Föhn** macht dich schneller.
+
+Simuliert mit Händen, die spät sehen und zittern (`kern.pilot`), 60 Läufe je
+Zeile, Median:
+
+| Güte | Runde | Punkte |
+| --- | --- | --- |
+| Neuling | 41 s | 334 |
+| geübt | 74 s | 553 |
+| Könner | 99 s | 763 |
+| fehlerlose Hand | 103 s | 776 (bestes Zehntel ab 1326) |
+
+Nichts tun trägt 0 Punkte. Kleine Kreise, Vierecke und Pendeln halten rund
+100 s, bringen aber höchstens gut die Hälfte des Neulings. Ein grosser Kreis,
+blind immer weiter gefahren (Radius 45 km), kommt auf knapp neun Zehntel – das ist
+allerdings schon eine Schlaufe um neues Land, also das Spiel selbst.
+
+### Lasso (Dezember 2026)
+
+**Lasso** (`lasso.js`, `lassoLoop`) ist ein Spiel mit einem einzigen
+Handgriff: Mit dem Finger zieht man ein Seil um die Tiere auf der Weide.
+Kreuzt es sich selbst, oder lässt man nahe am Anfang los, zieht sich die
+Schlinge zu. **Punkte** gibt der Wert aller Tiere mal ihre Zahl: Schaf und
+Kalb 1, Kuh 2, Pferd 3, das goldene Pferd 10. Ein Schaf allein ist 1 Punkt,
+fünf auf einmal sind 25 – der Reiz ist immer das eine Tier dort drüben, das
+man noch mitnehmen möchte.
+
+Zu Ende ist die Runde aus zwei Gründen. Ist ein **Stier** mit in der
+Schlinge, reisst er den Reiter aus dem Sattel und zieht ihn am Seil aus dem
+Bild. Und die **Sonne** ist die Uhr: Sie sinkt, immer etwas schneller, und
+jeder Fang hebt sie wieder, grosse Fänge mehr, mit der Zeit alle weniger. An
+ihr hängt das ganze Licht – der Himmel wird rot, die Schatten werden lang,
+am Schluss leuchten nur noch die Augen der Tiere.
+
+Damit es gerecht bleibt: Loslassen ist immer sicher (um einen Stier schliesst
+sich die Schlinge nur, wenn man sie selbst zuzieht). Ein Tier zählt noch,
+wenn seine Mitte 0,3 Einheiten neben dem Seil liegt; ein Stier erst, wenn er
+0,32 Einheiten tief drin steht. Das Seil ist 21 Einheiten lang – wird es
+länger, rutscht sein Anfang nach. Wer langsam zieht, dem laufen die Tiere
+davon: Nach einer Viertelminute erschrecken sie vor dem Finger, je später,
+desto weiter weg, und immer geradeaus von ihm fort.
+
+Dazu kommen, der Reihe nach: der erste Stier (8 s), ein Staubwall, der alle
+21 s die Gegend wechselt, ein Hund, der ein paar Sekunden lang eine Herde eng
+beisammenhält (25 s), das goldene Pferd (33 s), Stiere, die beim Anblick des
+Seils scharren und es dann zerreissen (39 s), und die Stampede: Erst grollt
+und staubt es am Rand, dann rennen gut zehn Tiere durchs Bild, ein Stier oder
+zwei mittendrin (47 s). Die Gegenden: Prärie, Canyon (Felsen, um die alle
+herumgehen), Furt (im Wasser ist alles langsam), Gewitter (Blitze jagen die
+Herden auseinander), Nacht am Lagerfeuer (der Mond statt der Sonne), dann von
+vorn.
+
+Der Kern steht zwischen `KERN-ANFANG` und `KERN-ENDE`: Er bekommt alle 33 ms
+den Finger in Sechzehnteln einer Einheit, glättet daraus das Seil
+(quadratische Bögen über die Halbpunkte) und prüft damit Kreuzung und
+Inhalt – es ist dieselbe Linie, die man sieht. Alles im Bild ist von Hand
+gemalt: Jede Haltung eines Tiers entsteht einmal (`MAL`, `figur`), mit Licht
+von oben und Umriss, und wird dann nur aufgelegt; ihr Schattenriss ist
+zugleich der Schatten. Die Gegenden malt `landMalen` in kleinen Stücken
+voraus, damit der Wechsel nicht stockt.
+
+Gemessen mit nachgebildeten Spielern (61 Runden je Güte, im Median): Neuling
+43 s und 623 Punkte, geübt 70 s und 1822, Könner 94 s und 3144, fehlerlos
+125 s und 4765. Ein Drittel bis die Hälfte endet am Stier, der Rest an der
+Dunkelheit. Ohne Eingabe ist es nach 18 s dunkel; blindes Kreisen oder
+Kritzeln bringt höchstens ein Drittel dessen, was ein Neuling holt.
+
+### Planetensuppe (Dezember 2026)
+
+**Planetensuppe** (`planetensuppe.js`, `planetSoup`) ist ein Teller voll
+Weltraum mit der Sonne in der Mitte. Auf der Umlaufbahn wartet immer ein
+Himmelskörper: Ziehen führt ihn rundherum (der Finger zeigt von der Sonne aus,
+wo er steht), loslassen lässt ihn zur Sonne fallen. Zwei gleiche verschmelzen
+zum nächstgrösseren: Asteroid, Mond, Mars, Venus, Erde, Neptun, Saturn,
+Jupiter. Zwei Jupiter geben eine Supernova, die ringsum alles wegräumt. Wer mit
+der Mitte gut zwei Sekunden über den Rand ragt, treibt davon, und die Runde ist
+aus. Am Computer führt die Maus, ein Klick wirft; Pfeile drehen, die Leertaste
+wirft.
+
+- **Punkte:** 1, 3, 6, 10 … nach der Stufe, die entsteht. Trifft der Wurf gleich
+  seinesgleichen, zählt es doppelt, und jede Verschmelzung, die daraus folgt,
+  einmal mehr. Eis gibt 5, das Miniloch je Nachbar Stufe + 1, die Supernova 150.
+- **Kurze Runden:** Am Anfang liegen schon sieben Körper um die Sonne. Wer
+  zögert, dem fällt der Wartende von selbst; die Frist (ein Bogen um ihn herum)
+  schrumpft von gut 4 auf gut 1 Sekunde. Ab der 45. Sekunde bläht sich die
+  Sonne zum Roten Riesen auf, und mit der Zeit kommen grössere Brocken.
+- **Abwechslung** alle 17 bis 10 Sekunden, angekündigt: Ein Löffel rührt um
+  (Pfeile zeigen seinen Weg), ein Strudel dreht alles, die Sonne kocht über, oder
+  es kommt ein Miniloch zum Werfen, das bis zu vier Nachbarn schluckt.
+  Eisbrocken verschmelzen nie, sie zerspringen, wenn nebenan etwas verschmilzt.
+  Solange gerührt wird, steht die Uhr für alle, die über den Rand ragen.
+- **Der Haufen** rechnet als Kreise, die sich auseinanderschieben: je Schritt
+  zweimal fallen, dann neunmal in fester Reihenfolge die Überlappungen lösen;
+  die Geschwindigkeit ist der Weg, der übrig bleibt. So schaukelt sich nichts auf.
+  Was eine Weile kaum vorankommt, liegt still, bis es jemand anstösst oder
+  darunter etwas verschwindet (`wecke`). Die Reibung ist wichtig für den Reiz:
+  Ohne sie fliesst alles gleichmässig auseinander, und es ist egal, wohin man
+  wirft.
+- **Aufzeichnung:** Züge WURF und FALL, p ist der Winkel (4096 Stufen). Auch der
+  Fall nach Ablauf der Frist ist eine Handlung, damit sein Winkel mitkommt; der
+  Kern lässt ihn nur dann selbst fallen, wenn niemand etwas meldet. Das Zielen
+  steht nicht in der Aufzeichnung: Beim Zuschauen gleitet der Wartende zum
+  nächsten bekannten Wurf.
+- **Lernkurve** (Median des Piloten): Neuling 79 s und 350 Punkte, geübt 89 s und
+  600, Könner 125 s und 1000. Blind werfen trägt höchstens 200 Punkte weit.
+- **Bild:** Jeder Himmelskörper ist eine einmal gemalte Kugel (`OBERFLAECHE`),
+  darüber liegt ein Schatten, der sich nach der Sonne dreht (`SCHATTEN`). Wer
+  gemalte Bilder einsetzen will, tauscht die Einträge in `KUGEL`.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

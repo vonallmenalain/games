@@ -1345,6 +1345,160 @@
     "rakete.welt": { d: "rakete-welt" },
     "rakete.crash": { d: "rakete-crash" },
     // === Boxenstopp: Klangplätze – Ende ===
+    // === Rückstoss: Klangplätze – Anfang ===
+    "rueckstoss.schuss": { s: "rks-schuss" },
+    "rueckstoss.platz": { s: "rks-platz" },
+    "rueckstoss.reihe": { s: "rks-reihe" },
+    "rueckstoss.leer": { s: "rks-leer" },
+    "rueckstoss.rabe": { s: "rks-rabe" },
+    "rueckstoss.federn": { s: "rks-federn" },
+    "rueckstoss.fluegel": { s: "flatter" },
+    "rueckstoss.funk": { s: "rks-funk" },
+    "rueckstoss.blech": { s: "rks-blech" },
+    "rueckstoss.rand": { s: "rks-rand" },
+    "rueckstoss.boee": { s: "boee" },
+    "rueckstoss.laden": { s: "rks-laden" },
+    "rueckstoss.blitz": { s: "donner" },
+    "rueckstoss.landung": { s: "whomp-weich" },
+    "rueckstoss.gegend": { s: "rks-gegend" },
+    "rueckstoss.fall": { s: "rks-fall" },
+    "rueckstoss.ende": { s: "rks-ende" },
+    "rueckstoss.wind": { s: "a-wind", schleife: true },
+    "rueckstoss.fest": { s: "a-publikum", schleife: true },
+    "rueckstoss.regen": { s: "a-regen", schleife: true },
+    "rueckstoss.all": { s: "a-weltraum", schleife: true },
+    // === Rückstoss: Klangplätze – Ende ===
+    // === Lavaflucht: Klangplätze – Anfang ===
+    "lavaflucht.ende": { s: "lvf-ende" },
+    "lavaflucht.grollen": { s: "a-grollen", schleife: true },
+    "lavaflucht.graben": { s: "a-kies", schleife: true },
+    "lavaflucht.ausbruch": { s: "lvf-ausbruch" },
+    "lavaflucht.gold": { s: "lvf-gold" },
+    "lavaflucht.edelstein": { s: "lvf-edelstein" },
+    "lavaflucht.zisch": { s: "lvf-zisch" },
+    "lavaflucht.schmilzt": { s: "lvf-schmilzt" },
+    "lavaflucht.knall": { s: "lvf-knall" },
+    "lavaflucht.wackelt": { s: "lvf-wackelt" },
+    "lavaflucht.brocken": { s: "lvf-brocken" },
+    "lavaflucht.schicht": { s: "lvf-schicht" },
+    // === Lavaflucht: Klangplätze – Ende ===
+    // === Loch in der Wand: Klangplätze – Anfang ===
+    // Eine Fernsehshow: Stoff, Holz, Trommel, Wasser und ein Publikum. Je Handgriff
+    // ein dumpfer Tupf (voller, wenn das Glied stimmt), das Einrasten ist tief.
+    "lochwand.glied": { s: "liw-glied" },
+    "lochwand.passt": { s: "liw-passt" },
+    "lochwand.durch": { s: "liw-durch" },
+    "lochwand.klapp": { s: "liw-klapp" },
+    "lochwand.trommel": { s: "liw-trommel" },
+    "lochwand.rollen": { s: "liw-rollen" },
+    "lochwand.vorhang": { s: "liw-vorhang" },
+    "lochwand.tusch": { s: "liw-tusch" },
+    "lochwand.applaus": { s: "pri-applaus" },
+    "lochwand.aufprall": { s: "liw-aufprall" },
+    "lochwand.raunen": { d: "drehtuer-ooh" },
+    "lochwand.rutsch": { s: "liw-rutsch" },
+    "lochwand.platsch": { d: "platsch" },
+    "lochwand.prusten": { s: "liw-prusten" },
+    "lochwand.raenge": { s: "a-publikum", schleife: true },
+    // === Loch in der Wand: Klangplätze – Ende ===
+    // === Nicht blinzeln: Klangplätze – Anfang ===
+    "nichtblinzeln.schritt": { s: "nbl-schritt" },
+    "nichtblinzeln.blech": { s: "nbl-blech" },
+    "nichtblinzeln.knochen": { s: "nbl-knochen" },
+    "nichtblinzeln.sand": { s: "nbl-sand" },
+    "nichtblinzeln.riss": { s: "nbl-riss" },
+    "nichtblinzeln.brocken": { s: "nbl-brocken" },
+    "nichtblinzeln.glocke": { s: "nbl-glocke" },
+    "nichtblinzeln.donner": { s: "nbl-donner" },
+    "nichtblinzeln.lampe": { s: "nbl-lampe" },
+    "nichtblinzeln.morgen": { s: "nbl-morgen" },
+    "nichtblinzeln.ende": { s: "nbl-ende" },
+    "nichtblinzeln.herz": { s: "a-herz", schleife: true },
+    "nichtblinzeln.nacht": { s: "a-wind", schleife: true },
+    // === Nicht blinzeln: Klangplätze – Ende ===
+    // === Ringkuh: Klangplätze – Anfang ===
+    // Kuhkampf: dumpfe Stösse, Hufe, tiefes Muhen, Glocken je Kuh; ringsum das Publikum.
+    "ringkuh.los": { s: "rku-los" },
+    "ringkuh.stoss": { s: "rku-stoss" },
+    "ringkuh.konter": { s: "rku-konter" },
+    "ringkuh.scharr": { s: "rku-scharr" },
+    "ringkuh.sturm": { s: "rku-sturm" },
+    "ringkuh.muh": { s: "rku-muh" },
+    "ringkuh.plumps": { s: "rku-plumps" },
+    "ringkuh.platsch": { s: "rku-platsch" },
+    "ringkuh.glocke": { s: "rku-glocke" },
+    "ringkuh.treichel": { s: "rku-treichel" },
+    "ringkuh.riss": { s: "rku-riss" },
+    "ringkuh.bruch": { s: "rku-bruch" },
+    "ringkuh.pfahl": { s: "rku-pfahl" },
+    "ringkuh.schnauf": { s: "rku-schnauf" },
+    "ringkuh.hopp": { s: "rku-hopp" },
+    "ringkuh.ende": { s: "rku-ende" },
+    "ringkuh.oh": { d: "schlafwandler-staunen" },
+    "ringkuh.jubel": { d: "turmspringen-publikum" },
+    "ringkuh.volk": { d: "publikum", schleife: true },
+    "ringkuh.regen": { s: "a-regen", schleife: true },
+    "ringkuh.wind": { s: "a-wind", schleife: true },
+    "ringkuh.grillen": { s: "a-grillen", schleife: true },
+    // === Ringkuh: Klangplätze – Ende ===
+    // === Kantönligeist: Klangplätze – Anfang ===
+    "kantoenligeist.hinaus": { s: "kge-hinaus" },
+    "kantoenligeist.nimm": { s: "kge-nimm" },
+    "kantoenligeist.kanton": { s: "kge-kanton" },
+    "kantoenligeist.raus": { s: "kge-raus" },
+    "kantoenligeist.wut": { s: "kge-wut" },
+    "kantoenligeist.ruf": { s: "kge-ruf" },
+    "kantoenligeist.fondue": { s: "kge-fondue" },
+    "kantoenligeist.foehn": { s: "kge-foehn" },
+    "kantoenligeist.stufe": { s: "kge-stufe" },
+    "kantoenligeist.wind": { s: "a-wind", schleife: true },
+    "kantoenligeist.ende": { s: "kge-ende" },
+    "kantoenligeist.land": { s: "kge-land" },
+    // === Kantönligeist: Klangplätze – Ende ===
+    // === Lasso: Klangplätze – Anfang ===
+    // Das Seil (Wurf, Surren, Zuziehen, Reissen), die Tiere, die Hufe der
+    // Stampede, das Wetter jeder Gegend und das letzte Licht.
+    "lasso.wurf": { s: "las-wurf" },
+    "lasso.surren": { s: "a-fahrtwind", schleife: true },
+    "lasso.fang": { s: "las-fang" },
+    "lasso.knall": { s: "las-knall" },
+    "lasso.leer": { s: "las-leer" },
+    "lasso.riss": { s: "las-riss" },
+    "lasso.muh": { s: "las-muh" },
+    "lasso.schaf": { s: "las-schaf" },
+    "lasso.wiehern": { s: "las-wiehern" },
+    "lasso.huf": { s: "las-huf" },
+    "lasso.stier": { s: "las-stier" },
+    "lasso.scharren": { s: "las-scharren" },
+    "lasso.hund": { s: "las-hund" },
+    "lasso.gold": { s: "las-gold" },
+    "lasso.grollen": { s: "las-grollen" },
+    "lasso.staub": { s: "las-staub" },
+    "lasso.blitz": { s: "las-blitz" },
+    "lasso.takt": { s: "las-takt" },
+    "lasso.dunkel": { s: "las-dunkel" },
+    "lasso.ende": { s: "las-ende" },
+    "lasso.wind": { s: "a-wind", schleife: true },
+    "lasso.nacht": { s: "a-grillen", schleife: true },
+    "lasso.regen": { s: "a-regen", schleife: true },
+    // === Lasso: Klangplätze – Ende ===
+    // === Planetensuppe: Klangplätze – Anfang ===
+    "planetensuppe.wurf": { s: "pls-wurf" },
+    "planetensuppe.plumps": { s: "pls-plumps" },
+    "planetensuppe.schale": { s: "pls-schale" },
+    "planetensuppe.nova": { s: "pls-nova" },
+    "planetensuppe.eis": { s: "pls-eis" },
+    "planetensuppe.loch": { s: "pls-loch" },
+    "planetensuppe.schluck": { s: "pls-schluck" },
+    "planetensuppe.loeffel": { s: "pls-loeffel" },
+    "planetensuppe.klapper": { s: "pls-klapper" },
+    "planetensuppe.strudel": { s: "pls-strudel" },
+    "planetensuppe.kochen": { s: "pls-kochen" },
+    "planetensuppe.ausbruch": { s: "pls-ausbruch" },
+    "planetensuppe.ueber": { s: "pls-ueber" },
+    "planetensuppe.ende": { s: "pls-ende" },
+    "planetensuppe.brodeln": { s: "a-kessel", schleife: true },
+    // === Planetensuppe: Klangplätze – Ende ===
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1419,6 +1573,14 @@
     sleepWalker: "schlafwandler",
     pitStop: "boxenstopp",
     rocketFlight: "rakete",
+    recoil: "rueckstoss",
+    lavaEscape: "lavaflucht",
+    wallPose: "lochwand",
+    dontBlink: "nichtblinzeln",
+    cowFight: "ringkuh",
+    cantonClaim: "kantoenligeist",
+    lassoLoop: "lasso",
+    planetSoup: "planetensuppe",
   };
 
   // ---------------------------------------------------------------------------
@@ -3015,6 +3177,264 @@
       rausch(t + 0.05, { dauer: 0.7, f: 3800 * h, f2: 900, q: 1.6, a: 0.02, r: 0.5, laut: 0.24 });
     },
     // === Boxenstopp: erzeugte Klänge – Ende ===
+    // === Rückstoss: erzeugte Klänge – Anfang ===
+    // Der Schuss: ein kurzer Bauchschlag, die Luft hinterher. Er kommt zweimal je Sekunde.
+    "rks-schuss": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.97 + Math.random() * 0.06); ton(168 * h, t, { f2: 46 * h, gleit: 0.09, a: 0.001, r: 0.15, laut: 0.62 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 2600 * h, f2: 900, a: 0.0006, r: 0.026, laut: 0.5 }); rausch(t + 0.015, { dauer: 0.17, typ: "lowpass", f: 760 * h, f2: 170, q: 0.7, a: 0.004, r: 0.13, laut: 0.4 }); },
+    // Ballone platzen, o.n nacheinander: trocken, mit einem Stück Gummi darin.
+    "rks-platz": (t, o) => { const h = Number(o?.hoehe) || 1, n = Math.min(5, Math.max(1, Number(o?.n) || 1)); for (let i = 0; i < n; i += 1) { const s = t + i * 0.042, k = h * (1 - i * 0.05), l = 1 / Math.sqrt(1 + i * 0.6); rausch(s, { dauer: 0.035, f: 1500 * k, f2: 700 * k, q: 0.7, a: 0.0006, r: 0.03, laut: 0.62 * l }); ton(390 * k, s, { f2: 150 * k, gleit: 0.045, a: 0.0008, r: 0.06, laut: 0.4 * l }); } },
+    // Mehrere auf einmal: zwei Hörner, mit jedem Ballon ein Schritt höher.
+    "rks-reihe": (t, o) => { const m = 48 + [0, 0, 2, 5, 7, 9, 12, 14][Math.min(7, Math.max(1, Number(o?.n) || 2))]; [[0, 0], [7, 0.075], [12, 0.15]].slice(0, (Number(o?.n) || 2) > 2 ? 3 : 2).forEach(([d, s]) => { ton(note(m + d), t + s, { typ: "sawtooth", a: 0.012, h: 0.05, r: 0.17, laut: 0.17, tief: 900 }); ton(note(m + d), t + s, { typ: "triangle", a: 0.008, h: 0.05, r: 0.2, laut: 0.24 }); }); },
+    // Nichts mehr drin: Der Hahn schlägt auf Blech.
+    "rks-leer": (t) => { ton(330, t, { typ: "square", f2: 210, gleit: 0.02, a: 0.0006, r: 0.03, laut: 0.16, tief: 1300 }); rausch(t, { dauer: 0.016, f: 1700, q: 2, a: 0.0006, r: 0.013, laut: 0.4 }); ton(240, t + 0.06, { typ: "square", f2: 170, gleit: 0.02, a: 0.0006, r: 0.035, laut: 0.12, tief: 1000 }); rausch(t + 0.06, { dauer: 0.014, f: 1200, q: 2, a: 0.0006, r: 0.012, laut: 0.28 }); },
+    // Ein Rabe ruft, zweimal und heiser.
+    "rks-rabe": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.2].forEach((s, i) => { ton((345 - i * 20) * h, t + s, { typ: "sawtooth", f2: 238 * h, gleit: 0.13, a: 0.012, h: 0.05, r: 0.075, laut: 0.3, tief: 1500 * h, vib: 38 }); rausch(t + s, { dauer: 0.15, f: 980 * h, f2: 700 * h, q: 1.8, a: 0.015, r: 0.07, laut: 0.3 }); }); },
+    // Getroffen: Federn stieben, ein dumpfer Schlag.
+    "rks-federn": (t) => { ton(190, t, { f2: 80, gleit: 0.07, a: 0.001, r: 0.1, laut: 0.45 }); for (let i = 0; i < 6; i += 1) rausch(t + 0.02 + i * 0.038, { dauer: 0.032, f: 1150 - i * 90, q: 1.1, a: 0.004, r: 0.026, laut: 0.34 * (1 - i / 8) }); },
+    // Ein Satellit funkt: zwei tiefe Töne wie aus einem alten Radio.
+    "rks-funk": (t, o) => { const h = Number(o?.hoehe) || 1; [[293, 0], [392, 0.09], [293, 0.18]].forEach(([f, s]) => ton(f * h, t + s, { typ: "square", a: 0.004, h: 0.045, r: 0.03, laut: 0.13, tief: 900 })); rausch(t, { dauer: 0.26, f: 1500, q: 0.6, a: 0.01, r: 0.05, laut: 0.05 }); },
+    // Blech zerknautscht.
+    "rks-blech": (t) => { [[212, 0.2], [317, 0.16], [498, 0.1], [731, 0.06]].forEach(([f, l], i) => ton(f, t + i * 0.004, { typ: "triangle", f2: f * 0.86, gleit: 0.16, a: 0.0008, r: 0.26 - i * 0.04, laut: l })); rausch(t, { dauer: 0.12, f: 1300, f2: 520, q: 0.8, a: 0.0008, r: 0.1, laut: 0.42 }); },
+    // In die Wolkenwand: weich zurückgeworfen.
+    "rks-rand": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.16, typ: "lowpass", f: 620 * h, f2: 210, a: 0.006, r: 0.12, laut: 0.5 }); ton(150 * h, t, { f2: 96 * h, gleit: 0.08, a: 0.003, r: 0.1, laut: 0.3 }); },
+    // Eine Wolke lädt sich auf, 1,1 Sekunden lang bis zum Blitz.
+    "rks-laden": (t) => { ton(62, t, { typ: "sawtooth", f2: 148, gleit: 1.08, a: 0.5, h: 0.5, r: 0.08, laut: 0.24, tief: 620, vib: 17 }); for (let i = 0; i < 11; i += 1) rausch(t + 1.08 * Math.sqrt(i / 11), { dauer: 0.018, f: 1500 + 500 * Math.random(), q: 1.5, a: 0.0006, r: 0.015, laut: 0.12 + i * 0.025 }); },
+    // Eine neue Gegend: drei Hornstösse.
+    "rks-gegend": (t) => [[55, 0, 0.07], [60, 0.13, 0.07], [64, 0.26, 0.26]].forEach(([m, s, h]) => { ton(note(m), t + s, { typ: "sawtooth", a: 0.02, h, r: 0.2, laut: 0.15, tief: 1000 }); ton(note(m - 12), t + s, { typ: "triangle", a: 0.02, h, r: 0.24, laut: 0.24 }); }),
+    // Sie fällt aus dem Bild: ein Pfeifen, das in die Tiefe geht.
+    "rks-fall": (t) => { ton(560, t, { f2: 150, gleit: 0.32, a: 0.01, h: 0.2, r: 0.12, laut: 0.3 }); rausch(t, { dauer: 0.34, f: 700, f2: 260, q: 0.8, a: 0.05, r: 0.1, laut: 0.2 }); },
+    // Aufgeschlagen: Es rumst, und Blech scheppert nach.
+    "rks-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(118 * h, t, { f2: 38 * h, gleit: 0.14, a: 0.001, r: 0.3, laut: 0.62 }); rausch(t, { dauer: 0.24, typ: "lowpass", f: 1100 * h, f2: 160, a: 0.001, r: 0.2, laut: 0.5 }); [0.17, 0.3, 0.39].forEach((s, i) => { ton((410 - i * 40) * h, t + s, { typ: "triangle", f2: 300 * h, gleit: 0.05, a: 0.0008, r: 0.08, laut: 0.16 / (1 + i * 0.5) }); rausch(t + s, { dauer: 0.03, f: 1250 * h, q: 1.4, a: 0.0006, r: 0.026, laut: 0.24 / (1 + i * 0.6) }); }); },
+    // === Rückstoss: erzeugte Klänge – Ende ===
+    // === Lavaflucht: erzeugte Klänge – Anfang ===
+    // Die Lava schwappt über den Helm: ein dicker Blubb, dann zischt die Lampe aus.
+    "lvf-ende": (t, o) => {
+      const h = Number(o?.hoehe) || 1; ton(150 * h, t, { f2: 48 * h, gleit: 0.24, a: 0.004, r: 0.34, laut: 0.62 }); rausch(t, { dauer: 0.5, typ: "lowpass", f: 1100 * h, f2: 150, a: 0.004, r: 0.36, laut: 0.5 });
+      [0.3, 0.46, 0.66].forEach((s, i) => ton((120 - i * 14) * h, t + s, { f2: (210 - i * 20) * h, gleit: 0.07, a: 0.006, r: 0.08, laut: 0.3 - i * 0.06 })); rausch(t + 0.95, { dauer: 0.42, typ: "highpass", f: 2600, f2: 1500, q: 0.5, a: 0.01, r: 0.34, laut: 0.12 });
+    },
+    // Der Vulkan bricht aus: ein tiefer Schlag, danach rollt es nach.
+    "lvf-ausbruch": (t) => { ton(74, t, { f2: 30, gleit: 0.5, a: 0.003, r: 0.9, laut: 0.8 }); rausch(t, { dauer: 1.5, typ: "lowpass", f: 900, f2: 90, a: 0.006, r: 1.1, laut: 0.7 }); [0.32, 0.58, 0.9].forEach((s, i) => { ton(58 - i * 6, t + s, { f2: 28, gleit: 0.2, a: 0.004, r: 0.3, laut: 0.4 - i * 0.08 }); rausch(t + s, { dauer: 0.3, typ: "lowpass", f: 480 - i * 90, f2: 100, a: 0.004, r: 0.22, laut: 0.3 }); }); },
+    // Ein Klumpen Gold fällt in die Tasche: schwer und warm. hoehe steigt, wenn es Schlag auf Schlag geht.
+    "lvf-gold": (t, o) => { const h = Number(o?.hoehe) || 1; ton(196 * h, t, { f2: 165 * h, gleit: 0.05, a: 0.001, r: 0.11, laut: 0.42 }); [[523, 0.17, 0.26], [784, 0.12, 0.22], [1318, 0.05, 0.12]].forEach(([f, l, r]) => ton(f * h, t + 0.035, { a: 0.0015, r, laut: l })); rausch(t, { dauer: 0.03, f: 1300 * h, q: 0.9, a: 0.0006, r: 0.026, laut: 0.24 }); },
+    // Ein Edelstein: derselbe Griff, dazu klingt er nach.
+    "lvf-edelstein": (t, o) => { const h = Number(o?.hoehe) || 1; ton(220 * h, t, { f2: 176 * h, gleit: 0.05, a: 0.001, r: 0.1, laut: 0.36 }); [[659, 0, 0.15, 0.5], [988, 0.06, 0.13, 0.55], [1319, 0.12, 0.09, 0.6]].forEach(([f, s, l, r]) => { ton(f * h, t + s, { a: 0.002, r, laut: l }); ton(f * 2.01 * h, t + s, { a: 0.001, r: r * 0.4, laut: l * 0.25 }); }); },
+    // Wasser trifft Lava
+    "lvf-zisch": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.62, typ: "highpass", f: 1500 * h, f2: 3000 * h, q: 0.4, a: 0.012, r: 0.5, laut: 0.24 }); rausch(t, { dauer: 0.4, f: 520 * h, f2: 260 * h, q: 0.8, a: 0.008, r: 0.3, laut: 0.32 }); for (let i = 0; i < 4; i += 1) ton((150 + Math.random() * 70) * h, t + 0.05 + i * 0.08, { f2: 240 * h, gleit: 0.03, a: 0.002, r: 0.04, laut: 0.14 }); },
+    // Gold, das in der Lava vergeht
+    "lvf-schmilzt": (t, o) => { const h = Number(o?.hoehe) || 1; ton(330 * h, t, { f2: 120 * h, gleit: 0.3, a: 0.01, r: 0.2, laut: 0.24 }); rausch(t, { dauer: 0.25, f: 700 * h, f2: 300 * h, q: 1, a: 0.01, r: 0.2, laut: 0.2 }); },
+    // Gas geht hoch
+    "lvf-knall": (t) => { rausch(t, { dauer: 0.12, typ: "lowpass", f: 4200, f2: 500, q: 0.5, a: 0.0006, r: 0.11, laut: 0.9 }); ton(120, t, { f2: 34, gleit: 0.16, a: 0.001, r: 0.4, laut: 0.85 }); rausch(t + 0.06, { dauer: 0.8, typ: "lowpass", f: 700, f2: 120, a: 0.01, r: 0.65, laut: 0.45 }); },
+    // Ein Brocken verliert den Halt: Steinchen rieseln.
+    "lvf-wackelt": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 7; i += 1) { const s = i * 0.055 + Math.random() * 0.02; rausch(t + s, { dauer: 0.03, f: (620 + Math.random() * 500) * h, q: 1.6, a: 0.0008, r: 0.026, laut: 0.4 }); ton((150 + Math.random() * 50) * h, t + s, { a: 0.001, r: 0.03, laut: 0.2 }); } },
+    // … und schlägt auf.
+    "lvf-brocken": (t, o) => { const h = Number(o?.hoehe) || 1; ton(105 * h, t, { f2: 42 * h, gleit: 0.1, a: 0.001, r: 0.24, laut: 0.8 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 1500 * h, f2: 240, a: 0.0008, r: 0.14, laut: 0.55 }); [0.09, 0.15, 0.23].forEach((s) => rausch(t + s, { dauer: 0.03, f: (700 + Math.random() * 500) * h, q: 1.4, a: 0.001, r: 0.028, laut: 0.22 })); },
+    // Eine neue Schicht: zwei tiefe, weiche Töne
+    "lvf-schicht": (t) => { [[98, 0], [147, 0.13]].forEach(([f, s]) => { ton(f, t + s, { a: 0.02, h: 0.05, r: 0.55, laut: 0.34 }); ton(f * 2, t + s, { typ: "triangle", a: 0.02, r: 0.3, laut: 0.08, tief: 700 }); }); },
+    // === Lavaflucht: erzeugte Klänge – Ende ===
+    // === Loch in der Wand: erzeugte Klänge – Anfang ===
+    // Ein Ärmel schlägt an: Stoff und ein dumpfer Tupf. hoehe: Arme höher als Beine.
+    "liw-glied": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.97 + Math.random() * 0.06); ton(176 * h, t, { f2: 104 * h, gleit: 0.05, a: 0.002, r: 0.075, laut: 0.5 }); rausch(t, { dauer: 0.05, f: 900 * h, f2: 420 * h, q: 0.8, a: 0.003, r: 0.04, laut: 0.3 }); },
+    // Es passt: Ein Riegel fällt, und die Wand nimmt Anlauf.
+    "liw-passt": (t, o) => { const h = Number(o?.hoehe) || 1; ton(118 * h, t, { f2: 62 * h, gleit: 0.09, a: 0.002, r: 0.2, laut: 0.62 }); ton(294 * h, t + 0.004, { typ: "triangle", f2: 262 * h, gleit: 0.05, a: 0.002, r: 0.1, laut: 0.2 }); rausch(t, { dauer: 0.03, f: 1300 * h, q: 1.4, a: 0.001, r: 0.026, laut: 0.4 }); rausch(t + 0.05, { dauer: 0.26, typ: "lowpass", f: 240, f2: 900, q: 0.7, a: 0.14, r: 0.08, laut: 0.24 }); },
+    // Durch: Die Wand saust links und rechts vorbei.
+    "liw-durch": (t) => { rausch(t, { dauer: 0.3, f: 1250, f2: 240, q: 0.8, a: 0.018, r: 0.22, laut: 0.55 }); ton(150, t, { f2: 58, gleit: 0.2, a: 0.01, r: 0.18, laut: 0.3 }); },
+    // Die Wand klappt um: Scharnier, Schwung, Anschlag.
+    "liw-klapp": (t) => { for (let i = 0; i < 4; i += 1) ton(190 + i * 26, t + i * 0.022, { typ: "sawtooth", a: 0.001, r: 0.018, laut: 0.16, tief: 1100 }); rausch(t + 0.04, { dauer: 0.22, f: 320, f2: 980, q: 0.8, a: 0.1, r: 0.08, laut: 0.4 }); ton(132, t + 0.27, { f2: 70, gleit: 0.07, a: 0.002, r: 0.14, laut: 0.6 }); rausch(t + 0.27, { dauer: 0.04, f: 780, q: 1, a: 0.001, r: 0.035, laut: 0.5 }); },
+    // Ein Schlag auf die tiefe Trommel
+    "liw-trommel": (t, o) => { const h = Number(o?.hoehe) || 1; ton(104 * h, t, { f2: 60 * h, gleit: 0.08, a: 0.002, r: 0.17, laut: 0.7 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 620, a: 0.001, r: 0.028, laut: 0.3 }); },
+    // Der Wagen rollt an.
+    "liw-rollen": (t) => { rausch(t, { dauer: 0.5, typ: "lowpass", f: 190, f2: 330, q: 0.8, a: 0.12, r: 0.26, laut: 0.6 }); for (let i = 0; i < 5; i += 1) ton(92 + i * 5, t + 0.05 + i * (0.09 - i * 0.008), { f2: 58, gleit: 0.03, a: 0.002, r: 0.04, laut: 0.24 }); },
+    // Schwerer Samt läuft über die Stange.
+    "liw-vorhang": (t) => { rausch(t + 0.08, { dauer: 0.42, f: 520, f2: 1500, q: 0.6, a: 0.12, r: 0.18, laut: 0.4 }); for (let i = 0; i < 9; i += 1) rausch(t + 0.1 + i * 0.03, { dauer: 0.012, f: 1500 + i * 60, q: 2.2, a: 0.0008, r: 0.01, laut: 0.12 }); ton(96, t + 0.44, { f2: 60, gleit: 0.06, a: 0.003, r: 0.12, laut: 0.4 }); },
+    // Ein kurzer Tusch der Studiokapelle: Posaunen und Pauke
+    "liw-tusch": (t) => { [[0, [98, 147, 196], 0.12], [0.17, [98, 147, 196], 0.1], [0.34, [131, 165, 196, 262], 0.42]].forEach(([s, l, lang]) => { l.forEach((f) => ton(f, t + s, { typ: "sawtooth", a: 0.018, h: lang * 0.55, r: lang * 0.5, laut: 0.1, tief: 900, vib: lang > 0.3 ? 5 : 0 })); ton(l[0] / 2 * 1.02, t + s, { f2: l[0] / 2, gleit: 0.06, a: 0.002, r: 0.2, laut: 0.34 }); }); },
+    // Platt an der Wand: Körper, Brett und ein Knacks
+    "liw-aufprall": (t) => { ton(126, t, { f2: 40, gleit: 0.14, a: 0.0015, r: 0.34, laut: 0.9 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 1500, f2: 260, q: 0.7, a: 0.001, r: 0.13, laut: 0.7 }); [310, 236, 402].forEach((f, i) => ton(f, t + 0.006 + i * 0.02, { typ: "triangle", f2: f * 0.8, gleit: 0.05, a: 0.001, r: 0.07, laut: 0.2 })); rausch(t + 0.11, { dauer: 0.05, f: 900, q: 1.6, a: 0.001, r: 0.045, laut: 0.24 }); },
+    // Er rutscht am Brett hinunter: Gummi auf Lack, immer tiefer.
+    "liw-rutsch": (t) => { ton(330, t, { typ: "sawtooth", f2: 150, gleit: 0.42, a: 0.03, h: 0.28, r: 0.12, laut: 0.12, tief: 1000, vib: 21 }); rausch(t, { dauer: 0.44, f: 640, f2: 330, q: 1.8, a: 0.04, r: 0.12, laut: 0.28 }); },
+    // Er taucht auf und prustet.
+    "liw-prusten": (t) => { for (let i = 0; i < 7; i += 1) rausch(t + i * 0.034, { dauer: 0.03, f: 700 + Math.random() * 500, q: 1.1, a: 0.004, r: 0.022, laut: 0.4 - i * 0.03 }); ton(150, t, { typ: "sawtooth", f2: 118, gleit: 0.2, a: 0.02, h: 0.12, r: 0.1, laut: 0.1, tief: 620, vib: 24 }); },
+    // === Loch in der Wand: erzeugte Klänge – Ende ===
+    // === Nicht blinzeln: erzeugte Klänge – Anfang ===
+    // Nicht blinzeln: Ein Steinfuss schabt im Dunkeln über den Boden und setzt auf.
+    "nbl-schritt": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.93 + Math.random() * 0.14); rausch(t, { dauer: 0.13, f: 420 * h, f2: 230 * h, q: 1.6, a: 0.03, r: 0.05, laut: 0.5 }); ton(88 * h, t + 0.1, { f2: 52 * h, gleit: 0.06, a: 0.002, r: 0.1, laut: 0.5 }); rausch(t + 0.1, { dauer: 0.04, typ: "lowpass", f: 700 * h, r: 0.035, laut: 0.3 }); },
+    // Eine Rüstung: Blech auf Blech, dumpf, mit einem kurzen Nachscheppern.
+    "nbl-blech": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); [0, 0.07, 0.12].forEach((v, i) => { [310, 467, 725].forEach((f, k) => ton(f * h * (1 + i * 0.06), t + v, { typ: "triangle", a: 0.001, r: 0.11 - k * 0.025, laut: (0.16 - k * 0.04) * (1 - i * 0.28) })); rausch(t + v, { dauer: 0.05, f: 1150 * h, q: 1.4, a: 0.001, r: 0.045, laut: 0.24 * (1 - i * 0.3) }); }); ton(96 * h, t, { f2: 58, gleit: 0.06, r: 0.12, laut: 0.35 }); },
+    // Knochen klappern aneinander, hohl und trocken.
+    "nbl-knochen": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); let s = t; for (let i = 0; i < 6; i += 1) { ton((290 + ((i * 97) % 170)) * h, s, { f2: 190 * h, gleit: 0.02, a: 0.001, r: 0.045, laut: 0.36 - i * 0.03 }); rausch(s, { dauer: 0.018, f: 900 * h, q: 3, a: 0.0008, r: 0.015, laut: 0.26 }); s += 0.034 + ((i * 7) % 5) * 0.006; } },
+    // Sand rieselt zusammen oder wieder auf.
+    "nbl-sand": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.5, f: 1500 * h, f2: 620 * h, q: 0.7, a: 0.03, r: 0.32, laut: 0.4 }); rausch(t + 0.02, { dauer: 0.22, typ: "lowpass", f: 420 * h, r: 0.16, laut: 0.35 }); },
+    // Ein Riss springt durch den Stein.
+    "nbl-riss": (t) => { const h = 0.85 + Math.random() * 0.4; rausch(t, { dauer: 0.03, f: 1300 * h, q: 2.2, a: 0.0008, r: 0.026, laut: 0.5 }); ton(230 * h, t, { f2: 120 * h, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.3 }); },
+    // Sie zerfällt: ein dumpfer Schlag, dann poltern die Brocken.
+    "nbl-brocken": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.94 + Math.random() * 0.12); ton(120 * h, t, { f2: 44, gleit: 0.14, a: 0.001, r: 0.2, laut: 0.6 }); rausch(t, { dauer: 0.3, typ: "lowpass", f: 1500 * h, f2: 260, a: 0.002, r: 0.22, laut: 0.55 }); [0.07, 0.13, 0.2, 0.29].forEach((v, i) => { ton((190 - i * 22) * h, t + v, { f2: 80, gleit: 0.03, a: 0.001, r: 0.05, laut: 0.24 - i * 0.04 }); rausch(t + v, { dauer: 0.03, f: 700 * h, q: 1.6, a: 0.001, r: 0.025, laut: 0.2 - i * 0.03 }); }); },
+    // Die Standuhr schlägt die Stunde, tief und lang.
+    "nbl-glocke": (t) => { [[0.5, 0.16, 1.7], [1, 0.26, 1.5], [1.19, 0.14, 1.1], [1.5, 0.07, 0.8], [2, 0.1, 0.8], [2.74, 0.04, 0.35]].forEach(([k, a, r]) => ton(147 * k, t, { a: 0.003, r, laut: a })); rausch(t, { dauer: 0.03, f: 900, q: 1, a: 0.001, r: 0.025, laut: 0.2 }); },
+    // Donner: ein Schlag und ein langes Rollen.
+    "nbl-donner": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.16, typ: "lowpass", f: 2600 * h, f2: 500, a: 0.002, r: 0.13, laut: 0.55 }); rausch(t + 0.04, { dauer: 1.5, typ: "lowpass", f: 320 * h, f2: 90, q: 0.8, a: 0.05, r: 1.1, laut: 0.8 }); ton(62 * h, t + 0.02, { f2: 34, gleit: 0.7, a: 0.02, h: 0.2, r: 0.8, laut: 0.45 }); },
+    // Der Wackelkontakt: ein paar Mal Brummen, dann ein Klick.
+    "nbl-lampe": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.14, 0.22, 0.4].forEach((v, i) => ton(100 * h, t + v, { typ: "sawtooth", a: 0.004, h: 0.03 + i * 0.01, r: 0.03, laut: 0.22, tief: 900 })); rausch(t, { dauer: 0.02, f: 1600 * h, q: 2, a: 0.001, r: 0.016, laut: 0.4 }); rausch(t + 0.4, { dauer: 0.02, f: 1200 * h, q: 2, a: 0.001, r: 0.016, laut: 0.4 }); },
+    // Der Morgen: ein warmer, tiefer Akkord, der aufgeht.
+    "nbl-morgen": (t) => { [43, 50, 55, 59, 62].forEach((n, i) => ton(note(n), t + i * 0.16, { typ: "triangle", a: 0.25, h: 0.5, r: 1.3, laut: 0.17, tief: 1100 })); },
+    // Schluss: ein Tippen auf der Schulter, der Schreck, und die Lampe fällt hin.
+    "nbl-ende": (t) => { ton(170, t, { f2: 90, gleit: 0.04, a: 0.001, r: 0.08, laut: 0.5 }); ton(240, t + 0.1, { typ: "sawtooth", f2: 410, gleit: 0.09, a: 0.01, h: 0.06, r: 0.12, laut: 0.13, tief: 1000 }); [0.92, 1.06, 1.15].forEach((v, i) => { ton(300 - i * 40, t + v, { typ: "triangle", f2: 150, gleit: 0.03, a: 0.001, r: 0.07, laut: 0.4 - i * 0.12 }); rausch(t + v, { dauer: 0.035, f: 900, q: 1.5, a: 0.001, r: 0.03, laut: 0.34 - i * 0.1 }); }); rausch(t + 1.18, { dauer: 0.02, f: 1500, q: 2, a: 0.001, r: 0.016, laut: 0.3 }); },
+    // === Nicht blinzeln: erzeugte Klänge – Ende ===
+    // === Ringkuh: erzeugte Klänge – Anfang ===
+    // Ringkuh: Sie stürmt los – zwei schwere Hufe und Erde, die wegfliegt.
+    "rku-los": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.075].forEach((d, i) => ton((104 - i * 14) * h, t + d, { f2: 46, gleit: 0.06, a: 0.002, r: 0.1, laut: 0.55 - i * 0.12 })); rausch(t, { dauer: 0.19, typ: "lowpass", f: 760 * h, f2: 240, a: 0.004, r: 0.15, laut: 0.42 }); },
+    // Ringkuh: Körper gegen Körper, dumpf, und die Hörner klacken aneinander.
+    "rku-stoss": (t, o) => {
+      const h = Number(o?.hoehe) || 1;
+      ton(126 * h, t, { f2: 40, gleit: 0.1, a: 0.001, r: 0.22, laut: 0.9 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 820 * h, f2: 180, a: 0.001, r: 0.13, laut: 0.6 });
+      ton(540 * h, t, { typ: "triangle", f2: 430 * h, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.24 }); rausch(t + 0.004, { dauer: 0.014, f: 1250 * h, q: 2.2, a: 0.001, r: 0.02, laut: 0.4 });
+    },
+    // Ringkuh: Der Konter – Horn auf Horn im vollen Lauf, der Boden bebt nach.
+    "rku-konter": (t) => {
+      const e = echo(0.13, 0.22);
+      ton(150, t, { f2: 32, gleit: 0.17, a: 0.001, r: 0.42, laut: 1 }); ton(66, t + 0.03, { f2: 34, gleit: 0.3, a: 0.01, r: 0.5, laut: 0.55 }); rausch(t, { dauer: 0.34, typ: "lowpass", f: 1500, f2: 140, a: 0.001, r: 0.3, laut: 0.75 });
+      [0, 0.035].forEach((d, i) => { ton((470 - i * 90), t + d, { typ: "triangle", f2: 330 - i * 60, gleit: 0.03, a: 0.001, r: 0.07, laut: 0.4 - i * 0.12, ziel: e }); rausch(t + d, { dauer: 0.016, f: 980 - i * 200, q: 1.8, a: 0.001, r: 0.03, laut: 0.6 - i * 0.2, ziel: e }); });
+    },
+    // Ringkuh: Ein Huf scharrt, dreimal, immer entschlossener.
+    "rku-scharr": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.2, 0.38].forEach((d, i) => { rausch(t + d, { dauer: 0.14, f: (430 + i * 60) * h, f2: (820 + i * 90) * h, q: 0.9, a: 0.03, r: 0.09, laut: 0.4 + i * 0.12 }); ton(74 * h, t + d, { f2: 52, gleit: 0.05, a: 0.004, r: 0.07, laut: 0.3 }); }); },
+    // Ringkuh: Sie schnaubt und stürmt – Luft durch die Nüstern, dann Hufe.
+    "rku-sturm": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.17, f: 620 * h, f2: 330 * h, q: 1.1, a: 0.012, r: 0.13, laut: 0.7 }); [0.05, 0.12, 0.18, 0.235].forEach((d, i) => { ton((92 + i * 6) * h, t + d, { f2: 44, gleit: 0.05, a: 0.002, r: 0.075, laut: 0.4 + i * 0.05 }); rausch(t + d, { dauer: 0.05, typ: "lowpass", f: 520, r: 0.04, laut: 0.22 }); }); },
+    // Ringkuh: ein empörtes Muhen; hoehe: je Kuh eine andere Stimme.
+    "rku-muh": (t, o) => {
+      const h = (Number(o?.hoehe) || 1) * (0.96 + Math.random() * 0.08), a = ctx.createGain(), f1 = filter("bandpass", 260, 2.6), f2 = filter("bandpass", 640, 3.4); a.connect(f1).connect(bus); a.connect(f2).connect(bus);
+      f1.frequency.setValueAtTime(230, t); f1.frequency.linearRampToValueAtTime(480, t + 0.2); f1.frequency.linearRampToValueAtTime(270, t + 0.6); f2.frequency.setValueAtTime(560, t); f2.frequency.linearRampToValueAtTime(930, t + 0.2); f2.frequency.linearRampToValueAtTime(600, t + 0.6);
+      ton(98 * h, t, { typ: "sawtooth", f2: 142 * h, gleit: 0.18, a: 0.05, h: 0.1, r: 0.12, laut: 0.8, ziel: a }); ton(142 * h, t + 0.17, { typ: "sawtooth", f2: 84 * h, gleit: 0.42, a: 0.05, h: 0.2, r: 0.24, laut: 0.8, vib: 6, ziel: a });
+    },
+    // Ringkuh: in den Heuhaufen – ein weicher Plumps, das Stroh raschelt.
+    "rku-plumps": (t, o) => { const h = Number(o?.hoehe) || 1; ton(96 * h, t, { f2: 38, gleit: 0.12, a: 0.003, r: 0.24, laut: 0.8 }); rausch(t, { dauer: 0.24, typ: "lowpass", f: 620, f2: 170, a: 0.003, r: 0.2, laut: 0.45 }); for (let i = 0; i < 6; i += 1) rausch(t + 0.02 + i * 0.045 + Math.random() * 0.03, { dauer: 0.05, f: 1700 + Math.random() * 900, q: 0.8, a: 0.01, r: 0.035, laut: 0.13 }); },
+    // Ringkuh: in den Matsch oder in den Brunnen.
+    "rku-platsch": (t, o) => { const h = Number(o?.hoehe) || 1; ton(130 * h, t, { f2: 46, gleit: 0.12, a: 0.002, r: 0.2, laut: 0.7 }); rausch(t, { dauer: 0.36, f: 1150 * h, f2: 330, q: 0.6, a: 0.004, r: 0.3, laut: 0.8 }); [0.14, 0.21, 0.31].forEach((d, i) => ton((300 + i * 70) * h, t + d, { f2: (430 + i * 90) * h, gleit: 0.05, a: 0.004, r: 0.05, laut: 0.12 })); },
+    // Ringkuh: eine Kuhglocke, geschmiedet, zweimal angeschlagen; hoehe: wie gross sie ist.
+    "rku-glocke": (t, o) => { const h = Number(o?.hoehe) || 1; [[0, 1], [0.19, 0.55]].forEach(([d, l]) => { rausch(t + d, { dauer: 0.012, f: 1300 * h, q: 0.9, a: 0.0005, r: 0.014, laut: 0.25 * l }); [[262, 0.26, 0.42], [391, 0.22, 0.34], [548, 0.16, 0.26], [811, 0.08, 0.16]].forEach(([f, v, r]) => { ton(f * h, t + d, { a: 0.001, r, laut: v * l }); ton(f * h * 1.013, t + d, { a: 0.001, r: r * 0.7, laut: v * l * 0.45 }); }); }); },
+    // Ringkuh: die Treichel der Königin, gross und langsam.
+    "rku-treichel": (t) => { [[0, 1], [0.42, 0.8], [0.84, 0.5]].forEach(([d, l]) => { rausch(t + d, { dauer: 0.02, f: 760, q: 0.8, a: 0.0005, r: 0.02, laut: 0.4 * l }); ton(74, t + d, { f2: 52, gleit: 0.1, a: 0.002, r: 0.2, laut: 0.35 * l }); [[139, 0.34, 0.9], [207, 0.24, 0.7], [309, 0.2, 0.5], [447, 0.12, 0.34], [662, 0.06, 0.2]].forEach(([f, v, r]) => { ton(f, t + d, { a: 0.001, r, laut: v * l }); ton(f * 1.011, t + d, { a: 0.001, r: r * 0.7, laut: v * l * 0.5 }); }); }); },
+    // Ringkuh: Der Boden reisst – Knacken in der Erde, darunter ein Grollen.
+    "rku-riss": (t) => { ton(62, t, { typ: "triangle", f2: 44, gleit: 0.4, a: 0.05, h: 0.12, r: 0.3, laut: 0.4 }); for (let i = 0; i < 8; i += 1) rausch(t + i * 0.055 + Math.random() * 0.03, { dauer: 0.016, f: 520 + Math.random() * 800, q: 2.4, a: 0.001, r: 0.022, laut: 0.5 * (0.6 + Math.random() * 0.5) }); },
+    // Ringkuh: Ein Stück Kante rutscht ab und klatscht unten auf.
+    "rku-bruch": (t) => { rausch(t, { dauer: 0.62, typ: "lowpass", f: 900, f2: 160, a: 0.03, r: 0.45, laut: 0.75 }); ton(84, t, { f2: 34, gleit: 0.3, a: 0.004, r: 0.45, laut: 0.7 }); [0.2, 0.31, 0.45].forEach((d, i) => ton(110 - i * 16, t + d, { f2: 48, gleit: 0.06, a: 0.002, r: 0.1, laut: 0.4 - i * 0.08 })); },
+    // Ringkuh: Kopf gegen Laternenpfahl – hohles Holz, die Laterne scheppert.
+    "rku-pfahl": (t) => { ton(196, t, { typ: "triangle", f2: 138, gleit: 0.05, a: 0.001, r: 0.16, laut: 0.7 }); ton(92, t, { f2: 52, gleit: 0.08, a: 0.002, r: 0.16, laut: 0.55 }); rausch(t, { dauer: 0.03, f: 760, q: 1.4, a: 0.001, r: 0.04, laut: 0.5 }); [0.05, 0.11, 0.18].forEach((d, i) => { ton(690 - i * 40, t + d, { a: 0.001, r: 0.06, laut: 0.07 }); rausch(t + d, { dauer: 0.012, f: 1500, q: 3, r: 0.015, laut: 0.13 }); }); },
+    // Ringkuh: Die Königin ist ausser Atem.
+    "rku-schnauf": (t) => { [0, 0.42, 0.84].forEach((d, i) => { rausch(t + d, { dauer: 0.24, f: 480, f2: 300, q: 0.9, a: 0.06, r: 0.15, laut: 0.55 - i * 0.1 }); rausch(t + d + 0.22, { dauer: 0.16, f: 330, f2: 560, q: 1.2, a: 0.06, r: 0.08, laut: 0.26 - i * 0.05 }); }); },
+    // Ringkuh: ein Satz zur Seite.
+    "rku-hopp": (t) => { rausch(t, { dauer: 0.13, f: 420, f2: 860, q: 0.8, a: 0.02, r: 0.09, laut: 0.36 }); [0.24, 0.29].forEach((d) => ton(98, t + d, { f2: 48, gleit: 0.05, a: 0.002, r: 0.08, laut: 0.42 })); },
+    // Ringkuh: Meine Kuh ist draussen – ein langes, gekränktes Muhen, das absinkt.
+    "rku-ende": (t) => {
+      const a = ctx.createGain(), f1 = filter("bandpass", 240, 2.4), f2 = filter("bandpass", 600, 3); a.connect(f1).connect(bus); a.connect(f2).connect(bus);
+      f1.frequency.setValueAtTime(420, t); f1.frequency.linearRampToValueAtTime(210, t + 1.1); f2.frequency.setValueAtTime(820, t); f2.frequency.linearRampToValueAtTime(470, t + 1.1);
+      ton(132, t, { typ: "sawtooth", f2: 92, gleit: 0.5, a: 0.06, h: 0.34, r: 0.2, laut: 0.8, vib: 5, ziel: a }); ton(94, t + 0.42, { typ: "sawtooth", f2: 58, gleit: 0.7, a: 0.08, h: 0.3, r: 0.42, laut: 0.8, vib: 4, ziel: a });
+    },
+    // === Ringkuh: erzeugte Klänge – Ende ===
+    // === Kantönligeist: erzeugte Klänge – Anfang ===
+    // Über die Grenze: Das Band spult sich mit einem weichen Zupf ab.
+    "kge-hinaus": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.96 + Math.random() * 0.08); ton(196 * h, t, { typ: "triangle", f2: 220 * h, gleit: 0.05, a: 0.002, r: 0.1, laut: 0.22 }); rausch(t, { dauer: 0.12, f: 480 * h, f2: 1150 * h, q: 1.1, a: 0.02, r: 0.07, laut: 0.16 }); },
+    // Land geholt: ein satter Stempel, dann klappt Papier um
+    "kge-nimm": (t, o) => {
+      const h = Math.max(0.6, Math.min(1.5, Number(o?.hoehe) || 1));
+      ton(150 * h, t, { f2: 58 * h, gleit: 0.07, a: 0.002, r: 0.16, laut: 0.55 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 900 * h, f2: 260, a: 0.001, r: 0.06, laut: 0.4 });
+      for (let i = 0; i < 4; i += 1) rausch(t + 0.05 + i * 0.03 + Math.random() * 0.012, { dauer: 0.04, f: (1500 - i * 190) * h, q: 1.3, a: 0.006, r: 0.03, laut: 0.12 - i * 0.02 });
+    },
+    // Ein ganzer Kanton: zwei tiefe Marschtöne, die Trommel und ein Fahnentuch
+    "kge-kanton": (t) => {
+      [[196, 0], [262, 0.17]].forEach(([f, d]) => { ton(f, t + d, { typ: "sawtooth", tief: 900, a: 0.018, h: 0.07, r: 0.2, laut: 0.2 }); ton(f / 2, t + d, { typ: "triangle", a: 0.012, h: 0.07, r: 0.2, laut: 0.22 }); rausch(t + d, { dauer: 0.06, typ: "lowpass", f: 700, f2: 240, a: 0.001, r: 0.05, laut: 0.3 }); });
+      for (let i = 0; i < 3; i += 1) rausch(t + 0.3 + i * 0.075, { dauer: 0.07, f: 520 + i * 60, q: 0.9, a: 0.02, r: 0.045, laut: 0.12 });
+    },
+    // Ein Geist ist draussen: Das Band reisst, und ihm geht die Luft aus.
+    "kge-raus": (t, o) => {
+      const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); for (let i = 0; i < 4; i += 1) rausch(t + i * 0.022, { dauer: 0.026, f: (900 + i * 260) * h, q: 1.4, a: 0.001, r: 0.02, laut: 0.3 });
+      ton(250 * h, t + 0.09, { typ: "triangle", f2: 88 * h, gleit: 0.3, a: 0.01, h: 0.1, r: 0.2, laut: 0.26, vib: 9 }); rausch(t + 0.09, { dauer: 0.36, typ: "lowpass", f: 1100 * h, f2: 260, a: 0.02, r: 0.22, laut: 0.24 });
+    },
+    // Einer nimmt dich aufs Korn: ein kurzes, tiefes Horn
+    "kge-wut": (t, o) => { const h = Number(o?.hoehe) || 1; [[110, 0, 0.07], [131, 0.12, 0.13]].forEach(([f, d, lang]) => { ton(f * h, t + d, { typ: "sawtooth", tief: 620, a: 0.012, h: lang, r: 0.08, laut: 0.3 }); ton(f * 1.5 * h, t + d, { typ: "triangle", a: 0.012, h: lang, r: 0.08, laut: 0.1 }); }); },
+    // Ein neuer Kanton rückt aus: das Alphorn von weitem, zwei Töne
+    "kge-ruf": (t) => { [[175, 0, 0.16], [233, 0.24, 0.3]].forEach(([f, d, lang]) => { ton(f, t + d, { typ: "triangle", a: 0.05, h: lang, r: 0.22, laut: 0.24, vib: 2 }); ton(f * 2, t + d, { a: 0.07, h: lang, r: 0.18, laut: 0.05 }); }); },
+    // Fondue: Es blubbert, und die Fäden ziehen.
+    "kge-fondue": (t) => { [[130, 0], [160, 0.09], [120, 0.17], [185, 0.27], [145, 0.36]].forEach(([f, d]) => ton(f, t + d, { f2: f * 2.1, gleit: 0.06, a: 0.006, r: 0.06, laut: 0.4 })); rausch(t + 0.1, { dauer: 0.42, typ: "lowpass", f: 420, f2: 210, a: 0.08, r: 0.24, laut: 0.2 }); },
+    // Föhn: ein warmer Stoss Wind
+    "kge-foehn": (t) => { rausch(t, { dauer: 0.75, f: 260, f2: 900, q: 0.9, a: 0.2, r: 0.4, laut: 0.4 }); rausch(t + 0.12, { dauer: 0.6, typ: "lowpass", f: 320, f2: 700, a: 0.16, r: 0.36, laut: 0.24 }); ton(131, t, { typ: "triangle", f2: 196, gleit: 0.5, a: 0.12, h: 0.2, r: 0.35, laut: 0.12 }); },
+    // Die ganze Schweiz: Trommel und vier Töne hinauf, alles tief gehalten
+    "kge-stufe": (t) => { [[131, 0, 0.1], [165, 0.18, 0.1], [196, 0.36, 0.1], [262, 0.54, 0.42]].forEach(([f, d, lang]) => { ton(f, t + d, { typ: "sawtooth", tief: 950, a: 0.016, h: lang, r: 0.2, laut: 0.2 }); ton(f * 1.5, t + d, { typ: "triangle", a: 0.016, h: lang, r: 0.2, laut: 0.1 }); ton(f / 2, t + d, { typ: "triangle", a: 0.012, h: lang, r: 0.2, laut: 0.2 }); rausch(t + d, { dauer: 0.07, typ: "lowpass", f: 620, f2: 200, a: 0.001, r: 0.06, laut: 0.34 }); }); },
+    // Aus: Das eigene Band reisst, und das Horn sackt ab.
+    "kge-ende": (t) => { for (let i = 0; i < 6; i += 1) rausch(t + i * 0.026, { dauer: 0.03, f: 700 + i * 210, q: 1.3, a: 0.001, r: 0.024, laut: 0.34 }); ton(196, t + 0.2, { typ: "sawtooth", tief: 700, f2: 175, gleit: 0.1, a: 0.015, h: 0.1, r: 0.1, laut: 0.24 }); ton(165, t + 0.44, { typ: "sawtooth", tief: 600, f2: 78, gleit: 0.5, a: 0.015, h: 0.24, r: 0.34, laut: 0.28 }); ton(82, t + 0.44, { typ: "triangle", f2: 45, gleit: 0.5, a: 0.015, h: 0.2, r: 0.3, laut: 0.24 }); },
+    // Kein Land mehr: Der Koffer schnappt zu, zwei müde Töne
+    "kge-land": (t) => { rausch(t, { dauer: 0.05, typ: "lowpass", f: 1300, f2: 400, a: 0.001, r: 0.04, laut: 0.45 }); ton(120, t, { f2: 60, gleit: 0.06, a: 0.002, r: 0.12, laut: 0.4 }); rausch(t + 0.13, { dauer: 0.03, f: 1400, q: 2, a: 0.001, r: 0.025, laut: 0.24 }); [[175, 0.34, 0.16], [131, 0.62, 0.3]].forEach(([f, d, lang]) => ton(f, t + d, { typ: "triangle", f2: f * 0.94, gleit: lang + 0.1, a: 0.03, h: lang, r: 0.24, laut: 0.3 })); },
+    // === Kantönligeist: erzeugte Klänge – Ende ===
+    // === Lasso: erzeugte Klänge – Anfang ===
+    // Das Seil fliegt: ein Hauch, der anschwillt und weg ist.
+    "las-wurf": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.16, f: 420 * h, f2: 980 * h, q: 1.1, a: 0.05, r: 0.1, laut: 0.3 }); },
+    // Zugezogen: Der Hanf läuft durch die Öse, dann ein dumpfer Ruck.
+    "las-fang": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.12, f: 1300 * h, f2: 420 * h, q: 1.4, a: 0.008, r: 0.07, laut: 0.35 }); ton(142 * h, t + 0.09, { f2: 58 * h, gleit: 0.12, r: 0.2, laut: 0.55 }); rausch(t + 0.09, { dauer: 0.07, typ: "lowpass", f: 620, f2: 180, r: 0.07, laut: 0.4 }); },
+    // Ein grosser Fang: Peitschenknall, gedämpft, mit Nachhall im Tal.
+    "las-knall": (t) => { rausch(t + 0.06, { dauer: 0.035, f: 1700, f2: 520, q: 0.7, a: 0.001, r: 0.05, laut: 0.6 }); ton(210, t + 0.06, { f2: 62, gleit: 0.06, a: 0.001, r: 0.14, laut: 0.4 }); rausch(t + 0.2, { dauer: 0.05, typ: "lowpass", f: 700, f2: 260, a: 0.01, r: 0.16, laut: 0.16 }); },
+    "las-leer": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.13, typ: "lowpass", f: 760 * h, f2: 240, a: 0.01, r: 0.1, laut: 0.3 }); ton(96 * h, t + 0.03, { f2: 66, gleit: 0.08, r: 0.09, laut: 0.18 }); },
+    // Das Seil reisst: trocken, und das Ende schwirrt nach.
+    "las-riss": (t) => { rausch(t, { dauer: 0.06, f: 950, f2: 280, q: 0.8, a: 0.001, r: 0.08, laut: 0.6 }); ton(104, t, { typ: "triangle", f2: 78, gleit: 0.3, a: 0.002, r: 0.42, vib: 15, laut: 0.34, tief: 700 }); },
+    "las-muh": (t, o) => { const h = Number(o?.hoehe) || 1; ton(122 * h, t, { typ: "sawtooth", f2: 94 * h, gleit: 0.6, a: 0.09, h: 0.26, r: 0.28, tief: 480, vib: 5, laut: 0.4 }); ton(244 * h, t + 0.03, { typ: "triangle", f2: 188 * h, gleit: 0.6, a: 0.1, h: 0.2, r: 0.24, tief: 620, laut: 0.12 }); },
+    // Ein Schaf: kurze Stösse, die meckern.
+    "las-schaf": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 7; i += 1) ton((212 - i * 5) * h, t + i * 0.056, { typ: "sawtooth", a: 0.008, h: 0.016, r: 0.045, tief: 1050, laut: 0.24 - i * 0.02 }); },
+    // Ein Pferd schnaubt durch die Nüstern.
+    "las-wiehern": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 9; i += 1) rausch(t + i * 0.034, { dauer: 0.016, typ: "lowpass", f: (820 - i * 45) * h, a: 0.004, r: 0.02, laut: 0.42 - i * 0.03 }); ton(150 * h, t, { f2: 104 * h, gleit: 0.28, a: 0.02, r: 0.26, laut: 0.12, tief: 500 }); },
+    "las-huf": (t, o) => { const h = Number(o?.hoehe) || 1; ton(84 * h, t, { f2: 48 * h, gleit: 0.05, a: 0.002, r: 0.08, laut: 0.5 }); rausch(t, { dauer: 0.02, typ: "lowpass", f: 420 * h, f2: 160, a: 0.001, r: 0.045, laut: 0.4 }); },
+    // Der Stier: zwei Stimmen, die sich reiben, und viel Luft.
+    "las-stier": (t, o) => { const h = Number(o?.hoehe) || 1; ton(82 * h, t, { typ: "sawtooth", f2: 58 * h, gleit: 0.7, a: 0.05, h: 0.34, r: 0.32, tief: 420, laut: 0.42 }); ton(87 * h, t, { typ: "sawtooth", f2: 60 * h, gleit: 0.7, a: 0.05, h: 0.3, r: 0.3, tief: 380, laut: 0.32 }); rausch(t, { dauer: 0.5, typ: "lowpass", f: 520 * h, f2: 220, a: 0.05, r: 0.26, laut: 0.26 }); },
+    // Er scharrt zweimal im Sand und schnaubt.
+    "las-scharren": (t) => { for (const d of [0, 0.27]) rausch(t + d, { dauer: 0.15, f: 760, f2: 330, q: 0.7, a: 0.015, r: 0.08, laut: 0.42 }); rausch(t + 0.52, { dauer: 0.2, typ: "lowpass", f: 560, f2: 260, a: 0.02, r: 0.12, laut: 0.45 }); },
+    "las-hund": (t) => { for (const d of [0, 0.21]) { ton(196, t + d, { typ: "sawtooth", f2: 112, gleit: 0.08, a: 0.006, h: 0.02, r: 0.08, tief: 820, laut: 0.34 }); rausch(t + d, { dauer: 0.05, typ: "lowpass", f: 900, f2: 380, r: 0.05, laut: 0.2 }); } },
+    // Das goldene Pferd: eine Gitarre, drei tiefe Saiten.
+    "las-gold": (t) => { [110, 165, 220].forEach((f, i) => ton(f, t + i * 0.05, { typ: "triangle", a: 0.003, r: 0.9, tief: 900, laut: 0.24 })); },
+    // Die Stampede kommt: ein Grollen, in dem man Hufe hört.
+    "las-grollen": (t) => { rausch(t, { dauer: 1.9, typ: "lowpass", f: 110, f2: 230, a: 0.9, r: 0.7, laut: 0.8 }); for (let i = 0; i < 24; i += 1) ton(66 + (i % 5) * 5, t + 0.25 + i * 0.072 + (i % 3) * 0.013, { f2: 44, gleit: 0.05, a: 0.003, r: 0.07, laut: 0.08 + i * 0.011 }); },
+    "las-staub": (t) => { rausch(t, { dauer: 1.35, f: 280, f2: 640, q: 0.5, a: 0.6, r: 0.6, laut: 0.42 }); },
+    "las-blitz": (t) => { rausch(t, { dauer: 0.09, f: 1100, f2: 300, q: 0.5, a: 0.001, r: 0.1, laut: 0.6 }); rausch(t + 0.05, { dauer: 0.8, typ: "lowpass", f: 420, f2: 80, a: 0.03, r: 1.0, laut: 0.8 }); ton(64, t + 0.04, { f2: 34, gleit: 0.5, a: 0.01, r: 0.8, laut: 0.5 }); },
+    // Die letzten Sekunden Licht: eine Trommel, weit weg.
+    "las-takt": (t) => { ton(104, t, { typ: "triangle", f2: 62, gleit: 0.09, a: 0.003, r: 0.2, tief: 600, laut: 0.6 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 420, r: 0.06, laut: 0.4 }); },
+    // Die Sonne ist weg: ein tiefer Ton, dann eine Eule.
+    "las-dunkel": (t) => { ton(147, t, { f2: 98, gleit: 0.9, a: 0.06, h: 0.2, r: 0.9, laut: 0.3 }); ton(73.4, t, { f2: 49, gleit: 0.9, a: 0.06, h: 0.2, r: 0.9, laut: 0.3 }); ton(292, t + 0.85, { f2: 270, gleit: 0.1, a: 0.04, h: 0.06, r: 0.09, laut: 0.16 }); ton(300, t + 1.12, { f2: 262, gleit: 0.35, a: 0.06, h: 0.2, r: 0.2, laut: 0.18 }); },
+    // Aus dem Sattel gerissen: ein Ruck, der Aufschlag, und er schleift durch den Sand davon.
+    "las-ende": (t) => { ton(160, t + 0.42, { f2: 62, gleit: 0.1, r: 0.16, laut: 0.45 }); ton(104, t + 0.86, { f2: 42, gleit: 0.12, a: 0.003, r: 0.26, laut: 0.7 }); rausch(t + 0.86, { dauer: 0.08, typ: "lowpass", f: 640, f2: 200, r: 0.12, laut: 0.5 }); rausch(t + 0.98, { dauer: 0.8, f: 520, f2: 300, q: 0.6, a: 0.06, r: 0.5, laut: 0.28 }); },
+    // === Lasso: erzeugte Klänge – Ende ===
+    // === Planetensuppe: erzeugte Klänge – Anfang ===
+    // Losgelassen: ein weicher Zug nach innen, tiefer bei grossen Körpern.
+    "pls-wurf": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.24, f: 520 * h, f2: 210 * h, q: 1.1, a: 0.02, r: 0.16, laut: 0.4 }); ton(240 * h, t, { f2: 120 * h, gleit: 0.2, a: 0.012, r: 0.2, laut: 0.16 }); },
+    // Er setzt in der Suppe auf: ein dumpfer Plumps mit einer Blase hinterher.
+    "pls-plumps": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); ton(150 * h, t, { f2: 74 * h, gleit: 0.08, a: 0.002, r: 0.15, laut: 0.55 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 760 * h, f2: 240, a: 0.001, r: 0.06, laut: 0.34 }); ton(210 * h, t + 0.09, { f2: 390 * h, gleit: 0.06, a: 0.006, r: 0.05, laut: 0.12 }); },
+    // Zwei gleiche verschmelzen: eine Klangschale, je grösser, desto tiefer. In
+    // der Kette schwingt eine zweite Schale mit, eine Quinte darüber.
+    "pls-schale": (t, o) => {
+      const f = 220 * (Number(o?.hoehe) || 1), k = Math.min(5, Number(o?.kette) || 1), lang = 0.75 * Math.sqrt(300 / f);
+      [[1, 0.34, 1], [1.006, 0.16, 1.1], [2.71, 0.1, 0.55], [4.95, 0.035, 0.25]].forEach(([m, laut, r]) => ton(f * m, t, { a: 0.004, r: lang * r, laut }));
+      for (let i = 1; i < k; i += 1) ton(f * [1, 1.5, 2, 2.25, 3][i], t + 0.05 * i, { a: 0.004, r: lang * 0.7, laut: 0.13 });
+      rausch(t, { dauer: 0.03, typ: "lowpass", f: 900, a: 0.001, r: 0.028, laut: 0.24 }); ton(f * 0.5, t, { f2: f * 0.42, gleit: 0.12, a: 0.002, r: 0.16, laut: 0.24 });
+    },
+    // Zwei Jupiter: Erst zieht sich alles zusammen, dann der grosse Knall.
+    "pls-nova": (t) => {
+      rausch(t, { dauer: 0.2, f: 240, f2: 1500, q: 1, a: 0.16, r: 0.03, laut: 0.3 }); ton(96, t + 0.18, { f2: 26, gleit: 0.8, a: 0.002, r: 1.3, laut: 0.7 });
+      rausch(t + 0.18, { dauer: 1.5, typ: "lowpass", f: 2600, f2: 110, a: 0.002, r: 1.3, laut: 0.6 }); [110, 165, 220, 277].forEach((f, i) => ton(f, t + 0.24 + i * 0.03, { a: 0.02, r: 1.7, laut: 0.1 }));
+    },
+    // Eis zerspringt: trocken, mit ein paar Splittern
+    "pls-eis": (t) => { rausch(t, { dauer: 0.06, f: 1700, q: 0.8, a: 0.0006, r: 0.055, laut: 0.6 }); for (let i = 0; i < 7; i += 1) { const s = t + 0.02 + i * 0.024 + Math.random() * 0.02; ton(820 + Math.random() * 900, s, { typ: "triangle", a: 0.0006, r: 0.05, laut: 0.11 }); } ton(170, t, { f2: 90, gleit: 0.05, a: 0.001, r: 0.08, laut: 0.35 }); },
+    // Das Miniloch geht auf: ein Sog, der tiefer wird
+    "pls-loch": (t) => { ton(132, t, { f2: 38, gleit: 0.85, a: 0.05, h: 0.35, r: 0.55, laut: 0.5, vib: 6 }); rausch(t, { dauer: 0.95, f: 900, f2: 150, q: 1.6, a: 0.12, r: 0.4, laut: 0.4 }); },
+    // … und schluckt
+    "pls-schluck": (t, o) => { const h = Number(o?.hoehe) || 1; ton(330 * h, t, { f2: 82 * h, gleit: 0.17, a: 0.006, r: 0.12, laut: 0.4 }); rausch(t, { dauer: 0.16, f: 1100 * h, f2: 260 * h, q: 2.2, a: 0.02, r: 0.08, laut: 0.3 }); ton(120 * h, t + 0.17, { f2: 70 * h, gleit: 0.05, a: 0.002, r: 0.1, laut: 0.4 }); },
+    // Der Löffel kommt: Metall streicht über den Tellerrand.
+    "pls-loeffel": (t) => { rausch(t, { dauer: 1.5, f: 700, f2: 1300, q: 3.2, a: 0.7, r: 0.5, laut: 0.34 }); [523, 784].forEach((f, i) => ton(f, t + 0.1, { f2: f * 1.04, gleit: 1.2, a: 0.6, h: 0.3, r: 0.6, laut: 0.05 - i * 0.015, vib: 5 })); },
+    // … und stösst an
+    "pls-klapper": (t) => { [[392, 0.2, 0.34], [1010, 0.1, 0.16], [1880, 0.04, 0.07]].forEach(([f, laut, r]) => ton(f, t, { a: 0.001, r, laut })); rausch(t, { dauer: 0.03, f: 1500, q: 1, a: 0.0006, r: 0.028, laut: 0.35 }); ton(120, t, { f2: 70, gleit: 0.07, a: 0.002, r: 0.13, laut: 0.4 }); },
+    // Der Strudel zieht an und lässt wieder nach.
+    "pls-strudel": (t) => { rausch(t, { dauer: 5.6, f: 260, f2: 460, q: 1.5, a: 1.7, r: 1.8, laut: 0.4 }); rausch(t + 0.3, { dauer: 4.8, typ: "lowpass", f: 170, f2: 300, a: 1.4, r: 1.6, laut: 0.36 }); },
+    // Die Sonne kocht hoch: Blasen, immer dichter
+    "pls-kochen": (t) => { let s = t; for (let i = 0; i < 15; i += 1) { const f = 120 + i * 9 + Math.random() * 40; ton(f, s, { f2: f * 1.8, gleit: 0.05, a: 0.004, r: 0.05, laut: 0.12 + i * 0.016 }); s += 0.19 - i * 0.0095; } rausch(t, { dauer: 1.8, typ: "lowpass", f: 160, f2: 620, a: 1.5, r: 0.2, laut: 0.34 }); },
+    // … und schwappt über
+    "pls-ausbruch": (t) => { ton(104, t, { f2: 34, gleit: 0.4, a: 0.003, r: 0.55, laut: 0.65 }); rausch(t, { dauer: 0.7, typ: "lowpass", f: 1900, f2: 170, a: 0.004, r: 0.6, laut: 0.55 }); },
+    // Einer ragt über den Rand: ein tiefes Beben
+    "pls-ueber": (t) => { for (let i = 0; i < 5; i += 1) ton(82 + i * 4, t + i * 0.085, { typ: "triangle", f2: 66 + i * 4, gleit: 0.06, a: 0.004, r: 0.07, laut: 0.3 + i * 0.03 }); },
+    // Er treibt davon: Es reisst, dann zieht er hinaus, und weit weg klingt eine Schale.
+    "pls-ende": (t) => { ton(74, t, { f2: 58, gleit: 0.4, a: 0.01, h: 0.25, r: 0.2, laut: 0.42, vib: 14 }); rausch(t + 0.42, { dauer: 1.1, f: 380, f2: 1500, q: 1.1, a: 0.05, r: 0.9, laut: 0.4 }); ton(262, t + 0.44, { f2: 96, gleit: 1, a: 0.01, h: 0.2, r: 0.9, laut: 0.24 }); [98, 147, 266].forEach((f, i) => ton(f, t + 1.15, { a: 0.02, r: 1.4 - i * 0.3, laut: 0.2 - i * 0.055 })); },
+    // === Planetensuppe: erzeugte Klänge – Ende ===
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -3147,6 +3567,46 @@
     // Boxenstopp: Pegel – Anfang
     "bxs-gummi": 5, "bxs-wisch": 5.8, "bxs-platzt": 6.5,
     // Boxenstopp: Pegel – Ende
+    // Rückstoss: Pegel – Anfang
+    "rks-schuss": 3.5, "rks-platz": 6.5, "rks-reihe": -4.5, "rks-leer": 7, "rks-rabe": -3, "rks-federn": 9, "rks-funk": -4,
+    "rks-blech": 9, "rks-rand": 6, "rks-laden": -4, "rks-gegend": -3.5, "rks-fall": -7, "rks-ende": 3,
+    // Rückstoss: Pegel – Ende
+    // Lavaflucht: Pegel – Anfang
+    "lvf-ende": -2.6, "lvf-ausbruch": -4.8, "lvf-gold": 0.1, "lvf-edelstein": 2.4, "lvf-zisch": -2.5, "lvf-schmilzt": 0.4, "lvf-knall": -5.5, "lvf-wackelt": 4.5, "lvf-brocken": -6.2, "lvf-schicht": -4.8,
+    // Lavaflucht: Pegel – Ende
+    // Loch in der Wand: Pegel – Anfang
+    "liw-glied": 5, "liw-passt": 1, "liw-durch": 4, "liw-klapp": 2, "liw-trommel": 1, "liw-rollen": 3, "liw-vorhang": 6, "liw-tusch": 2, "liw-aufprall": -4, "liw-rutsch": 5, "liw-prusten": 5,
+    // Loch in der Wand: Pegel – Ende
+    // Nicht blinzeln: Pegel – Anfang
+    "nbl-schritt": 0.8, "nbl-blech": 0.5, "nbl-knochen": 2.2, "nbl-sand": 3.8, "nbl-riss": 2.2, "nbl-brocken": -3.6, "nbl-glocke": -1.2, "nbl-donner": -7.4, "nbl-lampe": 0.4, "nbl-morgen": -3.3, "nbl-ende": 1.6,
+    // Nicht blinzeln: Pegel – Ende
+    // Ringkuh: Pegel – Anfang
+    "rku-los": -5, "rku-stoss": -4, "rku-konter": -3, "rku-scharr": 3, "rku-sturm": 0.5, "rku-muh": -3, "rku-plumps": -4, "rku-platsch": -3.5, "rku-glocke": -5, "rku-treichel": -4.5, "rku-riss": -5, "rku-bruch": -4, "rku-pfahl": -1.5, "rku-schnauf": 8, "rku-hopp": 0, "rku-ende": -2,
+    // Ringkuh: Pegel – Ende
+    // Kantönligeist: Pegel – Anfang
+    "kge-hinaus": 6, "kge-nimm": -0.5, "kge-kanton": -1.1, "kge-raus": 0.5, "kge-wut": -3, "kge-ruf": -5, "kge-fondue": 2.4, "kge-foehn": 3, "kge-stufe": -2.9, "kge-ende": -2.3, "kge-land": -3.3,
+    // Kantönligeist: Pegel – Ende
+    // Lasso: Pegel – Anfang
+    "las-wurf": 9, "las-fang": -1, "las-knall": 5, "las-leer": 6, "las-riss": 7, "las-muh": -5, "las-schaf": 2,
+    "las-wiehern": 8, "las-huf": 8, "las-stier": -5, "las-scharren": 8, "las-hund": 1, "las-gold": -1, "las-grollen": 5,
+    "las-staub": 3, "las-takt": 4, "las-dunkel": -7, "las-ende": -4,
+    // Lasso: Pegel – Ende
+    // Planetensuppe: Pegel – Anfang
+    "pls-wurf": 2,
+    "pls-plumps": 1,
+    "pls-schale": -2.5,
+    "pls-nova": -2.5,
+    "pls-eis": 8,
+    "pls-loch": -8.5,
+    "pls-schluck": -1,
+    "pls-loeffel": 1,
+    "pls-klapper": 6,
+    "pls-strudel": -1,
+    "pls-kochen": 1,
+    "pls-ausbruch": 0,
+    "pls-ueber": -2,
+    "pls-ende": -4,
+    // Planetensuppe: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {

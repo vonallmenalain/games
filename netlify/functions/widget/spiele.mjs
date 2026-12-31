@@ -125,4 +125,12 @@ export const SPIELE = {
   "sleepWalker": ["Schlafwandler", "Meter"],
   "pitStop": ["Boxenstopp", "Punkte"],
   "rocketFlight": ["Tunnelflug 2", "Meter"],
+  "recoil": ["Rückstoss", "Punkte"],
+  "lavaEscape": ["Lavaflucht", "Punkte"],
+  "wallPose": ["Loch in der Wand", "Punkte"],
+  "dontBlink": ["Nicht blinzeln", "Punkte"],
+  "cowFight": ["Ringkuh", "Punkte"],
+  "cantonClaim": ["Kantönligeist", "Punkte"],
+  "lassoLoop": ["Lasso", "Punkte"],
+  "planetSoup": ["Planetensuppe", "Punkte"],
 };
