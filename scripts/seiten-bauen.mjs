@@ -1310,7 +1310,7 @@ export const EIGENE = [
   {
     seite: "himmelszauber", titel: "Himmelmagie (Lielle)", gross: "bilder/himmelszauber",
     js: ["himmelszauber-bild.js", "himmelszauber-flug.js", "himmelszauber.js"],
-    text: "Himmelmagie: Flieg als Pegasus, Alihorn oder Einhorn durch den Himmel, sammle Sterne und zaubere mit zwei Magien Wolken und Steine aus dem Weg. Bei 100 Punkten geht es in die nächste Stufe, und im Stall machst du dein Tier schön und gibst ihm einen Namen.",
+    text: "Himmelmagie: Flieg allein oder zu zweit als Pegasus, Alihorn oder Einhorn durch den Himmel, sammle Sterne und zaubere mit zwei Magien Wolken und Steine aus dem Weg. Bei 100 Punkten geht es in die nächste Stufe, und im Stall machst du dein Tier schön und gibst ihm einen Namen.",
     kurz: "Fliegen, zaubern, Sterne sammeln.",
   },
   {

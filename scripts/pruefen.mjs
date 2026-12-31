@@ -215,6 +215,10 @@ for (const s of SPIELE) {
   for (const [id, satz] of Object.entries(SAETZE)) pruefe(`Himmelszauber: «${satz}» ist ein ganzer Satz (ein einzelnes Wort nuschelt die Stimme)`, satz.trim().split(/\s+/).length >= 3);
   for (const n of ["k-sturm-1", "k-sturm-2", "k-eis"]) pruefe(`Himmelszauber: der Klang ${n}.mp3 liegt da`, da.has(`${n}.mp3`));
   for (const [, id] of quellen.matchAll(/sprich\("([\w-]+)"/g)) pruefe(`Himmelszauber: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  // Was der Flug zum ersten Mal erklärt, und was zu zweit anders heisst.
+  for (const [, id] of quellen.matchAll(/\blernen\("([\w-]+)"\)/g)) if (!["himmel", "steuern2"].includes(id)) pruefe(`Himmelszauber: «${id}» wird beim ersten Mal erklärt`, id in SAETZE);
+  for (const id of ["hundert", "alle", "rekord", "ende"]) pruefe(`Himmelszauber: der Satz «${id}» hat auch eine Fassung für zwei`, `${id}2` in SAETZE);
+  for (const n of ["magie-schutz", "knallwolke"]) pruefe(`Himmelszauber: das Bild ${n} liegt da`, da.has(`${n}.webp`));
   for (const m of ["wasser", "sturm", "feuer", "eis", "regenbogen"]) {
     pruefe(`Himmelszauber: das Bild der Magie ${m} liegt da`, da.has(`magie-${m}.webp`));
     for (const nr of [1, 2, 3]) pruefe(`Himmelszauber: das Bild zauber-${m}-${nr} liegt da`, da.has(`zauber-${m}-${nr}.webp`));
