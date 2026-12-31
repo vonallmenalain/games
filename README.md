@@ -13122,7 +13122,7 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
   (`wochenVorschlag`): keines der Spiele aus den vier Wochen davor und
   danach, ein neues Spiel (SEIT in mini-games.js, zwei Wochen), dann die
   Favoriten aus TTop, Tier Neu Fertig und Tier 1 – und jeder Bereich zuerst einmal. Spiele in Tier Neu,
-  EDIT oder DEL kommen dabei nie vor, auch nicht als neues Spiel. So gibt es keine
+  Tier Neu Testen, EDIT oder DEL kommen dabei nie vor, auch nicht als neues Spiel. So gibt es keine
   Woche ohne Wochencup, solange hier alle paar Wochen jemand vorbeischaut.
 - **Gesperrt ab der ersten Runde**: Hat jemand in einer Woche gespielt,
   bleiben ihre Spiele, wie sie sind – sonst hingen Einträge an Spielen, die
@@ -13161,7 +13161,7 @@ es sie gibt. Einer nur mit Link ginge sonst mit dem Tab verloren.
 
 **Anlegen.** Ein Name, das Programm (Spiele in ihrer Reihenfolge, je 1–5
 Runden und 0–2 Übungsrunden) und die Einstellungen. In der Wahl der Spiele
-stehen sie in Gruppen nach Tier (TTop zuoberst, dann Neu und Tier 1, die Einteilung aus dem
+stehen sie in Gruppen nach Tier (TTop zuoberst, dann das Neue und Tier 1, die Einteilung aus dem
 Adminbereich) und in jeder Gruppe nach dem Alphabet:
 
 | Einstellung | Auswahl |
@@ -15265,7 +15265,8 @@ heute» bleiben, wie sie sind:
                   schaltet «Mehrere Tage» jeden Tipp aufs Dazuwählen
     Zuletzt       je Name ein Bereich – jeder Name nur einmal –, über die
     gespielt      gewählten Tage zusammengezählt (sonst alle), wer
-                  gerade spielt zuerst, dann, wer zuletzt spielte. Darüber
+                  gerade spielt zuerst, dann, wer zuletzt spielte – oder,
+                  mit «Sortieren», nach Runden oder nach Spielzeit. Darüber
                   die Tage und was sie zusammen ergeben. Je Name eine
                   Karte, zugeklappt nur ihr Kopf: wann (an einem Tag von–bis, sonst «zuletzt …
                   · an 3 Tagen»; wer gerade spielt: «seit»), das letzte
@@ -15285,6 +15286,9 @@ heute» bleiben, wie sie sind:
                   der Firebase-Konsole, aus Cloud Monitoring über die Netlify
                   Function netlify/functions/nutzung.mjs (einzurichten:
                   FIREBASE.md, «Die Nutzung im Adminbereich»)
+    Effizienz-    wer mit am wenigsten Spielen die besten Ergebnisse holt,
+    Quotient      von 0 bis 100: die ersten fünf, «Alle … zeigen» öffnet das
+                  Fenster mit allen (siehe unten)
     Rekorde und   je Spiel und Name die Runde dieser Tage, die den heutigen
     Bestwerte     Bestwert erreichte (nicht die allererste dort); ein
                   Rekord ist einer, der heute vorne steht. Ist ein einzelnes
@@ -15299,6 +15303,37 @@ einem kommt. `turnierZuordnung` sucht es heraus: das Turnier, das zu der Zeit
 lief, das Spiel hatte und in dem der Spieler einen Eintrag hat. (Bis zum
 31. Dezember 2026 gab es keinen Filter und keine Wochen und Monate; oben
 standen zwei Kacheln, «Heute» und «Letzte 7 Tage».)
+
+**Der Effizienz-Quotient** (EQ; `aktivEffizienz`, seit dem 31. Dezember 2026)
+ist geheim: Er steht nur hier, kein Spieler sieht ihn. Gerechnet wird aus den
+Runden, die der Filter zeigt – ein Wochencup, eine Woche, 14 Tage, und mit
+«Über alles» alle Monate ohne Filter:
+
+    Ergebnis   je Spiel der beste Wert im Verhältnis zum Besten, das es
+               gibt: in einem einzelnen Turnier zum Besten dort, sonst zum
+               Rekord in der App. Gleich gut ist 100 %
+    Aufwand    wie viele Versuche es brauchte und wie lange er spielte. Ein
+               Versuch, so lange wie eine übliche Runde (der Median dieses
+               Spiels), zählt voll; jede Verdoppelung kostet 10 %: 2 Versuche
+               90 %, 4 Versuche 81 %, 16 Versuche 66 %
+    EQ         Ergebnis mal Aufwand, im Schnitt über die Spiele
+
+100 heisst also: überall das Beste, im ersten Versuch. Ein Beispiel aus einem
+Wochencup: Wer überall das Beste holt, aber mit je acht Versuchen, hat 73; wer
+je 90 % davon im ersten Versuch schafft, 90. Wer einmal schlecht spielt und
+aufhört, gewinnt damit nicht – der Aufwand drückt ein gutes Ergebnis, er
+ersetzt keines. Ein Schalter sagt, was als Aufwand zählt: beides (je zur
+Hälfte), nur die Versuche oder nur die Spielzeit.
+
+In einem einzelnen Turnier zählt jedes Spiel, das dort jemand gespielt hat;
+ein ausgelassenes zählt 0, wie bei den Punkten des Wochencups. Sonst ist es
+der Schnitt über die gespielten – einen Platz gibt es dann erst ab fünf
+verschiedenen Spielen (oder ab halb so vielen, wie der hat, der am meisten
+verschiedene spielte, wenn das weniger ist). Wer darunter liegt, steht im
+Fenster ohne Platz am Schluss. Dort lässt sich nach jeder Spalte sortieren –
+bestes Ergebnis, wenigste Versuche, kürzeste Spielzeit –, ein Tipp auf einen
+Namen zeigt Spiel für Spiel, woher seine Zahl kommt, und ganz unten steht,
+wie gerechnet wird.
 
 Gelesen wird sparsam. Nur das erste Mal auf einem Gerät alle Runden der 14
 Tage (`cloud.js`, `rundenAb`). Danach merkt sich das Gerät, was es hat
@@ -15603,27 +15638,39 @@ Fenster sagt es, und «Zusammenführen» holt es später nach.
 Und wurde ein Spiel so umgebaut, dass die alten Zahlen nichts mehr bedeuten,
 leert «Bestenliste leeren» im Fenster des Spiels die ganze Liste auf einmal.
 
-**Tiers.** Im Bereich «Spiele» stehen die Spiele in sieben
-Gruppen – zuoberst **TTop** («Tier Top», das höchste), dann **TNeu** («Tier
-Neu», neue Spiele im Test), **TFertig** («Tier Neu Fertig», neue Spiele,
-die fertig getestet sind) und Tier 1 bis 5 – und dahinter in zwei Fächern:
-**EDIT** (noch nicht fertig, muss bearbeitet werden) und **DEL** (wird
-vielleicht gelöscht). Neben jedem Spiel steht eine Wahl TTop, TNeu, TFertig, T1 bis T5,
-EDIT, DEL zum Umteilen. Wer ein Spiel umteilt,
-speichert die Einteilung sofort (`config/miniGames`, Feld `tiers`,
-`cloud.js` `setzeTiers`; TTop als 8, TNeu als 9, TFertig als 10, EDIT als 6,
-DEL als 7 – die Regeln lassen 1 bis 10 zu). TTop ist 8 und nicht 0, weil eine 0 im Adminbereich
-«kein Tier» oder «alle Tiers» heisst; geordnet wird darum nach der Liste
-`TIERS` in `mini-games.js` (`[8, 9, 10, 1, 2, 3, 4, 5, 6, 7]`, `tierRang`), nie
-nach der Zahl. TTop, TNeu, TFertig und Tier 1 sind die Favoriten: Auf der
-Startseite blättert die Uhr durch sie, und der Wochencup schlägt TTop,
-TFertig und Tier 1 zuerst vor. **Tier Neu** (seit dem 22. Dezember 2026) ist der Ort, an dem der Admin
-neue Spiele testet, bevor er sie einteilt: Jedes neue Spiel beginnt dort
-(`TIERS_VORGABE`: 9). Was er fertig getestet hat, kommt nach **Tier Neu
-Fertig**, gleich dahinter. EDIT und DEL sind gewöhnliche Gruppen: im Filter, im Turnierformular
-(mit Knopf), im Multiplayer und – wenn angehakt – auf der Startseite hinter
-Tier 5. Nur der Wochencup schlägt sie – wie Tier Neu – nie von selbst vor (`wochenVorschlag`,
-`TIERS_FERTIG`); von Hand lassen sie sich dort trotzdem wählen. Im Formular eines Turniers stehen die Spiele genauso
+**Tiers.** Im Bereich «Spiele» stehen die Spiele in Gruppen, und neben jedem
+steht eine Wahl zum Umteilen:
+
+| Gruppe | Wahl | gespeichert | was darin ist |
+|---|---|---|---|
+| Tier Top | TTop | 8 | das höchste |
+| Tier Neu | TNeu | 9 | gerade dazugekommen – jedes neue Spiel beginnt hier (`TIERS_VORGABE`) |
+| Tier Neu Testen | TTesten | 11 | wird getestet |
+| Tier Neu Fertig | TFertig | 10 | neu und fertig getestet |
+| Tier Neu EDIT | Neu EDIT | 12 | neu, muss noch bearbeitet werden |
+| Tier Neu DEL | Neu DEL | 13 | neu, wird vielleicht gelöscht |
+| Tier 1 bis 5 | T1 bis T5 | 1 bis 5 | |
+| EDIT | EDIT | 6 | noch nicht fertig, muss bearbeitet werden |
+| DEL | DEL | 7 | wird vielleicht gelöscht |
+
+(Tier Neu gibt es seit dem 22. Dezember 2026, Tier Neu Testen, Neu EDIT und
+Neu DEL seit dem 31. Dezember 2026.) Wer ein Spiel umteilt, speichert die
+Einteilung sofort (`config/miniGames`, Feld `tiers`, `cloud.js`
+`setzeTiers`; die Regeln lassen 1 bis 13 zu). TTop ist 8 und nicht 0, weil
+eine 0 im Adminbereich «kein Tier» oder «alle Tiers» heisst, und was
+dazukam, bekam die nächste freie Zahl – so blieb alles Eingeteilte, wo es
+war. Geordnet wird darum nach der Liste `TIERS` in `mini-games.js`
+(`[8, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7]`, `tierRang`), nie nach der
+Zahl.
+
+TTop, Tier Neu, Neu Testen, Neu Fertig und Tier 1 sind die Favoriten: Auf der
+Startseite blättert die Uhr durch sie. Der Wochencup schlägt TTop, Neu Fertig
+und Tier 1 zuerst vor – und was in Tier Neu, Neu Testen oder einem der vier
+Fächer EDIT und DEL steht, nie von selbst (`wochenVorschlag`,
+`TIERS_FERTIG`); von Hand lässt es sich dort trotzdem wählen. Sonst sind
+EDIT und DEL gewöhnliche Gruppen: im Filter, im Turnierformular (mit Knopf),
+im Multiplayer und – wenn angehakt – auf der Startseite, dort an ihrem Platz
+in der Reihenfolge. Im Formular eines Turniers stehen die Spiele genauso
 gruppiert, mit einem Knopf je Tier: Er nimmt das ganze Tier dazu – oder, wenn
 es schon ganz gewählt ist, wieder weg. Solange nie eingeteilt wurde, gilt die
 Vorgabe aus `mini-games.js` (`TIERS_VORGABE`): Tier 1 Turmbau, Brückenbauer,

@@ -9024,6 +9024,104 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-meist-spur { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
 .adm-meist-balken { display: block; height: 100%; border-radius: 999px; background: rgba(254, 121, 113, 0.7); }
 
+/* Eine kleine Schalterreihe mit ihrem Wort davor: wie die Spieler sortiert
+   sind, was beim Effizienz-Quotienten als Aufwand zählt. */
+.adm-klein-wahl .adm-chip { padding: 4px 11px; font-size: 0.76rem; }
+.adm-leute-ordnung,
+.adm-eq-wahl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.adm-leute-ordnung { margin: 0 0 10px; }
+.adm-leute-wort { font-size: 0.78rem; font-weight: 700; color: var(--ar-leise); }
+
+/* Der Effizienz-Quotient (admin.js, effizienzTeil): die ersten auf der
+   Kachel wie «Meistgespielt», in Violett – Koralle ist das Spielen, Gold der
+   Rekord. Im Fenster eine Tabelle, ein Tipp auf einen Namen klappt Spiel für
+   Spiel auf. */
+.adm-aktiv-eq,
+.adm-eq-tabelle { --adm-eq: #b9a3ff; }
+.adm-eq-geheim {
+  flex: 0 0 auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(185, 163, 255, 0.16);
+  color: #cdbdff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+.adm-aktiv-eq .adm-aktiv-dazu { margin-bottom: 8px; }
+.adm-aktiv-eq .adm-klein-wahl { margin: 0 0 10px; }
+.adm-eq { align-items: flex-start; }
+.adm-eq .adm-platz { font-size: 0.8rem; }
+.adm-eq .adm-platz-wrap { padding-top: 1px; }
+.adm-eq .adm-meist-name { gap: 3px 8px; }
+.adm-eq .adm-meist-balken { background: var(--adm-eq); }
+.adm-eq-wert { font-weight: 900; color: var(--ar-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.adm-eq-unter { grid-column: 1 / -1; font-size: 0.74rem; font-weight: 700; color: var(--ar-leise); font-variant-numeric: tabular-nums; }
+.adm-eq-fuss { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-eq-tabelle td { vertical-align: baseline; }
+.adm-eq-tabelle td.zahl .adm-eq-wert { color: var(--adm-eq); font-size: 1.02rem; }
+.adm-eq-tabelle tr.ist-ohne td { opacity: 0.6; }
+.adm-eq-tabelle tr.ist-offen td { border-bottom-color: transparent; }
+.adm-eq-zelle { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.adm-eq-name {
+  min-height: 0;
+  padding: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--ar-text);
+  font: inherit;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: left;
+}
+.adm-eq-name:hover { background: none; }
+.adm-eq-name:hover .adm-eq-wer { text-decoration: underline; text-underline-offset: 3px; }
+.adm-eq-name:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.adm-eq-name::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--ar-leise);
+  border-bottom: 2px solid var(--ar-leise);
+  transform: translateY(-1px) rotate(-45deg);
+}
+.adm-eq-name[aria-expanded="true"]::before { transform: translateY(-3px) rotate(45deg); }
+.adm-eq-wer { overflow-wrap: anywhere; }
+.adm-eq-schmal { display: none; padding-left: 16px; font-size: 0.72rem; font-weight: 700; color: var(--ar-leise); }
+.adm-eq-mehr > td { padding-top: 0; }
+.adm-eq-spiele { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 2px 0 8px; }
+.adm-eq-spielliste {
+  list-style: none;
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 6px;
+}
+.adm-eq-spielliste li {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto 3em;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px 5px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.adm-eq-spielliste img { grid-column: 1; width: 30px; height: 30px; }
+.adm-eq-spieltext { grid-column: 2; min-width: 0; display: flex; flex-direction: column; }
+.adm-eq-spielname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.84rem; font-weight: 800; color: var(--ar-text); }
+.adm-eq-punkte { font-size: 0.8rem; font-weight: 700; color: #d4d0e2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.adm-eq-spielliste .adm-eq-wert { text-align: right; }
+.adm-eq-regeln { margin: 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 5px; font-size: 0.86rem; line-height: 1.45; color: #d4d0e2; }
+.adm-eq-regeln strong { color: var(--ar-text); }
+@media (max-width: 620px) {
+  .adm-eq-schmal { display: block; }
+}
+
 /* Die Datenbank heute (admin.js, nutzungTeil): Lesen, Schreiben, Löschen
    gegen das Gratiskontingent, darunter das Lesen je Tag. Eigene, kühle Farbe –
    Koralle ist das Spielen. Gold heisst knapp (ab 80 %), Rot darüber; beides
@@ -9169,6 +9267,9 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 /* Der Filter: Tier als Schalterreihe, daneben welche Spiele. */
 .adm-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .adm-filter-tiers { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+/* Die Tiers sind vierzehn Schalter und brechen um: eine abgerundete Fläche,
+   keine Pille – am Handy wäre sie ein Ei. */
+.adm-filter > .adm-filter-tiers { border-radius: 20px; }
 .adm-chip { padding: 5px 12px; font-size: 0.8rem; background: transparent; color: #d4d0e2; }
 .adm-chip:hover { background: rgba(255, 255, 255, 0.14); }
 .adm-chip[aria-pressed="true"] { background: var(--ar-text); color: var(--ar-grund); }
@@ -9549,8 +9650,8 @@ body.adm-dash-offen { overflow: hidden; }
 .adm-wahl.ist-verwaist { border-style: dashed; }
 .adm-wahl.ist-verwaist .adm-wahl-feld { padding-left: 12px; }
 
-/* Die Tiers: fünf Gruppen und EDIT und DEL, je mit Titel, und neben jedem
-   Spiel T1 bis T5, EDIT, DEL. */
+/* Die Tiers: TTop, die fünf für das Neue, Tier 1 bis 5, EDIT und DEL, je mit
+   Titel, und neben jedem Spiel die Wahl. */
 .adm-tiers { display: flex; flex-direction: column; gap: 4px; }
 /* Mit T1 bis T5, EDIT und DEL in der Zeile braucht ein Spiel mehr Breite,
    sonst steht von «Brückenbauer» nur noch «Brücken…» da. */
