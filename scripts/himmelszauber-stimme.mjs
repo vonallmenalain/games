@@ -47,7 +47,6 @@ export const SAETZE = {
   wand: "Achtung, eine Wolkenwand! Zaubere sie weg!",
   fels: "Vorsicht, fliegende Felsen!",
   gewitter: "Gewitterwolken! Pass auf die Blitze auf.",
-  meteor: "Achtung, ein Feuerstein! Weich der leuchtenden Bahn aus.",
   hundert: "Hundert Punkte! Du hast die Stufe geschafft! Möchtest du noch höher hinauf?",
   alle: "Hundert Punkte in der höchsten Stufe! Jetzt gehört der ganze Himmel dir!",
   reiterinnen: "Und im Stall warten die Reiterinnen, die Ritter und eine Ritterin auf dich!",
