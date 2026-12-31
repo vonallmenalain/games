@@ -5,8 +5,10 @@
  * den Gang, den er gräbt. Erde, Lava, Wasser und Gas sind ein Feld aus Zellen:
  * Gerade hinunter schiesst die Lava schneller, als er gräbt, um die Ecke wird sie
  * langsam, Wasser macht sie zu Stein, und durch Decken frisst sie sich mit der
- * Zeit hindurch. Punkte: 1 je Meter Tiefe, 25 je Gold, 60 je Edelstein. Acht
- * Schichten mit je einer neuen Sache (Garten, Lehm mit Wasser, alte Mine,
+ * Zeit hindurch. Sie wird stetig schneller; nach spätestens zwei Minuten hat sie
+ * jeden. Wer hinunter und wieder hinauf gräbt, baut ein Becken: Dort staut sie
+ * sich und erstarrt an der Kante eine Weile. Punkte: 1 je Meter Tiefe, 25 je Gold,
+ * 60 je Edelstein, 5 je zwei Zellen, die sie im Becken steigt. Acht Schichten mit je einer neuen Sache (Garten, Lehm mit Wasser, alte Mine,
  * Saurierfriedhof, Kristallhöhlen, Gas, See, Fels mit Brocken), danach gemischt.
  *
  * Der Kern (KERN-ANFANG bis KERN-ENDE) rechnet das Spiel in festen Schritten
@@ -60,15 +62,19 @@
     const K = {
       TAKT_MS, EIN, B, R, METER: 4, RICHTUNGEN: 64,
       TEMPO: 24, LAUF: 1.25, BREMSE: 0.17, DREH: 13, GRAB: 3.45, GREIF: 5.2,
-      GOLD: 25, EDEL: 60, AUSBRUCH: 0.3, FLIESST: 1.0, VORSPRUNG: 104, BR: 3.35, WACKEL: 0.5,
+      GOLD: 25, EDEL: 60, BECKEN: 7, STUFE: 2, STAU: 5, STEIGT: 0.12, HAELT: 550, LAEUFT: 0.3, HOLT: 1.25, KLIMMT: 0.07, AUSBRUCH: 0.3, FLIESST: 1.0, VORSPRUNG: 104, BR: 3.35, WACKEL: 0.5,
       // Schichten, von oben: Garten, Lehm, Mine, Fossilien, Kristall, Gas, See, Fels
-      HOEHE: [130, 176, 200, 210, 206, 206, 150, 214],
+      HOEHE: [130, 136, 153, 156, 140, 152, 150, 214],
       ZELLE: { ERDE, LUFT, FELS, LAVA, WASSER, STEIN, KNOCHEN, GAS, FEUER, BROCKEN, KRISTALL, RAND }, FEST,
     };
     // Wie schnell die Lava einen Gang hinunterschiesst (Zellen je Sekunde),
-    // und wie gierig sie sich nach unten durch die Erde frisst.
-    const lavaTempo = (t) => 33 + 0.2 * Math.min(t, 35);
-    const lavaFrass = (t) => 0.018 + 0.0009 * Math.min(t, 60);
+    // und wie gierig sie sich nach unten durch die Erde frisst. Beides steigt
+    // stetig und hört nie auf: Um die Ecke läuft sie rund ein Drittel davon,
+    // nach gut einer Minute also so schnell, wie er gräbt, danach schneller.
+    const lavaTempo = (t) => { const u = Math.max(0, t - 15), e = Math.max(0, t - 95); return 33 + 0.2 * t + (0.5 + 0.00016 * u * u) * u + 0.3 * e * e; };
+    const lavaFrass = (t) => 0.01 + 0.0003 * t;
+    // Wie viele Takte die Kruste auf einem vollen Becken hält: Je heisser die Lava, desto kürzer.
+    const krusteHaelt = (t) => K.HAELT * clamp(1.2 - t / 110, 0.1, 1);
     // Wo der Rasen beginnt: rechts steigt er zum Vulkan an.
     const rasen = (x) => { const u = Math.max(0, x - 40) / 31; return 16 - Math.floor(9 * u * u + 0.5); };
 
@@ -129,18 +135,18 @@
         goldIn(S, 90, 106); goldIn(S, 108, 126);
         deko("knochen", wahl(S, 8, 26), 46); deko("wurm", wahl(S, 46, 64), 40); deko("topf", wahl(S, 48, 62), 62); deko("knochen", wahl(S, 40, 60), 84);
       } else if (art === 1) {
-        for (let i = 0; i < 4; i += 1) klecks(S, i % 2 ? wahl(S, 12, 32) : wahl(S, 40, 60), y0 + 20 + i * 41 + S.z() * 10, wahl(S, 7.5, 11), wahl(S, 3.8, 5.4), WASSER, ERDE);
-        fels(17 + k * 3, 5, 9, 2.8, 4.2); gold(6); deko("krug", wahl(S, 8, 64), y0 + 34); deko("krug", wahl(S, 8, 64), y0 + 88);
+        for (let i = 0; i < 3; i += 1) klecks(S, i % 2 ? wahl(S, 12, 32) : wahl(S, 40, 60), y0 + 20 + i * 41 + S.z() * 10, wahl(S, 7.5, 11), wahl(S, 3.8, 5.4), WASSER, ERDE);
+        fels(13 + k * 3, 5, 9, 2.8, 4.2); gold(5); deko("krug", wahl(S, 8, 64), y0 + 34); deko("krug", wahl(S, 8, 64), y0 + 88);
       } else if (art === 2) {
-        let vx = 0; for (let i = 0; i < 4; i += 1) {
+        let vx = 0; for (let i = 0; i < 3; i += 1) {
           const y = y0 + 20 + i * 47, links = (i + (S.schatzNr & 1)) % 2 === 0, a = links ? 3 : 18, b = links ? 53 : 68;
           for (let x = a; x <= b; x += 1) for (let c = 0; c < 8; c += 1) setz(S, x, y + c, LUFT);
           if (i && S.z() < 0.75) { for (let c = y - 39; c < y; c += 1) for (let x = -3; x <= 3; x += 1) setz(S, vx + x, c, LUFT); deko("leiter", vx, y - 39, { l: 47 }); }
           vx = Math.round(wahl(S, 24, 47)); for (let x = a + 5; x < b - 2; x += 13) deko("balken", x, y, { l: 8 }); deko("schiene", a, y + 7, { l: b - a });
-          if (i === 1 || (k && i === 3)) { const x = links ? b - 7 : a + 7; deko("lore", x, y + 7); schatz(S, x - 2.2, y + 2); schatz(S, x + 2.2, y + 2); schatz(S, x, y + 1); } else { schatz(S, links ? a + 4 : b - 4, y + 5); }
-          if (i < 3) goldIn(S, y + 13, y + 42); deko("lampe", (a + b) / 2, y);
+          if (i === 1 || (k && i === 2)) { const x = links ? b - 7 : a + 7; deko("lore", x, y + 7); schatz(S, x - 2.2, y + 2); schatz(S, x + 2.2, y + 2); schatz(S, x, y + 1); } else { schatz(S, links ? a + 4 : b - 4, y + 5); }
+          if (i < 2) goldIn(S, y + 13, y + 42); deko("lampe", (a + b) / 2, y);
         }
-        fels(16 + k * 3, 5, 8, 2.8, 4.2); for (let i = 0; i < 3; i += 1) for (let n = 0; n < 8; n += 1) if (brockenIn(S, Math.round(wahl(S, 8, B - 9)), y0 + 38 + i * 47 + Math.round(S.z() * 18))) break;
+        fels(12 + k * 3, 5, 8, 2.8, 4.2); for (let i = 0; i < 2; i += 1) for (let n = 0; n < 8; n += 1) if (brockenIn(S, Math.round(wahl(S, 8, B - 9)), y0 + 38 + i * 47 + Math.round(S.z() * 18))) break;
       } else if (art === 3) {
         // Ein ganzes Gerippe: Rückgrat, Rippen, Schädel. Dazwischen passt ein Maulwurf durch.
         const s = S.z() < 0.5 ? 1 : -1, mx = B / 2, y = y0 + 26, X = (u) => mx + s * u; let vor = null;
@@ -148,19 +154,19 @@
         for (let i = 0; i < 4; i += 1) { const u = -21 + i * 11.5, yy = y - 4, l = 24 - Math.abs(i - 1.4) * 4; strich(S, X(u), yy, X(u - 4.5), yy + l * 0.5, 1.7, 1.6, KNOCHEN); strich(S, X(u - 4.5), yy + l * 0.5, X(u - 1.5), yy + l, 1.6, 1.2, KNOCHEN); }
         klecks(S, X(27), y + 4, 7, 5.2, KNOCHEN); strich(S, X(24), y + 10, X(34), y + 12, 1.6, 1.3, KNOCHEN); klecks(S, X(28), y + 2.5, 1.9, 1.9, ERDE);
         schatz(S, X(-14), y + 12); schatz(S, X(8.5), y + 12); schatz(S, X(-2), y + 22, k > 0);
-        for (let i = 0; i < 4; i += 1) { const yy = y0 + 84 + i * 30, l = (i & 1) === 0; strich(S, l ? 0 : B - 1, yy + wahl(S, -2, 2), l ? wahl(S, 26, 42) : wahl(S, 30, 46), yy + wahl(S, 2, 6), 2.1, 1.7, KNOCHEN); }
-        for (let i = 0; i < 4; i += 1) goldIn(S, y0 + 68 + i * 32, y0 + 96 + i * 32); fels(9 + k * 4, 4, 7, 2.6, 4); for (let i = 0; i < 2; i += 1) for (let n = 0; n < 8; n += 1) if (brockenIn(S, Math.round(wahl(S, 8, B - 9)), y0 + 92 + i * 60 + Math.round(S.z() * 14))) break;
+        for (let i = 0; i < 2; i += 1) { const yy = y0 + 86 + i * 32, l = (i & 1) === 0; strich(S, l ? 0 : B - 1, yy + wahl(S, -2, 2), l ? wahl(S, 26, 42) : wahl(S, 30, 46), yy + wahl(S, 2, 6), 2.1, 1.7, KNOCHEN); }
+        for (let i = 0; i < 3; i += 1) goldIn(S, y0 + 64 + i * 28, y0 + 90 + i * 28); fels(7 + k * 3, 4, 7, 2.6, 4); for (let i = 0; i < 2; i += 1) for (let n = 0; n < 8; n += 1) if (brockenIn(S, Math.round(wahl(S, 8, B - 9)), y0 + 90 + i * 34 + Math.round(S.z() * 14))) break;
         deko("ammonit", wahl(S, 10, 60), y0 + 64); deko("ammonit", wahl(S, 10, 60), y0 + 118); deko("fisch", wahl(S, 14, 58), y0 + 100);
       } else if (art === 4) {
-        for (let i = 0; i < 3; i += 1) {
+        for (let i = 0; i < 2; i += 1) {
           const l = (i + (S.schatzNr & 1)) % 2 === 0, cx = l ? wahl(S, 20, 27) : wahl(S, 45, 52), cy = y0 + 34 + i * 66, a = wahl(S, 16, 20), b = wahl(S, 9, 11.5); klecks(S, cx, cy, a, b, LUFT);
           for (let n = 0; n < 5; n += 1) { const u = (n - 2) * a * 0.38 + wahl(S, -1.5, 1.5), unten = (n + i) % 2 === 0, fy = unten ? cy + b * 0.95 : cy - b * 0.95; strich(S, cx + u, fy + (unten ? 2 : -2), cx + u + wahl(S, -4, 4), fy + (unten ? -1 : 1) * wahl(S, 6, 9.5), 2.4, 0.7, KRISTALL); }
           schatz(S, cx + (l ? -a + 2 : a - 2), cy + 1, true); if (i !== 1 || k) schatz(S, cx, cy + b + 7, true); goldIn(S, cy + 16, cy + 26);
         }
-        fels(15 + k * 3, 5, 9, 2.8, 4.4); gold(3);
+        fels(11 + k * 3, 5, 9, 2.8, 4.4); gold(3);
       } else if (art === 5) {
-        const nGas = 7 + Math.floor(k); for (let i = 0; i < nGas; i += 1) { const x = wahl(S, 8, B - 9), y = y0 + 12 + (h - 24) * (i + S.z() * 0.6) / nGas; klecks(S, x, y, wahl(S, 5.5, 8.5), wahl(S, 4, 6), GAS, ERDE); if (i % 2 === 0) { const gx = clamp(x + (x < B / 2 ? 14 : -14), 6, B - 7), gy = Math.round(y + 2); if (zelle(S, Math.round(gx), gy) === ERDE) schatz(S, gx, gy, i % 4 === 2); } }
-        fels(14 + k * 2, 5, 8.5, 2.8, 4.2); gold(4);
+        const nGas = 6 + Math.floor(k); for (let i = 0; i < nGas; i += 1) { const x = wahl(S, 8, B - 9), y = y0 + 12 + (h - 24) * (i + S.z() * 0.6) / nGas; klecks(S, x, y, wahl(S, 5.5, 8.5), wahl(S, 4, 6), GAS, ERDE); if (i % 2 === 0) { const gx = clamp(x + (x < B / 2 ? 14 : -14), 6, B - 7), gy = Math.round(y + 2); if (zelle(S, Math.round(gx), gy) === ERDE) schatz(S, gx, gy, i % 4 === 2); } if (i % 3 === 0) deko("warnung", clamp(x + (x < B / 2 ? 13 : -13), 7, B - 8), y - 5); }
+        fels(11 + k * 2, 5, 8.5, 2.8, 4.2); gold(4);
       } else if (art === 6) {
         const p = S.z() * TAU, ix = S.z() < 0.5 ? 20 : 52; for (let x = 0; x < B; x += 1) { const o = y0 + 16 + Math.round(3 * sinus(x * 0.16 + p) + 2 * sinus(x * 0.41 + p)), u = y0 + 60 + Math.round(4 * sinus(x * 0.1 + p * 2) + 2 * sinus(x * 0.3)); for (let y = o; y < u; y += 1) setz(S, x, y, y < y0 + 30 ? LUFT : WASSER); }
         klecks(S, ix, y0 + 36, 9, 9, ERDE); schatz(S, ix, y0 + 25, true); for (let i = 0; i < 3; i += 1) schatz(S, 12 + i * 24 + wahl(S, -5, 5), y0 + 52); fels(9 + k * 2, 5, 8, 2.6, 4); goldIn(S, y0 + 72, y0 + 86); goldIn(S, y0 + 96, y0 + 130);
@@ -187,11 +193,12 @@
     function neuerLauf(W) {
       const S = {
         W, z: wuerfel(W.saat), tick: 0, t: 0, punkte: 0, aus: false, grund: "", ereignis: [],
-        w: new Uint8Array(B * R), pr: new Uint8Array(B * R), ri: new Int8Array(B * R), fl: new Int16Array(R), na: new Int16Array(R), kachel: new Uint16Array(18 * 128),
-        oben: 0, bis: 0, lu: 0, nu: 0, rs: 1, simL: 0, simN: 0, voll: false, front: -40,
+        w: new Uint8Array(B * R), pr: new Uint16Array(B * R), ri: new Int8Array(B * R), fl: new Int16Array(R), na: new Int16Array(R), kachel: new Uint16Array(18 * 128),
+        oben: 0, bis: 0, lu: 0, nu: 0, rs: 1, simL: 0, simN: 0, quell: new Uint8Array(B),
         lagen: [], alt: 0, lage: 0, schaetze: [], schatzNr: 0, brocken: [], brockenNr: 0, deko: [], wegX: 36, wegZiel: 36,
         x: 36, y: 20, px: 36, py: 20, w0: PI / 2, pw: PI / 2, soll: PI / 2, v: 0, hart: 0, imWasser: false, tiefst: 20, meter: 0, gold: 0, edel: 0,
-        spur: [], abstand: 999, klemmt: 0, zischt: 0, brennt: 0,
+        spur: [], spurAb: 0, vorn: -1, fern: 0, sperre: 0, ein: 0, abstand: 999, klemmt: 0, zischt: 0, brennt: 0,
+        becken: [], beckenNr: 0, krusten: [], bau: null, grund0: 20, stau: 0, voll0: 0, frisch: false,
       };
       schichtNeu(S); schichtNeu(S); return S;
     }
@@ -207,12 +214,31 @@
       S.zischt += 1; if (S.zischt === 1) S.ereignis.push({ art: "zisch", x, y }); }
     function zuende(S, x, y) { setz(S, x, y, FEUER); S.pr[(y & RM) * B + x] = 10; S.brennt += 1; }
 
+    // Wo ist die Lava in seinem Gang? vorn: der jüngste Punkt des Wegs, den sie
+    // im Bild erreicht hat. Liegt sie weiter zurück, als das Feld reicht, läuft
+    // sie dort nur noch als Zahl (fern) den Weg entlang, so schnell, wie sie es
+    // auch im Feld täte, mindestens aber so schnell wie er: Geschenkt wird ihm
+    // nichts, gewinnen kann er dort nur, was er ihr mit Becken abtrotzt.
+    function vorneSuchen(S) {
+      const n = S.spur.length; S.vorn = -1; S.ein = 0;
+      for (let i = n - 1; i >= 0; i -= 1) { const p = S.spur[i]; if (p.y < S.oben) { S.ein = i + 1; break; } if (zelle(S, Math.round(p.x), Math.round(p.y)) === LAVA) { S.vorn = i; break; } }
+      if (S.vorn >= 0) S.fern = S.spurAb + S.vorn; else if (!S.oben) S.fern = 0;
+      S.abstand = S.t > K.FLIESST && n ? (n - 1 + S.spurAb - S.fern) * 2 : 999;
+    }
+    function fernTakt(S) {
+      if (S.sperre > 0) S.sperre -= 1; if (S.vorn >= 0 || !S.oben) return; const i = Math.floor(S.fern) - S.spurAb, p = S.spur[S.ein];
+      if (i >= S.ein) { if (p) for (let x = Math.max(0, Math.round(p.x) - 4); x <= Math.min(B - 1, Math.round(p.x) + 4); x += 1) S.quell[x] = 1; return; }
+      if (S.sperre > 0) return; if (i < 0) { S.fern = S.spurAb; return; } const q = S.spur[i + 1]; if (!q) return; const f = (q.y - S.spur[i].y) / laenge(q.x - S.spur[i].x, q.y - S.spur[i].y);
+      S.fern += (f < -0.25 ? K.KLIMMT / -f : Math.max(f > 0.93 ? 1 : K.LAEUFT, K.TEMPO * K.HOLT / S.takte)) / 2;
+    }
+
     // Ein Takt der Lava, von unten nach oben. Jede Zelle fällt; liegt sie auf,
     // läuft sie schräg oder zur Seite; steht sie, drückt sie.
     function lavaTakt(S) {
       const { w, pr, ri, fl } = S;
       if (S.oben < 24) { for (let x = B - 3; x < B; x += 1) for (let y = rasen(x) - 4; y < rasen(x); y += 1) if (y >= S.oben && zelle(S, x, y) === LUFT) setz(S, x, y, LAVA); }
-      if (S.voll) { for (let x = 0; x < B; x += 1) if (zelle(S, x, S.oben) === LUFT) setz(S, x, S.oben, LAVA); } else { S.front += 0.75; if (S.front >= S.oben && S.oben >= 24) S.voll = true; }
+      // Am oberen Rand läuft nach, was darüber schon floss.
+      if (S.oben) for (let x = 0; x < B; x += 1) if (S.quell[x] && zelle(S, x, S.oben) === LUFT) setz(S, x, S.oben, LAVA);
       const rs = S.rs = -S.rs, frass = S.frass, z = S.z; let tiefste = 0;
       for (let y = S.lu; y >= S.oben; y -= 1) {
         const r = y & RM; let rest = fl[r]; if (!rest) continue; if (!tiefste) tiefste = y;
@@ -231,12 +257,12 @@
               if (w[u + x + s] === LUFT && wurf < 0.56) { setz(S, x, y, LUFT); setz(S, x + s, y + 1, LAVA); ri[u + x + s] = s; if (y + 1 > tiefste) tiefste = y + 1; continue; }
               if (wurf < 0.47) { setz(S, x, y, LUFT); setz(S, x + s, y, LAVA); ri[i + s] = s; if (s === rs) n += 1; continue; }
             } else if (wurf < 0.6) ri[i] = -s;
-            if (b === ERDE) { if (wurf > 1 - frass) setz(S, x, y + 1, LAVA); } else if (b === STEIN) { if (wurf > 0.93) setz(S, x, y + 1, LAVA); } else if (b === FELS || b === KNOCHEN || b === KRISTALL) { if (wurf > 0.992) setz(S, x, y + 1, LAVA); }
-            if (wurf > 0.9 && wurf < 0.925) { if (l === STEIN) setz(S, x - 1, y, LAVA); else if (q === STEIN) setz(S, x + 1, y, LAVA); }
+            if (b === ERDE) { if (wurf > 1 - frass) setz(S, x, y + 1, LAVA); } else if (b === STEIN) { if (wurf > 0.93 && !inKruste(S, y + 1)) setz(S, x, y + 1, LAVA); } else if (b === FELS || b === KNOCHEN || b === KRISTALL) { if (wurf > 0.992) setz(S, x, y + 1, LAVA); }
+            if (wurf > 0.9 && wurf < 0.925 && !inKruste(S, y)) { if (l === STEIN) setz(S, x - 1, y, LAVA); else if (q === STEIN) setz(S, x + 1, y, LAVA); }
           }
           // Druck: Steht die Lava anderswo höher, steigt sie hier, auch über einen Buckel.
           let p = dach ? (d === LAVA ? pr[a + x] + 8 : 0) : 60; if (l === LAVA && pr[i - 1] - 1 > p) p = pr[i - 1] - 1; if (q === LAVA && pr[i + 1] - 1 > p) p = pr[i + 1] - 1; if (b === LAVA && pr[u + x] - 9 > p) p = pr[u + x] - 9;
-          pr[i] = p > 240 ? 240 : p; if (p >= 14 && d === LUFT && z() < 0.3) setz(S, x, y - 1, LAVA);
+          pr[i] = p > 9000 ? 9000 : p; if (p >= 14 && d === LUFT && z() < K.STEIGT) setz(S, x, y - 1, LAVA);
         }
       }
       // Was sich eben nach unten durchgefressen hat, fliesst beim nächsten Mal mit.
@@ -301,7 +327,7 @@
       S.w0 += clamp(dreh(S.soll, S.w0), -K.DREH * DT, K.DREH * DT); const cx = cosinus(S.w0), cy = sinus(S.w0), vx = S.x + cx * 1.1, vy = S.y + cy * 1.1, g = K.GRAB;
       let hart = 0, luft = 0, erde = 0, nass = 0;
       const x0 = Math.floor(vx - g), y0 = Math.floor(vy - g); for (let y = y0; y <= y0 + 8; y += 1) for (let x = x0; x <= x0 + 8; x += 1) { const dx = x - vx, dy = y - vy; if (dx * dx + dy * dy > g * g) continue; const v = zelle(S, x, y); if (HART[v]) hart += HART[v]; else if (v === ERDE) erde += 1; else if (v === LUFT || v === GAS) luft += 1; else if (v === WASSER) nass += 1; }
-      S.hart = clamp(hart / 3.2, 0, 1); S.imWasser = nass > 12; const frei = hart + erde < 1.5 && luft > 20;
+      S.hart = clamp(hart / 3.2, 0, 1); S.imWasser = nass > 12; S.frisch = erde + hart > 6; const frei = hart + erde < 1.5 && luft > 20;
       const soll = K.TEMPO * (frei ? K.LAUF : 1) * lerp(1, K.BREMSE, S.hart); S.v += clamp(soll - S.v, -200 * DT, 90 * DT);
       let x = S.x + cx * S.v * DT, y = S.y + cy * S.v * DT;
       for (const q of S.brocken) { const dx = x - q.x, dy = y - q.y, d = laenge(dx, dy), m = K.BR + 2.5; if (d < m && d > 0.01 && q.lage !== 2) { x = q.x + dx / d * m; y = q.y + dy / d * m; } }
@@ -311,11 +337,53 @@
       if (S.klemmt > 0.5) { S.klemmt = 0; let nah = null; for (const q of S.brocken) if (!nah || laenge(q.x - S.x, q.y - S.y) < laenge(nah.x - S.x, nah.y - S.y)) nah = q; if (nah && laenge(nah.x - S.x, nah.y - S.y) < 8) { brockenSetz(S, nah, LUFT); S.brocken.splice(S.brocken.indexOf(nah), 1); S.ereignis.push({ art: "bricht", x: nah.x, y: nah.y }); } }
       // Der Gang
       const r = g * g; for (let yy = Math.floor(S.y - g); yy <= S.y + g + 1; yy += 1) for (let xx = Math.floor(S.x - g); xx <= S.x + g + 1; xx += 1) { const dx = xx - S.x, dy = yy - S.y; if (dx * dx + dy * dy > r) continue; const v = zelle(S, xx, yy); if (v === ERDE || v === FELS || v === STEIN || v === KNOCHEN || v === KRISTALL) setz(S, xx, yy, LUFT); }
-      const e = S.spur[S.spur.length - 1]; if (!e || laenge(S.x - e.x, S.y - e.y) >= 2) { S.spur.push({ x: S.x, y: S.y }); if (S.spur.length > 260) S.spur.shift(); }
+      const e = S.spur[S.spur.length - 1]; if (!e || laenge(S.x - e.x, S.y - e.y) >= 2) { S.spur.push({ x: S.x, y: S.y }); if (S.spur.length > 1500) { S.spur.shift(); S.spurAb += 1; } }
+    }
+
+    // Becken: Geht der Gang hinunter und wieder hinauf, muss sich die Lava dort
+    // erst stauen, bis sie an die Kante kommt. Gemerkt wird der Weg hinauf, alle
+    // zwei Zellen ein Punkt, und nur, wo er frisch gräbt. Jeder Punkt, den die
+    // Lava erreicht, zählt; ist das Becken voll, erstarrt sie an der Kante, und
+    // die Kruste hält, bis sie von unten durchgeschmolzen ist.
+    function beckenBauen(S) {
+      const b = S.bau;
+      if (!b) {
+        if (S.y >= S.grund0) S.grund0 = S.y; else if (S.grund0 - S.y > K.BECKEN) {
+          let i = S.spur.length - 1, k = S.grund0; const p = []; while (i > 0 && S.spur[i].y < S.grund0 - 2.2) i -= 1;
+          for (; i < S.spur.length; i += 1) { const q = S.spur[i]; if (q.y <= k - K.STUFE) { k = q.y; p.push({ x: Math.round(q.x), y: Math.round(q.y), i: S.spurAb + i }); } }
+          S.bau = { nr: S.beckenNr += 1, y: S.grund0, kante: S.y, x: S.x, p, n: 0 }; S.becken.push(S.bau);
+        }
+        return;
+      }
+      // Über die Kante: Die Lava läuft dort dem Boden nach, dreieinhalb Zellen tiefer als er.
+      if (S.y > b.kante + 3) { while (b.p.length && b.p[b.p.length - 1].y < b.kante + 4) b.p.pop(); S.bau = null; S.grund0 = S.y; return; }
+      while (S.y < b.kante - K.STUFE) { b.kante -= K.STUFE; if (S.frisch) { b.x = S.x; b.p.push({ x: Math.round(S.x), y: Math.round(b.kante), i: S.spurAb + S.spur.length - 1 }); } }
+    }
+    function beckenFuellen(S) {
+      for (let n = S.becken.length - 1; n >= 0; n -= 1) {
+        const b = S.becken[n]; let neu = 0; while (b.n < b.p.length - (b === S.bau ? 3 : 0)) { const q = b.p[b.n]; if (q.y > S.oben ? zelle(S, q.x, q.y) !== LAVA : S.fern < q.i) break; b.n += 1; neu += K.STAU; }
+        const voll = b !== S.bau && b.n >= b.p.length, q = b.p[b.n - 1];
+        if (neu && q) { S.punkte += neu; S.stau += neu; S.ereignis.push({ art: "becken", nr: b.nr, x: q.x, y: q.y, p: neu, summe: b.n * K.STAU, voll }); }
+        if (voll) { S.becken.splice(n, 1); if (b.n > 1 && q) { S.sperre = krusteHaelt(S.t); S.voll0 += 1; if (q.y > S.oben + 6) kruste(S, q.x, q.y); } }
+      }
+    }
+    // Die Kruste: vier Zeilen Stein quer durch den Gang, von (x, y) aus, so weit
+    // er offen ist. Sie glüht von unten durch, eine Zeile nach der anderen.
+    function kruste(S, x, y) {
+      const z = []; for (let b = 3; b >= 0; b -= 1) { const l = []; for (const s of [1, -1]) for (let a = s > 0 ? 0 : 1; a < 14; a += 1) { const v = zelle(S, x + a * s, y + b); if ((v !== LAVA && v !== LUFT) || laenge(x + a * s - S.x, y + b - S.y) < 6) break; l.push(x + a * s); } z.push(l); }
+      if (!z.some((l) => l.length)) return; const k = { x, y, z, t: 0, n: 0, h: krusteHaelt(S.t) }; z.forEach((l, i) => { for (const c of l) setz(S, c, y + 3 - i, STEIN); }); for (let b = 1; b < 7; b += 1) for (const c of z[3]) if (zelle(S, c, y - b) === LAVA) setz(S, c, y - b, STEIN); S.krusten.push(k); S.ereignis.push({ art: "kruste", x, y: y + 1 });
+    }
+    // Eine Kruste schmilzt nur nach ihrer eigenen Uhr, nicht am erstbesten Tropfen.
+    function inKruste(S, y) { for (const k of S.krusten) if (y >= k.y && y < k.y + 4) return true; return false; }
+    function krustenTakt(S) {
+      for (let n = S.krusten.length - 1; n >= 0; n -= 1) {
+        const k = S.krusten[n]; k.t += 1; while (k.n < 4 && k.t >= k.h * (k.n + 1) / 4) { const y = k.y + 3 - k.n; for (const x of k.z[k.n]) if (zelle(S, x, y) === STEIN) setz(S, x, y, LAVA); k.n += 1; }
+        if (k.n > 3 || k.y < S.oben - 3) S.krusten.splice(n, 1);
+      }
     }
 
     function schritt(S, H) {
-      if (S.aus) return; S.tick += 1; S.t = S.tick * DT; maulwurf(S, H);
+      if (S.aus) return; S.tick += 1; S.t = S.tick * DT; maulwurf(S, H); beckenBauen(S);
       if (S.y > S.tiefst) S.tiefst = S.y; const m = Math.floor((S.tiefst - 20) / K.METER); if (m > S.meter) { S.punkte += m - S.meter; S.meter = m; }
       for (let i = S.schaetze.length - 1; i >= 0; i -= 1) {
         const g = S.schaetze[i]; if (g.y < S.oben) { S.schaetze.splice(i, 1); continue; } if (g.y > S.y + 12) continue;
@@ -325,15 +393,15 @@
       while (S.lage + 1 < S.lagen.length && S.y >= S.lagen[S.lage + 1].y) { S.lage += 1; S.ereignis.push({ art: "schicht", nr: S.lage, was: S.lagen[S.lage].art }); }
       brockenTakt(S); if (S.aus) return;
       // Oben fällt weg, was weit zurückliegt; steht dort Lava, drückt sie weiter von oben herein.
-      const oben = Math.max(0, Math.floor(S.tiefst) - K.VORSPRUNG); while (S.oben < oben) { if (S.fl[S.oben & RM]) S.voll = true; S.oben += 1; }
+      const oben = Math.max(0, Math.floor(S.tiefst) - K.VORSPRUNG); while (S.oben < oben) { const o = (S.oben & RM) * B; for (let x = 0; x < B; x += 1) S.quell[x] = S.w[o + x] === LAVA ? 1 : 0; S.oben += 1; }
       while (S.deko.length && S.deko[0].y < S.oben - 40) S.deko.shift();
       if (S.bis < S.tiefst + 130) schichtNeu(S);
       S.zischt = 0; S.takte = lavaTempo(S.t); S.frass = lavaFrass(S.t);
       if (S.t > K.AUSBRUCH && S.t - DT <= K.AUSBRUCH) S.ereignis.push({ art: "ausbruch" });
-      if (S.t > K.FLIESST) { S.simL += S.takte * DT; while (S.simL >= 1) { S.simL -= 1; lavaTakt(S); } }
+      if (S.t > K.FLIESST) { S.simL += S.takte * DT; while (S.simL >= 1) { S.simL -= 1; lavaTakt(S); fernTakt(S); krustenTakt(S); } }
       S.simN += 46 * DT; while (S.simN >= 1) { S.simN -= 1; nassTakt(S); }
       // Wie weit ist die Lava im eigenen Gang noch weg (in Zellen)?
-      if (S.tick % 4 === 0) { S.abstand = 999; for (let i = S.spur.length - 1, n = 0; i >= 0; i -= 1, n += 1) { const p = S.spur[i]; if (p.y < S.oben || zelle(S, Math.round(p.x), Math.round(p.y)) === LAVA) { S.abstand = n * 2; break; } } }
+      if (S.tick % 4 === 0) { vorneSuchen(S); beckenFuellen(S); }
       // Erwischt?
       let heiss = 0, brennt = 0; const mx = Math.round(S.x), my = Math.round(S.y); for (let y = -2; y <= 2; y += 1) for (let x = -2; x <= 2; x += 1) if (x * x + y * y < 5) { const v = zelle(S, mx + x, my + y); if (v === LAVA) heiss += 1; else if (v === FEUER) brennt += 1; }
       if (heiss > 2) ende(S, "lava"); else if (brennt > 1) ende(S, "gas");
@@ -350,11 +418,11 @@
     //   verzug: Schritte zwischen zwei Blicken · fehler: Zittern (rad) · sicht: so weit nach unten (Zellen)
     //   wach: wie gut er auf die Lava achtet
     const GUETE = {
-      neuling: { verzug: 38, fehler: 0.6, sicht: 24, wach: 0.2 }, geuebt: { verzug: 28, fehler: 0.36, sicht: 28, wach: 0.45 },
-      koenner: { verzug: 14, fehler: 0.12, sicht: 48, wach: 1 }, perfekt: { verzug: 10, fehler: 0.03, sicht: 60, wach: 1, t0: 0.6, t1: 1.1 },
+      neuling: { verzug: 38, fehler: 0.6, sicht: 24, wach: 0.2 }, geuebt: { verzug: 20, fehler: 0.3, sicht: 28, wach: 0.7, t0: 0.5, t1: 0.7, hoch: 14, vor: 120 },
+      koenner: { verzug: 14, fehler: 0.12, sicht: 48, wach: 1, t0: 0.5, t1: 0.7, hoch: 20, vor: 60 }, perfekt: { verzug: 8, fehler: 0.03, sicht: 60, wach: 1, t0: 0.6, t1: 0.75, hoch: 24, vor: 50 },
     };
     const PX = 24, PY = 27, PO = 15;
-    function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 0, seite: (Number(o.saat) || 1) & 1 ? 1 : -1, ziel: null, H: { a: 16, b: 0, c: 1 }, roh: new Float64Array(PX * PY), last: new Float64Array(PX * PY), altX: -99, altY: -99, zeit: new Float64Array(PX * PY), her: new Int16Array(PX * PY) }; }
+    function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 0, seite: (Number(o.saat) || 1) & 1 ? 1 : -1, weg: [], lang: 0, wende: 20, H: { a: 16, b: 0, c: 1 }, roh: new Float64Array(PX * PY), last: new Float64Array(PX * PY), altX: -99, altY: -99, zeit: new Float64Array(PX * PY), her: new Int16Array(PX * PY) }; }
     function umschau(S, P) {
       const oy = Math.floor(S.y / 3) - 5, { roh, last, zeit, her } = P, tief = 5 + Math.ceil(P.sicht / 3);
       for (let j = 0; j < PY; j += 1) for (let i = 0; i < PX; i += 1) {
@@ -375,7 +443,16 @@
     // Gibt die Hand für die nächsten zwei Schritte: { a, b, c }
     function pilot(S, P) {
       P.warte -= 2; if (P.warte > 0) return P.H; P.warte = P.verzug * (0.75 + 0.5 * P.z());
-      if (S.x > B - 14) P.seite = -1; else if (S.x < 13) P.seite = 1; const oy = umschau(S, P), { zeit, her } = P;
+      const oy = umschau(S, P), { zeit, her } = P;
+      // Wer Becken baut, gräbt eine Welle: ein Stück quer, steil hinauf, über die Kante und tief
+      // genug wieder hinunter – und nur, wo ringsum noch frische Erde ist.
+      if (P.weg.length) { const q = P.weg[0]; if (laenge(q[0] - S.x, q[1] - S.y) < 5 || (P.lang += P.verzug) > 90) { P.weg.shift(); P.lang = 0; if (!P.weg.length) P.wende = S.y; } }
+      else if (P.hoch && S.t > 3 && S.y - P.wende > 10 && S.abstand > P.vor) for (const s of [P.seite, -P.seite]) {
+        const h = P.hoch, W = [[9, 4], [15, 2 - h * 0.5], [18, 4 - h], [24, 4 - h], [28, 6 - h * 0.4], [30, 16]].map(([a, b]) => [S.x + s * a, S.y + b]); if (W[5][0] < 5 || W[5][0] > B - 6) continue;
+        let gut = 0, alle = 0, a = [S.x + s * 6, S.y + 2]; for (const q of W) { const l = laenge(q[0] - a[0], q[1] - a[1]); for (let i = 0; i < l; i += 2) for (let k = 0; k < 5; k += 1) { alle += 1; if (zelle(S, Math.round(lerp(a[0], q[0], i / l)) + (k === 1 ? 5 : k === 2 ? -5 : 0), Math.round(lerp(a[1], q[1], i / l)) + (k === 3 ? 5 : k === 4 ? -5 : 0)) === ERDE) gut += 1; } a = q; }
+        if (gut > alle * 0.93) { P.weg = W; P.lang = 0; P.seite = s; break; }
+      }
+      if (S.x > B - 14) P.seite = -1; else if (S.x < 13) P.seite = 1;
       // Wie dicht die Lava dran ist: 0 (im Nacken) bis 1 (weit weg)
       const luft = clamp((S.abstand - 24) / 60, 0, 1), ort = (x, y) => { const i = clamp(Math.floor(x / 3), 0, PX - 1), j = Math.floor(y / 3) - oy; return j < 0 || j >= PY ? -1 : j * PX + i; };
       // Lava, die sich von oben durch die Erde frisst: 0 (gleich da) bis 1 (weit weg)
@@ -383,13 +460,14 @@
       let best = 0, ziel = -1;
       for (const g of S.schaetze) { const n = ort(g.x, g.y), dy = g.y - S.y; if (n < 0 || dy > P.sicht || dy < -6 || (P.wach < 0.7 && (g.nr * 7) % 10 < 2)) continue; const t = zeit[n]; if (P.wach >= 0.7 && t * 22 > S.abstand) continue; let wert = (g.edel ? 60 : 25) / (t + 0.7); if (dy < 4) wert *= (0.6 + 0.4 * luft) * (0.3 + 0.7 * decke); if (laenge(g.x - P.altX, g.y - P.altY) < 4) wert *= 1.5; if (wert > best && wert > 5 + 7 * (1 - luft) * P.wach) { best = wert; ziel = n; } }
       if (P.wach >= 0.7 && S.abstand < 70) for (let n = PX * 6; n < PX * PY; n += 1) { const i = n % PX, j = (n - i) / PX; if (zeit[n] > 2.2 || zelle(S, i * 3 + 1, (oy + j) * 3 + 1) !== WASSER || S.imWasser) continue; const wert = 26 * (1.1 - luft) / (zeit[n] + 0.5); if (wert > best) { best = wert; ziel = n; } }
+      if (P.weg.length) ziel = ort(clamp(P.weg[0][0], 5, B - 6), P.weg[0][1]);
       if (ziel < 0) { const st = lerp(P.steil ?? 0.95, lerp(lerp(P.t0 ?? 0.4, P.t1 ?? 0.95, luft), 1.25, S.abstand > 30 ? 1 - decke : 0), P.wach); let wenig = 1e9; for (let r = 5; r < 9; r += 1) for (let o = -5; o <= 5; o += 1) { const u = (P.seite > 0 ? st : PI - st) + o * 0.26, n = ort(clamp(S.x + cosinus(u) * r * 3, 2, B - 3), S.y + sinus(u) * r * 3); if (n < 0) continue; const k = zeit[n] / r + Math.abs(o) * 0.012; if (k < wenig) { wenig = k; ziel = n; } } }
       P.altX = (ziel % PX) * 3 + 1.5; P.altY = (oy + Math.floor(ziel / PX)) * 3 + 1.5; let n = ziel; const nah = PX * 5 + clamp(Math.floor(S.x / 3), 0, PX - 1); for (let k = 0; k < 90 && her[n] >= 0; k += 1) { const m = her[n], i = m % PX, j = (m - i) / PX; if (laenge(i * 3 + 1.5 - S.x, (oy + j) * 3 + 1.5 - S.y) < 7 || m === nah) break; n = m; }
       const i = n % PX, j = (n - i) / PX; let w = winkel((oy + j) * 3 + 1.5 - S.y, i * 3 + 1.5 - S.x); for (const g of S.schaetze) if (laenge(g.x - S.x, g.y - S.y) < 11 && ort(g.x, g.y) === ziel) w = winkel(g.y - S.y, g.x - S.x);
       w += (P.z() + P.z() - 1) * P.fehler; const h = Math.round(w / TAU * K.RICHTUNGEN); P.H.a = ((h % K.RICHTUNGEN) + K.RICHTUNGEN) % K.RICHTUNGEN; P.H.c = 1; return P.H;
     }
 
-    return { K, DT, HZ, GUETE, B, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, neueWelt, neuerLauf, schritt, ende, abdruck, pilotNeu, pilot, zelle, setz, rasen, lavaTempo, lavaFrass, lavaTakt, nassTakt, brockenTakt, klecks, brockenIn };
+    return { K, DT, HZ, GUETE, B, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, neueWelt, neuerLauf, schritt, ende, abdruck, pilotNeu, pilot, zelle, setz, rasen, lavaTempo, lavaFrass, krusteHaelt, lavaTakt, nassTakt, brockenTakt, klecks, brockenIn };
   })();
   // KERN-ENDE
 
@@ -473,6 +551,8 @@
     view.cssW = cssW; view.cssH = cssH; view.dpr = dpr; view.quer = cssW > cssH;
     canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
     const leiste = host.querySelector(".cm-bar"); view.oben = Math.round((leiste ? Math.max(0, leiste.getBoundingClientRect().bottom - feld.getBoundingClientRect().top) : 56) * dpr) / dpr;
+    // Der Name der Schicht steht unter allem, was oben im Bild liegt.
+    view.frei = view.oben; for (const e of host.querySelectorAll(".gs-leiste, .lv-leiste")) { const k = e.getBoundingClientRect(); if (k.height) view.frei = Math.max(view.frei, k.bottom - feld.getBoundingClientRect().top); }
     planen(); vormalen();
   }
   function planen() {
@@ -489,13 +569,13 @@
   // ---------------------------------------------------------------------------
   const SCHICHT = [
     { name: "Garten", erde: [112, 72, 44], fleck: [88, 55, 34], wand: [50, 32, 24], fels: [138, 134, 132], hell: 0.92 },
-    { name: "Lehm", erde: [184, 102, 60], fleck: [156, 82, 48], wand: [78, 40, 30], fels: [146, 132, 124], hell: 0.84 },
+    { name: "Lehm", dazu: "Wasser macht Lava zu Stein", erde: [184, 102, 60], fleck: [156, 82, 48], wand: [78, 40, 30], fels: [146, 132, 124], hell: 0.84 },
     { name: "Alte Mine", erde: [116, 96, 84], fleck: [94, 77, 68], wand: [44, 36, 36], fels: [140, 138, 146], hell: 0.74 },
     { name: "Saurierfriedhof", erde: [200, 166, 112], fleck: [174, 140, 92], wand: [92, 70, 52], fels: [150, 128, 104], hell: 0.8 },
     { name: "Kristallhöhlen", erde: [94, 74, 134], fleck: [74, 57, 112], wand: [38, 28, 66], fels: [120, 108, 150], hell: 0.72 },
-    { name: "Faule Erde", erde: [112, 104, 72], fleck: [90, 84, 58], wand: [42, 42, 34], fels: [128, 134, 118], hell: 0.7 },
+    { name: "Grubengas", dazu: "Trifft es die Lava, explodiert es", erde: [112, 104, 72], fleck: [90, 84, 58], wand: [42, 42, 34], fels: [128, 134, 118], hell: 0.7 },
     { name: "Unterirdischer See", erde: [66, 98, 116], fleck: [52, 80, 98], wand: [24, 38, 52], fels: [116, 134, 146], hell: 0.72 },
-    { name: "Tiefer Fels", erde: [82, 74, 80], fleck: [64, 58, 64], wand: [32, 28, 34], fels: [128, 122, 130], hell: 0.66 },
+    { name: "Tiefer Fels", dazu: "Untergrabene Brocken fallen", erde: [82, 74, 80], fleck: [64, 58, 64], wand: [32, 28, 34], fels: [128, 122, 130], hell: 0.66 },
   ];
   const HARTFARBE = { [Z.STEIN]: [66, 58, 64], [Z.KNOCHEN]: [238, 226, 198], [Z.KRISTALL]: [176, 120, 236], [Z.RAND]: [40, 34, 38] };
   // Zwei Rauschfelder, 128 × 128, nahtlos: grosse Flecken und feines Korn
@@ -628,7 +708,11 @@
           let al = (f0 - 0.34) * 6; if (al <= 0) continue; if (al > 1) al = 1; const rand = f0 < 0.8 ? 0.8 - f0 : 0, X = x * 3 + p, Y = y * 3 + q, i = zeile + q * W + X;
           if (T === 3) { const f = FLECK[((Y - ab) & NM) * NG + ((X * 2 + hin) & NM)] * 0.6 + FLECK[((Y * 2 + hin) & NM) * NG + ((X * 3 - hin * 2) & NM)] * 0.4, k = 0.52 + f * 0.75 + rand * 0.8; F32[i] = ((al * 255) << 24) | GLUT[k <= 0 ? 0 : k >= 1 ? 63 : (k * 63) | 0]; }
           else if (T === 4) { const f = FLECK[((Y + hin) & NM) * NG + ((X * 2 + hin * 2) & NM)], k = rand * 200 + f * 34; F32[i] = ((al * 200) << 24) | (clamp(190 + k, 0, 255) << 16) | (clamp(138 + k, 0, 255) << 8) | clamp(50 + k, 0, 255); }
-          else if (T === 7) { const f = FLECK[((Y - hin) & NM) * NG + ((X * 2 + Math.floor(12 * Math.sin(t + Y * 0.05))) & NM)]; const h = 0.5 + f * 1.1; F32[i] = ((clamp(al * (190 + f * 90), 0, 255)) << 24) | (clamp(Math.round(34 + h * 30), 0, 255) << 16) | (clamp(Math.round(150 + h * 60), 0, 255) << 8) | clamp(Math.round(78 + h * 92), 0, 255); }
+          else if (T === 7) {
+            // Gas ist keine Flüssigkeit: weiche Ränder, durchscheinende Schwaden, die ziehen
+            const zug = Math.floor(9 * Math.sin(t * 0.9 + Y * 0.06)), f = FLECK[((Y - hin) & NM) * NG + ((X + zug) & NM)] * 0.65 + FLECK[((Y * 2 - hin * 2) & NM) * NG + ((X * 2 - zug) & NM)] * 0.35, d = clamp((f0 - 0.3) * 1.7, 0, 1), h = 0.35 + f * 1.3;
+            F32[i] = (clamp(Math.round(d * (128 + f * 150)), 0, 240) << 24) | (clamp(Math.round(56 + h * 60), 0, 255) << 16) | (clamp(Math.round(186 + h * 66), 0, 255) << 8) | clamp(Math.round(138 + h * 96), 0, 255);
+          }
           else { const f = KORN[((Y - ab * 3) & NM) * NG + ((X + ab) & NM)]; F32[i] = ((al * 255) << 24) | HITZE[clamp(Math.round((0.6 + f * 0.6) * 63), 0, 63)]; }
         }
       }
@@ -693,6 +777,7 @@
     ding("knochen", 11, 5, (q) => { q.rotate(-0.25); q.strokeStyle = "#3a2a20"; for (const [b, f] of [[1.9, "#3a2a20"], [1.3, "#efe6cf"]]) { linie(q, [[-3.2, 0], [3.2, 0]], b, f); for (const x of [-3.5, 3.5]) for (const y of [-0.75, 0.75]) kreis(q, x, y, b * 0.62, f); } linie(q, [[-2.6, -0.25], [2.4, -0.25]], 0.24, "#fffaf0"); });
     ding("wurm", 12, 6, (q) => { q.beginPath(); q.moveTo(-4.6, 0.8); q.bezierCurveTo(-3, -2.4, -1.4, 2.8, 0.6, 0.2); q.bezierCurveTo(1.8, -1.6, 3, 0.8, 4.4, -0.9); q.lineWidth = 1.5; q.strokeStyle = "#7a3a3c"; q.stroke(); q.lineWidth = 1.05; q.strokeStyle = "#e08d86"; q.stroke(); kreis(q, 4.3, -1.1, 0.2, "#30161a"); linie(q, [[-0.4, 0.9], [0.3, 0.7]], 0.9, "#eeb0a6"); });
     ding("topf", 9, 8, (q) => { vieleck(q, [[-2.6, -1.8], [2.6, -1.8], [1.9, 2.8], [-1.9, 2.8]], "#a24e2c"); vieleck(q, [[-2.6, -1.8], [-0.6, -1.8], [-0.7, 2.8], [-1.9, 2.8]], "#c96c42"); q.fillStyle = "#b85a34"; q.fillRect(-3.1, -2.9, 6.2, 1.4); linie(q, [[0.8, -1.4], [0.2, 0.2], [1, 1.2]], 0.24, "#5e2816"); });
+    ding("warnung", 11, 13, (q) => { q.fillStyle = "#5a3a22"; q.fillRect(-0.55, 1.5, 1.1, 4.6); q.lineJoin = "round"; q.beginPath(); q.moveTo(0, -5); q.lineTo(4.4, 2.6); q.lineTo(-4.4, 2.6); q.closePath(); q.lineWidth = 1.3; q.strokeStyle = "#2a2018"; q.stroke(); q.fillStyle = "#ffc62e"; q.fill(); q.beginPath(); q.moveTo(0.1, -3); q.bezierCurveTo(2.6, -0.8, 1.9, 1.9, 0, 1.9); q.bezierCurveTo(-1.9, 1.9, -2.1, 0.2, -0.9, -1); q.bezierCurveTo(-0.7, -0.3, -0.2, -0.3, -0.1, -0.9); q.bezierCurveTo(0, -1.7, -0.3, -2.3, 0.1, -3); q.fillStyle = "#2a2018"; q.fill(); });
     ding("krug", 9, 10, (q) => { q.rotate(0.4); oval(q, 0, 0.9, 2.7, 3, "#6d3b24"); oval(q, -0.3, 0.7, 2.3, 2.6, "#b06a43"); q.fillStyle = "#b06a43"; q.fillRect(-1.1, -3.9, 2.2, 2.6); q.fillStyle = "#6d3b24"; q.fillRect(-1.6, -4.2, 3.2, 0.8); linie(q, [[-2, 0.2], [-1, 0.9], [0, 0.2], [1, 0.9], [1.9, 0.2]], 0.34, "#5b2d1b"); });
     ding("ammonit", 12, 12, (q) => { kreis(q, 0, 0, 4.4, "#6a4b30"); q.beginPath(); for (let i = 0; i < 80; i += 1) { const w = i * 0.2, r = 3.9 * (1 - i / 88); q.lineTo(Math.cos(w) * r, Math.sin(w) * r); } q.lineWidth = 1; q.strokeStyle = "#e6cfa0"; q.stroke(); for (let i = 0; i < 24; i += 1) { const w = i * 0.262, r = 4.1; linie(q, [[Math.cos(w) * r, Math.sin(w) * r], [Math.cos(w + 0.1) * (r - 1), Math.sin(w + 0.1) * (r - 1)]], 0.22, "#8d6a45"); } });
     ding("fisch", 16, 7, (q) => { const f = "#eedcb4"; linie(q, [[-5, 0], [4, 0]], 0.6, f); for (let i = 0; i < 7; i += 1) { const x = -3.6 + i * 1.1, l = 1.1 + 1.2 * Math.sin((i + 1) * 0.42); linie(q, [[x, -l], [x + 0.7, 0], [x, l]], 0.34, f); } vieleck(q, [[4, -1.7], [6.9, 0], [4, 1.7]], f); kreis(q, 5, -0.4, 0.34, "#6a4b30"); vieleck(q, [[-5, 0], [-7, -1.9], [-6.3, 0], [-7, 1.9]], f); });
@@ -743,6 +828,11 @@
   function funken(x, y, n, tempo, farbe, o = {}) { const m = ruhig() ? n * 0.4 : n; for (let i = 0; i < m; i += 1) { const w = Math.random() * TAU, t = tempo * (0.3 + Math.random()); teil(x, y, Math.cos(w) * t, Math.sin(w) * t, (o.leben || 0.6) * zufallig(0.5, 1.2), (o.r || 0.08) * zufallig(0.6, 1.3), farbe, o); } }
   const ZAHLEN = [];
   function zahl(text, x, y, farbe = "#fff", gr = 0.7) { if (!state.stumm && !state.demo) { ZAHLEN.push({ text, x, y, farbe, gr, t: 0 }); if (ZAHLEN.length > 14) ZAHLEN.shift(); } }
+  // Im Becken steigt eine einzige Zahl mit der Lava; liegt es schon über dem Bild, steht sie am oberen Rand.
+  function beckenZahl(e) {
+    if (state.stumm || state.demo) return; let q = ZAHLEN.find((z) => z.nr === e.nr); if (!q) { zahl("", e.x, 0, "#ffb765", 5); q = ZAHLEN[ZAHLEN.length - 1]; q.nr = e.nr; }
+    q.text = `+${e.summe}`; q.t = Math.min(q.t, 0.12); q.x = clamp(e.x, 7, B - 8); q.y = Math.max(e.y - 4, kamera.y + (view.frei - view.oben) / view.s + 6); if (e.voll) { q.gr = 6.4; q.t = 0; q.farbe = "#ffd28a"; }
+  }
   function teileTakt(dt) {
     for (const p of TEILE) if (p.leben > 0) { p.leben -= dt; const b = Math.max(0, 1 - p.bremse * dt); p.vx *= b; p.vy = p.vy * b + p.fall * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.w += p.wd * dt; }
     for (let i = ZAHLEN.length - 1; i >= 0; i -= 1) { ZAHLEN[i].t += dt; if (ZAHLEN[i].t > 0.9) ZAHLEN.splice(i, 1); }
@@ -790,7 +880,7 @@
     const oben = kamera.y - view.vor;
     if (oben < 17) maleHimmel(S); maleSeiten(S); bodenTakt(S); maleRing(hinten, true); g.save(); g.beginPath(); g.rect(view.ox, -30, B * view.s, view.cssH + 60); g.clip(); maleDeko(S, true); maleFluss(S); maleRing(vorn, false); maleDeko(S, false); g.restore();
     for (const q of S.brocken) if (q.y > oben - 5 && q.y < oben + view.reihen + 5 && q !== S.opfer) maleBrocken(q, f);
-    maleLicht(S, maul.x, maul.y, maul.w);
+    maleLicht(S, maul.x, maul.y, maul.w); maleKrusten(S);
     for (const n of S.schaetze) if (n.y > oben - 4 && n.y < oben + view.reihen + 4) maleSchatz(n);
     const tot = state.endet && !state.demo ? state.zeit - state.endet : -1;
     for (const d of S.deko) if (d.was === "lore" && !zerfallen.has(d) && d.y > oben - 8 && d.y < oben + view.reihen + 8) { if (zelle(S, d.x, d.y - 3) === Z.LAVA) zerfallen.add(d); else setzDing("lore", d.x, d.y - 3, 0, 0.74); }
@@ -816,6 +906,8 @@
     for (let i = S.lagen.length - 1; i >= 0; i -= 1) { const l = S.lagen[i], von = Math.max(-20, view.oy + (l.y - kamera.y) * s), bis = Math.min(view.cssH + 20, view.oy + (l.y + l.h - kamera.y) * s); if (bis <= von) continue; g.fillStyle = `rgba(${SCHICHT[l.art].erde.join(",")},.26)`; const u = Math.max(von, yl), o = Math.max(von, yr); g.fillRect(-20, u, w + 20, Math.max(0, bis - u)); g.fillRect(view.cssW - w, o, w + 20, Math.max(0, bis - o)); }
     g.fillStyle = "#4d7a35"; if (yl > -20) g.fillRect(-20, yl - s * 0.6, w + 20, 1.5 * s); if (yr > -20) g.fillRect(view.cssW - w, yr - s * 0.6, w + 20, 1.5 * s);
   }
+  // Gibt es im Bild überhaupt Gas? Nur dann wird danach gesucht.
+  const lagenGas = (S) => { for (let y = Math.floor(kamera.y); y < kamera.y + view.reihen; y += 5) if (y >= S.oben && S.na[y & 511]) return true; return false; };
   // Was in der Erde steckt oder in den Stollen steht. Wo gegraben wird, zerfällt es.
   const zerfallen = new WeakSet();
   const HINTEN = new Set(["balken", "leiter", "schiene", "lampe", "fischli"]);
@@ -830,10 +922,14 @@
       if (d.was === "leiter") { g.fillStyle = "#7a5230"; for (let i = 0; i < d.l; i += 1) if (zelle(S, x, y + i) === Z.LUFT && zelle(S, x - 2, y + i) === Z.LUFT) { const [a, b] = zuBild(x, y + i); g.fillRect(a - s * 1.9, b - s * 0.55, s * 0.5, s * 1.1); g.fillRect(a + s * 1.4, b - s * 0.55, s * 0.5, s * 1.1); if (i % 3 === 0) g.fillRect(a - s * 1.9, b - s * 0.25, s * 3.6, s * 0.5); } continue; }
       if (d.was === "lampe") { if (zelle(S, Math.round(x), y + 2) !== Z.LUFT) zerfallen.add(d); else setzDing("lampe", x, y + 3.2, Math.sin(state.zeit * 2.1 + d.s * 7) * 0.1, 0.8); continue; }
       if (d.was === "fischli") { const u = state.zeit * 0.6 + d.s * 20, fx = clamp(x + Math.sin(u) * 6, 3, B - 4), fy = y + Math.sin(u * 2.3); if (zelle(S, Math.round(fx), Math.round(fy)) === Z.WASSER) { const [a, b] = zuBild(fx, fy), D = DING.fischli; g.save(); g.translate(a, b); g.scale(Math.cos(u) < 0 ? -1 : 1, 1); g.drawImage(D.c, -D.w * s / 2, -D.h * s / 2, D.w * s, D.h * s); g.restore(); } continue; }
-      if (zelle(S, Math.round(x), Math.round(y)) !== Z.ERDE) { if (y > S.oben + 4) { zerfallen.add(d); funken(x, y, 7, 6, "#efe0c0", { eckig: true, fall: 20, r: 0.4 }); } continue; } setzDing(d.was, x, y, (d.s - 0.5) * 1.2, 0.95);
+      if (zelle(S, Math.round(x), Math.round(y)) !== Z.ERDE) { if (y > S.oben + 4) { zerfallen.add(d); funken(x, y, 7, 6, "#efe0c0", { eckig: true, fall: 20, r: 0.4 }); } continue; } setzDing(d.was, x, y, (d.s - 0.5) * (d.was === "warnung" ? 0.3 : 1.2), 0.95);
     }
   }
   function maleBrocken(q, f) { const w = q.lage === 1 ? Math.sin(state.zeit * 60) * 0.35 : 0; setzDing("brocken", lerp(q.px, q.x, f) + w, lerp(q.py, q.y, f), q.nr * 1.7 + lerp(q.proll, q.roll, f)); if (q.glut > 0.4) { const [a, b] = zuBild(q.x, q.y); g.globalAlpha = Math.min(0.75, q.glut / 6); g.fillStyle = "#ff5a14"; g.beginPath(); g.arc(a, b, 3.5 * view.s, 0, TAU); g.fill(); g.globalAlpha = 1; } }
+  // Die Kruste auf einem vollen Becken: Von unten glüht sie durch, bis sie bricht.
+  function maleKrusten(S) {
+    const s = view.s; for (const k of S.krusten) { if (!imBild(k.y)) continue; const p = clamp(k.t / k.h, 0, 1); k.z.forEach((l, i) => { const y = k.y + 3 - i; for (const x of l) if (zelle(S, x, y) === Z.STEIN) { const f = FLECK[((y * 7) & NM) * NG + ((x * 11) & NM)], a = clamp(p * 1.5 - i * 0.16 - f * 0.45, 0, 0.9); if (a <= 0.02) continue; const [u, v] = zuBild(x, y); g.globalAlpha = a; g.fillStyle = a > 0.6 ? "#ffa53c" : "#ff5a16"; g.fillRect(u - s * 0.52, v - s * 0.52, s * 1.04, s * 1.04); } }); } g.globalAlpha = 1;
+  }
   function maleSchatz(n) { const t = state.zeit + n.nr * 1.7, k = 1 + 0.05 * Math.sin(t * 3); setzDing(n.edel ? "edel" : "gold", n.x, n.y, n.edel ? Math.sin(t) * 0.12 : (n.nr % 5) * 0.5 - 1, k); const p = (t * 0.7) % 1.6; if (p < 0.5) { const [a, b] = zuBild(n.x - 0.9, n.y - 1.1), r = Math.sin(p * TAU) * 1.7 * view.s; g.fillStyle = "#fff"; g.beginPath(); for (let i = 0; i < 8; i += 1) { const w = i * TAU / 8, q = i % 2 ? r * 0.2 : r; g.lineTo(a + Math.cos(w) * q, b + Math.sin(w) * q); } g.closePath(); g.fill(); } }
   // Der Lichtkegel der Helmlampe
   function maleKegel() { const [x, y] = zuBild(maul.x, maul.y), s = view.s; g.save(); g.translate(x, y); g.rotate(maul.w); const v = g.createRadialGradient(0, 0, 3 * s, 0, 0, 34 * s); v.addColorStop(0, "rgba(255,240,190,.26)"); v.addColorStop(1, "rgba(255,240,190,0)"); g.fillStyle = v; g.beginPath(); g.moveTo(2 * s, -s); g.lineTo(34 * s, -13 * s); g.lineTo(34 * s, 13 * s); g.lineTo(2 * s, s); g.closePath(); g.fill(); g.restore(); }
@@ -884,8 +980,8 @@
   }
 
   // Der Name der Schicht, kurz eingeblendet
-  const schild = { text: "", t: 9 };
-  function maleSchild() { if (schild.t > 2.4 || state.demo || state.endet) return; const a = clamp(schild.t * 5, 0, 1) * clamp((2.4 - schild.t) * 2.5, 0, 1), gr = clamp(view.cssW * 0.05, 17, 26), x = Math.max(view.ox, 0) + 16, y = view.oben + gr * 1.5; g.globalAlpha = a; g.textAlign = "left"; g.textBaseline = "middle"; g.lineJoin = "round"; g.font = `800 ${Math.round(gr)}px ${schriftArt()}`; g.lineWidth = gr * 0.2; g.strokeStyle = "rgba(16,10,12,.75)"; g.strokeText(schild.text, x, y); g.fillStyle = "#ffe9c4"; g.fillText(schild.text, x, y); g.globalAlpha = 1; }
+  const schild = { text: "", dazu: "", t: 9 };
+  function maleSchild() { const bis = schild.dazu ? 4 : 2.4; if (schild.t > bis || state.demo || state.endet) return; const a = clamp(schild.t * 5, 0, 1) * clamp((bis - schild.t) * 2.5, 0, 1), gr = clamp(view.cssW * 0.05, 17, 26), x = Math.max(view.ox, 0) + 16, y = view.frei + gr * 1.3; g.globalAlpha = a; g.textAlign = "left"; g.textBaseline = "middle"; g.lineJoin = "round"; g.font = `800 ${Math.round(gr)}px ${schriftArt()}`; g.lineWidth = gr * 0.2; g.strokeStyle = "rgba(16,10,12,.75)"; g.strokeText(schild.text, x, y); g.fillStyle = "#ffe9c4"; g.fillText(schild.text, x, y); if (schild.dazu) { g.font = `700 ${Math.round(gr * 0.74)}px ${schriftArt()}`; g.lineWidth = gr * 0.17; g.strokeText(schild.dazu, x, y + gr * 1.12); g.fillText(schild.dazu, x, y + gr * 1.12); } g.globalAlpha = 1; }
   // Wo der Daumen liegt und wohin er zieht: zwei leise Kreise, nur am Anfang
   function maleDaumen() { if (state.phase !== "spiel" || state.endet || !state.neuling || finger.id === null || finger.maus || state.S.t > 14) return; g.globalAlpha = 0.28; g.strokeStyle = "#fff"; g.lineWidth = 2; g.beginPath(); g.arc(finger.ankerX, finger.ankerY, 34, 0, TAU); g.stroke(); g.fillStyle = "#fff"; g.beginPath(); g.arc(finger.x, finger.y, 15, 0, TAU); g.fill(); g.globalAlpha = 1; }
 
@@ -901,12 +997,14 @@
         kette.n = state.zeit - kette.t < 2.6 ? Math.min(kette.n + 1, 6) : 0; kette.t = state.zeit; zahl(`+${e.p}`, e.x, e.y - 3, e.edel ? "#9ff4ff" : "#ffdf6b", e.edel ? 6.4 : 5.2);
         funken(e.x, e.y, 12, 16, e.edel ? "#8df0ff" : "#ffd75a", { r: 0.5, leben: 0.55 }); ton(e.edel ? "lavaflucht.edelstein" : "lavaflucht.gold", { hoehe: 1 + kette.n * 0.06 }, 40); zittern(e.edel ? 16 : 9);
       } else if (e.art === "zisch") { if (imBild(e.y)) { for (let i = 0; i < 3; i += 1) teil(e.x + zufallig(-1, 1), e.y, zufallig(-3, 3), zufallig(-12, -5), zufallig(0.5, 1), zufallig(0.8, 1.7), "rgba(236,240,244,.5)", { fall: -8, bremse: 2 }); ton("lavaflucht.zisch", { hoehe: zufallig(0.92, 1.06) }, 260); } }
+      else if (e.art === "becken") { beckenZahl(e); ton("lavaflucht.schmilzt", { hoehe: 0.8 + Math.min(0.5, e.summe * 0.012) }, 90); if (e.voll) zittern(12); }
+      else if (e.art === "kruste") { if (imBild(e.y)) { for (let i = 0; i < 14; i += 1) teil(e.x + zufallig(-4, 4), e.y - 1, zufallig(-5, 5), zufallig(-16, -6), zufallig(0.6, 1.3), zufallig(1, 2.2), "rgba(236,240,244,.45)", { fall: -8, bremse: 2 }); ton("lavaflucht.zisch", { hoehe: 0.8 }, 120); } }
       else if (e.art === "knall") { if (!imBild(e.y ?? S.y)) continue; ruck(0.75); if (!state.stumm && !ruhig()) state.blitz = Math.max(state.blitz, 0.35); ton("lavaflucht.knall", {}, 260); zittern(25); }
       else if (e.art === "wackelt") { if (imBild(e.y)) { ton("lavaflucht.wackelt", {}, 120); funken(e.x, e.y + 3, 7, 5, "#a89f9a", { eckig: true, fall: 30, r: 0.35 }); } }
       else if (e.art === "rumms") { if (imBild(e.y)) { ton("lavaflucht.brocken", { hoehe: zufallig(0.92, 1.08) }, 90); ruck(0.4); funken(e.x, e.y + 3, 10, 9, "#a89f9a", { eckig: true, fall: 30, r: 0.4 }); } }
       else if (e.art === "bricht") { ton("lavaflucht.brocken", { hoehe: 1.2 }, 90); funken(e.x, e.y, 18, 12, "#a89f9a", { eckig: true, fall: 30, r: 0.5 }); }
       else if (e.art === "schmilzt") { if (imBild(e.y)) { funken(e.x, e.y, 8, 7, e.edel ? "#8df0ff" : "#ffd75a", { r: 0.35 }); ton("lavaflucht.schmilzt", {}, 160); } }
-      else if (e.art === "schicht") { if (!state.stumm) { schild.text = SCHICHT[e.was].name; schild.t = 0; } ton("lavaflucht.schicht", {}, 300); }
+      else if (e.art === "schicht") { if (!state.stumm) { schild.text = SCHICHT[e.was].name; schild.dazu = SCHICHT[e.was].dazu || ""; schild.t = 0; } ton("lavaflucht.schicht", {}, 300); }
       else if (e.art === "ausbruch") { ruck(0.85); ton("lavaflucht.ausbruch"); zittern([20, 30, 40]); }
       else if (e.art === "ende") schluss(S, e);
     }
@@ -918,6 +1016,8 @@
     maul.angst += (clamp((34 - S.abstand) / 18, 0, 1) - maul.angst) * (1 - Math.exp(-8 * dt)); const cx = Math.cos(maul.w), cy = Math.sin(maul.w), nase = zelle(S, Math.round(S.x + cx * 4.6), Math.round(S.y + cy * 4.6));
     if (FEST[nase] && Math.random() < dt * 55) { const q = zufallig(-2.6, 2.6), L = SCHICHT[schichtBei(S, S.y).art].erde, h = zufallig(0.75, 1.25), stein = S.hart > 0.25; teil(maul.x + cx * 3.2 - cy * q, maul.y + cy * 3.2 + cx * q, -cx * zufallig(4, 14) + zufallig(-5, 5), -cy * zufallig(4, 14) + zufallig(-5, 5), zufallig(0.25, 0.6), zufallig(0.25, 0.6), stein ? (Math.random() < 0.55 ? "#ffd98a" : "#bdb6ba") : `rgb(${L.map((c) => Math.round(c * h)).join(",")})`, { eckig: !stein, fall: 34, w: Math.random() * 6, wd: zufallig(-9, 9) }); }
     if (S.imWasser && Math.random() < dt * 12) teil(maul.x + zufallig(-2, 2), maul.y - 2, zufallig(-1, 1), zufallig(-7, -4), 0.7, zufallig(0.25, 0.5), "rgba(220,244,255,.8)", { fall: -6 });
+    // Aus dem Gas steigen Bläschen: Es ist kein Moos und kein Wasser.
+    if (lagenGas(S)) for (let n = Math.random() < dt * 60 ? 7 : 0; n > 0; n -= 1) { const x = Math.floor(Math.random() * B), z = Math.floor(kamera.y + Math.random() * view.reihen); if (zelle(S, x, z) === Z.GAS) teil(x, z, zufallig(-0.8, 0.8), zufallig(-4.5, -2), zufallig(0.7, 1.3), zufallig(0.35, 0.8), "rgba(226,255,150,.6)", { bremse: 0.6 }); }
     if (S.abstand < 70 && Math.random() < dt * 5) for (let y = 0; y < 3; y += 1) { const x = Math.floor(Math.random() * B), z = Math.floor(kamera.y + Math.random() * SICHT); if (zelle(S, x, z) === Z.LAVA && zelle(S, x, z - 1) === Z.LUFT) { teil(x, z - 0.6, zufallig(-3, 3), zufallig(-14, -6), 0.6, 0.3, "#ffc04a", { fall: 26 }); break; } }
     if (S.hart > 0.4 && !ruhig() && !state.stumm) state.ruck = Math.max(state.ruck, 0.26);
   }
@@ -1070,7 +1170,7 @@
     const weiter = (now) => { if (!zahlEl.isConnected) return; const k = Math.min(1, (now - start) / dauer); zahlEl.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) window.requestAnimationFrame(weiter); }; window.requestAnimationFrame(weiter);
   }
   // Der Satz vor dem Start: die ganze Regel.
-  const PROMPT = "Zieh den Maulwurf in die Tiefe! Die Lava fliesst ihm nach: steil schnell, um Ecken langsam.";
+  const PROMPT = "Zieh den Maulwurf in die Tiefe! Geht es hinab und wieder hinauf, staut sich die Lava im Becken.";
   // Woran es lag: derselbe Grund, den man im Bild sieht.
   const GRUND = { zeit: "", lava: "Von der Lava eingeholt", gas: "Mit dem Gas in die Luft geflogen", brocken: "Unter den Felsbrocken geraten" };
   function finish() {
@@ -1087,7 +1187,7 @@
     shell.showResult({
       label: "Punkte", points: punkte,
       // Wie die Zahl zustande kam: [{ was, mal, punkte }], zusammen genau die Punkte – oder null
-      rechnung: [{ was: `${S.meter} Meter tief`, punkte: S.meter }, ...(S.gold ? [{ was: `${S.gold} Gold`, mal: `× ${K.GOLD}`, punkte: S.gold * K.GOLD }] : []), ...(S.edel ? [{ was: `${S.edel} ${S.edel === 1 ? "Edelstein" : "Edelsteine"}`, mal: `× ${K.EDEL}`, punkte: S.edel * K.EDEL }] : [])],
+      rechnung: [{ was: `${S.meter} Meter tief`, punkte: S.meter }, ...(S.gold ? [{ was: `${S.gold} Gold`, mal: `× ${K.GOLD}`, punkte: S.gold * K.GOLD }] : []), ...(S.edel ? [{ was: `${S.edel} ${S.edel === 1 ? "Edelstein" : "Edelsteine"}`, mal: `× ${K.EDEL}`, punkte: S.edel * K.EDEL }] : []), ...(S.stau ? [{ was: "Lava in Becken gestaut", punkte: S.stau }] : [])],
       detail: [GRUND[state.grund], `${Math.round(state.dauer)} s`].filter(Boolean).join(" · "),
       geist,
     });
@@ -1102,8 +1202,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "lavaEscape", fassung: "h1", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "lavaEscape", host, art: "tempo", fassung: "h1", zufall, uhr: () => state.ms }) || null;
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "lavaEscape", fassung: "h2", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "lavaEscape", host, art: "tempo", fassung: "h2", zufall, uhr: () => state.ms }) || null;
   startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });

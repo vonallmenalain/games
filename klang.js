@@ -3389,10 +3389,10 @@
     "las-grollen": (t) => { rausch(t, { dauer: 1.9, typ: "lowpass", f: 110, f2: 230, a: 0.9, r: 0.7, laut: 0.8 }); for (let i = 0; i < 24; i += 1) ton(66 + (i % 5) * 5, t + 0.25 + i * 0.072 + (i % 3) * 0.013, { f2: 44, gleit: 0.05, a: 0.003, r: 0.07, laut: 0.08 + i * 0.011 }); },
     "las-staub": (t) => { rausch(t, { dauer: 1.35, f: 280, f2: 640, q: 0.5, a: 0.6, r: 0.6, laut: 0.42 }); },
     "las-blitz": (t) => { rausch(t, { dauer: 0.09, f: 1100, f2: 300, q: 0.5, a: 0.001, r: 0.1, laut: 0.6 }); rausch(t + 0.05, { dauer: 0.8, typ: "lowpass", f: 420, f2: 80, a: 0.03, r: 1.0, laut: 0.8 }); ton(64, t + 0.04, { f2: 34, gleit: 0.5, a: 0.01, r: 0.8, laut: 0.5 }); },
-    // Die letzten Sekunden Licht: eine Trommel, weit weg.
+    // Ein Stier hat es auf den Reiter abgesehen: eine Trommel, weit weg.
     "las-takt": (t) => { ton(104, t, { typ: "triangle", f2: 62, gleit: 0.09, a: 0.003, r: 0.2, tief: 600, laut: 0.6 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 420, r: 0.06, laut: 0.4 }); },
-    // Die Sonne ist weg: ein tiefer Ton, dann eine Eule.
-    "las-dunkel": (t) => { ton(147, t, { f2: 98, gleit: 0.9, a: 0.06, h: 0.2, r: 0.9, laut: 0.3 }); ton(73.4, t, { f2: 49, gleit: 0.9, a: 0.06, h: 0.2, r: 0.9, laut: 0.3 }); ton(292, t + 0.85, { f2: 270, gleit: 0.1, a: 0.04, h: 0.06, r: 0.09, laut: 0.16 }); ton(300, t + 1.12, { f2: 262, gleit: 0.35, a: 0.06, h: 0.2, r: 0.2, laut: 0.18 }); },
+    // Umgerannt: Hufe kommen, der Stoss, und nach einer Weile der Aufschlag im Gras.
+    "las-dunkel": (t) => { for (let i = 0; i < 5; i += 1) ton(82, t + i * 0.082, { f2: 46, gleit: 0.05, a: 0.003, r: 0.07, laut: 0.16 + i * 0.06 }); ton(128, t + 0.42, { f2: 44, gleit: 0.12, a: 0.002, r: 0.26, laut: 0.7 }); rausch(t + 0.42, { dauer: 0.09, typ: "lowpass", f: 760, f2: 180, a: 0.001, r: 0.14, laut: 0.55 }); ton(92, t + 1.22, { f2: 40, gleit: 0.1, a: 0.003, r: 0.2, laut: 0.5 }); rausch(t + 1.22, { dauer: 0.16, typ: "lowpass", f: 520, f2: 200, a: 0.004, r: 0.2, laut: 0.32 }); },
     // Aus dem Sattel gerissen: ein Ruck, der Aufschlag, und er schleift durch den Sand davon.
     "las-ende": (t) => { ton(160, t + 0.42, { f2: 62, gleit: 0.1, r: 0.16, laut: 0.45 }); ton(104, t + 0.86, { f2: 42, gleit: 0.12, a: 0.003, r: 0.26, laut: 0.7 }); rausch(t + 0.86, { dauer: 0.08, typ: "lowpass", f: 640, f2: 200, r: 0.12, laut: 0.5 }); rausch(t + 0.98, { dauer: 0.8, f: 520, f2: 300, q: 0.6, a: 0.06, r: 0.5, laut: 0.28 }); },
     // === Lasso: erzeugte Klänge – Ende ===
@@ -3589,7 +3589,7 @@
     // Lasso: Pegel – Anfang
     "las-wurf": 9, "las-fang": -1, "las-knall": 5, "las-leer": 6, "las-riss": 7, "las-muh": -5, "las-schaf": 2,
     "las-wiehern": 8, "las-huf": 8, "las-stier": -5, "las-scharren": 8, "las-hund": 1, "las-gold": -1, "las-grollen": 5,
-    "las-staub": 3, "las-takt": 4, "las-dunkel": -7, "las-ende": -4,
+    "las-staub": 3, "las-takt": 4, "las-dunkel": -4, "las-ende": -4,
     // Lasso: Pegel – Ende
     // Planetensuppe: Pegel – Anfang
     "pls-wurf": 2,
