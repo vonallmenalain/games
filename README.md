@@ -11594,7 +11594,7 @@ Zeile, Median:
 
 Nichts tun trägt 0 Punkte. Kleine Kreise, Vierecke und Pendeln halten rund
 100 s, bringen aber höchstens gut die Hälfte des Neulings. Ein grosser Kreis,
-blind immer weiter gefahren (Radius 45 km), kommt auf vier Fünftel – das ist
+blind immer weiter gefahren (Radius 45 km), kommt auf knapp neun Zehntel – das ist
 allerdings schon eine Schlaufe um neues Land, also das Spiel selbst.
 
 ### Lasso (Dezember 2026)
