@@ -11747,11 +11747,36 @@ Seite, drückt nach (auch über einen Buckel) und frisst sich mit der Zeit nach
 unten durch die Erde (`lavaFrass`). Einzelne Tropfen kühlen ab; erst drei Zellen
 Lava am Maulwurf sind das Ende. Aufgezeichnet wird die Richtung in 64 Stufen.
 
+**Wie weit die Lava weg ist**, zeigt ein Schacht am linken Rand (`maleWeite`): Unten
+sitzt der Maulwurf, von oben kommt die Lava herunter, und an ihrer Front steht der
+Weg in Metern. Gemessen wird der kürzeste Weg durch alles, was offen ist, auch durch
+alte Gänge und Stollen (`lavaWeg`, zehnmal in der Sekunde), nicht die Luftlinie. Sperrt
+ein Pfropfen aus Stein den Weg, zählt der eigene Gang. Der Schacht ist nicht
+gleichmässig geteilt: Unten, wo es eng wird, ist ein Meter länger als oben. Staut sich
+die Lava in einem Becken, trägt sie eine dunkle Kruste; unter 23 Metern pulsiert der
+Rand. Vor dem Ausbruch zählt der Weg bis zum Rand, über den sie kommt. Das ist nur
+Bild: Der Kern weiss nichts davon, und an den Regeln hat sich nichts geändert.
+
 **Das Bild:** Die Erde liegt vorgemalt in zwei Ringen (vorn mit weichen Rändern,
 hinten die Rückwand der Gänge), neu gemalt werden nur Kacheln, in denen sich
 etwas geändert hat. Dazwischen fliessen Lava und Wasser, darüber liegt das Licht:
-Die Glut leuchtet durch die Gänge voraus, bevor man die Lava sieht. Noch ohne
-gemalte Bilder: Alle Dinge stehen in `dingeMalen` und lassen sich dort ersetzen.
+Die Glut leuchtet durch die Gänge voraus, bevor man die Lava sieht.
+
+**Die Bilder** (`bilder/lavaflucht/`, aus Higgsfield, rund 2 MB) kommen nach dem Start
+der Seite und werden eines je Bild auf dem Schirm eingebaut (`bilderTakt`). Bis dahin,
+und wenn eines fehlt, gilt die gezeichnete Fassung.
+
+- `erde0` bis `erde7`, `fels`, `knochen`, `kristall`: nahtlose Stoffe, die sich alle
+  48 Zellen wiederholen (`stoffMachen`). Licht, Rundung und Schatten rechnet
+  `malKachel` dazu, passend zu dem, was gegraben ist.
+- `maul.webp`: ein Schaufelzug in 19 Bildern, dazu verrusst und platt. Welches Bild
+  dran ist, hängt am Weg und nicht an der Zeit (`maul.weg`), darum rutschen die
+  Pfoten nicht. Das Auge ist gezeichnet: Es blinzelt, und vor Angst schaut es zurück.
+- `lava.webp`: nur Helligkeit. Zwei Lagen ziehen verschieden schnell übereinander.
+- `dinge.webp` (Ausschnitte in `BOGEN`), `himmel.webp`, `vulkan.webp`.
+
+Ist eine Datei unter gleichem Namen neu, muss `STAND` in `lavaflucht.js` steigen, und
+der Abdruck in `scripts/pruefen.mjs` ändert sich mit.
 
 **Aufzeichnung** in Fassung `h2`: Die erste Fassung hatte eine Lava, die kaum
 schneller wurde und einen langen Aufstieg nie schaffte; eine Runde dauerte bis zu
