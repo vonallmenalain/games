@@ -22,7 +22,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { SPIELE } from "./seiten-bauen.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
@@ -38893,11 +38893,11 @@ try {
     }
     // Kommt kein einziges Bild, wird alles gezeichnet, und gespielt wird trotzdem.
     {
-      const { kontext, seite } = await neueSeite({ width: 390, height: 700 }); await kontext.route("**/bilder/lavaflucht/**", (r) => r.abort());
+      const vorFehler = fehlerAufSeite.length, { kontext, seite } = await neueSeite({ width: 390, height: 700 }); await kontext.route("**/bilder/lavaflucht/**", (r) => r.abort());
       await seite.goto(`${BASIS}/lavaflucht`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLavaflucht?.bereit?.(), null, { timeout: 30000 });
       const ohne = await seite.evaluate(() => { const G = window.LernappLavaflucht, st = G.state; G.halte(3); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "koenner", saat: 3 }); G.losGehts(); for (let n = 0; n < 900 && !st.endet; n += 1) { G.takt(1 / 60); if (n % 60 === 0) G.zeichnen(); } G.autopilot(false); const c = document.querySelector(".lvf-stage canvas"), k = document.createElement("canvas"), q = k.getContext("2d"); k.width = k.height = 8; q.drawImage(c, 0, 0, 8, 8); const d = [...q.getImageData(0, 0, 8, 8).data].filter((_, i) => i % 4 < 3); return { meter: st.S.meter, hell: Math.max(...d), dunkel: Math.min(...d) }; });
       pruefe(ohne.meter > 20 && ohne.hell - ohne.dunkel > 40, `Lavaflucht: Ohne Bilder fehlt etwas: ${JSON.stringify(ohne)}`);
-      await kontext.close();
+      await kontext.close(); fehlerAufSeite.push(...fehlerAufSeite.splice(vorFehler).filter((x) => !/Failed to load resource|ERR_FAILED/.test(x)));
     }
   }
   // Lavaflucht: Ende.
