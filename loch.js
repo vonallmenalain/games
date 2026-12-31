@@ -84,7 +84,13 @@
     // hat nach 50 s Schluss, Ungeübte nach gut 70, Gute nach gut 90.
     const BEBEN = { anfang: 20, voll: 20, gibt: 80, spaeter: 38, ab: 18, rasch: 13, lang: 85 };
     const gibt = (t) => (t < BEBEN.ab ? BEBEN.gibt : (BEBEN.spaeter + (BEBEN.gibt - BEBEN.spaeter) * Math.exp(-(t - BEBEN.ab) / BEBEN.rasch)) * Math.exp(-Math.max(0, t - 30) / BEBEN.lang));
-    const verlaengert = (t, q) => gibt(t) * .5 * Math.log2(1 + K.ding * q * q * q);
+    const wuchs = (q) => .5 * Math.log2(1 + K.ding * q * q * q); // um so viele Verdopplungen wächst das Loch
+    const verlaengert = (t, q) => gibt(t) * wuchs(q);
+    // Die Stärke des Bebens: So viel mal zählt alles, was gerade Punkte gibt, ×1 bis ×max. Jeder Bissen
+    // hebt sie um biss × das, was er das Loch verdoppeln hilft (ein knapper um eine bis zwei Stufen),
+    // und sie fällt dauernd, je höher, desto rascher. Oben bleibt also nur, wer schnell wächst. Vorher
+    // lagen fast alle Runden zwischen 400 und 530 Punkten, ob ordentlich oder fast perfekt gespielt.
+    const KRAFT = { biss: 10, faellt: .3, mehr: .03, max: 5, voll: 4.9 };
     const START = 8, NAH = .2, FERN = .37; // Durchmesser am Anfang, grosszügig wie aus einem Helikopter; Anteil des Lochs an der Bildbreite nach und vor dem Herauszoomen
 
     // --- Strassen: zwei Scharen von Kurven, im Boden-Shader gleich gerechnet
@@ -172,7 +178,7 @@
     // demo: die Vorführung vor dem Start, bei der Stadt, ohne Wachsen und ohne Uhr.
     function spielNeu({ demo = false, saat = 0, halb = .5, melde = () => {} } = {}) {
       const welt = weltNeu(), weg = new Set(), wurf = demo ? Math.random : folge(saat | 0), zwischen = (a, b) => a + wurf() * (b - a);
-      const s = { x: 0, z: 0, x0: 0, z0: 0, schau: false, d: demo ? 15 : START, vb: 0, vbZiel: 0, t: 0, r: [0, 0], v: [0, 0], punkte: 0, etappe: 1, zeit: BEBEN.anfang, D: new Map(), halb, aus: false, groesst: 0, groesster: "", demo };
+      const s = { x: 0, z: 0, x0: 0, z0: 0, schau: false, d: demo ? 15 : START, vb: 0, vbZiel: 0, t: 0, r: [0, 0], v: [0, 0], punkte: 0, roh: 0, kraft: 0, etappe: 1, zeit: BEBEN.anfang, D: new Map(), halb, aus: false, groesst: 0, groesster: "", demo };
       s.vb = s.vbZiel = s.d / (demo ? .3 : NAH);
       // Anfang: neben einer Strasse, nichts Grosses im Weg
       for (let v = 0; v < 400; v++) {
@@ -181,6 +187,7 @@
         for (let k = demo ? 7 : 5; k < KLASSEN.length && frei; k++) { if (KLASSEN[k].stadt) continue; const g = KLASSEN[k].b * KLASSEN[k].raster, ix = Math.floor(x / g), iz = Math.floor(z / g); for (let a = -1; a < 2; a++) for (let e = -1; e < 6; e++) { const o = welt.ding(k, ix + a, iz + e); if (o && (Math.hypot(o.x - x, o.z - z) < o.b * .6 + s.d * (demo ? .7 : 2.2) || (demo && o.b > 10 && o.z > z - 4 && o.z < z + 14 + o.b * 1.2 && Math.abs(o.x - x) < 8 + o.b * .75))) frei = false; } }
         if (frei) break;
       }
+      Object.defineProperty(s, "mal", { get: () => 1 + Math.floor(s.kraft) });
       let zuletzt = null;
       function saen() {
         if (zuletzt && Math.hypot(s.x - zuletzt[0], s.z - zuletzt[1]) < s.vb * .12 && Math.abs(s.vb / zuletzt[2] - 1) < .06 && s.t - zuletzt[3] < .5) return;
@@ -200,29 +207,30 @@
         welt.putzen();
       }
       saen();
+      const zaehle = (p) => { const mal = p * s.mal; s.roh += p; s.punkte += mal; return mal; };
       function wachse(b, k) {
         if (demo) return;
         s.d = Math.sqrt(s.d ** 2 + k * b * b * mix(1, K.zaeh, klemm(Math.log2(s.d / 30) / 1.6, 0, 1))); // ein grosses Loch wächst zäher, sonst ist die Stadt nach zehn Sekunden weg
         if (s.d / s.vbZiel > FERN) { s.vbZiel = s.d / NAH; melde("zoom"); }
-        while (s.d >= START * 2 ** s.etappe) { s.etappe++; s.punkte += ETAPPE; melde("doppelt", ETAPPE); }
+        while (s.d >= START * 2 ** s.etappe) { s.etappe++; melde("doppelt", zaehle(ETAPPE)); }
       }
       s.beenden = () => { if (s.aus) return; s.aus = true; s.v = [0, 0]; melde("ende"); };
       // Beim Zuschauen, wenn der Nachbau eine andere Breite hat als damals
       s.breite = (d) => { s.d = d; if (d / s.vbZiel > FERN) s.vbZiel = d / NAH; while (d >= START * 2 ** s.etappe) s.etappe++; };
       let reif = [];
       s.takt = (dt, ziel) => {
-        s.t += dt; s.vb = mix(s.vb, s.vbZiel, 1 - Math.exp(-2.6 * dt)); const v = K.tempo * s.vb * (demo ? .3 : 1), w = ziel || [0, 0], e = 1 - Math.exp(-K.dreh * dt);
+        s.t += dt; s.kraft = Math.max(0, s.kraft - (KRAFT.faellt + KRAFT.mehr * (s.mal - 1)) * dt); s.vb = mix(s.vb, s.vbZiel, 1 - Math.exp(-2.6 * dt)); const v = K.tempo * s.vb * (demo ? .3 : 1), w = ziel || [0, 0], e = 1 - Math.exp(-K.dreh * dt);
         s.r = [mix(s.r[0], w[0], e), mix(s.r[1], w[1], e)]; s.v = [s.r[0] * v, s.r[1] * v]; s.x += s.v[0] * dt; s.z += s.v[1] * dt; const R = s.d / 2;
         for (const o of s.D.values()) if (o.b <= s.d) { const g = R - o.b * .16, dx = o.x - s.x, dz = o.z - s.z; if (g > 0 && dx * dx + dz * dz < g * g) reif.push(o); }
         if (reif.length) { // in fester Reihenfolge: Die von D hängt am Bildformat
-          reif.sort((a, b) => a.s - b.s); for (const o of reif) { const q = o.b / s.d, p = bissen(q); s.D.delete(o.s); weg.add(o.s); if (o.b > s.groesst) { s.groesst = o.b; s.groesster = KLASSEN[o.k].n; } s.punkte += p; const vorher = s.zeit; s.zeit = Math.min(BEBEN.voll, s.zeit + verlaengert(s.t, q)); wachse(o.b, K.ding); melde("friss", o, q, p, s.zeit - vorher); } reif = [];
+          reif.sort((a, b) => a.s - b.s); for (const o of reif) { const q = o.b / s.d; s.kraft = Math.min(KRAFT.voll, s.kraft + KRAFT.biss * wuchs(q)); const p = zaehle(bissen(q)); s.D.delete(o.s); weg.add(o.s); if (o.b > s.groesst) { s.groesst = o.b; s.groesster = KLASSEN[o.k].n; } const vorher = s.zeit; s.zeit = Math.min(BEBEN.voll, s.zeit + verlaengert(s.t, q)); wachse(o.b, K.ding); melde("friss", o, q, p, s.zeit - vorher); } reif = [];
         }
         saen(); if (demo) return;
         s.zeit = Math.max(0, s.zeit - dt); if (s.zeit === 0 && !s.schau) s.beenden(); // schau: Wann Schluss ist, sagt die Aufzeichnung
       };
       return s;
     }
-    return { TAU, klemm, mix, KLASSEN, bissen, verlaengert, ETAPPE, BEBEN, K, START, NAH, FERN, STRASSE, kurveNS, kurveOW, strasse, STADT, streu, stadtMitte, stadtBei, weltNeu, spielNeu };
+    return { TAU, klemm, mix, KLASSEN, bissen, wuchs, verlaengert, ETAPPE, BEBEN, KRAFT, K, START, NAH, FERN, STRASSE, kurveNS, kurveOW, strasse, STADT, streu, stadtMitte, stadtBei, weltNeu, spielNeu };
   })();
 
   // ---------------------------------------------------------------------------
@@ -856,13 +864,13 @@
   // ---------------------------------------------------------------------------
   // 7  Bedienung, Ablauf, Aufzeichnung, Zuschauen
   // ---------------------------------------------------------------------------
-  const { KLASSEN, TAU, START, BEBEN, klemm, verlaengert, spielNeu } = Regeln;
+  const { KLASSEN, TAU, START, BEBEN, KRAFT, klemm, mix, verlaengert, spielNeu } = Regeln;
   const finger0 = Boolean(matchMedia?.("(pointer: coarse)")?.matches);
   const platz = document.createElement("div"); platz.className = "loc-platz";
   platz.innerHTML = `<div class="loc-feld" data-zustand="laden">
     <canvas class="loc-bild" aria-label="Ein Loch im Boden verschlingt Wiesen, Dörfer und Städte"></canvas>
     <div class="loc-licht" aria-hidden="true"></div>
-    <div class="loc-uhr" aria-hidden="true"><span class="loc-sek"></span><canvas class="loc-welle"></canvas><b class="loc-plus"></b></div>
+    <div class="loc-uhr" aria-hidden="true"><span class="loc-sek"></span><canvas class="loc-welle"></canvas><span class="loc-kraft"><b class="loc-mal"></b><i class="loc-rest"></i></span><b class="loc-plus"></b></div>
     <div class="loc-breite" aria-hidden="true"></div>
     <div class="loc-zahlen" aria-hidden="true"></div>
     <div class="loc-blende" aria-hidden="true"></div>
@@ -870,7 +878,7 @@
       <div class="loc-titel" aria-hidden="true">Loch</div>
       <p class="loc-laden">Lädt …</p>
       <div class="loc-lade"><div class="loc-balken"></div></div>
-      <p class="loc-regel">Zieh das Loch unter alles, was hineinpasst. Jeder Bissen macht es breiter und verlängert das Beben, die grossen am meisten. Hört das Beben auf, ist die Runde vorbei.</p>
+      <p class="loc-regel">Zieh das Loch unter alles, was hineinpasst. Jeder Bissen macht es breiter und verlängert das Beben, die grossen am meisten. Wächst es schnell, zählt alles bis zu fünfmal. Hört das Beben auf, ist die Runde vorbei.</p>
       <p class="cm-prompt loc-prompt">${finger0 ? "Mit dem Finger ziehen lenkt. Tippen, um zu beginnen." : "Die Maus oder die Pfeiltasten lenken. Klicken, um zu beginnen."}</p>
     </div>
     <div class="loc-pause"><div>${finger0 ? "Tippen" : "Klicken"} zum Weiterspielen</div></div>
@@ -947,26 +955,33 @@
   }
 
   // --- Anzeigen ----------------------------------------------------------------
-  let hPunkte = -1, hBreite = "", hSek = -1, seite = 1;
+  let hPunkte = -1, hBreite = "", hSek = -1, hMal = 0, seite = 1;
   function zahl(text, gross, dx = 0, dy = -.09) { const b = document.createElement("b"); b.textContent = text; b.style.cssText = `left:${50 + dx}%;top:${(ortLoch()[1] / (flaeche.clientHeight || 1) + dy) * 100}%;font-size:${gross}px`; $("zahlen").append(b); setTimeout(() => b.remove(), 1000); }
   function melde(typ, a, b, c, d) {
     if (eilig || !welt) return; welt.ereignis(typ, a, b, c, d); if (spiel.demo) return;
-    if (typ === "friss") { klang.friss(KLASSEN[a.k].id, b, a.b); if (c > 6) zahl("+" + c, 17 + c * 1.6, (seite = -seite) * (9 + Math.random() * 6)); if (d >= 1) dazu(d); }
+    if (typ === "friss") { klang.friss(KLASSEN[a.k].id, b, a.b); if (c > 6 * spiel.mal) zahl("+" + c, 17 + c / spiel.mal * 1.6 + spiel.mal * 2, (seite = -seite) * (9 + Math.random() * 6)); if (d >= 1) dazu(d); }
     else if (typ === "zoom") klang.zoom();
     else if (typ === "doppelt") { klang.doppelt(); zahl("doppelt so gross +" + a, 24, 0, -.2); }
     else if (typ === "ende") klang.ende();
   }
   // Ein Bissen, der das Beben um mindestens eine Sekunde verlängert, steht kurz neben der Uhr
   function dazu(sekunden) { const e = $("plus"); e.textContent = `+${Math.round(sekunden)} s`; e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; }
-  // Die Uhr als Seismograf: So weit die Linie ausschlägt, so lange bebt es noch
-  const welle = $("welle").getContext("2d");
+  // Die Uhr als Seismograf: So weit die Linie ausschlägt, so lange bebt es noch; so hoch, so stark
+  const welle = $("welle").getContext("2d"); let hoch = .4;
   function uhrMalen() {
-    const e = $("welle"), f = Math.min(2, window.devicePixelRatio || 1), B = 128, H = 30, voll = spiel.zeit / BEBEN.voll * B, knapp = spiel.zeit < 5 && !spiel.aus;
+    const e = $("welle"), f = Math.min(2, window.devicePixelRatio || 1), B = 128, H = 30, voll = spiel.zeit / BEBEN.voll * B, knapp = spiel.zeit < 5 && !spiel.aus; hoch = mix(hoch, .4 + .15 * (spiel.mal - 1), .12);
     if (e.width !== B * f) { e.width = B * f; e.height = H * f; } welle.setTransform(f, 0, 0, f, 0, 0); welle.clearRect(0, 0, B, H); welle.lineJoin = welle.lineCap = "round"; const t = spiel.t * 26;
     welle.strokeStyle = "rgba(255,255,255,.42)"; welle.lineWidth = 2; welle.beginPath(); welle.moveTo(Math.max(1, voll), H / 2); welle.lineTo(B - 1, H / 2); welle.stroke();
     welle.strokeStyle = knapp ? "#ffb566" : "#fff"; welle.lineWidth = 2.4; welle.beginPath(); welle.moveTo(1, H / 2);
-    for (let x = 1; x <= voll; x += 2) { const u = x - t, a = Math.min(1, x / 10, (voll - x) / 10); welle.lineTo(x, H / 2 + a * (H / 2 - 2) * Math.sin(u * .62) * (.55 + .45 * Math.sin(u * .17 + 1) * Math.sin(u * .071))); } welle.stroke();
+    for (let x = 1; x <= voll; x += 2) { const u = x - t, a = Math.min(1, x / 10, (voll - x) / 10); welle.lineTo(x, H / 2 + a * hoch * (H / 2 - 2) * Math.sin(u * .62) * (.55 + .45 * Math.sin(u * .17 + 1) * Math.sin(u * .071))); } welle.stroke();
     const s = Math.ceil(spiel.zeit); if (s !== hSek) { hSek = s; $("sek").textContent = s; } $("uhr").classList.toggle("knapp", knapp);
+  }
+  // Daneben, wie viel mal alles zählt. Der Balken darunter ist, was bis zur nächsten Stufe da ist: Er läuft
+  // leer, dann geht es eine zurück. Läufe aus der Zeit davor (l1) hatten das noch nicht.
+  function kraftZeigen() {
+    const m = spiel.mal, e = $("mal"), alt = phase === "zuschauen" && zuschauer?.level === "l1"; $("kraft").hidden = alt; if (alt) return;
+    $("rest").style.setProperty("--voll", `${Math.round((spiel.kraft - m + 1) / (m === KRAFT.max ? KRAFT.voll - m + 1 : 1) * 100)}%`); if (m === hMal) return;
+    e.textContent = "×" + m; $("kraft").dataset.mal = m; if (m > hMal && hMal) { e.style.animation = "none"; void e.offsetWidth; e.style.animation = ""; } hMal = m;
   }
   function anzeige() {
     if (phase !== "spiel" && phase !== "zuschauen") return;
@@ -974,7 +989,7 @@
     const p = phase === "zuschauen" && zuschauer?.lauf ? Math.round(zuschauer.lauf.wert(Math.min(zuschauer.zeit(), zuschauer.lauf.dauer))) : spiel.punkte;
     if (p !== hPunkte) { hPunkte = p; shell.setCount(p); }
     const b = meter(spiel.d) + " breit"; if (b !== hBreite) { hBreite = b; $("breite").textContent = b; }
-    uhrMalen();
+    uhrMalen(); kraftZeigen();
   }
   // Harter Schnitt ins Dunkle, dann hell werden: So liegt zwischen Vorführung und Runde eine Grenze.
   function aufblenden() { const e = $("blende"); e.classList.add("zu"); void e.offsetWidth; e.classList.remove("zu"); }
@@ -1005,7 +1020,7 @@
   // nie der Anfang einer Runde, und jede Minute an einem anderen Ort.
   let vorUhr = 0;
   function vorfuehren() { neu(true); vorUhr = 0; zeigen("titel"); aufblenden(); }
-  function beginnen() { takte = 0; ms0 = 0; hand = 0; schlussUhr = 0; hPunkte = hSek = -1; hBreite = ""; $("plus").textContent = ""; Object.assign(damals, { weg: 0, fehlt: 0, holt: false, geholt: 0 }); neu(false); zeigen("spiel"); aufblenden(); klang.wecken(); klang.leise(false); }
+  function beginnen() { takte = 0; ms0 = 0; hand = 0; schlussUhr = 0; hPunkte = hSek = -1; hMal = 0; hBreite = ""; $("plus").textContent = ""; Object.assign(damals, { weg: 0, fehlt: 0, holt: false, geholt: 0 }); neu(false); zeigen("spiel"); aufblenden(); klang.wecken(); klang.leise(false); }
 
   // Ein Bild liegt meist zwischen zwei Takten: Gezeichnet wird, wo alles in diesem
   // Augenblick ist. Danach steht es wieder genau, wo es war.
@@ -1090,7 +1105,7 @@
     if (phase !== "spiel" && phase !== "wartet") return; const gespielt = phase === "spiel", punkte = gespielt ? spiel.punkte : 0; phase = "ende"; loslassen(); pausiert = false; zeigen("ende"); nachBis = performance.now() + 20000;
     const geist = gegner?.ende(punkte) || null;
     store.update((alt) => ({ runs: (Number(alt.runs) || 0) + 1, scores: [...(alt.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
-    shell.showResult({ label: "Deine Punkte", points: punkte, detail: gespielt ? [spiel.aus ? `Beben vorbei nach ${Math.round(spiel.t)} s` : "", `Loch ${meter(spiel.d)} breit`, spiel.groesster ? `grösster Bissen: ${spiel.groesster}` : ""].filter(Boolean).join("\u00a0· ") : "", geist }); zaehleHoch(punkte);
+    shell.showResult({ label: "Deine Punkte", points: punkte, detail: gespielt ? [spiel.aus ? `Beben vorbei nach ${Math.round(spiel.t)} s` : "", `Loch ${meter(spiel.d)} breit`, spiel.roh ? `im Schnitt ×${(spiel.punkte / spiel.roh).toFixed(1).replace(".", ",")}` : "", spiel.groesster ? `grösster Bissen: ${spiel.groesster}` : ""].filter(Boolean).join("\u00a0· ") : "", geist }); zaehleHoch(punkte);
   }
 
   shell = shellApi.mount({
@@ -1098,8 +1113,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "sinkhole", fassung: "l1", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "sinkhole", host, art: "tempo", fassung: "l1", zufall, uhr: ms }) || null;
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "sinkhole", fassung: "l2", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "sinkhole", host, art: "tempo", fassung: "l2", zufall, uhr: ms }) || null;
   startRun();
   zuschauer?.laden?.then((da) => { if (da) zuschauenStarten(); });
 
@@ -1128,7 +1143,7 @@
   }
   // Für die Prüfskripte und die Vorführung
   window.LernappLoch = {
-    damals, klang, losGehts, kursText, pause, weiter, verlaengert,
+    damals, klang, losGehts, kursText, pause, weiter, verlaengert, KRAFT,
     get spiel() { return spiel; }, get welt() { return welt; }, get phase() { return phase; }, get bereit() { return bereit; }, get punkte() { return spiel?.punkte || 0; }, get ms() { return ms(); }, get saat() { return saat; }, get laeuft() { return Boolean(frame); }, get pausiert() { return pausiert; },
     halte: (s) => zufall.halte?.(s), autopilot(an = true, fahrer = selbst) { auto = an ? fahrer : null; },
     // Scharf bleiben, auch wenn der Rechner langsam zeichnet (Bilder für die Startseite)
