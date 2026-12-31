@@ -4579,7 +4579,10 @@ Ein Tipp auf eine Weiche stellt sie um, sofort und immer; es zählt die
 nächste, bis ein Feld weit daneben (`GRIFF`). Jeder Zug, der richtig ankommt,
 ist ein Punkt. Biegt einer falsch ab, ist die Runde vorbei: Die Lampe am
 Tunnel wird rot, ein Ring zeigt die Weiche, ein zweiter das Haus, in das er
-gehört hätte. Der erste Tipp startet nur.
+gehört hätte. Der erste Tipp startet nur. Wer noch nicht getippt hat, sieht
+**einmal je Runde** «Tippen», an der ersten Weiche, die für einen Zug falsch
+liegt (`hinweisSuchen`); früher kam der Hinweis in den ersten Runden bis zum
+fünften Zug immer wieder.
 
 **Der Name.** Seit dem 31.12.2026 heisst das Spiel Brio-Bahn und liegt unter
 `/brio-bahn`; `netlify.toml` leitet `/stellwerk` dorthin. Gleich geblieben
