@@ -513,7 +513,8 @@
     // Rückstoss: Der Schuss ist der einzige Antrieb – wer tippt, schiesst dorthin und fliegt davon weg.
     // Treffer laden nach, Ballone auf einer Linie zählen viel mehr; vom Dorffest bis in den Weltraum.
     recoil: 9,
-    // Lavaflucht: PLATZHALTER lavaEscape
+    // Lavaflucht: Ein Maulwurf gräbt sich in die Tiefe, und die Lava fliesst durch genau seinen Gang nach –
+    // steil schnell, um Ecken langsam; Wasser macht sie zu Stein (Zellfeld, acht Schichten).
     lavaEscape: 9,
     // Loch in der Wand: Eine Wand mit einem Loch in Menschenform rollt heran; antippen, wo Hände und Füsse hinmüssen.
     // Sieben Runden mit je einer neuen Regel (kippen, klappen, kopfüber, Schwarzlicht, zu zweit), dann Zugaben.

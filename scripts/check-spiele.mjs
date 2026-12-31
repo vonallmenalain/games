@@ -38710,15 +38710,156 @@ try {
   // Rückstoss: Ende.
 
   // --- 4g124. Lavaflucht ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Ein Maulwurf gräbt, und die Lava fliesst durch genau seinen Gang nach: steil
+  // schnell, um Ecken langsam; Wasser macht sie zu Stein. Geprüft wird jede Regel
+  // einzeln in einer Kammer am Kern (Gefälle, Stein, Fressen, Tropfen, Druck, Gas,
+  // Brocken, Graben, Punkte, die drei Enden), dass es nie eine Sackgasse gibt, und
+  // im Browser echte Finger, Maus und Tasten auf mehreren Bildschirmen.
   {
+    // Blind hin und her zwischen den Rändern, st: wie steil (rad unter der Waagrechten)
+    const lvfZick = (st) => () => { let s = 1; return (S) => { if (S.x > 62) s = -1; if (S.x < 9) s = 1; const w = s > 0 ? st : Math.PI - st; return { a: Math.round(w / Math.PI * 32), b: 0, c: 1 }; }; };
     await kernSpiel({
       pfad: "lavaflucht", name: "Lavaflucht", id: "lavaEscape", global: "LernappLavaflucht", vor: "lvf", art: "h", fassung: "h1",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
-      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+      kurve: { neuling: [30, 62], geuebt: [42, 95], koenner: [65, 150] },
+      // Ohne Plan: geradeaus hinunter (so gräbt er von selbst), flach und steil hin und her, irgendwohin
+      blind: {
+        nichts: () => () => ({ a: 16, b: 0, c: 0 }), flach: lvfZick(0.35), schraeg: lvfZick(0.5), steil: lvfZick(1.1),
+        zufall: (nr, kern) => { const z = kern.wuerfel(nr); let a = 16; return (S) => { if (S.tick % 30 === 0) a = Math.floor(z() * 33); return { a, b: 0, c: 1 }; }; },
+      }, blindAnteil: 0.6,
     });
+
+    const quelle = readFileSync(path.join(WURZEL, "lavaflucht.js"), "utf8"), kern = new Function(`${quelle.slice(quelle.indexOf("// KERN-ANFANG"), quelle.indexOf("// KERN-ENDE"))}; return kern;`)(), { K, zelle, setz } = kern, Z = K.ZELLE;
+    // Eine Kammer tief in der Erde, ringsum dicht: Darin geschieht nur, was die Prüfung hineinstellt.
+    const kammer = (x0, y0, x1, y1, mit = Z.LUFT) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(5))); S.brocken.length = 0; S.schaetze.length = 0; S.front = -1e9; S.tick = 300; S.takte = 40; S.frass = 0; S.zischt = 0; for (let y = y0 - 1; y <= y1 + 1; y += 1) for (let x = x0 - 1; x <= x1 + 1; x += 1) setz(S, x, y, x < x0 || x > x1 || y < y0 || y > y1 ? Z.RAND : mit); return S; };
+    const fuelle = (S, x0, y0, x1, y1, v) => { for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) setz(S, x, y, v); }, zaehle = (S, x0, y0, x1, y1, v) => { let n = 0; for (let y = y0; y <= y1; y += 1) for (let x = x0; x <= x1; x += 1) if (zelle(S, x, y) === v) n += 1; return n; };
+    const takte = (S, n) => { for (let i = 0; i < n; i += 1) { S.ereignis.length = 0; kern.lavaTakt(S); kern.nassTakt(S); } return S; };
+    const lenk = (S, a, n) => { for (let i = 0; i < n && !S.aus; i += 1) { S.ereignis.length = 0; kern.schritt(S, { a, b: 0, c: 1 }); } return S; };
+    const regeln = (() => {
+      const r = {};
+      // Gerade hinunter schiesst die Lava, waagrecht kriecht sie: Das ist das Spiel.
+      const wielang = (x0, y0, x1, y1, ziel) => { const S = kammer(x0, y0, x1, y1); let n = 0; while (n < 900 && !ziel(S)) { fuelle(S, x0, y0, x0 + 6, y0 + 6, Z.LAVA); takte(S, 1); n += 1; } return n; };
+      { const steil = wielang(30, 40, 36, 104, (S) => zaehle(S, 30, 98, 36, 104, Z.LAVA) > 3), flach = wielang(4, 60, 68, 66, (S) => zaehle(S, 62, 60, 68, 66, Z.LAVA) > 3); r.steilSchnell = steil < 110 && flach > steil * 1.6; r.zeiten = [steil, flach]; }
+      // Schneller als der Maulwurf, der in weicher Erde rund 24 Zellen in der Sekunde schafft
+      r.schnellerAlsEr = kern.lavaTempo(0) > K.TEMPO * 1.25 && kern.lavaTempo(60) > kern.lavaTempo(0) && kern.lavaFrass(60) > kern.lavaFrass(0);
+      // Lava und Wasser geben Stein, und der Stein hält eine Weile, aber nicht für immer
+      { const S = kammer(30, 60, 40, 90); fuelle(S, 30, 76, 40, 90, Z.WASSER); fuelle(S, 30, 60, 40, 66, Z.LAVA); takte(S, 40); r.wasserMachtStein = zaehle(S, 30, 60, 40, 90, Z.STEIN) > 8 && zaehle(S, 30, 60, 40, 90, Z.WASSER) < 165; }
+      { const S = kammer(30, 60, 40, 90); fuelle(S, 30, 72, 40, 78, Z.STEIN); let durch = 0; for (let n = 0; n < 900 && !durch; n += 1) { fuelle(S, 30, 60, 40, 71, Z.LAVA); takte(S, 1); if (zaehle(S, 30, 79, 40, 90, Z.LAVA)) durch = n; } r.steinSchmilzt = durch > 12 && durch < 400; }
+      // Durch weiche Erde frisst sie sich, durch Fels fast nicht
+      { const zeit = (v, f) => { const S = kammer(30, 60, 40, 90); S.frass = f; fuelle(S, 30, 72, 40, 77, v); for (let n = 1; n < 900; n += 1) { fuelle(S, 30, 60, 40, 71, Z.LAVA); takte(S, 1); if (zaehle(S, 30, 78, 40, 90, Z.LAVA)) return n; } return 900; }; r.frisstErde = zeit(Z.ERDE, 0.05) < 200 && zeit(Z.ERDE, 0) === 900 && zeit(Z.FELS, 0.05) > zeit(Z.ERDE, 0.05) * 2; }
+      // Einzelne Tropfen kühlen ab, bevor sie jemandem etwas tun
+      { const S = kammer(20, 60, 50, 100); for (let x = 22; x < 50; x += 5) setz(S, x, 62, Z.LAVA); takte(S, 90); r.tropfenKuehlen = zaehle(S, 20, 60, 50, 100, Z.LAVA) < 2; }
+      // Druck: Aus einem hohen Rohr steigt sie im anderen, auch über einen Buckel
+      { const S = kammer(20, 40, 50, 100, Z.RAND); fuelle(S, 20, 40, 26, 100, Z.LUFT); fuelle(S, 27, 94, 43, 100, Z.LUFT); fuelle(S, 44, 70, 50, 100, Z.LUFT); for (let n = 0; n < 900; n += 1) { fuelle(S, 20, 40, 26, 44, Z.LAVA); takte(S, 1); } r.druck = zaehle(S, 44, 78, 50, 84, Z.LAVA) > 20; }
+      // Gas: Berührt es Lava, geht alles auf einmal hoch und hinterlässt Luft
+      { const S = kammer(20, 60, 50, 80); fuelle(S, 28, 64, 42, 74, Z.GAS); fuelle(S, 28, 60, 34, 62, Z.LAVA); let knall = false; for (let n = 0; n < 60; n += 1) { takte(S, 1); if (S.ereignis.some((e) => e.art === "knall")) knall = true; } r.gasKnallt = knall && zaehle(S, 20, 60, 50, 80, Z.GAS) < 5 && zaehle(S, 20, 60, 50, 80, Z.FEUER) === 0; }
+      // Der Maulwurf: gräbt immer weiter, dreht zum Ziel, Fels bremst ihn stark
+      { const S = kammer(10, 40, 60, 110, Z.ERDE); S.x = 35; S.y = 50; lenk(S, 16, 60); const weg = S.y - 50; const y = S.y, x = S.x; for (let i = 0; i < 60; i += 1) kern.schritt(S, { a: 0, b: 0, c: 0 }); r.graebtWeiter = weg > 20 && weg < 27 && S.y - y > 20 && Math.abs(S.x - x) < 1; }
+      { const F = kammer(10, 40, 60, 110, Z.FELS); F.x = 35; F.y = 50; lenk(F, 16, 60); r.felsBremst = F.y - 50 < 9 && F.y - 50 > 2 && F.hart > 0.9; }
+      { const S = kammer(10, 40, 60, 110, Z.ERDE); S.x = 30; S.y = 60; lenk(S, 0, 60); r.gang = S.x > 48 && zaehle(S, 36, 57, 44, 63, Z.LUFT) > 55 && zelle(S, 40, 68) === Z.ERDE; }
+      // Punkte: 1 je Meter, 25 für Gold, 60 für einen Edelstein; hinauf gibt nichts
+      { const S = kammer(10, 40, 60, 110, Z.ERDE); S.x = 30; S.y = S.tiefst = 60; S.meter = 10; S.schaetze.push({ x: 30, y: 68, edel: false, weg: 0, nr: 1 }, { x: 30, y: 78, edel: true, weg: 0, nr: 2 }); lenk(S, 16, 66); r.punkte = S.gold === 1 && S.edel === 1 && S.punkte === 85 + S.meter - 10 && S.meter > 13; lenk(S, 48, 12); const p = S.punkte; lenk(S, 48, 40); r.hinaufNichts = S.punkte === p; }
+      { const S = kammer(10, 40, 60, 110); S.x = 14; S.y = 100; S.schaetze.push({ x: 45, y: 60, edel: false, weg: 0, nr: 1 }); fuelle(S, 42, 57, 48, 64, Z.LAVA); S.ereignis.length = 0; kern.schritt(S, { a: 0, b: 0, c: 1 }); r.goldSchmilzt = !S.schaetze.some((g) => g.y === 60) && S.ereignis.some((e) => e.art === "schmilzt"); }
+      // Drei Arten, wie es endet
+      { const S = kammer(10, 40, 60, 110); S.x = 35; S.y = 80; fuelle(S, 30, 74, 40, 82, Z.LAVA); lenk(S, 16, 4); r.endeLava = S.grund === "lava"; }
+      { const S = kammer(10, 40, 60, 110); S.x = 35; S.y = 80; fuelle(S, 24, 70, 46, 90, Z.GAS); fuelle(S, 30, 66, 40, 69, Z.LAVA); lenk(S, 16, 40); r.endeGas = S.grund === "gas"; }
+      const unterBrocken = (weiter) => { const S = kammer(10, 40, 60, 110, Z.ERDE); S.x = 35; S.y = 72; const da = kern.brockenIn(S, 35, 62); fuelle(S, 31, 66, 39, 90, Z.LUFT); fuelle(S, 31, 64, 33, 65, Z.LUFT); fuelle(S, 37, 64, 39, 65, Z.LUFT); if (weiter) { S.x = 50; } const l = []; for (let i = 0; i < 90 && !S.aus; i += 1) { S.ereignis.length = 0; if (!weiter) { S.x = 35; S.y = 80; } kern.schritt(S, { a: weiter ? 0 : 16, b: 0, c: 1 }); l.push(...S.ereignis.map((e) => [e.art, i])); } return { S, l, da }; };
+      { const a = unterBrocken(false), b = unterBrocken(true), wann = (l, art) => l.find((e) => e[0] === art)?.[1] ?? -1; r.endeBrocken = a.da && a.S.grund === "brocken" && wann(a.l, "ende") - wann(a.l, "wackelt") > 25; r.brockenLandet = !b.S.aus && wann(b.l, "rumms") > 25 && b.S.brocken[0].y > 80; }
+      return r;
+    })();
+    const zeitenLvf = regeln.zeiten; delete regeln.zeiten;
+    pruefe(Object.keys(regeln).length === 18 && Object.values(regeln).every((v) => v === true), `Lavaflucht: Eine Regel gilt nicht (Takte steil und flach: ${zeitenLvf}): ${JSON.stringify(regeln)}`);
+
+    // Nie eine Sackgasse: Durch jede Schicht führt ein Weg ohne harten Stein, breit genug für ihn;
+    // Gold liegt nie im Fels; und jede der acht Schichten kommt in den ersten acht dran.
+    const weg = { zu: [], imFels: 0, arten: new Set() };
+    for (let nr = 1; nr <= 25; nr += 1) {
+      const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr))); S.x = 36; S.oben = 0; let da = null, bis = 24;
+      for (let n = 0; n < 11; n += 1) {
+        const hart = (x, y) => { const v = zelle(S, x, y); return v === Z.FELS || v === Z.KNOCHEN || v === Z.KRISTALL || v === Z.RAND; };
+        for (let y = bis; y < S.bis - 1; y += 1) {
+          // An welchen Stellen einer Zeile er stehen kann: drei Zellen links und rechts frei
+          const frei = []; for (let x = 3; x < 69; x += 1) { let ok = true; for (let a = -3; a <= 3 && ok; a += 1) ok = !hart(x + a, y); if (ok) frei[x] = true; }
+          if (!da) { da = frei; continue; } const neu = []; for (let x = 3; x < 69; x += 1) if (frei[x] && (da[x - 1] || da[x] || da[x + 1])) neu[x] = true;
+          for (let x = 4; x < 69; x += 1) if (frei[x] && neu[x - 1]) neu[x] = true; for (let x = 67; x > 2; x -= 1) if (frei[x] && neu[x + 1]) neu[x] = true; if (!neu.some(Boolean)) { weg.zu.push([nr, y]); break; } da = neu;
+        }
+        for (const g of S.schaetze) if (zelle(S, Math.round(g.x), Math.round(g.y)) === Z.FELS) weg.imFels += 1; if (weg.zu.length) break; weg.arten.add(S.lagen.at(-1).art);
+        // Weiter unten wächst die nächste Schicht nach; was oben war, ist schon geprüft.
+        bis = S.bis - 1; S.oben = Math.max(0, S.bis - 60); S.y = S.tiefst = S.bis - 40; S.tick = 0; S.ereignis.length = 0; S.brocken.length = 0; S.schaetze = S.schaetze.filter((g) => g.y > S.bis); kern.schritt(S, { a: 16, b: 0, c: 1 }); S.aus = false;
+      }
+    }
+    pruefe(!weg.zu.length && !weg.imFels && weg.arten.size >= 7, `Lavaflucht: Eine Schicht ist zu, oder Gold liegt im Fels: ${JSON.stringify({ ...weg, arten: [...weg.arten] })}`);
+
+    // Jeder Klang, den das Spiel ruft, hat seinen Platz.
+    const klangText = readFileSync(path.join(WURZEL, "klang.js"), "utf8"), gerufen = [...new Set([...quelle.matchAll(/"(lavaflucht\.[a-z]+)"/g)].map((m) => m[1]).filter((x) => x !== "lavaflucht.js"))], ohnePlatz = gerufen.filter((x) => !klangText.includes(`"${x}": {`));
+    pruefe(gerufen.length >= 11 && !ohnePlatz.length, `Lavaflucht: Klänge ohne Platz: ${ohnePlatz.join(", ")} (${gerufen.length} gerufen)`);
+
+    // Echte Finger, Maus und Tasten, und vor dem Start ist nichts verdeckt.
+    for (const [width, height, handy] of [[320, 568, true], [390, 664, true], [844, 390, true], [1440, 900, false]]) {
+      const { kontext, seite } = await neueSeite({ width, height }, { handy });
+      await seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (!window.__still) f(t); }); });
+      await seite.goto(`${BASIS}/lavaflucht`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLavaflucht?.bereit?.(), null, { timeout: 30000 });
+      const neu = () => seite.evaluate(() => { window.__still = true; const G = window.LernappLavaflucht; G.halte(6); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.takt(1 / 60); G.zeichnen(); document.activeElement?.blur?.(); });
+      await neu();
+      const sicht = await seite.evaluate(() => {
+        const G = window.LernappLavaflucht, r = document.querySelector(".lvf-stage canvas").getBoundingClientRect(), satz = document.querySelector(".lvf-prompt"), p = satz.getBoundingClientRect(), s = G.view.s, strecke = document.createRange(); strecke.selectNodeContents(satz);
+        const zu = (x, y, rad, k) => { const [a, b] = G.zuBild(x, y); return a + r.left + rad * s > k.left && a + r.left - rad * s < k.right && b + r.top + rad * s > k.top && b + r.top - rad * s < k.bottom; }, knoepfe = [...document.querySelectorAll(".cm-bar button, .cm-bar a, .gs-chip")].map((e) => [e.className, e.getBoundingClientRect()]).filter(([, k]) => k.width > 0), [, my] = G.zuBild(G.maul.x, G.maul.y), [vl] = G.zuBild(0, 0), [vr] = G.zuBild(71, 0);
+        return { zeilen: new Set([...strecke.getClientRects()].map((z) => Math.round(z.top))).size, maulwurf: zu(G.maul.x, G.maul.y, 4, p), vulkan: zu(60, -4, 4, p), krater: knoepfe.filter(([, k]) => zu(60, -6, 1.2, k)).map(([n]) => n), satzImBild: p.left >= r.left && p.right <= r.right && p.bottom <= r.bottom + 1, maulImBild: my > 0 && my < r.height - 20, welt: vl >= 0 && vr <= r.width, gross: +(s * 7).toFixed(1) };
+      });
+      pruefe(sicht.zeilen >= 1 && sicht.zeilen <= (height < 500 ? 4 : 3) && !sicht.maulwurf && !sicht.vulkan && !sicht.krater.length && sicht.satzImBild && sicht.maulImBild && sicht.welt && sicht.gross >= 22, `Lavaflucht: Vor dem Start ist auf ${width}×${height} etwas verdeckt oder nicht im Bild: ${JSON.stringify(sicht)}`);
+      const stand = () => seite.evaluate(() => { const G = window.LernappLavaflucht, r = document.querySelector(".lvf-stage canvas").getBoundingClientRect(), [x, y] = G.zuBild(G.maul.x, G.maul.y); return { phase: G.state.phase, a: G.richtung.a, c: G.richtung.c, x: x + r.left, y: y + r.top, soll: Math.round(G.state.S.soll / Math.PI * 32), tick: G.state.S.tick }; }), geht = (n) => seite.evaluate((n) => { for (let i = 0; i < n; i += 1) window.LernappLavaflucht.takt(1 / 60); }, n);
+      if (handy) {
+        // Der erste Finger beginnt schon; es zählt, wohin er vom Aufsetzen aus zieht, egal wo er liegt.
+        const cdp = await kontext.newCDPSession(seite), finger = async (type, ...p) => { await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p.length ? [{ x: p[0], y: p[1] }] : [] }); await seite.waitForTimeout(60); }, mx = width * 0.5, my = height * 0.72;
+        await finger("touchStart", mx, my); const los = await stand(); await finger("touchMove", mx + 4, my); const still = await stand(); await finger("touchMove", mx + 34, my); const rechts = await stand(); await geht(4); const kern1 = await stand();
+        // Der Anker läuft nach: Nach einem langen Zug genügt wieder ein kurzer zurück.
+        await finger("touchMove", mx + 130, my); await finger("touchMove", mx + 60, my); const links = await stand(); await finger("touchMove", mx + 60, my + 90); const runter = await stand(); await finger("touchEnd"); await geht(6); const danach = await stand();
+        // Ein blosser Tipp gräbt zum Tipp hin.
+        const v = await stand(); await seite.touchscreen.tap(v.x - 80, v.y + 80); const tipp = await stand();
+        pruefe(los.phase === "spiel" && still.c === 0 && rechts.a === 0 && rechts.c === 1 && kern1.soll === 0 && Math.abs(links.a - 32) <= 1 && Math.abs(runter.a - 16) <= 3 && danach.a === runter.a && Math.abs(tipp.a - 24) <= 1, `Lavaflucht: Ziehen lenkt nicht (${width}×${height}): ${JSON.stringify({ los, still, rechts, kern1, links, runter, danach, tipp })}`);
+      } else {
+        // Die Maus führt ohne Drücken; zwei Pfeile zusammen gehen schräg, losgelassen gräbt er weiter.
+        const v = await stand(); await seite.mouse.click(v.x, v.y + 150); const los = await stand(); await seite.mouse.move(los.x + 200, los.y); const rechts = await stand(); await seite.mouse.move(los.x - 150, los.y + 150); await geht(2); const schraeg = await stand();
+        await seite.keyboard.down("ArrowRight"); const pfeil = await stand(); await seite.keyboard.down("ArrowDown"); const beide = await stand(); await seite.keyboard.up("ArrowRight"); await seite.keyboard.up("ArrowDown"); await geht(4); const danach = await stand(); await seite.keyboard.press("KeyW"); const hoch = await stand();
+        await neu(); await seite.keyboard.press("Space"); const taste = await stand();
+        pruefe(los.phase === "spiel" && rechts.a === 0 && Math.abs(schraeg.a - 24) <= 1 && pfeil.a === 0 && beide.a === 8 && danach.a >= 8 && danach.a <= 16 && hoch.a === 48 && taste.phase === "spiel", `Lavaflucht: Maus oder Tasten lenken nicht: ${JSON.stringify({ los, rechts, schraeg, pfeil, beide, danach, hoch, taste })}`);
+      }
+      await kontext.close();
+    }
+
+    // Alle acht Schichten sind gemalt und sehen verschieden aus; jedes Ende nennt die Tafel, und die Rechnung geht auf.
+    {
+      const { kontext, seite } = await neueSeite({ width: 390, height: 700 });
+      await seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (!window.__still) f(t); }); });
+      await seite.goto(`${BASIS}/lavaflucht`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLavaflucht?.bereit?.(), null, { timeout: 30000 });
+      const reise = await seite.evaluate(() => {
+        window.__still = true; const G = window.LernappLavaflucht, st = G.state, c = document.querySelector(".lvf-stage canvas"), k = document.createElement("canvas"), q = k.getContext("2d", { willReadFrequently: true }), bilder = new Map(); k.width = k.height = 4;
+        for (const saat of [7, 9, 12, 27, 40]) {
+          G.halte(saat); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "koenner", saat }); G.losGehts();
+          for (let n = 0; n < 14000 && !st.endet && bilder.size < 8; n += 1) { G.takt(1 / 60); const L = st.S.lagen[st.S.lage]; if (!bilder.has(L.art) && st.S.y > L.y + 60) { G.zeichnen(); q.drawImage(c, 0, c.height * 0.45, c.width, c.height * 0.2, 0, 0, 4, 4); const d = [...q.getImageData(0, 0, 4, 4).data], m = [0, 1, 2].map((f) => Math.round(d.filter((_, i) => i % 4 === f).reduce((a, b) => a + b) / 16)); bilder.set(L.art, m); } }
+        }
+        G.autopilot(false); return [...bilder];
+      });
+      const zuNah = reise.filter(([, a], i) => reise.some(([, b], j) => j < i && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 9));
+      pruefe(reise.length === 8 && !zuNah.length && reise.every(([, m]) => Math.max(...m) > 24), `Lavaflucht: Nicht jede Schicht ist gemalt, oder zwei sehen gleich aus: ${JSON.stringify(reise)}`);
+      const enden = {};
+      for (const [grund, wort] of [["lava", "Von der Lava eingeholt"], ["gas", "Gas"], ["brocken", "Felsbrocken"]]) {
+        const v = await seite.evaluate((grund) => {
+          window.__still = true; const G = window.LernappLavaflucht, st = G.state, { zelle, setz, K } = G.kern, Z = K.ZELLE; G.halte(3); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.messen(); G.autopilot({ guete: "koenner", saat: 3 }); G.losGehts();
+          for (let n = 0; n < 900 && !st.endet; n += 1) G.takt(1 / 60); G.autopilot(false);
+          const S = st.S, x0 = Math.round(S.x), y0 = Math.round(S.y), fuelle = (a, b, c, d, v) => { for (let y = b; y <= d; y += 1) for (let x = a; x <= c; x += 1) if (zelle(S, x0 + x, y0 + y) !== Z.RAND) setz(S, x0 + x, y0 + y, v); };
+          if (grund === "lava") fuelle(-3, -3, 3, 3, Z.LAVA); if (grund === "gas") { fuelle(-8, -4, 8, 12, Z.GAS); fuelle(-3, -8, 3, -5, Z.LAVA); }
+          if (grund === "brocken") { fuelle(-5, -14, 5, 12, Z.LUFT); S.brocken.push({ x: x0, y: y0 - 9, px: x0, py: y0 - 9, v: 30, lage: 2, zeit: 1, glut: 0, roll: 0, proll: 0, nr: 99 }); }
+          for (let n = 0; n < 90 && !st.endet; n += 1) G.takt(1 / 60); const tick = S.tick;
+          for (let i = 0; i < 100; i += 1) { G.takt(1 / 60); if (i % 10 === 0) G.zeichnen(); } window.__still = false; return { grund: S.grund, steht: S.tick === tick, punkte: S.punkte, meter: S.meter, gold: S.gold, edel: S.edel };
+        }, grund);
+        await seite.waitForSelector(".cm-result-score", { timeout: 6000 }).catch(() => {}); await seite.waitForFunction((p) => document.querySelector(".cm-result-score")?.textContent === String(p), v.punkte, { timeout: 4000 }).catch(() => {});
+        const tafel = await seite.evaluate(() => document.querySelector(".cm-panel")?.innerText || "");
+        enden[grund] = v.grund === grund && v.steht && v.punkte === v.meter + v.gold * 25 + v.edel * 60 && v.punkte > 0 && tafel.includes(wort) && tafel.includes(`${v.meter} Meter tief`) && (!v.gold || tafel.includes(`${v.gold} Gold`)) || [v, tafel];
+      }
+      pruefe(Object.values(enden).every((v) => v === true), `Lavaflucht: Ein Ende stimmt nicht, oder die Tafel nennt es nicht: ${JSON.stringify(enden)}`);
+      await kontext.close();
+    }
   }
   // Lavaflucht: Ende.
 

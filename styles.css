@@ -4735,10 +4735,15 @@ h2 {
   backdrop-filter: blur(10px) saturate(1.3);
   text-shadow: none;
 }
-.lvf-stage .lvf-prompt { top: calc(var(--cm-oben) + 8px); }
+/* Der Satz steht unten: Oben bricht der Vulkan aus, in der Mitte gräbt der Maulwurf. */
+.lvf-stage .lvf-prompt { top: auto; bottom: calc(8px + var(--safe-bottom, 0px)); }
 .lvf-stage:not([data-phase="intro"]) .lvf-prompt { opacity: 0; }
 .lvf-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
 .lvf-feld { width: 100%; background: #4a1a14; }
+/* Quer ist neben der Welt Platz (sie ist höchstens 82 % so breit wie hoch). */
+@media (min-aspect-ratio: 3/2) {
+  .lvf-stage .lvf-prompt { left: calc(14px + var(--safe-left, 0px)); max-width: min(30ch, calc((100% - 82vh) / 2 - 22px)); transform: none; }
+}
 .lvf-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 /* === Lavaflucht – Ende === */
 
