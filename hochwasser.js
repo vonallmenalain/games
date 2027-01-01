@@ -269,7 +269,8 @@
         } else {
           let q = 0, n = 0; for (let y = Math.round(D.hy) - 3; y <= Math.round(D.hy) + 3; y += 1) { const o = (y & RM) * B; for (let x = Math.max(0, Math.round(D.hx) - 4); x <= Math.min(B - 1, Math.round(D.hx) + 4); x += 1) if (!S.fest[o + x]) { q += S.d[o + x]; n += 1; S.d[o + x] = Math.max(0, S.d[o + x] - K.EIMER * DT); } }
           D.tief = q / n; if (D.k !== S.k) continue;
-          if (D.tief > K.TUER) D.voll += Math.min(S.k ? 0.3 : 0.17, 0.1 + (D.tief - K.TUER) * 0.6) * DT; else D.voll = Math.max(0, D.voll - 0.15 * DT);
+          // Ganz am Anfang läuft es gemächlich voll: Wer gleich falsch staut, sieht es und kann noch retten.
+          if (D.tief > K.TUER) D.voll += Math.min(0.3, 0.1 + (D.tief - K.TUER) * 0.6) * (S.k ? 1 : Math.min(1, 0.3 + S.t * 0.035)) * DT; else D.voll = Math.max(0, D.voll - 0.15 * DT);
           if (D.voll >= 1) { S.opfer = D; ende(S, D.name); return; }
         }
       }

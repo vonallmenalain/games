@@ -12244,7 +12244,9 @@ Die Erde kommt von dem Haufen neben dem Bagger, und der ist begrenzt: Wer für
 drei Räder staut, hat vielleicht keine mehr für das Haus daneben. Steht das
 Wasser an einer Tür, läuft das Haus voll; die Leute schöpfen, steigen mit dem
 Regenschirm aufs Dach, und wer das Wasser noch wegleitet, rettet es. Das erste
-volle Haus ist das Ende, und der Besitzer treibt in der Badewanne davon.
+volle Haus ist das Ende, und der Besitzer treibt in der Badewanne davon. In den
+ersten 20 Sekunden läuft ein Haus langsamer voll: Wer gleich falsch staut, sieht
+es und kann noch retten.
 
 Alle 27 Sekunden gleitet das Bild ein Stück talabwärts: Alpwiese, Dorf (ab hier
 kommen Regenschübe und Baumstämme, die den ersten Damm rammen), Herbstwald (neue
