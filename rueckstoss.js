@@ -9,14 +9,16 @@
  * Rückstoss nach oben: Vier tragen sie fünf- bis sechsmal so hoch wie ein Schuss ins Leere.
  * Das Bild steigt mit ihr und sinkt nie; wer unten hinausfällt, ist abgestürzt.
  *
- * Alle 56 Einheiten Höhe beginnt eine neue Gegend: Dorffest, über den Wolken
+ * Alle 56 Einheiten Höhe beginnt eine neue Gegend und gibt Punkte, jede mehr
+ * als die vorige (10, 15, 20 …): Dorffest, über den Wolken
  * (Wind), Rabenfels (Raben, tödlich, aber abschiessbar), Gewitter (Wolken, die
  * sich aufladen und senkrecht blitzen), Polarlicht (auf Heissluftballonen kann
  * man landen und nachladen), Weltraum (weniger Schwerkraft, Satelliten,
  * Wetterballone, die doppelt zählen). Danach von vorn, nachts und schwerer.
  *
  * Himmel, Figur, Ballone und Rauch sind gemalte Bilder aus bilder/rueckstoss.
- * Die drei Kugeln über ihr zeigen, wie viele Schuss noch im Rohr sind.
+ * Die drei Kugeln über ihr zeigen, wie viele Schuss noch im Rohr sind, und
+ * auf breiten Schirmen zeigen zwei Lichterketten, wo sie abprallt.
  *
  * Der Kern (KERN-ANFANG bis KERN-ENDE) rechnet das Spiel in festen Schritten
  * und weiss nichts vom Bild. Er rechnet nur mit + − × ÷ und Wurzel: Die geben
@@ -65,7 +67,7 @@
     const K = {
       TAKT_MS, KREIS: 4096, HALB: 5, HOCH: 14.5, LINIE: 7.7, MAG: 3,
       STOSS: 9.8, HUB: [0, 2.4, 6.6, 10.4, 14], WEIT: 9.4, BREMSE: 0.7, FALL: 15, RAMMT: 4, ICH: 0.36, WAND: 4.5,
-      GEGEND: 56, GEGENDEN: 6, BONUS: 5,
+      GEGEND: 56, GEGENDEN: 6, BONUS: 10, BONUS_PLUS: 5,
       LADEN: 66, SCHLAG: 16, TOT: 8, SPALT: 0.62,
     };
     // Die Gegenden, von unten nach oben; danach beginnen sie von vorn, schneller.
@@ -92,6 +94,9 @@
     function schwere(S) {
       const h = Math.max(S.cam / (K.GEGEND * K.GEGENDEN), S.zeit / 110); return h < 1 ? h : 1 + 0.75 * (h - 1);
     }
+    // Was die n-te neue Gegend gibt: 10, 15, 20 … – je höher, desto mehr. Gleich viel für jede
+    // reichte nicht: Wer unten bleibt und Ballone abräumt, sammelte sonst schneller.
+    const bonus = (n) => K.BONUS + K.BONUS_PLUS * (n - 1), bonusBis = (n) => n * K.BONUS + K.BONUS_PLUS * n * (n - 1) / 2;
     const ortVon = (S) => S.gegend % K.GEGENDEN;
     const fallkraft = (S, k = schwere(S)) => (14.2 + 3.8 * k) * (ortVon(S) === ORT.WELTRAUM ? 0.68 : 1);
     // So schnell steigt das Bild von selbst: Stehenbleiben geht nicht lange.
@@ -201,7 +206,7 @@
       // Das Bild steigt mit ihr und sinkt nie.
       const vor = Math.max(0, S.y - K.LINIE - S.cam); S.cam += Math.max(sog(S, k) * DT, vor * (4.2 + 0.7 * vor) * DT); S.camV += ((S.cam - S.pcam) * HZ - S.camV) * 1.1 * DT;
       if (S.cam >= (S.gegend + 1) * K.GEGEND) {
-        S.gegend += 1; S.inGegend = 0; S.punkte += K.BONUS; S.windBis = S.zeit; S.neuFeind = 1.6; S.neuWolke = 1.2; S.neuHeiss = 0.4; S.ereignis.push({ art: "gegend", nr: S.gegend, ort: ortVon(S), gibt: K.BONUS });
+        S.gegend += 1; S.inGegend = 0; S.punkte += bonus(S.gegend); S.windBis = S.zeit; S.neuFeind = 1.6; S.neuWolke = 1.2; S.neuHeiss = 0.4; S.ereignis.push({ art: "gegend", nr: S.gegend, ort: ortVon(S), gibt: bonus(S.gegend) });
       }
 
       // Im grossen Flug kommt ihr der Himmel entgegen: Die Ballone tauchen oben auf und
@@ -325,7 +330,7 @@
       return [];
     }
 
-    return { K, DT, HZ, TU, ORT, GUETE, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, TAU, neueWelt, neuerLauf, tu, schritt, ende, trifft, reihe, schwere, fallkraft, ballon, abdruck, pilotNeu, pilot };
+    return { K, DT, HZ, TU, ORT, GUETE, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, TAU, neueWelt, neuerLauf, tu, schritt, ende, trifft, reihe, schwere, bonus, bonusBis, fallkraft, ballon, abdruck, pilotNeu, pilot };
   })();
   // KERN-ENDE
 
@@ -641,7 +646,7 @@
     g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
     for (const q of ZAHLEN) { const [x, y] = zuBild(q.x, q.y + weich(q.t * 1.6) * 0.9), k = q.t < 0.12 ? 0.6 + q.t * 3.4 : 1; g.globalAlpha = clamp((0.9 - q.t) * 4, 0, 1); schreibe(q.text, x, Math.max(view.oben + 14, y), Math.max(15, q.gr * view.s) * k, q.farbe); }
     // Eine neue Gegend stellt sich vor
-    const b = state.schild; if (b && state.zeit - b.t < 2.2) { const t = state.zeit - b.t, gr = clamp(view.s * 0.78, 19, 34); g.globalAlpha = Math.min(1, t * 6, (2.2 - t) * 3); schreibe(b.text, view.ox, view.oben + (view.quer ? 14 : 66) + gr - (1 - weich(t * 5)) * 12, gr, "#fff"); }
+    const b = state.schild; if (b && state.zeit - b.t < 2.2) { const t = state.zeit - b.t, gr = clamp(view.s * 0.78, 19, 34); g.globalAlpha = Math.min(1, t * 6, (2.2 - t) * 3); schreibe(b.text, view.ox, view.oben + (view.quer ? 14 : 66) + gr - (1 - weich(t * 5)) * 12, gr, "#fff"); const k = weich((t - 0.14) * 6); if (k > 0) schreibe(`+${b.gibt}`, view.ox, view.oben + (view.quer ? 14 : 66) + gr * 2.3, gr * 1.25 * k * (1 + 0.35 * Math.sin(Math.min(1, (t - 0.14) * 3.4) * Math.PI)), "#ffe27a"); }
     g.globalAlpha = 1;
   }
   const ruck = (k) => { if (!ruhig() && !state.stumm) state.ruck = Math.max(state.ruck, k); };
@@ -673,7 +678,7 @@
   // Die Ränder des Spielfelds: Wolkenbänke, im Weltraum Gesteinsbrocken, beim Fest zwei Maste mit einer Lichterkette
   function maleWaende(H) {
     // Neben dem Feld wird es dunkler: So sieht man auf breiten Schirmen, wo es aufhört.
-    if (view.breit > 6.2) for (const s of [-1, 1]) { const x0 = view.ox + s * 4.9 * view.s, x1 = view.ox + s * view.breit * view.s; g.fillStyle = verlauf(g.createLinearGradient(x0, 0, x1, 0), [[0, "rgba(18,8,30,0)"], [0.12, "rgba(18,8,30,.03)"], [0.3, "rgba(18,8,30,.12)"], [0.55, "rgba(18,8,30,.26)"], [0.8, "rgba(18,8,30,.37)"], [1, "rgba(18,8,30,.42)"]]); g.fillRect(Math.min(x0, x1), -20, Math.abs(x1 - x0) + 20, view.cssH + 40); }
+    if (view.breit > 6.2) for (const s of [-1, 1]) { const b = view.breit - 5.02, x0 = view.ox + s * 5.02 * view.s, x1 = view.ox + s * view.breit * view.s, l = [[0, 0.07], [0.25, 0.15], [0.9, 0.22], [2.2, 0.31], [5, 0.42]].filter(([e]) => e < b); g.fillStyle = verlauf(g.createLinearGradient(x0, 0, x1, 0), [...l.map(([e, d]) => [e / b, `rgba(18,8,30,${d})`]), [1, `rgba(18,8,30,${l[l.length - 1][1]})`]]); g.fillRect(Math.min(x0, x1), -20, Math.abs(x1 - x0) + 20, view.cssH + 40); }
     const h = 3.9; for (const s of [-1, 1]) for (let r = Math.floor(view.cam / h) - 1; r <= Math.ceil((view.cam + view.hoch) / h) + 1; r += 1) {
       const y0 = r * h; if (y0 < 18) continue; const u = streu(r * 1.7 + s * 40), v = 4 + Math.floor(u * 4), gr = WOLKENMASS[v], y = zuBild(0, y0 + 2.4 * streu(r * 5.3 + s * 7))[1], x = view.ox + s * (4.75 + 2.35 * gr + 0.9 * streu(r * 2.9 + s * 11)) * view.s; if (y < -3 * view.s || y > view.cssH + 3 * view.s) continue;
       for (const [n, a] of H.mix) { g.globalAlpha = a; if (n % 6 !== 5) setzeGenau(wolke(n, v), x, y); else if (r % 2) setze(u < 0.5 ? T.stein0 : T.stein1, x - s * (0.7 + 1.1 * u) * view.s, y, 0.45 + 0.75 * u, state.zeit * (u - 0.5) * 0.5 + r); }
@@ -682,6 +687,24 @@
     for (const s of [-1, 1]) { const [x, y] = zuBild(s * 5.02, 13.4); linie(g, [[x, y], [x, b]], 0.2 * px, "#2c1a1c"); linie(g, [[x - 0.02 * px, y], [x - 0.02 * px, b]], 0.11 * px, "#6b4334"); linie(g, [[x - 0.045 * px, y], [x - 0.045 * px, b]], 0.03 * px, "#b57a52"); rund(g, x, y - 0.12 * px, 0.17 * px, "#c98a2c"); rund(g, x - 0.04 * px, y - 0.16 * px, 0.08 * px, "#ffe39a"); }
     const l = []; for (const [hoch, tief, n] of [[13.1, 1.35, 15], [12.7, 2.05, 13]]) { const [xl, y] = zuBild(-5.02, hoch), [xr] = zuBild(5.02, 0); g.strokeStyle = "rgba(40,22,26,.75)"; g.lineWidth = Math.max(1, 0.035 * px); g.beginPath(); g.moveTo(xl, y); g.quadraticCurveTo(view.ox, y + tief * 2 * px, xr, y); g.stroke(); for (let i = 1; i < n; i += 1) { const t = i / n; l.push([lerp(xl, xr, t), y + (tief * 4 * t * (1 - t) + 0.12) * px, i]); } }
     leuchtend(() => { for (const [x, y, i] of l) { g.globalAlpha = 0.62 + 0.18 * Math.sin(state.zeit * 2.2 + i * 1.7); setze(B.warm, x, y, 0.27); } }); for (const [x, y] of l) rund(g, x, y, 0.085 * px, "#fff3cf");
+  }
+
+  // Auf breiten Schirmen läuft an beiden Rändern eine Lichterkette von den Masten des Dorffests
+  // hinauf bis zu den Sternen: Dort prallt sie ab, und die Kette schwingt. Auf dem Handy ist der
+  // Rand der Bildschirmrand, da braucht es sie nicht.
+  const SEIL = { "-1": null, 1: null }, LAMPEN = 1.55;
+  function seilBei(s, yw) {
+    const z = state.zeit, q = SEIL[s]; let x = ruhig() ? 0 : 0.045 * Math.sin(yw * 0.55 + z * 0.9 + s) + 0.02 * (lauf()?.wind || 0) * Math.sin(yw * 0.8 + z * 2.1);
+    if (q && !ruhig()) { const t = z - q.t, d = (yw - q.y) / (1.3 + 2.2 * t); if (t >= 0 && t < 1.4) x += s * q.v * Math.exp(-d * d - 3.4 * t) * Math.sin(t * 17 + 0.5); } return s * 5.02 + x;
+  }
+  function maleRand() {
+    if (view.breit < 5.3) return; const px = view.s, unten = Math.max(13.3, view.cam - 1), oben = view.cam + view.hoch + 1; if (oben < unten) return;
+    for (const s of [-1, 1]) {
+      const l = []; for (let y = unten; y < oben + 0.4; y += 0.4) l.push(zuBild(seilBei(s, y), y));
+      linie(g, l, Math.max(2, 0.085 * px), "rgba(34,18,26,.8)"); linie(g, l, Math.max(1, 0.036 * px), "#c08a5c");
+      const q = SEIL[s], t = q ? state.zeit - q.t : 9, lampen = []; for (let i = Math.ceil((unten + 0.3) / LAMPEN); i * LAMPEN < oben; i += 1) { const y = i * LAMPEN, [x, b] = zuBild(seilBei(s, y), y); lampen.push([x, b, 0.5 + 0.1 * Math.sin(state.zeit * 2.2 + i * 1.7) + (t < 0.8 ? (1 - t / 0.8) * 0.5 * Math.exp(-((y - q.y) ** 2) / 5) : 0)]); }
+      leuchtend(() => { for (const [x, y, h] of lampen) { g.globalAlpha = Math.min(1, h); setze(B.warm, x, y, 0.2 + 0.2 * h); } }); g.globalAlpha = 1; for (const [x, y] of lampen) rund(g, x, y, 0.1 * px, "#fff0c4");
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -888,7 +911,7 @@
   }
   const feindBild = (q, f) => { const [x, y] = zuBild(lerp(q.px, q.x, f), lerp(q.py, q.y, f)); if (q.art === "satellit") maleSatellit(q, x, y); else maleRabe(q, x, y, state.endet && lauf().grund === "rabe" && q.id === state.wer && state.zeit - state.endet > 0.12); };
   function maleWelt(S, f, H, dt) {
-    const t = state.endet ? state.zeit - state.endet : 0, [x, y] = zuBild(lerp(S.px, S.x, f), lerp(S.py, S.y, f)); maleHeiss(S, f); for (const q of S.feind) if (q.warte > 0) feindBild(q, f); maleWaende(H); if (S.wolke.length) maleBlitze(S);
+    const t = state.endet ? state.zeit - state.endet : 0, [x, y] = zuBild(lerp(S.px, S.x, f), lerp(S.py, S.y, f)); maleHeiss(S, f); for (const q of S.feind) if (q.warte > 0) feindBild(q, f); maleWaende(H); maleRand(); if (S.wolke.length) maleBlitze(S);
     if (!S.los && !state.demo && state.phase === "spiel") maleFingerzeig(S);
     maleBallone(S, f); for (const q of S.feind) if (!q.warte && !(t && S.grund === "satellit" && q.id === state.wer)) feindBild(q, f);
     schubSpur(S, dt); maleSpur(S, x, y); maleRauch(); maleFeuer(dt);
@@ -926,12 +949,12 @@
     if (!S.ereignis.length) return;
     for (const e of S.ereignis) {
       if (e.art === "schuss") schussBild(S, e);
-      else if (e.art === "gegend") { state.schild = { text: S.gegend < 6 ? GEGENDEN[e.ort].name : GEGENDEN[e.ort].nachts, t: state.zeit }; zahl(`+${e.gibt}`, 0, S.cam + 12.2, "#ffe27a", 0.72); ton("rueckstoss.gegend"); zittern(12); }
+      else if (e.art === "gegend") { state.schild = { text: S.gegend < 6 ? GEGENDEN[e.ort].name : GEGENDEN[e.ort].nachts, gibt: e.gibt, t: state.zeit }; ton("rueckstoss.gegend"); zittern(12); }
       else if (e.art === "feind") ton(e.sat ? "rueckstoss.funk" : "rueckstoss.rabe", { hoehe: zufallig(0.94, 1.08) }, 200);
       else if (e.art === "los") ton("rueckstoss.fluegel", { hoehe: e.sat ? 0.7 : 1 });
       else if (e.art === "rammt") { feindWeg(e.f); ruck(0.5); zittern(20); }
       else if (e.art === "gepickt") { fetzen(e.b); ton("rueckstoss.platz", { hoehe: 0.8 }); }
-      else if (e.art === "rand") { rauch(e.s * 4.9, S.y, 6, 1.6, { vx: -e.s }); ton("rueckstoss.rand", { hoehe: clamp(1.3 - e.v * 0.04, 0.8, 1.2) }, 120); }
+      else if (e.art === "rand") { SEIL[e.s] = { y: S.y, t: state.zeit, v: clamp(e.v * 0.055, 0.16, 0.6) }; rauch(e.s * 4.9, S.y, 6, 1.6, { vx: -e.s }); ton("rueckstoss.rand", { hoehe: clamp(1.3 - e.v * 0.04, 0.8, 1.2) }, 120); }
       else if (e.art === "laden") ton("rueckstoss.laden", {}, 150);
       else if (e.art === "blitz") { if (!state.stumm) state.blitz = 1; ruck(0.5); ton("rueckstoss.blitz", { hoehe: zufallig(0.92, 1.08) }, 150); }
       else if (e.art === "wind") ton("rueckstoss.boee", { laut: 0.5 }, 600);
@@ -1072,7 +1095,7 @@
   }
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
   function anfang(S) {
-    for (const p of TEILE) p.leben = 0; for (const p of RAUCH) p.leben = 0; for (const l of [ZAHLEN, STRAHL, WELLEN, LICHTER, SPUR]) l.length = 0; state.tritt = state.fahrt = 0; state.farben = []; state.schild = null; state.nach = null; bildZeit = state.zeit; fig.w = fig.ziel = Math.PI / 2; fig.stoss = fig.duck = fig.leer = fig.neig = fig.sitz = fig.seit = 0; fig.haltung = "schwebt"; fig.schal.length = 0; fig.auf.fill(0); fig.ab.fill(0);
+    for (const p of TEILE) p.leben = 0; for (const p of RAUCH) p.leben = 0; for (const l of [ZAHLEN, STRAHL, WELLEN, LICHTER, SPUR]) l.length = 0; SEIL[-1] = SEIL[1] = null; state.tritt = state.fahrt = 0; state.farben = []; state.schild = null; state.nach = null; bildZeit = state.zeit; fig.w = fig.ziel = Math.PI / 2; fig.stoss = fig.duck = fig.leer = fig.neig = fig.sitz = fig.seit = 0; fig.haltung = "schwebt"; fig.schal.length = 0; fig.auf.fill(0); fig.ab.fill(0);
     if (S) { fig.da = [0, 1, 2].map((i) => i < S.mag); view.cam = S.cam; S.px = S.x; S.py = S.y; }
   }
   function takt(dt) {
@@ -1164,9 +1187,9 @@
       label: "Punkte", points: punkte,
       // Wie die Zahl zustande kam: [{ was, mal, punkte }], zusammen genau die Punkte – oder null
       rechnung: punkte ? [
-        { was: "Ballone", mal: String(S.zahl.ballone), punkte: punkte - S.zahl.feinde * 2 - S.gegend * K.BONUS },
+        { was: "Ballone", mal: String(S.zahl.ballone), punkte: punkte - S.zahl.feinde * 2 - kern.bonusBis(S.gegend) },
         S.zahl.feinde ? { was: S.gegend < 5 ? "Raben" : "Raben und Satelliten", mal: String(S.zahl.feinde), punkte: S.zahl.feinde * 2 } : null,
-        S.gegend ? { was: S.gegend === 1 ? "Neue Gegend" : "Neue Gegenden", mal: String(S.gegend), punkte: S.gegend * K.BONUS } : null,
+        S.gegend ? { was: S.gegend === 1 ? "Neue Gegend" : "Neue Gegenden", mal: String(S.gegend), punkte: kern.bonusBis(S.gegend) } : null,
       ].filter(Boolean) : null,
       detail: [GRUND[state.grund], `${Math.round(state.dauer)} s`].filter(Boolean).join(" · "),
       geist,
@@ -1182,8 +1205,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "recoil", fassung: "z2", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "recoil", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "recoil", fassung: "z3", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "recoil", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z3", zufall }) || null; }
   startRun(); ladeBilder(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });
@@ -1198,7 +1221,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappRueckstoss = {
-    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, maus, fig, kugelOrt, richtung, zuBild, zuWelt, anfang, schluss, GEGENDEN, reihenLicht, warteBilder,
+    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, maus, fig, kugelOrt, seilBei, LAMPEN, richtung, zuBild, zuWelt, anfang, schluss, GEGENDEN, reihenLicht, warteBilder,
     bereit: () => Boolean(g && view.cssW > 0 && fertig),
     // Der eingebaute Pilot spielt ({ guete, saat }) oder die Hände (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },
