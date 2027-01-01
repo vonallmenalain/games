@@ -68,7 +68,7 @@
     const n = l.art.hufeisen;
     for (let i = 0; i < n; i++) {
       const id = `${l.id}-${st().tag || 0}-${i}`;
-      const p = l.platz((x, y) => l.lage(0, x, y) < -60 && !(x > 900 && x < 2100 && y > 1700 && y < 2350), z);
+      const p = l.platz((x, y) => l.lage(0, x, y) < -60 && !(x > 900 && x < 2100 && y > 1700 && y < 2350) && !(l.id === "hof" && x < 700 && y > 1400 && y < 2100), z);
       if (st().hufeisen.includes(id)) continue;
       const s = { x: p.x, y: p.y, id, sicht: 0, hufeisen: true, h: 60 };
       s.tick = (dt) => {
@@ -670,7 +670,7 @@
     frei: { ziel: () => null, start() { if (!st().fertig.alles) sprich("frei-1"); st().fertig.geschichte = st().fertig.alles = 1; } },
   };
   // Die zweite Hälfte (ab «berge») steht in reitplatz-weite.js
-  const REIHE = ["springen", "teich", "zaubern", "moosloch", "regen", "krone", "rennen", "waffe", "grummoria", "fest", "berge", "meer", "insel", "raeuber", "nacht", "pokal", "duester", "fest2", "frei"];
+  const REIHE = ["springen", "teich", "zaubern", "moosloch", "regen", "krone", "rennen", "waffe", "grummoria", "fest", "berge", "meer", "insel", "raeuber", "nacht", "pokal", "duester", "fest2", "bauernhof", "steintor", "frei"];
   A.REIHE = REIHE;
   function weiter() { st().kapitel = min(REIHE.length - 1, st().kapitel + 1); R.sichern(); kapitel(); }
   A.weiter = weiter;
@@ -852,7 +852,7 @@
     } else if (id === "grummoria") { grummoriaStart(); A.welt = { tick: grummoriaTick }; } else if (id === "wolken") A.welt = wolkenStart(); else if (id === "eis") A.welt = eisStart(); else if (id === "grau") A.welt = grauStart();
     A.betreteMehr(id);
     if (id !== "grau") hufeisen();
-    R.musik(id === "hof" ? "hof" : id === "duester" ? (st().fertig.schatten ? "hof" : "finster") : id === "grummoria" ? (st().fertig.koenig ? "hof" : "finster") : "wunder");
+    R.musik(id === "hof" ? "hof" : id === "duester" ? (st().fertig.schatten ? "hof" : "finster") : id === "grummoria" ? (st().fertig.koenig ? "hof" : "finster") : id === "boese" ? (st().boese.fertig ? "hof" : "finster") : "wunder");
     A.naechstes = 30;
   };
 
@@ -876,7 +876,7 @@
     const s = st();
     const l = [];
     const hof = W.land.id === "hof";
-    if (!hof) { l.push({ id: "zurueck", bild: "h-hof", ort: () => { const d = W.land.dinge.find((q) => q.tor === "hof"); return { x: d.x, y: d.y + d.ry + 16 }; } }); if ((W.land.id === "grummoria" && !s.fertig.koenig) || (W.land.id === "duester" && REIHE[s.kapitel] === "duester")) l.unshift({ id: "weiter", bild: "~stern", geschichte: 1 }); return l; }
+    if (!hof) { l.push({ id: "zurueck", bild: "h-hof", ort: () => { const d = W.land.dinge.find((q) => q.tor === "hof"); return { x: d.x, y: d.y + d.ry + 16 }; } }); if ((W.land.id === "grummoria" && !s.fertig.koenig) || (W.land.id === "duester" && REIHE[s.kapitel] === "duester") || W.land.id === "boese") l.unshift({ id: "weiter", bild: "~stern", geschichte: 1 }); if (s.kapitel >= 4 && W.land.dinge.some((q) => q.tor === "haus")) l.push({ id: "altestor", bild: "altes-tor", ort: () => { const d = W.land.dinge.find((q) => q.tor === "haus"); return { x: d.x, y: d.y + d.ry + 16 }; } }); return l; }
     if (REIHE[s.kapitel] !== "frei") l.push({ id: "weiter", bild: "~stern", geschichte: 1 });
     l.push({ id: "springen", bild: "stange-1", ort: () => O.reitplatz });
     if (s.kapitel >= 6) l.push({ id: "rennen", bild: "pokal", ort: () => O.rennen, tu: () => A.rennenStart(s.pokal > 0) });
@@ -923,7 +923,7 @@
     // Schmetterlinge: Ereignis vor Wunsch vor Geschichte
     let z = null;
     if (e && e.def.ziel && e.def.ziel(e)) z = e.def.ziel(e);
-    else if (e && !e.def.hier && !e.def.still && e.t > 0.5) { const f = e.feinde.find((q) => !q.tot); z = hypot(held().a.x - e.x, held().a.y - e.y) > 420 ? e : f || null; if (e.art === "graben" && !e.h) z = e; } else if (A.stallZiel()) z = A.stallZiel(); else if (A.futterZiel()) z = A.futterZiel(); else if (A.wunsch) z = A.wunsch;
+    else if (e && !e.def.hier && !e.def.still && e.t > 0.5) { const f = e.feinde.find((q) => !q.tot); z = hypot(held().a.x - e.x, held().a.y - e.y) > 420 ? e : f || null; if (e.art === "graben" && !e.h) z = e; } else if (A.zielMehr && A.zielMehr()) z = A.zielMehr(); else if (A.stallZiel()) z = A.stallZiel(); else if (A.futterZiel()) z = A.futterZiel(); else if (A.wunsch) z = A.wunsch;
     else if (A.nacht) z = A.nachtZiel();
     else if (A.welt && A.welt.ziel) z = A.welt.ziel();
     else if (A.kap && !A.rennen && !A.fest && !(e && e.def.hier) && (W.land.id === "hof" || A.kap.id === "grummoria" || A.kap.id === "duester" || A.kap.id.startsWith("fest"))) z = A.kap.ziel();

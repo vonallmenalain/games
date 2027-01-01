@@ -83,6 +83,7 @@ void main(){
  vec4 b=(texture2D(uS2,u)-.5)*128., bs=(texture2D(uS2,u+lv)-.5)*128.;
  vec4 n=texture2D(uRausch,p/420.); vec4 n2=texture2D(uRausch,p/1450.+.37);
  float w=1.-smoothstep(-30.,30.,length(p-uWelle.xy)-uWelle.z+(n2.r-.5)*120.);
+ if(uArt.x>2.5) w=smoothstep(.42,.52,texture2D(uMaske,u).r+(n2.r-.5)*.34); // Bösewichtland: zwei Farbreihen, die Maske entscheidet
  // Wiese in Stufen
  vec3 c=far(0,w);
  float h=b.g+(n2.g-.5)*16., hs=bs.g+(texture2D(uRausch,(p+vec2(-5.,-8.))/1450.+.37).g-.5)*16.;
@@ -114,7 +115,7 @@ void main(){
  // Papierkorn und feine Fasern
  c*=1.+(n.r-.5)*.15+(n.g-.5)*.07;
  // Maske: verwunschen (0) oder befreit (1)
- if(uArt.x>.0){ float m=texture2D(uMaske,u).r+(n2.r-.5)*.34; m=smoothstep(.42,.52,m); float g=dot(c,vec3(.3,.59,.11));
+ if(uArt.x>.0&&uArt.x<2.5){ float m=texture2D(uMaske,u).r+(n2.r-.5)*.34; m=smoothstep(.42,.52,m); float g=dot(c,vec3(.3,.59,.11));
   vec3 d=mix(vec3(g)*.92,vec3(g*.50+.03,g*.44+.02,g*.62+.06),step(1.5,uArt.x)); c=mix(d,c,m); }
  // Schatten der Figuren
  vec2 q=vec2(vQ.x,vQ.y); vec2 e=1.6/uGr; float sch=(texture2D(uSchatten,q+e).a+texture2D(uSchatten,q-e).a+texture2D(uSchatten,q+vec2(e.x,-e.y)).a+texture2D(uSchatten,q+vec2(-e.x,e.y)).a)*.25;
@@ -672,7 +673,7 @@ void main(){
       T.stube = bild ? textur(bild, 0, 0) : textur(new Uint8Array(4), 1, 1, { mip: false });
       if (bild) { S["#stube"].w = bild.naturalWidth || bild.width; S["#stube"].h = bild.naturalHeight || bild.height; }
     };
-    /* art: { maske: 0|1|2, leuchten, schatten, tuch }; farben: zwei Reihen zu 12 */
+    /* art: { maske: 0|1|2|3, leuchten, schatten, tuch }; farben: zwei Reihen zu 12 */
     B.boden = (farbenA, farbenB, welle, art) => {
       aufRahmen(null, B.breit, B.hoch);
       const p = P.boden, u = p.u, k = B.kam, l = quellen.land;

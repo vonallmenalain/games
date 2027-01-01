@@ -178,17 +178,22 @@
     return { kind: kindId, K: k, p: koerper(x, y), m: koerper(x, y, { r: 20 }), reitet: true, horn: 0, fluegel: 0, hornZ: 0, taste: { x: 0, y: 0, sprung: false, sprungT: 0 }, ziel: null, zauberT: 0, schuss: 0, klebt: null, traegt: null, glut: 0, stall: 0, strick: false, klar: 1, unsichtbar: 0, funkelt: 0, winkel: 0, aussehen: null, ...o, get a() { return this.reitet ? this.p : this.m; } };
   }
   W.reiter = reiter;
+  /* Unsichtbar, als Ninja oder als gewöhnliches Pferd: dann merken die Bösen nichts */
+  W.getarnt = (h) => h.unsichtbar > W.zeit || Boolean(h.ninja) || Boolean(h.pferd);
   /* Sattel und Zaumzeug hängen in der Box; was angelegt ist, trägt das Einhorn auch draussen */
   const geschirr = (kind) => { const g = (R.stand && R.stand.geschirr && R.stand.geschirr[kind]) || {}; return { sattel: g.sattel, zaum: g.zaum, strick: g.strick }; };
   W.geschirr = geschirr;
   /* Eine Fee kann das Schicksal eines Einhorns ändern: dann zaubert es eine andere Magie */
   const magieVon = (h) => (h.held !== undefined && R.stand && R.stand.schicksal && R.stand.schicksal[h.kind]) || h.kind;
   W.magieVon = magieVon;
+  const PFERD = { regenbogen: ["#c98a4e", ["#f3dfb4", "#dcb878"]], gewitter: ["#7a5136", ["#2f2320", "#4a362c"]], eis: ["#d9d4cc", ["#8f8a86", "#bdb7b0"]], pflanzen: ["#a8693c", ["#3a2a22", "#5a4030"]], wasser: ["#5a4a48", ["#1f1a1e", "#3a3036"]] };
+  W.PFERD = PFERD;
   function aussehen(h) {
     const k = h.K;
     const s = (R.stand && R.stand.looks[h.kind]) || {};
+    const pferd = h.pferd && PFERD[h.kind]; // ohne Sternenglanz: das Fell eines gewöhnlichen Pferdes
     return {
-      fell: s.fell || k.fell, mane: s.mane || k.mane, licht: k.farbe, ...geschirr(h.kind),
+      fell: pferd ? pferd[0] : s.fell || k.fell, mane: pferd ? pferd[1] : s.mane || k.mane, licht: k.farbe, ...geschirr(h.kind),
       m: { kopf: s.kopf || k.kopf, haar: s.haar || k.haar, str: s.str || k.str, kleid: W.nacht ? 9 : s.kleid || (W.regen > 0.4 ? 6 : W.jahr === "winter" ? 3 : 1), krone: h.held !== undefined && !W.nacht && !(s.maske && s.maske.an) ? s.krone : 0, maske: h.held !== undefined && s.maske && s.maske.an ? s.maske : null },
     };
   }
@@ -199,7 +204,7 @@
     if (k.z < 6 && !k.fliegt) { k.vz = h.reitet ? 560 : 430; k.z = 1; k.gesprungen = W.zeit; k.vq = -4; klang("sprung"); }
   };
   /* Im Sattel: Wo das Einhorn vorher war – bei mir, am Strick oder im Stall –, zählt nicht mehr */
-  W.sitzt = (h) => { h.reitet = true; h.aufsteigen = 0; h.stall = 0; h.strick = false; };
+  W.sitzt = (h) => { if (h.ninja && W.abenteuer.ninjaWeg) W.abenteuer.ninjaWeg(h); h.reitet = true; h.aufsteigen = 0; h.stall = 0; h.strick = false; };
   /* Das Einhorn aus dem Stall holen: Es kommt von dort angetrabt */
   W.ausDemStall = (h) => {
     if (h.stall !== 2) { h.stall = 0; return; }
@@ -242,7 +247,7 @@
     }
     if (W.lenken && h.held !== undefined) [wx, wy] = W.lenken(h, wx, wy, dt);
     const eis = W.land.id === "eis" ? 1.5 : 9;
-    let v = h.reitet ? h.tempoMax || 410 : 270;
+    let v = h.reitet ? h.tempoMax || 410 : h.busch > 0 ? 0 : h.ninja ? 345 : 270;
     if (h.klebt) v *= 0.45;
     if (h.eile > 0) { h.eile -= dt; v *= 1.35; if (Math.random() < dt * 30) P.wurf({ x: k.x - k.dir * 60, y: k.y, z: 40 + rnd(-30, 40) + k.z, vx: -k.vx * 0.2, f: wahl(R.KIND.regenbogen.farben), s: 26, dauer: 0.7 }); }
     if (h.reitet) {
@@ -305,6 +310,7 @@
   }
   function maleKind(B, h, l) {
     const m = h.m;
+    if (h.ninja) { W.abenteuer.maleNinja(B, h); return; }
     R.maedchen(B, l.m, m.x, m.y, m.z, S, { dir: m.dirS, gang: m.gang, tempo: m.tempo, zeit: W.zeit + m.phase, quetsch: m.quetsch * 0.5, waffe: h.held !== undefined && R.stand.waffe && !h.strick ? R.stand.waffe : null, schwung: h.schwung || 0 });
   }
 
@@ -400,7 +406,7 @@
     const a = [];
     for (const f of W.feinde) if (f.leben > 0) a.push(f);
     for (const s of W.sachen) if (s.magie && !s.fertig) a.push(s);
-    for (const d of W.land.dinge) if (d.finster && d.r > 80 && !d.befreit) a.push(d);
+    for (const d of W.land.dinge) if (d.finster && d.r > 80 && !d.befreit && !(d.tuer && d.zu && d.zu())) a.push(d); // eine Burg mit Tür betritt man
     for (const h of [...W.helden, ...W.freunde]) if (h.klebt && !a.includes(h.klebt)) a.push(h.klebt);
     return a;
   }
@@ -420,6 +426,8 @@
   W.besteZiel = besteZiel;
   W.zaubere = (h, z) => {
     if (h.zauberT > 0) return false;
+    if (h.ninja && !h.imLoch && !h.gefangen && W.abenteuer.ninjaWurf) return W.abenteuer.ninjaWurf(h, z);
+    if (h.pferd && W.abenteuer.sternTipp) W.abenteuer.sternTipp(h); // zum Zaubern wird es wieder ein Einhorn
     if (h.gefangen || h.entzaubert) { klang("stumpf"); h.zauberT = 0.5; if (W.abenteuer && W.abenteuer.stumm) W.abenteuer.stumm(h); return false; }
     if (!h.reitet && h.held !== undefined && R.stand.waffe && !h.imLoch) return W.waffe(h, z);
     h.zauberT = 0.62;
@@ -499,12 +507,13 @@
     d.licht = "#ffcf8a"; d.wachs = 0.01; // der Farbkreis wächst im Takt
     if (W.abenteuer && W.abenteuer.hausFrei) W.abenteuer.hausFrei(d, h);
   }
+  const HELLES = { kristall: "#c79bff", laternenbaum: "#ffd98a", sternbaum: "#a9b4ff", "pilz-blau": "#7fd8ff", "pilz-gelb": "#ffd76a", "i-brunnen": "#9fe6ff" }; // was nach der Befreiung selber leuchtet
   function tickHaeuser(dt) {
     let neu = false;
     for (const d of W.land.dinge) {
       if (d.blitz) d.blitz = max(0, d.blitz - dt * 4);
       if (d.wachs && d.wachs < 1) { d.wachs = min(1, d.wachs + dt * 0.9); if (W.land.befreie) neu = W.land.befreie(d.x, d.y + 60, 90 + 520 * (1 - (1 - d.wachs) ** 2)) || neu; }
-      if ((d.finster || d.farblos) && d.r <= 80 && !d.befreit && W.land.frei(d.x, d.y) > 0.5) { d.befreit = true; d.finster = 0; if (d.hell) { d.art = d.hell; if (d.licht) d.licht = d.hell === "kristall" ? "#c79bff" : d.hell === "laternenbaum" ? "#ffd98a" : null; } d.auf = 0.35; d.va = 0; P.stoss(d.x, d.y, d.h * 0.5, GOLD, 6, 120); }
+      if ((d.finster || d.farblos) && d.r <= 80 && !d.befreit && W.land.frei(d.x, d.y) > 0.5) { d.befreit = true; d.finster = 0; if (d.hell) { d.art = d.hell; if (d.licht || HELLES[d.hell]) d.licht = HELLES[d.hell] || null; } d.auf = 0.35; d.va = 0; P.stoss(d.x, d.y, d.h * 0.5, GOLD, 6, 120); }
     }
     if (neu) R.B.maskeNeu();
   }
@@ -552,10 +561,15 @@
   }
 
   /* ---- Aufheben mit der Spirale ---- */
-  W.nahHeb = (h) => { let b = null, bd = 130; const k = h.a; W.land.umgebung(k.x, k.y, 150, (d) => { if (d.heb && !d.getragen && !d.weg) { const e = hypot(d.x - k.x, d.y - k.y); if (e < bd) { bd = e; b = d; } } }); return b; };
+  W.nahHeb = (h) => { // steht man bei der Kuh, gibt es Milch – und nicht den Apfel, der daneben liegt
+    const d = W.nahDing(h), kuh = W.abenteuer.nahKuh ? W.abenteuer.nahKuh(h) : null;
+    return kuh && (!d || hypot(kuh.x - h.a.x, kuh.y - h.a.y) < hypot(d.x - h.a.x, d.y - h.a.y) + 90) ? kuh : d;
+  };
+  W.nahDing = (h) => { let b = null, bd = 130; const k = h.a; W.land.umgebung(k.x, k.y, 150, (d) => { if (d.heb && !d.getragen && !d.weg) { const e = hypot(d.x - k.x, d.y - k.y); if (e < bd) { bd = e; b = d; } } }); return b; };
   W.hebe = (h) => {
     if (h.traegt) { const d = h.traegt; h.traegt = null; d.getragen = false; W.land.versetze(d, d.zx, d.zy); d.faellZ = d.hz; d.fz = 0; klang("ab"); if (W.abenteuer && W.abenteuer.abgelegt) W.abenteuer.abgelegt(d, h); return true; }
-    const d = W.nahHeb(h);
+    let d = W.nahHeb(h);
+    if (d && d.milch) d = W.abenteuer.melken(h, d); // die Kuh gibt Milch, die Kanne schwebt gleich mit
     if (!d) return false;
     d.getragen = true; d.zx = d.x; d.zy = d.y; d.hz = 0; h.traegt = d; klang("spirale"); P.stoss(d.x, d.y, 30, ["#c79bff", "#fff"], 12, 120);
     return true;
@@ -583,7 +597,7 @@
     if (f.tick && f.tick(f, dt) === false) return;
     const w = W.helden[0] && naechsterHeld(f);
     let zx = 0, zy = 0;
-    const g = f.goal ? f.goal(f) : w && (w.unsichtbar > W.zeit ? { x: f.x + sin(W.zeit * 0.9 + f.phase) * 120, y: f.y + cos(W.zeit * 0.7 + f.phase) * 70, v: 0.5 } : { x: w.a.x, y: w.a.y, nah: 74, held: w });
+    const g = f.goal ? f.goal(f) : w && (W.getarnt(w) ? { x: f.x + sin(W.zeit * 0.9 + f.phase) * 120, y: f.y + cos(W.zeit * 0.7 + f.phase) * 70, v: 0.5 } : { x: w.a.x, y: w.a.y, nah: 74, held: w });
     const v = f.v * ((g && g.v) || 1);
     if (g && !f.lahm) {
       const [dx, dy, d] = richtung(f, g.x, g.y, f.schweb || g.direkt);
@@ -606,7 +620,7 @@
   W.naechsterHeld = naechsterHeld;
   /* Ein Rempler: etwas Glitzer fliegt heraus und kann wieder eingesammelt werden */
   function schubse(h, f) {
-    if ((h.schutz || 0) > W.zeit || h.a.z > 60 || h.imLoch || h.gefangen || h.unsichtbar > W.zeit) return;
+    if ((h.schutz || 0) > W.zeit || h.a.z > 60 || h.imLoch || h.gefangen || W.getarnt(h)) return;
     h.schutz = W.zeit + 2.6;
     const k = h.a;
     if (f.stiehlt && W.abenteuer && W.abenteuer.magieWeg && !h.entzaubert) { f.stiehlt(h); return; }
@@ -671,7 +685,7 @@
     for (const d of l.dinge) { d.auf = 0; d.va = 0; d.phase = d.phase || rnd(0, 6); if (d.getragen) d.getragen = false; }
     for (let i = 0; i < l.art.glitzer; i++) { const p = l.platz(); const n = id === "wolken" ? 1 : floor(rnd(1, 4)); for (let j = 0; j < n; j++) { const gx = p.x + j * 46 - (n - 1) * 23, gy = p.y + sin(j) * 8; if (l.lage(1, gx, gy) < -10) legGlitzer(gx, gy); } }
     for (const [art, n, h] of l.art.tiere) for (let i = 0; i < n; i++) { const p = l.platz((a, b) => (art === "eule" ? l.lage(3, a, b) > 10 : l.lage(0, a, b) < -30)); W.tier(art, p.x, p.y, h); }
-    W.helden.forEach((h, i) => { for (const k of [h.p, h.m]) Object.assign(k, { x: x + i * 90, y: y + i * 20, z: 0, vx: 0, vy: 0, vz: 0, fliegt: false }); h.ziel = null; h.klebt = null; h.gefangen = null; h.imLoch = null; h.fesseln = 0; h.entzaubert = 0; h.traegt = null; W.sitzt(h); h.wartet = false; h.leucht = 0; h.look = null; h.unsichtbar = 0; h.klar = 1; });
+    W.helden.forEach((h, i) => { for (const k of [h.p, h.m]) Object.assign(k, { x: x + i * 90, y: y + i * 20, z: 0, vx: 0, vy: 0, vz: 0, fliegt: false }); h.ziel = null; h.klebt = null; h.gefangen = null; h.imLoch = null; h.fesseln = 0; h.entzaubert = 0; h.traegt = null; W.sitzt(h); h.wartet = false; h.leucht = 0; h.look = null; h.unsichtbar = 0; h.klar = 1; h.pferd = false; h.ninja = false; h.busch = 0; });
     W.nacht = 0; for (const d of l.dinge) if (d.heb) { if (d.hx === undefined) { d.hx = d.x; d.hy = d.y; } else if (d.weg) l.versetze(d, d.hx, d.hy); d.weg = false; }
     W.kam = { x, y, z: 1 };
     W.tueren = [];
@@ -790,7 +804,7 @@
         if (!o.zm_) { if (o.faellt > 0.5) continue; const x = o.getragen ? o.zx : o.x, y = o.getragen ? o.zy : o.y; riss(x, y, o.getragen ? o.hz : 0, () => B.bild(dingBild(o), 0, 4, o.h, 0.5, 0.985, o.sp || 1, 0, max(0.01, o.auf))); } else if (o.zm_ === maleReiter) {
           if (o.imLoch || o.klar < 0.5) continue;
           const p = o.p; if (o.reitet || o.stall !== 2) riss(p.x, p.y, p.z, () => { const m = o.look || aussehen(o); R.einhorn(B, m, 0, 0, 0, S * (o.gross || 1), { dir: p.dirS, gang: p.gang, tempo: p.tempo, luft: p.luft, flug: p.flug, schlag: p.schlag, horn: o.hornZ, fluegel: o.flZ, zeit: W.zeit + p.phase, beuge: p.beuge, reiterin: o.reitet && !o.ohne ? m.m : null }); });
-          if (!o.reitet && !o.ohne) riss(o.m.x, o.m.y, o.m.z, () => R.maedchen(B, (o.look || aussehen(o)).m, 0, 0, 0, S, { dir: o.m.dirS, gang: o.m.gang, tempo: o.m.tempo, zeit: W.zeit }));
+          if (!o.reitet && !o.ohne) riss(o.m.x, o.m.y, o.m.z, () => o.ninja ? B.bild("ninja-1", 0, 0, 142, 0.5, 0.98, o.m.dirS) : R.maedchen(B, (o.look || aussehen(o)).m, 0, 0, 0, S, { dir: o.m.dirS, gang: o.m.gang, tempo: o.m.tempo, zeit: W.zeit }));
         } else if (o.zm_ === maleFeind) { if (!o.faellt && !o.klebtAn) riss(o.x, o.y, o.z, () => B.bild(o.bild, 0, 0, o.h * o.da, 0.5, 0.98, -o.dirS || -1)); } else if (o.zm_ === maleTier) riss(o.x, o.y, 0, () => B.bild(o.art, 0, 0, o.h * o.da, 0.5, 0.98, -o.dirS * o.seite)); else if (o.riss) riss(o.x, o.y, o.z || 0, () => o.riss(B));
       }
       B.riss(false);
@@ -815,7 +829,7 @@
       });
     }
     // 3. Boden
-    const F = l.jahreszeiten ? [R.FARBEN[W.jahr], R.FARBEN[W.altJahr]] : [l.farben, l.farben];
+    const F = l.jahreszeiten ? [R.FARBEN[W.jahr], R.FARBEN[W.altJahr]] : [l.farben, l.farbenBoese || l.farben];
     const teichNah = l.id === "hof" ? klemm(1.4 - hypot(k.x - 4430, k.y - 1370) / 900, 0, 1) : l.id === "eis" ? 0.4 : 0;
     B.boden(F[0], F[1], W.welle, { maske: l.maske ? l.maskeArt : 0, leuchten: teichNah, tuch: l.tuch, schatten: 0.34 * (1 - W.dunkel * 0.4) * (1 - W.regen * 0.5) });
     B.kamera(); B.norm();
@@ -880,12 +894,12 @@
     for (const o of l.klein) {
       if (!B.sicht(o.x, o.y, 40)) continue;
       const g = l.maske ? 1 - l.frei(o.x, o.y) : 0;
-      if (g > 0.6 && l.maskeArt === 2 && o.c !== 0 && o.c !== 4) continue;
+      if (g > 0.6 && l.maskeArt > 1 && o.c !== 0 && o.c !== 4) continue;
       B.norm();
       const j = l.jahreszeiten ? W.jahr : l.id === "eis" ? "winter" : l.id === "wolken" ? "fruehling" : "sommer";
       if (o.c === 5) { if (j === "winter") continue; B.bild(o.f, o.x, o.y + sin(W.zeit + o.x) * 2, o.h, 0.5, 0.5, 1, 0); continue; }
       const f = o.c === 0 ? (l.id === "wolken" ? "#ffffff" : GRAS[j][o.i]) : o.c === 1 ? ["#3f9f8c", "#2f8a86", "#57b59a"][o.i] : o.c === 2 ? BLUMEN[j][o.i] : o.c === 3 ? ["#7fe6ff", "#c79bff", "#8ff0c8", "#ffb0e6", "#fff0a0"][o.i] : null;
-      B.ton(f && g > 0.02 ? R.mischeFarbe(f, l.maskeArt === 2 ? "#4b3f66" : "#b4b1b8", g) : f);
+      B.ton(f && g > 0.02 ? R.mischeFarbe(f, l.art.grasFarbe || (l.maskeArt === 2 ? "#4b3f66" : "#b4b1b8"), g) : f);
       B.bild(o.f, o.x, o.y, o.h, 0.5, o.d === undefined ? 0.94 : 0.5, 1, o.d || 0, 1, o.f === "~gras" ? sin(W.zeit * 1.8 + o.x * 0.01) * 0.08 * (0.4 + W.wind) : 0);
     }
     for (const s of W.spuren) if (s.t > 0 && B.sicht(s.x, s.y, 40)) { const u = s.t / s.d; const a = s.a * min(1, s.t * 8) * min(1, (1 - u) * 4); if (s.blume) { B.ton(s.f, min(1, a)); B.bild(s.blume, s.x, s.y, s.s * min(1, s.t * 6), 0.5, 0.5, 1, s.w); } else { B.ton(s.f, a, s.glut || 0); B.bild("~huf", s.x, s.y, s.s || 20, 0.5, 0.5, 1, 0, 0.6); } }
@@ -923,7 +937,7 @@
     B.norm();
   }
 
-  const TUERBILD = { stall: "ballen", zimmer: "z-bett", kamera: "z-kamera", baeckerei: "~herz", malen: "z-pinsel", stern: "i-stern", feen: "fee", bank: "bank-tier", basteln: "maske-1", kochen: "e-spaghetti", palast: "fee", dhaus: "lichtglas", thron: "krone" };
+  const TUERBILD = { hofstaat: "krone", stall: "ballen", zimmer: "z-bett", kamera: "z-kamera", baeckerei: "~herz", malen: "z-pinsel", stern: "i-stern", feen: "fee", bank: "bank-tier", basteln: "maske-1", kochen: "e-spaghetti", palast: "fee", dhaus: "lichtglas", thron: "krone" };
   function maleTueren(B) {
     for (const t of W.tueren) {
       const n = W.helden.reduce((b, h) => min(b, hypot(h.a.x - t.x, h.a.y - t.y)), 1e9);
@@ -932,7 +946,7 @@
       const x = t.x, y = t.y - 190 + sin(W.zeit * 2.6 + t.x) * 6;
       B.norm(); B.ton(null, 1); B.bild("~blase", x, y, 118 * t.zeig, 0.5, 0.5);
       const preis = t.preis && t.preis();
-      if (preis) { B.ton("#ffc83a"); B.bild("~stern", x, y - 10, 62 * t.zeig, 0.5, 0.5); R.zahl(B, preis, x, y - 8, 30 * t.zeig, "#5a3b10"); B.norm(); } else if (t.stube) { if (t.stube === "baeckerei") { B.ton("#e9a45a"); B.bild("h-baecker", x, y - 10, 62 * t.zeig, 0.5, 0.5); B.norm(); } else { B.norm(); B.bild(TUERBILD[t.stube], x, y - 9, 60 * t.zeig, 0.5, 0.5); } } else { B.ton("#8a63d8"); B.bild("~pfeil", x, y - 8, 46 * t.zeig, 0.5, 0.5, 1, PI); }
+      if (preis) { B.ton("#ffc83a"); B.bild("~stern", x, y - 10, 62 * t.zeig, 0.5, 0.5); R.zahl(B, preis, x, y - 8, 30 * t.zeig, "#5a3b10"); B.norm(); } else if (t.stube) { if (t.stube === "baeckerei") { B.ton("#e9a45a"); B.bild("h-baecker", x, y - 10, 62 * t.zeig, 0.5, 0.5); B.norm(); } else { B.norm(); B.bild(TUERBILD[t.stube], x, y - 9, 60 * t.zeig, 0.5, 0.5); } } else if (t.tor === "haus" || t.tor === "boese") { B.norm(); B.bild(t.tor === "haus" ? "z-bett" : "b-baum", x, y - 9, 64 * t.zeig, 0.5, 0.5); } else { B.ton("#8a63d8"); B.bild("~pfeil", x, y - 8, 46 * t.zeig, 0.5, 0.5, 1, PI); }
     }
     B.norm();
   }

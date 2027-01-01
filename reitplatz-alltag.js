@@ -12,9 +12,9 @@
      · Ein paar Böse streifen immer umher, nur nie dort, wo Kinder und
        Einhörner wohnen.
      · Abend und Nacht kommen von selbst, und die Nacht dauert.
-     · Malvina hat drei weitere Einhörner ohne Kinder. Sie spielen
+     · Malvina hat vier weitere Einhörner ohne Kinder. Sie spielen
        allein: eines wird unsichtbar, eines liest Fährten, eines löst
-       sich in Punkte auf.
+       sich in Punkte auf, eines teleportiert durch Glitzerringe.
    ===================================================================== */
 
 (function () {
@@ -137,7 +137,7 @@
   let neuT = 4, letzte = "";
   function streunerZiel(f) {
     const h = W.naechsterHeld(f), d = h ? weit(h.a, f) : 1e9;
-    const darf = h && !(h.unsichtbar > W.zeit) && !h.imLoch && !h.gefangen && !h.wartet && !h.entzaubert && !friedlich() && !A.ereignis && !A.hilfe && W.zeit > W.sperre && !ruhig(h.a.x, h.a.y) && hypot(h.a.x - f.hx, h.a.y - f.hy) < 900;
+    const darf = h && !W.getarnt(h) && !h.imLoch && !h.gefangen && !h.wartet && !h.entzaubert && !friedlich() && !A.ereignis && !A.hilfe && W.zeit > W.sperre && !ruhig(h.a.x, h.a.y) && hypot(h.a.x - f.hx, h.a.y - f.hy) < 900;
     const weitere = W.feinde.filter((q) => q !== f && q.streuner && q.jagt).length;
     if (darf && (f.jagt ? d < 620 : d < (h.reitet ? 420 : 320) && weitere < (h.reitet ? 2 : 1))) {
       if (!f.jagt) { f.jagt = 1; f.vz = 260; f.z = 1; klang("knurr", { laut: 0.7 }); if (!R.redet()) einmal("streuner", "streuner-1"); }
@@ -199,12 +199,13 @@
   }
 
   /* ---------------------------------------------------------------- *
-   *  Malvinas drei Einhörner ohne Kinder
+   *  Malvinas vier Einhörner ohne Kinder
    * ---------------------------------------------------------------- */
   const DREI = {
     schneewittli: { fell: "#ffffff", mane: ["#2b2036", "#e2394c"], licht: "#ffd9e2", zeichen: "m-nebel", farben: ["#ffffff", "#ffd9e2", "#e2394c", "#cfe4ff"] },
     carla: { fell: "#f7dfb6", mane: ["#9c4a24", "#f6b04a"], licht: "#ffc46a", zeichen: "m-faehrte", farben: ["#ffd34e", "#f6b04a", "#fff0b8", "#e07a3a"] },
     elio: { fell: "#d3e6fb", mane: ["#2c57b8", "#54d6c6"], licht: "#8fd0ff", zeichen: "m-punkte", farben: ["#ff6fa8", "#ffd23e", "#54d6c6", "#5a86e0", "#ff9a3e", "#9a6ad0"] },
+    emiliana: { fell: "#f3e6ff", mane: ["#7a3fc4", "#ff8fd0"], licht: "#d9a6ff", zeichen: "m-teleport", farben: ["#c77dff", "#ff8fd0", "#8fd8ff", "#ffffff", "#ffd23e"] },
   };
   R.DREI = DREI;
   R.hatDrei = () => st().kinder.slice(0, st().zwei ? 2 : 1).includes("regenbogen");
@@ -258,7 +259,7 @@
     schneewittli(h, dt, m) {
       const jaeger = W.feinde.some((f) => f.leben > 0 && f.jagt && weit(f, m.a) < 480);
       h.schleier = max(0, (h.schleier || 0) - dt);
-      if (jaeger && !h.schleier && !(m.unsichtbar > W.zeit) && !m.imLoch && h.klar > 0.9 && weit(h.p, m.a) < 1400) {
+      if (jaeger && !h.schleier && !W.getarnt(m) && !m.imLoch && h.klar > 0.9 && weit(h.p, m.a) < 1400) {
         h.schleier = 34; m.unsichtbar = W.zeit + 10; h.glut = 1; zeichenUeber(h, 4); klang("funkeln");
         for (let i = 0; i < 26; i++) { const u = i / 26; P.wurf({ x: misch(h.p.x, m.a.x, u), y: misch(h.p.y, m.a.y, u), z: 150 + sin(u * PI) * 130, vx: rnd(-30, 30), vz: rnd(-30, 30), f: wahl(DREI.schneewittli.farben), s: rnd(12, 26), dauer: 0.7 + u * 0.8 }); }
         P.stoss(m.a.x, m.a.y, 100, ["#ffffff", "#cfe4ff"], 24, 220);
@@ -311,17 +312,96 @@
       punkte(h, z, () => { h.wart = rnd(1.5, 3); if (b && b.leben > 0) { b.lahm = 3; b.blitz = 1; b.jagt = 0; P.stoss(b.x, b.y, b.h * 0.6, DREI.elio.farben, 30, 260, "~scheibe", 18); klang("treffer"); } });
     },
   };
+  /* ---- Emiliana teleportiert: hinein in den Glitzerring, heraus aus einem anderen ---- */
+  // Ein Ring am Boden; «offen» wächst auf und fällt wieder zu
+  function maleRing(B, x, y, u, dreh) {
+    if (u < 0.02) return;
+    B.schein(x, y, 170 * u, "#c77dff", 0.55); B.norm();
+    B.ton("#4a2a78", 0.5 * u); B.bild("~scheibe", x, y, 190 * u, 0.5, 0.5, 1, 0, 0.5);
+    DREI.emiliana.farben.forEach((f, i) => { B.ton(f, 0.9 * u); B.bild("~ring", x, y, (212 - i * 34 + sin(W.zeit * 5 + i) * 7) * u, 0.5, 0.5, 1, 0, 0.5); });
+    for (let i = 0; i < 9; i++) { const w = W.zeit * 2.6 * dreh + i * 0.698, r = 104 * u; B.ton(i % 2 ? "#ffffff" : "#ffd23e", u); B.bild("~stern", x + cos(w) * r, y + sin(w) * r * 0.5 - abs(sin(W.zeit * 3 + i)) * 20, 24, 0.5, 0.5, 1, w); }
+    B.norm();
+  }
+  const funken = (x, y) => { P.stoss(x, y, 110, DREI.emiliana.farben, 34, 330, "~stern", 24); W.ringe.push({ x, y, t: 0, d: 0.6, r: 230, f: "#d9a6ff" }); };
+  // Sie selber verschwindet im Ring und steigt anderswo heraus
+  function ringSprung(h, ziel, dann) {
+    const von = { x: h.p.x, y: h.p.y };
+    h.weg_ = true; h.p.vx = h.p.vy = 0; klang("verwandlung");
+    W.effekte.push({
+      t: 0, dauer: 2.2, y: 0, boden: true,
+      tick() {
+        if (this.t > 0.45 && !this.fort) { this.fort = 1; h.klar = 0; funken(von.x, von.y); }
+        if (this.t > 1.25 && !this.da) { this.da = 1; h.weg_ = false; h.klar = 1; Object.assign(h.p, { x: ziel.x, y: ziel.y, z: 2, vx: 0, vy: 0, vz: 480, fliegt: false }); funken(ziel.x, ziel.y); klang("wieher"); if (dann) dann(); }
+      },
+      malen(B) { maleRing(B, von.x, von.y, min(1, this.t * 4) * klemm((1.2 - this.t) * 4, 0, 1), 1); maleRing(B, ziel.x, ziel.y, klemm((this.t - 0.7) * 4, 0, 1) * klemm((2.2 - this.t) * 3, 0, 1), -1); },
+      ende() { h.weg_ = false; h.klar = 1; },
+    });
+  }
+  // Wohin führt der grosse Ring? Dorthin, wo die Schmetterlinge hinwollen – oder an einen schönen Ort
+  function ringZiel(m) {
+    const z = W.wegweiser, x = [];
+    if (z && weit(z, m.a) > 900) x.push(z);
+    x.push(...["teich", "fest", "steintor", "bauernhof", "nett", "bambus", "palast", "wild2"].map((n) => O[n]).filter((o) => o && weit(o, m.a) > 900).sort(() => Math.random() - 0.5));
+    for (const o of x) { const p = platzBei(o, 110, 330); if (p) return p; }
+    return null;
+  }
+  let ringe = null;
+  // Zwei Ringe, ungefähr eine halbe Minute offen: Wer in den einen geht, kommt beim anderen heraus
+  function ringPaar(h, m) {
+    const a = platzBei(m.a, 180, 300), b = a && ringZiel(m);
+    if (!b) return false;
+    if (ringe) ringe.weg = true;
+    const s = ringe = { x: a.x, y: a.y, b, t: 0, tiefe: -1, ruh: 0 };
+    s.tick = (dt) => {
+      s.t += dt; s.ruh = max(0, s.ruh - dt);
+      if (s.t > 30 || A.rennen || A.nacht) { s.weg = true; if (ringe === s) ringe = null; return; }
+      for (const o of [a, b]) if (R.B.sicht(o.x, o.y, 100) && Math.random() < dt * 16) P.wurf({ x: o.x + rnd(-90, 90), y: o.y + rnd(-36, 36), vz: rnd(70, 190), form: wahl(["~stern", "~funke"]), f: wahl(DREI.emiliana.farben), s: rnd(12, 26), dauer: 1 });
+      if (s.drin) { if (W.helden.every((w) => min(weit(w.a, a), weit(w.a, b)) > 120)) s.drin = 0; else s.ruh = max(s.ruh, 0.3); } // erst hinaus, dann wieder hinein
+      if (s.ruh || s.t < 0.6 || blaetterZu()) return;
+      for (const [o, z] of [[a, b], [b, a]]) {
+        const q = W.helden.find((w) => weit(w.a, o) < 72 && w.a.z < 60 && !w.imLoch && !w.gefangen && !w.klebt && !w.aufsteigen);
+        if (!q) continue;
+        s.ruh = 1; s.drin = 1; s.t = min(s.t, 18); W.sperre = W.zeit + 0.5; W.blitzlicht = 0.8; klang("verwandlung"); funken(o.x, o.y);
+        W.helden.forEach((w, i) => { w.ziel = null; for (const k of w.reitet || w.stall !== 2 ? [w.p, w.m] : [w.m]) Object.assign(k, { x: z.x + i * 90 + (k === w.p && !w.reitet ? -90 : 0), y: z.y + i * 20, z: 2, vx: 0, vy: 0, vz: 420, fliegt: false, ueberBerg: 0, ueberWasser: false }); });
+        W.springKamera(z.x, z.y); funken(z.x, z.y); spaeter(0.3, () => klang("funkeln"));
+        st().teleport = (st().teleport || 0) + 1;
+        return;
+      }
+    };
+    s.malen = (B) => { const u = min(1, s.t * 3) * klemm((30 - s.t) * 2, 0, 1); for (const [o, d] of [[a, 1], [b, -1]]) if (B.sicht(o.x, o.y, 200)) maleRing(B, o.x, o.y, u, d); };
+    s.licht = (B, k) => { for (const o of [a, b]) B.schein(o.x, o.y, 300, "#c77dff", 0.9 * k); };
+    sache(s); klang("verwandlung"); funken(a.x, a.y);
+    return true;
+  }
+  const blaetterZu = () => W.still || W.zeit < W.sperre;
+  // Auf Emiliana tippen: gleich geht ein Ring auf
+  const tippVorher = A.tipp;
+  A.tipp = (h, p) => {
+    const e = drei.emiliana, m = W.helden.find((q) => q.kind === "regenbogen");
+    if (e && m && !e.fort && !e.weg_ && !A.nacht && hypot(p.x - e.p.x, p.y - (e.p.y - 100)) < 84) { e.mt = 30; e.glut = 1; klang("wieher"); zeichenUeber(e, 2.6); if (ringPaar(e, m)) { st().merk.dreiRing = 1; if (!R.redet()) sprich("drei-ring"); } return true; }
+    return tippVorher ? tippVorher(h, p) : false;
+  };
+  MAGIE.emiliana = (h, dt, m) => {
+    if (h.mt > 0 || h.weg_) return;
+    h.male = (h.male || 0) + 1;
+    // Jedes dritte Mal macht sie einen Ring für alle; hat man ein Ziel, nur wenn es weit weg ist und der Ring hinführt
+    const fern = W.wegweiser && weit(W.wegweiser, m.a) > 1500;
+    if (!ringe && (fern || (!W.wegweiser && h.male % 3 === 1)) && m.a.tempo < 0.9 && !A.ereignis && ringPaar(h, m)) { h.mt = rnd(30, 44); h.glut = 1; zeichenUeber(h, 3); if (nahDran(h, m)) { if (!einmal("dreiRing", "drei-teleport")) einmal("dreiRing2", "drei-ring"); } return; }
+    const z = platzBei(m.a, 170, 420);
+    if (!z) { h.mt = 2; return; }
+    h.mt = rnd(12, 20); h.zu = null; zeichenUeber(h, 1); ringSprung(h, z, () => { h.wart = rnd(1.5, 3); });
+  };
   const nahDran = (h, m) => weit(h.p, m.a) < 620 && !R.redet() && !A.ereignis && R.B.sicht(h.p.x, h.p.y - 80, 0);
 
   function neuesDrei(id, i) {
     const L = DREI[id], m = W.helden.find((h) => h.kind === "regenbogen");
     const o = platzBei(m.a, 190, 420) || { x: m.a.x + 120 + i * 90, y: m.a.y + 90 };
-    const h = W.reiter("regenbogen", o.x, o.y, { ohne: true, wild: true, drei: id, nr: 7 + i, horn: m.horn, fluegel: m.fluegel, look: { fell: L.fell, mane: L.mane, licht: L.licht, m: null }, K: { ...R.KIND.regenbogen, farbe: L.licht, farben: L.farben } });
+    const h = W.reiter("regenbogen", o.x, o.y, { ohne: true, wild: true, drei: id, nr: 7 + i, horn: m.pferd ? 1 : m.horn, fluegel: m.pferd ? 1 : m.fluegel, look: { fell: L.fell, mane: L.mane, licht: L.licht, m: null }, K: { ...R.KIND.regenbogen, farbe: L.licht, farben: L.farben } });
     h.hornZ = h.horn; h.flZ = h.fluegel; h.mt = 7 + i * 6; h.wart = rnd(0.5, 3); h.tempoMax = 400;
     h.ki = (_, dt) => {
       const m2 = W.helden.find((q) => q.kind === "regenbogen");
       if (!m2) return [0, 0];
-      h.horn = m2.horn; h.fluegel = m2.fluegel;
+      h.horn = h.fluegel = m2.pferd ? 1 : m2.horn;
       const ruht = st().kapitel < 1 || A.rennen || A.fest || (A.kap && A.kap.id === "regen") || W.zeit < W.sperre;
       if (!ruht) h.mt -= dt;
       const d = weit(h.p, m2.a);
@@ -350,6 +430,7 @@
   A.betreteMehr = (id) => {
     betreteAlt(id);
     for (const k of Object.keys(drei)) delete drei[k];
+    ringe = null;
     neuT = 3; A.stallZuerst = false; A.zimmerFrei = false; fussT = 0;
     if (id === "hof" && R.hatDrei()) Object.keys(DREI).forEach((k, i) => neuesDrei(k, i));
   };
@@ -362,5 +443,6 @@
     if (!hof() || !W.helden.length) return;
     tickStall(dt); tickFuss(dt); tickStreuner(dt); tickTag(dt);
   };
-  A.alltag = { sache, ruhig, streuner, drei, punkte };
+  A.vorschlaegeMehr = ((alt) => (l) => { alt(l); if (drei.emiliana && !A.nacht) l.push({ id: "emiliana", bild: "m-teleport", ort: () => null, tu: () => { const e = drei.emiliana, m = W.helden.find((q) => q.kind === "regenbogen"); e.mt = 40; const p = platzBei(m.a, 140, 240); if (p) ringSprung(e, p, () => { zeichenUeber(e, 2.6); ringPaar(e, m); }); } }); })(A.vorschlaegeMehr);
+  A.alltag = { sache, ruhig, streuner, drei, punkte, ringPaar };
 })();

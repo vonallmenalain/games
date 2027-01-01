@@ -44,7 +44,7 @@
   const HOCH = { sattel: 176, zaum: 214, strick: 200 }; // so gross hängt das Geschirr am Haken
   RAUM.stall = {
     auf(opt) {
-      // Box an Box: die Einhörner der Kinder, gleich neben Gina Malvinas drei, hinten Liesli
+      // Box an Box: die Einhörner der Kinder, gleich neben Gina Malvinas vier, hinten Liesli
       this.liste = R.KINDER.map((k) => k.id);
       if (R.hatDrei()) this.liste.splice(this.liste.indexOf("regenbogen") + 1, 0, ...Object.keys(R.DREI));
       if (st().merk.liesli) this.liste.push("liesli");
@@ -94,7 +94,7 @@
       for (const i in this.funkelt) if (this.funkelt[i] > 0 && Math.random() < dt * 30) P.wurf({ x: mitte(+i) + rnd(-230, 240), y: rnd(470, 960), vx: rnd(-20, 20), vy: rnd(-70, -10), form: wahl(["~stern", "~funke", "~scheibe"]), f: wahl(wahl(R.BOGEN)), s: rnd(18, 40), dauer: 1.1, licht: 0.5 });
       for (const q of this.bringt) { q.t += dt; if (q.t > 1.7 && !q.los) { q.los = 1; this.hinein(this.eigen[0], q.art, this.trage(q)); } }
       this.bringt = this.bringt.filter((q) => !q.los);
-      // Malvinas drei zaubern auch in der Box
+      // Malvinas vier zaubern auch in der Box
       if (R.DREI[this.liste[this.i]] && (this.zauberT -= dt) < 0) { this.zauberT = rnd(6, 9); this.zaubere(this.i); }
       this.pos = misch(this.pos, mitte(this.i) - 800, 1 - Math.exp(-dt * 6));
       SICHT.stall[0] = 60 + this.pos;
@@ -122,9 +122,10 @@
     },
     zaubere(i) {
       const id = this.liste[i]; if (this.zauber[i] > 0) return;
-      this.zauber[i] = id === "carla" ? 4 : 3; this.zauberVon = ST.zeit; klang(id === "elio" ? "verwandlung" : "wandel");
+      this.zauber[i] = id === "carla" ? 4 : 3; this.zauberVon = ST.zeit; klang(id === "elio" || id === "emiliana" ? "verwandlung" : "wandel");
       stoss(mitte(i) + 20, 700, R.DREI[id].farben, 40, 420, id === "elio" ? "~scheibe" : "~funke", 26);
       if (id === "elio") spaeter(2.1, () => { klang("funkeln"); stoss(mitte(i) + 20, 700, R.DREI.elio.farben, 40, 420, "~scheibe", 26); });
+      if (id === "emiliana") spaeter(2.25, () => { klang("wieher"); stoss(mitte(i) + 20, 760, R.DREI.emiliana.farben, 50, 520, "~stern", 34); });
     },
     // Der Knopf mit dem Horn: Führstrick anlegen und in die Hand nehmen
     strickTipp(n) {
@@ -183,9 +184,11 @@
       schatten(B, X + 20, 1006, 420);
       const f = this.friss[i] || 0;
       // Schneewittli wird unsichtbar, Elio zerfällt in Punkte
-      const klar = magie > 0 && name === "schneewittli" ? klemm(abs(magie - 1.5) * 2.2 - 0.9, 0.07, 1) : magie > 0 && name === "elio" ? klemm(abs(magie - 1.5) * 3.4 - 3.2, 0, 1) : 1;
+      const klar = magie > 0 && name === "schneewittli" ? klemm(abs(magie - 1.5) * 2.2 - 0.9, 0.07, 1) : magie > 0 && name === "elio" ? klemm(abs(magie - 1.5) * 3.4 - 3.2, 0, 1) : magie > 0.75 && magie < 2.4 && name === "emiliana" ? 0 : 1;
       if (klar < 1) B.deck(klar);
-      R.einhorn(B, this.aus(i), X, 1006, 0, 0.62, { dir: 1, horn: horn(), fluegel: horn(), zeit: ST.zeit + i * 1.7, blinzel: (ST.zeit * 0.5 + i * 0.3) % 2 < (mued ? 1.2 : 0.06), beuge: f > 0 ? beuge(f) : magie > 0 && name === "carla" ? 0.75 : mued * 0.25, hornlicht: ST.nacht });
+      // Emiliana springt durch einen Glitzerring: unten hinein, von oben wieder heraus
+      if (magie > 0 && name === "emiliana") { const u = klemm(magie * 3, 0, 1) * klemm((3 - magie) * 3, 0, 1); for (const [k, f] of D.farben.entries()) { B.ton(f, 0.9 * u); B.bild("~ring", X, 1006, (560 - k * 74 + sin(ST.zeit * 6 + k) * 14) * u, 0.5, 0.5, 1, 0, 0.3); } for (let k = 0; k < 12; k++) { const w = ST.zeit * 3 + k * 0.52; B.ton(k % 2 ? "#ffffff" : "#ffd23e", u); B.bild("~stern", X + cos(w) * 290 * u, 1006 + sin(w) * 84 * u - abs(sin(ST.zeit * 4 + k)) * 60, 40, 0.5, 0.5, 1, w); } B.norm(); }
+      R.einhorn(B, this.aus(i), X, 1006, name === "emiliana" && magie > 0 && magie <= 0.75 ? sin(magie / 0.75 * PI) * 90 : 0, 0.62, { dir: 1, horn: horn(), fluegel: horn(), zeit: ST.zeit + i * 1.7, blinzel: (ST.zeit * 0.5 + i * 0.3) % 2 < (mued ? 1.2 : 0.06), beuge: f > 0 ? beuge(f) : magie > 0 && name === "carla" ? 0.75 : mued * 0.25, hornlicht: ST.nacht });
       if (klar < 1) B.deck(1);
       if (magie > 0 && name === "elio") { const u = sin(klemm((3 - magie) / 3, 0, 1) * PI); R.UMRISS.forEach(([x, y, q], k) => { const w = k * 2.4 + ST.zeit * 2.6; B.ton(k % 3 ? [D.fell, D.mane[0], D.mane[1], "#ffd23e"][q] : D.farben[k % 6], min(1, u * 3)); B.bild("~scheibe", X + (x - 480) * 0.62 + cos(w) * u * (60 + (k % 7) * 34), 1006 + (y - 950) * 0.62 + sin(w * 1.3) * u * (40 + (k % 5) * 30), 16 + (k % 4) * 5, 0.5, 0.5); }); B.norm(); }
       if (magie > 0 && name === "carla") { const n = floor((4 - magie) * 6); for (let k = 0; k < min(n, 15); k++) { B.ton(D.farben[k % 3], min(1, magie)); B.bild("~huf", X + 250 - k * 50, 1050 + (k % 2) * 34, 40, 0.5, 0.5, 1, -PI / 2); } B.norm(); }

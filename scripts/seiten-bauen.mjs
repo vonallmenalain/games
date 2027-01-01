@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-01-10";
+export const FASSUNG = "2027-01-01-11";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -1376,7 +1376,7 @@ export const EIGENE = [
   },
   {
     seite: "reitplatzferien", titel: "Reitplatzferien (Elin)", klasse: "rpf", gross: "bilder/reitplatzferien",
-    js: ["reitplatz-atlas.js", "reitplatz-bild.js", "reitplatz-figuren.js", "reitplatz-land.js", "reitplatz-klang.js", "reitplatz-spiel.js", "reitplatz-abenteuer.js", "reitplatz-weite.js", "reitplatz-alltag.js", "reitplatz-stuben.js", "reitplatz-haus.js", "reitplatzferien.js"],
+    js: ["reitplatz-atlas.js", "reitplatz-bild.js", "reitplatz-figuren.js", "reitplatz-land.js", "reitplatz-klang.js", "reitplatz-spiel.js", "reitplatz-abenteuer.js", "reitplatz-weite.js", "reitplatz-alltag.js", "reitplatz-stuben.js", "reitplatz-haus.js", "reitplatz-bauernhof.js", "reitplatz-tore.js", "reitplatzferien.js"],
     text: "Reitplatzferien: Reite allein oder zu zweit durch ein Aufklappbuch, spring über Stangen, sammle Glitzer und mach aus deinem Pferd ein Einhorn. Mit fünf Magien rettest du Edelsteine, Feste und zwei böse Länder, fliegst über die Berge bis ans Meer und schleichst nachts zu den Einhörnern in den Stall.",
     kurz: "Reiten, zaubern, Glitzer sammeln.",
   },

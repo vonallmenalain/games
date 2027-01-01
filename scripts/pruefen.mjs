@@ -262,16 +262,22 @@ for (const s of SPIELE) {
   for (const [, id] of quellen.matchAll(/\bRAUM\.(\w+) = \{/g)) if (id !== "film" && id !== "malen") pruefe(`Reitplatzferien: das Bild der Stube «${id}» liegt da`, da.has(id === "stall" ? "s-box.webp" : `s-${id}.webp`));
   for (const [, id] of quellen.match(/const TOEGGEL = \[([\s\S]*?)\n {2}\];/)[1].matchAll(/\["([\w-]+)"/g)) pruefe(`Reitplatzferien: der Töggel «${id}» redet`, `toeg-${id}` in SAETZE);
   // Was der Feldstecher vorschlägt, wird vorgelesen: Kein Kind muss lesen.
-  for (const id of ["springen", "rennen", "zimmer", "stall", "malen", "feen", "tunnel", "basteln", "bank", "futter", "nacht", "landschaft", "kochen", "meer", "palast", "toeggel", "dornen", "wild2", "duester"]) pruefe(`Reitplatzferien: der Vorschlag «${id}» wird vorgelesen`, `will-${id}` in SAETZE);
+  for (const id of ["springen", "rennen", "zimmer", "stall", "malen", "feen", "tunnel", "basteln", "bank", "futter", "nacht", "landschaft", "kochen", "meer", "palast", "toeggel", "dornen", "wild2", "duester", "bauernhof", "emiliana", "ninja", "altestor", "steintor"]) pruefe(`Reitplatzferien: der Vorschlag «${id}» wird vorgelesen`, `will-${id}` in SAETZE);
   const fenster = {};
   new Function("window", lies("reitplatz-atlas.js"))(fenster);
   const atlas = fenster.ReitplatzAtlas;
   for (const [blatt] of atlas.blatt) pruefe(`Reitplatzferien: das Blatt ${blatt}.webp liegt da`, da.has(`${blatt}.webp`));
   pruefe("Reitplatzferien: das Blatt mit den Zeichen liegt da", da.has("a-zeichen.webp"));
   for (const [, name] of quellen.matchAll(/(?:zeichen|bildFoto)\("(z-[\w-]+)"/g)) pruefe(`Reitplatzferien: das Zeichen «${name}» ist im Atlas`, name in atlas.zeichen);
-  // Malvinas drei Einhörner: Jedes hat sein Zeichen und stellt sich in seiner Box vor.
+  // Bauernhof, Tore und die Bösewichtländer: Jeder Satz ist da, jedes Land sagt, wie es heisst.
+  for (const [, id] of quellen.matchAll(/"(farm-\w+|hofstaat-\w+|(?:altestor|stern|steintor)-\d|boese-(?!i\b)\w+)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  const themen = quellen.match(/const BOESE = \[\n([\s\S]*?)\n {2}\];/)[1].split("\n").filter((z) => /^ {4}\{/.test(z)).length;
+  pruefe("Reitplatzferien: es gibt acht verschiedene Bösewichtländer", themen === 8);
+  for (let i = 0; i < themen; i++) pruefe(`Reitplatzferien: das Bösewichtland ${i} sagt, wie es heisst`, `boese-land-${i}` in SAETZE);
+  for (const teil of ["steintor", "altes-tor", "k-burg", "thron-leer", "k-ninja", "k-stern", "h-bauer", ...[1, 2, 3, 4, 5, 6, 7].map((n) => `hof-${n}`), ...[1, 2, 3].map((n) => `baby-${n}`)]) pruefe(`Reitplatzferien: das Teil «${teil}» ist im Atlas`, teil in atlas.plan);
+  // Malvinas vier Einhörner: Jedes hat sein Zeichen und stellt sich in seiner Box vor.
   const drei = [...quellen.match(/const DREI = \{\n([\s\S]*?)\n {2}\};/)[1].matchAll(/^ {4}(\w+): \{.*zeichen: "([\w-]+)"/gm)];
-  pruefe("Reitplatzferien: Malvina hat genau drei weitere Einhörner", drei.length === 3);
+  pruefe("Reitplatzferien: Malvina hat genau vier weitere Einhörner", drei.length === 4);
   for (const [, id, zeichen] of drei) { pruefe(`Reitplatzferien: «${id}» stellt sich in der Box vor`, `box-${id}` in SAETZE); pruefe(`Reitplatzferien: das Zeichen von «${id}» ist im Atlas`, zeichen in atlas.plan); }
   for (const teil of ["strick", "glitzersack", "glitzerhaufen", "schaufel"]) pruefe(`Reitplatzferien: das Teil «${teil}» ist im Atlas`, teil in atlas.plan);
   for (const n of [1, 2, 3]) pruefe(`Reitplatzferien: das Blatt zum Ausmalen ${n} liegt da`, da.has(`ausmalen-${n}.webp`));
