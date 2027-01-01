@@ -15345,6 +15345,15 @@ einem oder zwei Einhörnern, ob man allein oder zu zweit fliegt.
 * **Knallwolken** (`KNALL`) glühen und zischen, wenn man in die Nähe kommt; der
   Kreis zeigt, wie weit der Knall reicht. Wegfliegen, wegzaubern oder ein
   Schild hilft; aus dem Knall fliegen Sterne.
+* **Der Felsen, der schiesst** (`SCHUSS`, `schiessen`) kam an die Stelle der
+  Blitzwolken, die das Kind nicht mochte. Er bleibt vorn stehen, holt sichtbar
+  Luft und spuckt kleine Knallwolken (`klein`, `KNALLKLEIN`) dorthin, wo das
+  Tier gerade ist; nach 1 bis 1,7 Sekunden knallen sie. Wer ausweicht, dem
+  bleiben Sterne. An jedem Schild prallen sie ab, fliegen zurück und zerlegen
+  den Felsen (`abwehren`, `zurueck`). Ausserdem hilft gegen die Wölkchen, was
+  gegen Wolken hilft, und gegen den Felsen, was gegen Steine hilft. Solange er
+  steht, kommt kein anderes Hindernis nach. Zu zweit zielt er abwechselnd auf
+  beide; den Schuss setzt nur das erste Tablet.
 * **Fair bleiben.** Alles kommt von vorn und ist rechtzeitig zu sehen. Von
   oben fällt nichts mehr herunter: Feuersteine gab es einmal, das Kind wollte
   sie nicht. Ein Schild hält 5 Sekunden und lädt 18: Mit zwei Schilden im
@@ -15379,7 +15388,8 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   den Boden schickt die Figur dorthin. Zu zweit gehört die linke Hälfte dem
   einen Kind, die rechte dem anderen. Der grosse Knopf zaubert auf das nächste
   Ziel (`W.besteZiel`), der Regenbogenknopf lässt auf- und absteigen, der
-  Flügel springt und fliegt. Tasten: Pfeile und WASD.
+  Flügel springt und fliegt, der Knopf mit dem Horn nimmt den Führstrick in die
+  Hand. Tasten: Pfeile und WASD, `q` auf- und absteigen, `f` Führstrick.
 * **Die Geschichte** (`REIHE` in `reitplatz-abenteuer.js`): springen → Teich
   (die Pferde werden Einhörner) → zaubern → Moosloch → Regen und Schlafen →
   Krone → Rennen (sechs Übungsrunden, dann das richtige) → Waffe → Grummoria →
@@ -15400,6 +15410,20 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   den Lehrerinnen vorbei in den Stall, sattelt, sammelt fünf Mondsterne und
   geht zurück ins Bett. Wer erwischt wird, fängt vor der
   Tür neu an; beim dritten Mal schlafen die Lehrerinnen ein.
+* **Alltag** (`reitplatz-alltag.js`, Januar 2027), was ohne Zutun weiterläuft:
+  Nach dem Absteigen trabt das Einhorn mal in den Stall, mal kommt es mit
+  (`h.stall`: 0 draussen, 1 unterwegs, 2 im Stall); am Führstrick bleibt es
+  sicher dabei. Ins Zimmer geht es erst, wenn das Einhorn im Stall ist
+  (`A.zuerstStall`). Alles, was man aufhebt, kommt in die Krippe, draussen oder
+  im Stall (`stand.krippe`), auch der Futterglitzer: Wer ihn frisst, funkelt.
+  Ab Kapitel 3 streifen zwei bis vier Böse umher (`streuner`), nie bei Haus,
+  Stall und Reitplatz; sie jagen nur, wer nahe kommt. Ab dem Rennen wird es von
+  selbst Abend und Nacht (`A.TAGESLAUF`); in langen Nächten fallen neue
+  Mondsterne vom Himmel.
+* **Malvinas drei Einhörner** (`R.DREI`) spielt das Spiel, und nur wer Malvina
+  ist, hat sie: Schneewittli macht sich – und Malvina, wenn ihr jemand
+  nachläuft – unsichtbar (`B.deck`), Carla liest Fährten zu Hufeisen und
+  Schätzen, Elio löst sich in Punkte auf und taucht anderswo wieder auf.
 * **Masken** aus dem Bastelhaus zieht man im Zimmer mit einem Tipp auf das
   Mädchen ab (`maskeUm`); sie hängen dann an der Kastentür, und ein Tipp darauf
   zieht sie wieder an. Zu zweit stehen beide Mädchen im Zimmer.
@@ -15412,7 +15436,7 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
 * **Frei spielen.** Der Feldstecher zeigt als Bilder, was man machen kann
   (`A.vorschlaege`); dazwischen kommen Ereignisse. Glitzer kauft Farben, Kleider
   und Sachen fürs Zimmer, die Krone bestimmt Wetter und Jahreszeit.
-* **Die Bilder** sind Papierteile auf neun Bögen (`a-….webp`, Plan in
+* **Die Bilder** sind Papierteile auf zehn Bögen (`a-….webp`, Plan in
   `reitplatz-atlas.js`), von `reitplatz-figuren.js` an Gelenken bewegt. Haar,
   Mähne und Kleider färbt die Zeichenfläche beim Malen um (`B.ton`). Ist ein
   Gerät zu langsam, sinkt die Auflösung (`B.guete`). Neue Bilder oder Klänge

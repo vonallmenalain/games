@@ -178,7 +178,7 @@
   /* ---------------------------------------------------------------- *
    *  Tag, Abend und Nacht wechseln von selbst
    * ---------------------------------------------------------------- */
-  const TAG = 330, ABEND = 42, NACHT = 300; // Sekunden
+  const TAG = 270, ABEND = 42, NACHT = 300; // Sekunden
   A.TAGESLAUF = { TAG, ABEND, NACHT };
   function tickTag(dt) {
     const s = st(), k = A.kap && A.kap.id;
@@ -192,9 +192,10 @@
       if (n.lang > NACHT && !R.redet()) A.nachtEnde();
       return;
     }
-    if (k === "nacht" || A.abend || A.ereignis || A.rennen || A.fest || A.hilfe || (A.kap && A.kap.still) || W.zeit < W.sperre || W.helden.some((h) => h.imLoch || h.gefangen || h.entzaubert)) return;
-    s.uhr = (s.uhr || 0) + dt;
-    if (s.uhr > TAG && !R.redet()) { s.uhr = TAG - 20; if (A.starte("abend")) s.uhr = 0; }
+    if (k === "nacht" || A.abend) return;
+    s.uhr = (s.uhr || 0) + dt; // die Sonne wandert auch, während etwas los ist; Abend wird es erst danach
+    if (s.uhr < TAG || A.ereignis || A.rennen || A.fest || A.hilfe || (A.kap && A.kap.still) || W.zeit < W.sperre || W.helden.some((h) => h.imLoch || h.gefangen || h.entzaubert)) return;
+    if (!R.redet()) { s.uhr = TAG - 6; if (A.starte("abend")) s.uhr = 0; }
   }
 
   /* ---------------------------------------------------------------- *

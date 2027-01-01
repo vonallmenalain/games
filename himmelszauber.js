@@ -396,10 +396,10 @@ window.HimmelSpiel = (wurzel, netz = null) => {
       laden(anteile) { knoepfe.forEach((k, i) => { const a = Math.round(anteile[i] * 100); if (k.dataset.a === String(a)) return; k.dataset.a = String(a); k.style.setProperty("--a", `${a}%`); k.classList.toggle("ist-leer", a < 100); }); },
       lernen(id) {
         if (!lernen(id)) return false;
-        const wort = { zauber: "Tipp auf eine Magie!", fels: "Vorsicht, fliegende Felsen!", gewitter: "Pass auf die Blitze auf!", knall: "Die Wolke explodiert! Flieg weg oder schütz dich!", abgeprallt: "Am Schutz prallt alles ab, auch Sterne!" }[id];
-        sage(wort, id === "zauber" ? 7000 : id === "knall" ? 5000 : 3600); B.sprich(id);
+        const wort = { zauber: "Tipp auf eine Magie!", fels: "Vorsicht, fliegende Felsen!", schuetze: "Der Felsen schiesst! Weich aus!", knall: "Die Wolke explodiert! Flieg weg oder schütz dich!", abgeprallt: "Am Schutz prallt alles ab, auch Sterne!" }[id];
+        sage(wort, id === "zauber" ? 7000 : ["knall", "schuetze"].includes(id) ? 5000 : 3600); B.sprich(id);
         if (id === "zauber") zeigen("ist-tipp", 7000);
-        if (id === "knall") (schutz ? [schutz] : knoepfe).forEach(rufen);
+        if (id === "knall" || id === "schuetze") (schutz ? [schutz] : knoepfe).forEach(rufen);
         return true;
       },
       wand() { sage(`Eine Wolkenwand! ${zweit ? "Zaubert" : "Zaubere"} sie weg!`, 4200); if (lernen("wand") || Math.random() < 0.25) B.sprich("wand"); knoepfe.forEach(rufen); },

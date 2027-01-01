@@ -48,7 +48,7 @@ export const SAETZE = {
   zauber: "Da ist etwas im Weg! Tipp auf eine Magie und such dir ein Bild aus.",
   wand: "Achtung, eine Wolkenwand! Zaubere sie weg!",
   fels: "Vorsicht, fliegende Felsen!",
-  gewitter: "Gewitterwolken! Pass auf die Blitze auf.",
+  schuetze: "Achtung, dieser Felsen schiesst kleine Knallwolken! Flieg weg, oder wehre sie mit einem Schild ab.",
   knall: "Achtung, diese Wolke explodiert gleich! Flieg schnell weg oder zaubere dir einen Schutz!",
   abgeprallt: "Am Schutz prallt alles ab. Auch die Sterne! Sammeln kannst du nachher wieder.",
   hundert: "Hundert Punkte! Du hast die Stufe geschafft! Möchtest du noch höher hinauf?",

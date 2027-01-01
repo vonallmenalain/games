@@ -17,6 +17,10 @@
  *   - Solange die Zauberbilder offen sind, läuft die Zeit ganz langsam.
  *   - Knallwolken sagen sich an: Sie blähen sich auf, und ein Kreis zeigt, wie
  *     weit es knallt. Wegfliegen, wegzaubern oder ein Schild – alles hilft.
+ *   - Manche Felsen schiessen kleine Knallwolken (schiessen). Der Felsen bleibt
+ *     dafür vorn stehen und holt sichtbar Luft; die Wolke fliegt dorthin, wo das
+ *     Tier gerade ist, und knallt dort. An einem Schild prallt sie ab, fliegt
+ *     zurück und zerlegt den Felsen, der sie geschossen hat.
  *   - Zu zweit fliegt man miteinander: Punkte zählen zusammen, und wer keine
  *     Herzen mehr hat, schwebt in einer Blase, bis das andere Tier sie berührt.
  *     Vorbei ist es erst, wenn beide darin sitzen. Die Schutz-Magie haben zu
@@ -59,11 +63,11 @@
    * pendel: welcher Teil der Wolken und Steine auf und ab schwebt.
    */
   const STUFEN = [
-    { v: [385, 500], luft: [400, 280], was: { sterne: 3, wolke: 5, stein: 5, tor: 1, fels: 3, gewitter: 0, knall: 2 }, pendel: 0.2 },
-    { v: [415, 535], luft: [370, 260], was: { sterne: 3, wolke: 5, stein: 5, tor: 2, fels: 3, gewitter: 0, knall: 3 }, pendel: 0.4 },
-    { v: [440, 570], luft: [340, 230], was: { sterne: 2, wolke: 4, stein: 4, tor: 3, fels: 3, gewitter: 5, knall: 3 }, pendel: 0.5 },
-    { v: [462, 600], luft: [325, 215], was: { sterne: 2, wolke: 4, stein: 5, tor: 3, fels: 4, gewitter: 1, knall: 4 }, pendel: 0.7 },
-    { v: [510, 670], luft: [290, 190], was: { sterne: 2, wolke: 3, stein: 4, tor: 4, fels: 4, gewitter: 3, knall: 4 }, pendel: 0.8 },
+    { v: [385, 500], luft: [400, 280], was: { sterne: 3, wolke: 5, stein: 5, tor: 1, fels: 3, schuetze: 3, knall: 2 }, pendel: 0.2 },
+    { v: [415, 535], luft: [370, 260], was: { sterne: 3, wolke: 5, stein: 5, tor: 2, fels: 3, schuetze: 3, knall: 3 }, pendel: 0.4 },
+    { v: [440, 570], luft: [340, 230], was: { sterne: 2, wolke: 4, stein: 4, tor: 3, fels: 3, schuetze: 4, knall: 3 }, pendel: 0.5 },
+    { v: [462, 600], luft: [325, 215], was: { sterne: 2, wolke: 4, stein: 5, tor: 3, fels: 4, schuetze: 4, knall: 4 }, pendel: 0.7 },
+    { v: [510, 670], luft: [290, 190], was: { sterne: 2, wolke: 3, stein: 4, tor: 4, fels: 4, schuetze: 5, knall: 4 }, pendel: 0.8 },
   ];
   // Die Himmel. Jede Stufe hat ihren eigenen (1 … 5); wer Stufe 3 geschafft
   // hat, sucht sich im Stall einen aus. bank: Farbe der Wolken vorn.
@@ -87,10 +91,17 @@
   // Zu zweit sammeln zwei und helfen einander. Darum gibt es die nächste Stufe
   // erst bei 200 Punkten (hundert für jedes Kind), und es ist mehr los: etwas schneller, etwas
   // dichter, mehr Felsen. Aus der Blase kommt man mit herzen zurück.
-  const PAAR = { ziel: 200, v: 1.1, luft: 0.62, fels: 1, herzen: 1, warten: 3 };
+  const PAAR = { ziel: 200, v: 1.1, luft: 0.62, fels: 1, herzen: 1, warten: 3, pause: 0.8 };
   // Eine Knallwolke: so weit reicht der Knall (gemalt und wirklich – auch hier
   // tut ein Streifen nicht weh), so lange vorher bläht sie sich auf.
-  const KNALL = { rand: 335, trifft: 292, lunte: 1.9, vor: 205 };
+  const KNALL = { rand: 335, trifft: 292, lunte: 1.9, vor: 205, sterne: 4 };
+  // Die kleine, die ein Felsen schiesst.
+  const KNALLKLEIN = { rand: 190, trifft: 160, sterne: 2 };
+  const knallVon = (o) => (o.klein ? KNALLKLEIN : KNALL);
+  // Der Felsen, der schiesst. Je Stufe: wie viele Schüsse, wie viele Sekunden
+  // dazwischen, wie schnell. holt: so lange holt er vor jedem Schuss Luft.
+  // mund: wo im Bild die Öffnung ist, von der Mitte aus.
+  const SCHUSS = { viel: [2, 2, 3, 3, 4], pause: [1.75, 1.6, 1.5, 1.35, 1.2], tempo: [560, 610, 660, 710, 770], holt: 0.8, mund: [-0.39, 0.09], rand: 165, nah: 260 };
   const BUNT = ["#ff5a6e", "#ff9f2e", "#ffe04a", "#4fd67c", "#43a9ff", "#a566f5"];
 
   const klemm = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -131,16 +142,16 @@
   // Masse der Hindernisse: Breite des Bildes, halbe Breite und Höhe der Fläche,
   // die zählt (kleiner als gemalt – ein Streifen tut nicht weh).
   const DING = {
-    "wolke-1": { w: 330, rx: 0.36, ry: 0.36 }, "wolke-2": { w: 340, rx: 0.36, ry: 0.36 }, gewitter: { w: 330, rx: 0.36, ry: 0.3 }, knallwolke: { w: 270, rx: 0.36, ry: 0.36 },
+    "wolke-1": { w: 330, rx: 0.36, ry: 0.36 }, "wolke-2": { w: 340, rx: 0.36, ry: 0.36 }, knallwolke: { w: 270, rx: 0.36, ry: 0.36 },
     "stein-1": { w: 230, rx: 0.38, ry: 0.4 }, "stein-2": { w: 165, rx: 0.34, ry: 0.42 }, "stein-3": { w: 270, rx: 0.4, ry: 0.36 },
-    fels: { w: 170, rx: 0.42, ry: 0.42 },
+    fels: { w: 170, rx: 0.42, ry: 0.42 }, schuetze: { w: 290, rx: 0.38, ry: 0.36 },
     stern: { w: 74 }, kristall: { w: 76 }, herz: { w: 118 },
   };
   const alleBilder = [...Object.keys(DING), "eis", "welle", "wolkenbank"];
   // Was über die Leitung geht, geht als Zahl: die Stelle in diesen Listen. Beide
   // Tablets haben dieselbe Fassung – neue Einträge trotzdem nur hinten anhängen.
-  const BILDER = ["wolke-1", "wolke-2", "gewitter", "knallwolke", "stein-1", "stein-2", "stein-3", "fels", "stern", "kristall", "herz"];
-  const ARTEN = ["stern", "kristall", "herz", "wolke", "stein", "fels", "gewitter", "knall", "watte"];
+  const BILDER = ["wolke-1", "wolke-2", "schuetze", "knallwolke", "stein-1", "stein-2", "stein-3", "fels", "stern", "kristall", "herz"];
+  const ARTEN = ["stern", "kristall", "herz", "wolke", "stein", "fels", "schuetze", "knall", "watte"];
   const WIE = ["weg", "spuelt", "platzt", "schmilzt", "schnee", "klirrt", "glitzer", "wirbelt", "prallt", "faellt"];
   const SCHILDE = ["", "magie", "blase", "feuer", "eis", "bogen"];
   const EREIGNIS = { ding: 1, geloest: 2, watte: 3, eis: 4, weg: 5, knall: 6, warnung: 7, zauber: 8, bahn: 9, kristall: 10, herz: 11, wand: 12 };
@@ -153,6 +164,7 @@
     const LEITER = ICH === 0;
     const BREIT = ZWEI ? 305 : 345; // so breit ist das Bild eines Tiers in der Welt
     const KLEIN = BREIT / 345;
+    const PAUSE = SCHUSS.pause[stufe - 1] * (ZWEI ? PAAR.pause : 1); // zwischen zwei Schüssen
     const ziel = ZWEI ? PAAR.ziel : ZIEL;
     const S = STUFEN[stufe - 1]; const LUFT = HIMMEL[himmelNr - 1];
     const x = leinwand.getContext("2d", { alpha: false });
@@ -173,7 +185,7 @@
       P, t: 0, weg: 0, wegZiel: null, punkte: 0, meine: 0, deine: 0, wunsch: 1, dort: 1, beide: 0, v: S.v[0], naechstes: 620, wandBei: 9500,
       turbo: 0, bahn: null, zeit: 1, menue: false, lehre: 0,
       dinge: [], effekte: [], funken: [], texte: [], warnungen: [],
-      gefeiert, wand: 0, letztes: "", herzBei: 6000, kristallBei: 6000, tasten: new Set(), beben: 0, blitz: 0, ende: false,
+      gefeiert, wand: 0, letztes: "", herzBei: 6000, kristallBei: 6000, tasten: new Set(), beben: 0, ende: false,
     };
     const frei = () => P.filter((p) => !p.blase);
     const eines = () => eins(frei()) || P[0]; // irgendein Tier, das noch fliegt
@@ -333,13 +345,14 @@
         bei.lernen("fels");
         return 520 + n * 120;
       },
-      gewitter(x0) {
-        const hoch = Math.random() < 0.75;
-        ding("gewitter", x0 + 60, hoch ? zufall(0.14, 0.26) * H : zufall(0.36, 0.48) * H, { art: "gewitter", takt: zufall(0, 1.4), strahl: Math.min(420, H * 0.42) });
-        const y = hoch ? H * 0.78 : H * 0.14;
-        for (let i = 0; i < 2; i += 1) stern(x0 + 10 + i * 95, y);
-        bei.lernen("gewitter");
-        return 440;
+      // Der Felsen, der schiesst. Solange er vorn stehen bleibt, kommt sonst nichts nach.
+      schuetze(x0) {
+        // Der erste kommt in der Mitte: Oben steht dann noch, was zu tun ist.
+        const y = R.felsen ? zufall(oben() + 140, unten() - 140) : H * zufall(0.48, 0.6); R.felsen = true; const n = SCHUSS.viel[stufe - 1] + (ZWEI ? 1 : 0);
+        ding("schuetze", x0, y, { art: "schuetze", y0: y, welle: zufall(30, 60), schuesse: n, takt: -0.3 });
+        // Zwischen den Schüssen kommen Sterne vorbei: Wer sich traut, holt sie.
+        for (let i = 0; i < n * (ZWEI ? 2 : 1); i += 1) stern(x0 + 260 + R.v * PAUSE * (ZWEI ? i / 2 : i) + zufall(0, 120), zufall(oben() + 40, unten() - 40));
+        return 460 + R.v * (PAUSE * n + 0.3);
       },
       // Die Knallwolke steht oben oder unten: Auf der anderen Seite ist immer Platz.
       knall(x0) {
@@ -372,9 +385,10 @@
       if (!R.letztes) was = "sterne";
       else if (R.erste === undefined) { was = "erste"; R.erste = true; }
       else if (!R.knallDa && R.punkte >= 12) { was = "knall"; R.knallDa = true; }
+      else if (!R.schuetzeDa && R.punkte >= 22) { was = "schuetze"; R.schuetzeDa = true; }
       else if (R.weg > R.wandBei) { was = "wand"; R.wandBei = R.weg + zwischen(11000, 8000, Math.min(1, f)); }
       else {
-        const g = Object.entries(S.was).filter(([n]) => n !== R.letztes && !(stufe === 1 && (n === "fels" || n === "tor" || n === "knall") && R.punkte < 30));
+        const g = Object.entries(S.was).filter(([n]) => n !== R.letztes && !(stufe === 1 && (n === "fels" || n === "tor" || n === "knall" || n === "schuetze") && R.punkte < 30));
         let w = Math.random() * g.reduce((s, [, a]) => s + a, 0);
         was = g.find(([, a]) => { w -= a; return w < 0; })?.[0] || "sterne";
       }
@@ -387,8 +401,8 @@
     }
 
     // --- Hindernisse lösen ------------------------------------------------------------
-    const istWolke = (o) => o.art === "wolke" || o.art === "gewitter" || o.art === "knall";
-    const istStein = (o) => o.art === "stein" || o.art === "fels";
+    const istWolke = (o) => o.art === "wolke" || o.art === "knall";
+    const istStein = (o) => o.art === "stein" || o.art === "fels" || o.art === "schuetze";
     const imWeg = (o) => (istWolke(o) || istStein(o)) && !o.geloest;
     function loesen(o, wie, n = 1, p = MEIN) {
       if (o.geloest || spiegel) return false;
@@ -445,30 +459,77 @@
         return;
       }
       o.lunte -= dt;
-      if (Math.random() < 0.5) funke(o.x + zufall(-70, 70), o.y + zufall(-60, 60), { farbe: eins(["#ffd23c", "#ff8a2b", "#ffffff"]), vx: R.v * -0.6, vy: zufall(-220, -40), gross: zufall(14, 30), dauer: 0.45 });
+      if (o.klein) { if (Math.random() < 0.6) funke(o.x + 40, o.y + zufall(-16, 16), { farbe: eins(["#ff9fb4", "#ffd257", "#ffffff"]), vx: 120, vy: zufall(-40, 40), gross: zufall(30, 56), dauer: 0.4 }); } else if (Math.random() < 0.5) funke(o.x + zufall(-70, 70), o.y + zufall(-60, 60), { farbe: eins(["#ffd23c", "#ff8a2b", "#ffffff"]), vx: R.v * -0.6, vy: zufall(-220, -40), gross: zufall(14, 30), dauer: 0.45 });
       if (o.lunte <= 0) explodieren(o);
     }
     function explodieren(o) {
       if (o.geloest) return;
       melde("knall", o);
       o.geloest = "platzt"; o.gt = 0;
-      B.klang("knall"); R.beben = Math.max(R.beben, 0.4);
-      const { x: ex, y: ey } = o;
-      effekt({ dauer: 0.6, ex, ey, upd(dt) { this.ex -= R.v * dt; }, mal() {
-        const u = this.t / this.dauer; const r = KNALL.rand * (0.35 + 0.75 * Math.sqrt(u)); const g = x.createRadialGradient(this.ex, this.ey, r * 0.1, this.ex, this.ey, r);
-        g.addColorStop(0, "#fffbe0"); g.addColorStop(0.35, "#ffd257"); g.addColorStop(0.7, "rgba(255,110,120,0.75)"); g.addColorStop(1, "rgba(255,110,190,0)");
-        x.globalAlpha = 1 - u; x.fillStyle = g; x.beginPath(); x.arc(this.ex, this.ey, r, 0, 7); x.fill();
-        x.strokeStyle = "#ffffff"; x.lineWidth = 16 * (1 - u); x.beginPath(); x.arc(this.ex, this.ey, r * 0.92, 0, 7); x.stroke(); x.globalAlpha = 1;
-      } });
-      spritz(ex, ey, 14, { farbe: ["#ff9fd2", "#ffc27a", "#ffffff", "#d99bff"], kraft: 760, gross: 88, dauer: 0.8, rand: 50 });
-      spritz(ex, ey, 10, { farbe: BUNT, kraft: 900, gross: 24, dauer: 1 });
+      const { x: ex, y: ey } = o; const M = knallVon(o);
+      knallBild(o);
       // Aus dem Knall fliegen Sterne – sie warten auf die, die gut aufgepasst haben.
-      if (LEITER) for (let i = 0; i < 4; i += 1) { const w = -1 + i * 0.66 + zufall(-0.12, 0.12); const q = stern(ex, ey); q.vx = Math.cos(w) * 1150; q.vy = Math.sin(w) * 900; q.flug = true; }
+      if (LEITER) for (let i = 0; i < M.sterne; i += 1) { const w = (o.klein ? -0.35 + i * 0.7 : -1 + i * 0.66) + zufall(-0.12, 0.12); const q = stern(ex, ey); q.vx = Math.cos(w) * 1150; q.vy = Math.sin(w) * 900; q.flug = true; }
       for (const p of frei()) {
         if (p.fern) continue;
-        if (Math.hypot(p.x - ex, p.y - ey) > KNALL.trifft) continue;
-        if (p.schutz) { p.schutz.stoss = 0.5; punkt(2); text(p.x, p.y - 130, "Geschützt!", "#c8ffdf"); B.klang("gutgemacht"); } else if (!(R.turbo > 0) && !R.bahn) autsch(p, null);
+        if (Math.hypot(p.x - ex, p.y - ey) > M.trifft) continue;
+        if (p.schutz) { p.schutz.stoss = 0.5; punkt(o.klein ? 1 : 2); text(p.x, p.y - 130, "Geschützt!", "#c8ffdf"); B.klang("gutgemacht"); } else if (!(R.turbo > 0) && !R.bahn) autsch(p, null);
       }
+    }
+    function knallBild(o) {
+      const ex = o.x; const ey = o.y; const { rand } = knallVon(o); const k = o.klein ? 0.6 : 1;
+      B.klang(o.klein ? "paff" : "knall"); R.beben = Math.max(R.beben, o.klein ? 0.15 : 0.4);
+      effekt({ dauer: o.klein ? 0.45 : 0.6, ex, ey, upd(dt) { this.ex -= R.v * dt; }, mal() {
+        const u = this.t / this.dauer; const r = rand * (0.35 + 0.75 * Math.sqrt(u)); const g = x.createRadialGradient(this.ex, this.ey, r * 0.1, this.ex, this.ey, r);
+        g.addColorStop(0, "#fffbe0"); g.addColorStop(0.35, "#ffd257"); g.addColorStop(0.7, "rgba(255,110,120,0.75)"); g.addColorStop(1, "rgba(255,110,190,0)");
+        x.globalAlpha = 1 - u; x.fillStyle = g; x.beginPath(); x.arc(this.ex, this.ey, r, 0, 7); x.fill();
+        x.strokeStyle = "#ffffff"; x.lineWidth = 16 * k * (1 - u); x.beginPath(); x.arc(this.ex, this.ey, r * 0.92, 0, 7); x.stroke(); x.globalAlpha = 1;
+      } });
+      spritz(ex, ey, o.klein ? 7 : 14, { farbe: ["#ff9fd2", "#ffc27a", "#ffffff", "#d99bff"], kraft: 760 * k, gross: 88 * k, dauer: 0.8 * k, rand: 50 * k });
+      spritz(ex, ey, o.klein ? 5 : 10, { farbe: BUNT, kraft: 900 * k, gross: 24, dauer: k });
+    }
+
+    // --- Der Felsen, der schiesst ---------------------------------------------------------
+    // Beide Tablets lassen ihn stehen und Luft holen; den Schuss setzt nur, wer eröffnet hat.
+    function schiessen(o, dt) {
+      if (o.eis || R.ende) return;
+      if (!o.da) {
+        if (o.x > K - SCHUSS.rand) return;
+        o.da = true;
+        if (bei.lernen("schuetze")) R.lehre = 4;
+      }
+      if (o.x - Math.max(0, ...frei().map((p) => p.x)) < SCHUSS.nah || R.turbo > 0 || R.bahn) o.schuesse = 0;
+      // So schnell wie das Tier – hat er nichts mehr, zieht er vorbei wie jeder Stein.
+      o.vx += ((o.schuesse > 0 ? R.v : 0) - o.vx) * Math.min(1, dt * 5);
+      o.stoss = Math.max(0, (o.stoss || 0) - dt);
+      if (o.schuesse <= 0) return;
+      o.takt += dt;
+      if (o.takt < PAUSE) return;
+      o.takt = 0; o.schuesse -= 1; o.stoss = 0.3;
+      const mx = o.x + SCHUSS.mund[0] * o.w; const my = o.y + SCHUSS.mund[1] * o.h;
+      B.klang("puff"); spritz(mx, my, 7, { farbe: ["#ffffff", "#ffd1dc", "#ffb0c4"], kraft: 260, gross: 60, dauer: 0.45, vx: -160 });
+      if (!LEITER) return;
+      const ziele = frei(); const p = ziele[(o.schuesse + ((o.nr || 0) >> 1)) % ziele.length]; if (!p) return;
+      const zeit = klemm((mx - p.x) / SCHUSS.tempo[stufe - 1], 1.25 - stufe * 0.03, 1.7);
+      ding("knallwolke", mx, my, { art: "knall", klein: true, w: 120, vx: (p.x - mx) / zeit + R.v, vy: (p.y - my) / zeit, lunte: zeit, ganz: zeit });
+    }
+    // Am Schild prallt eine kleine Knallwolke ab. Sie fliegt zu ihrem Felsen zurück.
+    function abwehren(o, p) {
+      const gratis = p.schutz.art === "magie"; // die Schutz-Magie kostet nichts
+      if (!loesen(o, "prallt", gratis ? 0 : 1, p)) return;
+      o.meins = true; p.schutz.stoss = 0.5;
+      text(p.x, p.y - 130, "Abgewehrt!", "#c8ffdf"); B.klang("abprall");
+    }
+    function zurueck(o, dt) {
+      if (o.zurueck === undefined) {
+        o.zurueck = R.dinge.find((q) => q.art === "schuetze" && !q.geloest && q.x > o.x) || null;
+        if (!o.zurueck) { o.vx = R.v + 1100; o.vy = (o.y - (o.vonY ?? o.y)) * 3 + zufall(-160, 160); }
+      }
+      const z = o.zurueck; let da = o.gt > (z ? 1.4 : 0.45);
+      if (z) { const dx = z.x - o.x; const dy = z.y - o.y; const d = Math.hypot(dx, dy) || 1; o.vx = (dx / d) * 1500 + R.v; o.vy = (dy / d) * 1500; if (d < 110 + 1500 * dt) da = true; }
+      if (!da) return;
+      knallBild(o); o.x = -9999;
+      if (z && o.meins) loesen(z, "platzt", 1, MEIN);
     }
 
     // --- Zauber ---------------------------------------------------------------------
@@ -520,7 +581,7 @@
           if (!istStein(o) || o.geloest) return;
           const dx = this.wx - o.x; const dy = this.wy - o.y; const d = Math.hypot(dx, dy);
           if (d < 200) { if (loesen(o, "wirbelt", 1, p)) einwirbeln(o, this); }
-          else if (d < 520) { o.x += (dx / d) * 420 * dt; o.y += (dy / d) * 420 * dt; o.y0 = o.y; }
+          else if (d < 520) { const sog = (dy / d) * 420 * dt; o.x += (dx / d) * 420 * dt; o.y += sog; if (o.welle) o.y0 += sog; }
         });
         funke(this.wx + zufall(-120, 120), this.wy + zufall(-200, 220), { farbe: "#efeaff", vy: -260, vx: zufall(-200, 200), gross: 24, dauer: 0.5 });
       }, mal() {
@@ -662,7 +723,7 @@
       let rutsch = 0;
       if (R.wegZiel !== null) { R.wegZiel += R.v * dt; rutsch = (R.wegZiel - R.weg) * Math.min(1, dt * 2.5); }
       R.weg += R.v * dt + rutsch;
-      R.beben = Math.max(0, R.beben - dtEcht); R.blitz = Math.max(0, R.blitz - dtEcht);
+      R.beben = Math.max(0, R.beben - dtEcht);
       P.forEach((p) => bewegen(p, dt, dtEcht));
 
       if (LEITER && !R.ende && R.weg > R.naechstes) setzen();
@@ -688,7 +749,7 @@
           if (p) { melde("weg", o); o.x = -999; punkt(1, p.x + 60, p.y - 90); B.klang("gutgemacht"); spritz(p.x + 60, p.y, 8, { farbe: ["#ff9fd2", "#ffd1ea"], kraft: 280, gross: 44 }); }
           continue;
         }
-        if (o.art === "gewitter") gewittern(o, dt);
+        if (o.art === "schuetze") schiessen(o, dt);
         if (o.art === "knall") knistern(o, dt);
         if (o.lehrt && o.x < K * 0.66 && !o.gesagt) { o.gesagt = true; if (bei.lernen("zauber")) R.lehre = 7; }
         for (const p of fliegt) { if (o.geloest) break; stossen(o, p); }
@@ -777,7 +838,7 @@
       if (o.eis) { if (nah < 1.1) { loesen(o, "klirrt", 0); B.klang("klirr"); } return; }
       const art = p.schutz?.art; const wild = R.turbo > 0 || R.bahn;
       if (nah >= (art ? (art === "eis" ? 1.75 : 1.45) : wild ? 1.5 : 1)) return;
-      if (o.art === "knall" && !wild) { explodieren(o); return; }
+      if (o.art === "knall" && !wild) { if (o.klein && art) abwehren(o, p); else explodieren(o); return; }
       if (!art && !wild) { autsch(p, o); return; }
       if (art === "eis" && istStein(o)) { einfrieren(o); B.klang("klirr"); return; }
       // Mit der Schutz-Magie gibt es dafür keine Punkte: Sie kostet ja nichts.
@@ -787,19 +848,12 @@
     }
     function wegbringen(o, dt) {
       o.gt += dt;
-      if (o.geloest === "weg") { o.vx += 2600 * dt; o.y += Math.sin(o.t * 7) * 60 * dt; }
+      if (o.klein && o.geloest === "prallt") zurueck(o, dt);
+      else if (o.geloest === "weg") { o.vx += 2600 * dt; o.y += Math.sin(o.t * 7) * 60 * dt; }
       else if (o.geloest === "faellt") { o.vy += 1500 * dt; o.vd = 2; }
       else if (o.geloest === "spuelt") { o.vx += 3000 * dt; o.vy += 700 * dt; o.vd = 4; }
       else if (o.geloest === "prallt") { if (!o.ab) { o.ab = true; o.vx = R.v + 900; o.vy = (o.y - (o.vonY ?? o.y)) * 3 + zufall(-160, 160); o.vd = 8; } }
       else if (o.geloest === "wirbelt" && o.um) { o.uw += 11 * dt; o.ur = Math.max(70, o.ur - 160 * dt) + (o.gt > 0.7 ? 1500 * dt * (o.gt - 0.5) : 0); o.x = o.um.wx + Math.cos(o.uw) * o.ur; o.y = o.um.wy + Math.sin(o.uw) * o.ur * 0.5 - o.gt * 180; o.dreh += 7 * dt; }
-    }
-    function gewittern(o, dt) {
-      o.takt += dt; if (o.takt > 2.5) o.takt = 0;
-      const an = o.takt > 1.95; o.warnt = o.takt > 1.15 && !an;
-      if (an && !o.an) { R.blitz = 0.16; if (o.x < W + 100) B.klang("donner"); o.zacken = Array.from({ length: 8 }, () => zufall(-46, 46)); }
-      o.an = an;
-      if (!an || R.turbo > 0 || R.bahn) return;
-      for (const p of frei()) if (!p.fern && !p.schutz && Math.abs(o.x - p.x) < 105 * KLEIN && p.y > o.y && p.y < o.y + o.h * 0.4 + o.strahl) autsch(p, null);
     }
 
     // --- Zeichnen ---------------------------------------------------------------------
@@ -829,7 +883,6 @@
         if (p.dreh) { x.save(); x.translate(p.x, p.y); x.rotate(p.w + p.dreh * p.t); x.drawImage(p.bild, -g / 2, -g / 2, g, g); x.restore(); } else x.drawImage(p.bild, p.x - g / 2, p.y - g / 2, g, g);
       }
       x.globalAlpha = 0.95; kachel(bankNah, R.weg * 1.15 * bewegt(), H + O + 320, 430); x.globalAlpha = 1;
-      if (R.blitz > 0 && !B.ruhig()) { x.globalAlpha = R.blitz * 2.2; x.fillStyle = "#f3ecff"; x.fillRect(0, -O, V, H + 2 * O); x.globalAlpha = 1; }
       x.textAlign = "center"; x.font = "900 54px Inter, system-ui, sans-serif"; x.lineJoin = "round";
       for (const q of R.texte) { x.globalAlpha = Math.min(1, (1 - q.t) * 2.5); x.lineWidth = 11; x.strokeStyle = "rgba(40,24,84,0.75)"; const yy = q.y - 40 - q.t * 90; x.strokeText(q.wort, q.x, yy); x.fillStyle = q.farbe; x.fillText(q.wort, q.x, yy); }
       x.globalAlpha = 1;
@@ -866,10 +919,10 @@
     // Wie weit es knallt – und innen, wie bald.
     function kreisMalen(o) {
       if (o.lunte === undefined || o.geloest || o.eis) return;
-      const u = klemm(1 - o.lunte / o.ganz, 0, 1); const p = 0.5 + 0.5 * Math.sin(o.t * (10 + u * 16));
-      x.fillStyle = "#ff5a3c"; x.globalAlpha = 0.1 + 0.08 * p; x.beginPath(); x.arc(o.x, o.y, KNALL.rand, 0, 7); x.fill();
-      x.globalAlpha = 0.2; x.beginPath(); x.arc(o.x, o.y, KNALL.rand * (0.3 + 0.7 * u), 0, 7); x.fill();
-      x.globalAlpha = 0.75 + 0.25 * p; x.strokeStyle = "#ffe36b"; x.lineWidth = 9; x.setLineDash([34, 26]); x.lineDashOffset = -o.t * 90; x.beginPath(); x.arc(o.x, o.y, KNALL.rand, 0, 7); x.stroke(); x.setLineDash([]); x.lineDashOffset = 0; x.globalAlpha = 1;
+      const { rand } = knallVon(o); const u = klemm(1 - o.lunte / o.ganz, 0, 1); const p = 0.5 + 0.5 * Math.sin(o.t * (10 + u * 16));
+      x.fillStyle = "#ff5a3c"; x.globalAlpha = 0.1 + 0.08 * p; x.beginPath(); x.arc(o.x, o.y, rand, 0, 7); x.fill();
+      x.globalAlpha = 0.2; x.beginPath(); x.arc(o.x, o.y, rand * (0.3 + 0.7 * u), 0, 7); x.fill();
+      x.globalAlpha = 0.75 + 0.25 * p; x.strokeStyle = "#ffe36b"; x.lineWidth = o.klein ? 7 : 9; x.setLineDash(o.klein ? [22, 18] : [34, 26]); x.lineDashOffset = -o.t * 90; x.beginPath(); x.arc(o.x, o.y, rand, 0, 7); x.stroke(); x.setLineDash([]); x.lineDashOffset = 0; x.globalAlpha = 1;
     }
     // Das Einhorn zieht eine Bahn aus Sternenlicht hinter sich her.
     function spurLegen(p, dt) {
@@ -920,19 +973,21 @@
         if (a <= 0) return;
       }
       const h = (o.w * img.height) / img.width;
-      if (o.art === "gewitter" && !o.geloest) blitzMalen(o, yy, h);
+      if (o.art === "schuetze" && o.da && !o.geloest && !o.eis) { schuetzeMalen(o, yy, h, img); return; }
       x.globalAlpha = a;
       if (o.dreh || g !== 1) { x.save(); x.translate(o.x, yy); if (o.dreh) x.rotate(o.dreh); x.scale(g, g); x.drawImage(img, -o.w / 2, -h / 2, o.w, h); x.restore(); }
       else x.drawImage(img, o.x - o.w / 2, yy - h / 2, o.w, h);
       if (o.eis && !o.geloest) { const e = skaliert("eis", 260); const b = Math.max(o.w, h) * 1.22; if (e) { x.globalAlpha = 0.72; x.drawImage(e, o.x - b / 2, yy - b * 0.48, b, b * 0.95); } }
       x.globalAlpha = 1;
     }
-    function blitzMalen(o, yy, h) {
-      const oben0 = yy + h * 0.3; const bis = o.y + h * 0.4 + o.strahl;
-      if (o.warnt) { x.globalAlpha = 0.35 + 0.35 * Math.abs(Math.sin(o.t * 16)); x.strokeStyle = "#ffe36b"; x.lineWidth = 7; x.setLineDash([20, 24]); x.beginPath(); x.moveTo(o.x, oben0); x.lineTo(o.x, bis); x.stroke(); x.setLineDash([]); x.globalAlpha = 1; }
-      if (!o.an || !o.zacken) return;
-      const zug = () => { x.beginPath(); x.moveTo(o.x, oben0); o.zacken.forEach((z, i) => x.lineTo(o.x + (i === 7 ? 0 : z), zwischen(oben0, bis, (i + 1) / 8))); x.stroke(); };
-      x.lineJoin = "round"; x.lineCap = "round"; x.globalAlpha = 0.45; x.strokeStyle = "#ffe36b"; x.lineWidth = 46; zug(); x.globalAlpha = 1; x.lineWidth = 19; x.strokeStyle = "#fff08a"; zug(); x.lineWidth = 7; x.strokeStyle = "#ffffff"; zug();
+    // Er holt Luft: wird dick, zittert, und im Mund glüht es. Beim Schuss ruckt er zurück.
+    function schuetzeMalen(o, yy, h, img) {
+      const u = o.schuesse > 0 ? klemm((o.takt - PAUSE + SCHUSS.holt) / SCHUSS.holt, 0, 1) : 0; const ruck = (o.stoss || 0) / 0.3;
+      x.save(); x.translate(o.x + ruck * 34 + u * Math.sin(o.t * 46) * 4, yy); x.rotate(0.05 * u - 0.1 * ruck); x.scale(1 + 0.1 * u - 0.14 * ruck, 1 + 0.14 * u + 0.06 * ruck);
+      x.drawImage(img, -o.w / 2, -h / 2, o.w, h);
+      const g = o.w * (0.22 + 0.34 * u + 0.3 * ruck);
+      x.globalAlpha = 0.35 * (o.schuesse > 0 ? 1 : 0) + 0.6 * Math.max(u, ruck); x.drawImage(punktBild("#ff6f9a"), SCHUSS.mund[0] * o.w - g / 2, SCHUSS.mund[1] * h - g / 2, g, g);
+      x.restore(); x.globalAlpha = 1;
     }
     function warnungMalen(w) {
       if (w.t < 0) return;
@@ -990,7 +1045,7 @@
     // stehen immer so da, wie sie beim Abschicken sind.
     const gz = Math.round;
     function zahlen({ art, o, zahlen: z }) {
-      if (art === "ding") return [o.nr, ARTEN.indexOf(o.art), BILDER.indexOf(o.bild), gz(o.x + R.weg), gz(o.y), gz(o.vx), gz(o.vy), gz(o.vd * 100), gz(o.dreh * 100), gz(o.t * 100), gz(o.w), gz(o.y0 || 0), gz(o.welle || 0), o.wand || 0, gz(o.schwebt || 0), (o.lehrt ? 1 : 0) + (o.flug ? 2 : 0) + (o.eis ? 4 : 0), gz((o.takt || 0) * 100), gz(o.strahl || 0), o.lunte === undefined ? 0 : gz(Math.max(0.01, o.lunte) * 100), gz((o.ganz || 0) * 100)];
+      if (art === "ding") return [o.nr, ARTEN.indexOf(o.art), BILDER.indexOf(o.bild), gz(o.x + R.weg), gz(o.y), gz(o.vx), gz(o.vy), gz(o.vd * 100), gz(o.dreh * 100), gz(o.t * 100), gz(o.w), gz(o.y0 || 0), gz(o.welle || 0), o.wand || 0, gz(o.schwebt || 0), (o.lehrt ? 1 : 0) + (o.flug ? 2 : 0) + (o.eis ? 4 : 0) + (o.klein ? 8 : 0), gz((o.takt || 0) * 100), gz(o.schuesse || 0), o.lunte === undefined ? 0 : gz(Math.max(0.01, o.lunte) * 100), gz((o.ganz || 0) * 100)];
       if (art === "warnung") return [gz(o.y), gz(o.t * 100), gz(o.dauer * 100)];
       return o ? [o.nr, ...z] : z;
     }
@@ -1006,7 +1061,7 @@
     function springen(weg) {
       const d = weg - R.weg; R.weg = weg; R.dinge.forEach((o) => { o.x -= d; });
       if (!LEITER) return;
-      R.naechstes = weg + 500; R.wandBei = weg + 5000; R.herzBei = weg + 3000; R.kristallBei = weg + 4000; R.letztes = "sterne"; R.erste = true; R.knallDa = true;
+      R.naechstes = weg + 500; R.wandBei = weg + 5000; R.herzBei = weg + 3000; R.kristallBei = weg + 4000; R.letztes = "sterne"; R.erste = true; R.knallDa = true; R.schuetzeDa = true;
     }
     function hoeren([kopf, tier, ...ereignisse]) {
       const [lauf, dort, gehoert, weg, breite, wunsch, meine, deine] = kopf;
@@ -1057,13 +1112,12 @@
       spiegel = false;
       if (art === E.knall) explodieren(o);
     }
-    function dingHoeren([nr, art, bild, xw, y, vx, vy, vd, dreh, t, w, y0, welle, wand, schwebt, was, takt, strahl, lunte, ganz]) {
+    function dingHoeren([nr, art, bild, xw, y, vx, vy, vd, dreh, t, w, y0, welle, wand, schwebt, was, takt, schuesse, lunte, ganz]) {
       if (R.dinge.some((o) => o.nr === nr)) return;
-      const o = ding(BILDER[bild], xw - R.weg, y, { nr, w, art: ARTEN[art], vx, vy, vd: vd / 100, dreh: dreh / 100, t: t / 100, wand, schwebt, takt: takt / 100, strahl });
+      const o = ding(BILDER[bild], xw - R.weg, y, { nr, w, art: ARTEN[art], vx, vy, vd: vd / 100, dreh: dreh / 100, t: t / 100, wand, schwebt, takt: takt / 100, schuesse });
       if (welle) { o.y0 = y0; o.welle = welle; }
       if (lunte) { o.lunte = lunte / 100; o.ganz = ganz / 100; }
-      o.lehrt = Boolean(was & 1); o.flug = Boolean(was & 2); o.eis = Boolean(was & 4);
-      if (o.art === "gewitter") bei.lernen("gewitter");
+      o.lehrt = Boolean(was & 1); o.flug = Boolean(was & 2); o.eis = Boolean(was & 4); o.klein = Boolean(was & 8);
     }
 
     // --- Finger und Tasten ----------------------------------------------------------
