@@ -39900,8 +39900,8 @@ try {
   // --- 4g133. Rundlauf ----
   // Sechs rennen um den Tisch. An jedem Ende steht man an, und steht drüben niemand, kommt der eigene Ball zu einem
   // selbst. Drücken holt aus, Loslassen schlägt: kurz flach, lang hoch. Geprüft: Lernkurve und blinde Muster, die Regeln
-  // am Kern (Punkte, zu früh, zu lang, Hechtsprung, zu zweit, allein, Kerze), echte Finger, Maus und Tasten, und ob auf
-  // kleinen Bildschirmen Tisch, Ball und die eigene Figur ganz im Bild sind.
+  // am Kern (Punkte, zu früh, zu lang, Hechtsprung, zu zweit, allein, Kerze), wie lange man zu sechst wartet, echte Finger,
+  // Maus und Tasten, und ob auf kleinen Bildschirmen Tisch, Ball und die eigene Figur ganz im Bild sind – auch am Schluss.
   {
     const quelle = readFileSync(path.join(WURZEL, "rundlauf.js"), "utf8"), kern = new Function(`${quelle.slice(quelle.indexOf("// KERN-ANFANG"), quelle.indexOf("// KERN-ENDE"))}; return kern;`)(), { K, TU, HZ } = kern;
     // Schlagen, sobald der Ball da ist (davor: so viele Sekunden zu früh), mit fester Haltezeit
@@ -39947,6 +39947,20 @@ try {
     const wuerfe = (halten) => { let n = 0, s = 0; for (let nr = 1; nr <= 30; nr += 1) { const r = spiele(nr * 31, immer(halten)(), (S) => S.allein); n += r.S.raus; s += r.S.schlaege; } return n / Math.max(1, s); };
     const je = [wuerfe(0.06), wuerfe(0.42)]; pruefe(je[0] > je[1] * 1.5, `Rundlauf: Flache Bälle werfen nicht mehr Leute hinaus als hohe: ${JSON.stringify(je)}`);
 
+    // Der erste eigene Ball ist keine zwei Sekunden nach dem Start da, und zu sechst wartet man höchstens drei. Dabei fliegt nur
+    // der Ball der andern untereinander schnell, der zu einem selbst bleibt am Anfang gemütlich.
+    const warten = [], erster = [], zuMir = [];
+    for (let nr = 1; nr <= 60; nr += 1) {
+      const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 7919 + 13))), P = kern.pilotNeu({ guete: "geuebt", saat: nr + 1 }); let vor = null, ball = 0;
+      while (!S.aus && S.L.length === 6) {
+        for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); if (!S.aus) kern.schritt(S);
+        for (const e of S.ereignis) if (e.art === "klack" && e.id === 0) { if (vor !== null) warten.push((S.tick - vor) / HZ); vor = S.tick; }
+        if (S.ball && S.ball.nr !== ball) { ball = S.ball.nr; if (S.ball.an === 0) { if (!S.meine) erster.push(S.tick / HZ + S.ball.T); if (S.ball.von > 0) zuMir.push(S.ball.T); } } S.ereignis.length = 0;
+      }
+    }
+    const reihe = (l) => l.sort((a, b) => a - b), wartezeit = { median: reihe(warten)[warten.length >> 1], n: warten.length, erster: reihe(erster).at(-1), zuMir: reihe(zuMir)[0] };
+    pruefe(wartezeit.n > 20 && wartezeit.median <= 3 && wartezeit.erster <= 2 && wartezeit.zuMir >= 0.6, `Rundlauf: Zu sechst wartet man zu lange, der erste Ball kommt zu spät, oder er kommt zu schnell: ${JSON.stringify(wartezeit)}`);
+
     // Echte Finger, Maus und Tasten: Drücken holt sofort aus, Loslassen schlägt.
     const { kontext, seite } = await neueSeite({ width: 390, height: 664 }, { handy: true });
     await seite.goto(`${BASIS}/rundlauf`, { waitUntil: "load" });
@@ -39981,6 +39995,26 @@ try {
       }));
     }
     pruefe(sicht.every((r) => r.raus === 0 && r.tisch === 0 && r.figur === 0 && r.klein >= 38), `Rundlauf: Auf einem Bildschirm sind Tisch, Ball oder die eigene Figur nicht ganz zu sehen oder zu klein: ${JSON.stringify(sicht)}`);
+    // Woran es lag, sieht man an beiden Tischenden: Die eigene Figur (nur sie ist rot) verschwindet nicht hinter dem Tisch, und der Ball ist noch im Bild.
+    const enden = [];
+    for (const [width, height] of [[390, 664], [844, 390]]) {
+      await seite.setViewportSize({ width, height }); await seite.waitForTimeout(80);
+      enden.push(...await seite.evaluate(() => {
+        const G = window.LernappRundlauf, st = G.state, TU = G.kern.TU, c = document.querySelector(".rdl-canvas"), aus = []; G.stopLoop(); G.messen();
+        for (const [grund, ende, guete, saat] of [["spaet", 0, "neuling", 10], ["spaet", 1, "neuling", 4], ["lang", 0], ["lang", 1], ["luft", 0], ["luft", 1], ["nichts", 0], ["nichts", 1], ["netz", 0, "neuling", 7], ["netz", 1, "neuling", 6]]) {
+          G.halte(saat || 3 + ende); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.autopilot({ guete: guete || "koenner", saat: saat || 3 + ende }); G.losGehts(); let hand = false;
+          for (let n = 0; n < 2e4 && !st.endet; n += 1) {
+            const S = st.S, B = S.ball; if (!saat && !hand && S.tick > 300 && B?.an === 0 && S.ich.seite === ende && B.t < 0.05 && !S.holt) { hand = true; G.autopilot(false); if (grund !== "nichts") G.handle(TU.HOLEN); if (grund === "luft") G.handle(TU.SCHLAG); }
+            G.takt(1 / 60);
+          }
+          for (let n = 0; n < 72; n += 1) G.takt(1 / 60); G.zeichnen();
+          const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data, q = c.width / c.clientWidth; let rot = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 150 && d[i + 1] < 75 && d[i + 2] < 80) rot += 1;
+          const T = G.bild.tot, [x, y] = T ? G.zuBild(T.x, T.y, T.z) : [-1, -1]; aus.push([grund, ende, st.S.grund, st.S.grund === "netz" ? 1 - st.S.ich.seite : st.S.ich.seite, Math.round(rot / q / q), x > 0 && y > 0 && x < c.clientWidth && y < c.clientHeight]);
+        }
+        G.autopilot(false); return aus;
+      }));
+    }
+    pruefe(enden.length === 20 && enden.every(([grund, ende, war, wo, rot, ball]) => grund === war && ende === wo && rot >= 600 && ball), `Rundlauf: Am Schluss ist die eigene Figur oder der Ball nicht zu sehen (Grund, Tischende, war, wo, rote Bildpunkte, Ball im Bild): ${JSON.stringify(enden)}`);
     await kontext.close();
   }
   // Rundlauf: Ende.

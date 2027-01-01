@@ -12,7 +12,7 @@ export default {
     st.neuling = false;
     // Vorgespult bis kurz vor den Augenblick; danach läuft es im Takt des Bildes.
     st.stumm = true;
-    for (let n = 0; n < 30000 && st.S.tick < 2254 - 240 && !st.endet; n += 1) G.takt(1 / 60);
+    for (let n = 0; n < 30000 && st.S.tick < 2520 - 240 && !st.endet; n += 1) G.takt(1 / 60);
     st.stumm = false;
     st.punkte = -1;
     G.anfang(st.S);
@@ -29,7 +29,7 @@ export default {
     const id = window.requestAnimationFrame(() => {});
     for (let i = id - 6; i <= id; i += 1) window.cancelAnimationFrame(i);
     window.requestAnimationFrame = () => 0;
-    for (let n = 0; n < 9000 && !st.endet && st.S.tick < 2254; n += 1) G.takt(1 / 60);
+    for (let n = 0; n < 9000 && !st.endet && st.S.tick < 2520; n += 1) G.takt(1 / 60);
     G.zeichnen();
     window.__rdlSteht = true;
     return true;

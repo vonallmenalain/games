@@ -12228,6 +12228,10 @@ eigene Figur ist die rote, sonst trägt niemand Rot.
   jeder zweite Schlag, allein jeder – dann reicht ein flacher Ball nicht mehr zum
   Hinüberrennen. Von sechs Kindern bis zum Spiel gegen sich selbst braucht es
   darum keine weitere Regel.
+- **Wartezeit:** Der erste eigene Ball ist keine zwei Sekunden nach dem Start da,
+  zu sechst ist man im Mittel alle 2,5 bis 3 Sekunden wieder dran. Dafür spielen die
+  andern unter sich zügig (`unter`), der Ball zu einem selbst bleibt am Anfang
+  gemütlich (`zuMir`).
 - **Punkte:** je Schlag 1 (ganz hoch) bis 4 (flach), mal die Hitze des
   Ballwechsels, genau getroffen doppelt; je Hinauswurf 10, an jedem Ort 5 mehr;
   allein 5, 10, 15 … Die Tafel zeigt die drei Teile einzeln.
@@ -12238,14 +12242,17 @@ eigene Figur ist die rote, sonst trägt niemand Rot.
   Altersheim. Danach von vorn, schneller. Allein weiterzuspielen gibt mehr Punkte, wird aber
   mit jedem Ball schneller.
 - **Die andern** schlagen verschieden: normal, als Schmetterer (flach und hart),
-  mit Anschnitt (der Ball bleibt nach dem Aufsprung liegen) oder gemächlich hoch.
+  mit Anschnitt (zu einem selbst bleibt der Ball nach dem Aufsprung fast liegen)
+  oder gemächlich hoch.
   Wer hoch schlagen will, geht sichtbar tief in die Knie.
 - **Der Kern** rechnet 60 Schritte in der Sekunde und hält nie an. Das kurze
   Kleben des Balls am Schläger beim Treffer gibt es nur im Bild (`ballLage`),
   sonst liefe beim Zuschauen etwas anderes als beim Spielen.
 - **Das Bild** ist von Hand gezeichnet: eine eigene Lochkamera (`pw`, `pk`),
   hochkant der Länge nach, quer von der Seite; Figuren aus Gelenken mit Haltungen
-  (`haltungSpiel`, `haltungEnde`, `haltungAb`). Die Orte sind vorgemalt
+  (`haltungSpiel`, `haltungEnde`, `haltungAb`). Hochkant verdeckt der Tisch am
+  fernen Ende, was am Boden liegt: Dort hechtet und taumelt man nach hinten
+  hinaus (`hechten`, `taumeln`), damit man sieht, woran es lag. Die Orte sind vorgemalt
   (`bildVon`), bewegt wird nur, was sich bewegt.
 - **Startbilder:** `node scripts/filme-aufnehmen.mjs --standbild rundlauf`.
 
