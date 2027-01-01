@@ -5,24 +5,24 @@
  * lässt ihn nicht aus den Augen. Lässt man los (am Computer: klickt man),
  * springt sie schnurgerade hin und fegt alles weg, was ihre Bahn berührt.
  *
- * Ein Sprung ist einmal Lärm, egal ob eine Vase herunterfällt oder sieben.
- * Jeder laute Sprung vertreibt ein Schaf aus dem Traum nebenan; ist keines
- * mehr da, wacht dort jemand auf. Punkte: das erste Ding eines Sprungs zählt 1,
- * das zweite 2, das dritte 3 … – sieben auf einmal sind also 28.
+ * Jeder Sprung kostet einen Laserpunkt. Gesucht ist der Weg, der mit möglichst
+ * wenigen das ganze Zimmer leerräumt: Ist es leer, geht es ins nächste, und
+ * neue Punkte kommen dazu (NEU, höchstens MAX auf einmal). Ist keiner mehr da
+ * und es steht noch etwas, ist die Runde aus. Eine Uhr gibt es nicht.
+ * Punkte: das erste Ding eines Sprungs zählt 1, das zweite 2, das dritte 3 … –
+ * zwölf in einer einzigen Kette sind also 78.
  *
- * Ist das Zimmer leer, geht es ins nächste, und neue Schafe springen in den
- * Traum: so viele, wie ein guter Spieler für das Zimmer braucht (par), am
- * Anfang ein paar mehr, später weniger (ZUGABE). Übrige Schafe bleiben.
- * Sprünge ins Leere sind still, kosten aber Geduld: Wartet die Katze zu lange,
- * springt sie von selbst – auf den Punkt, wenn dort etwas zu holen ist, sonst
- * auf das nächste beste Ding.
+ * Die Ketten: Was weggefegt wird, fliegt in Sprungrichtung und landet je
+ * Stockwerk einen Platz weiter; worauf es fällt, das reisst es mit. Hohe
+ * Schränke kippen, wenn die Katze oben darauf springt, in Sprungrichtung, und
+ * stossen den nächsten um. Ein Wippbrett kippt auf die Seite, auf der etwas
+ * landet. Die Kugel rollt ihr Brett leer, fällt und rollt weiter, der
+ * Kronleuchter reisst mit, was unter ihm steht, am Zipfel des Tischtuchs kommt
+ * der ganze Tisch, und die Standuhr fällt beim kleinsten Schubs. Nur der
+ * Kaktus hält den Sprung auf.
  *
- * Jedes der acht Zimmer bringt etwas mit, das die Rechnung ändert: das
- * Tischtuch (am Zipfel kommt alles mit), den Globus (er rollt das Brett leer),
- * den Hund (den darf man nicht wecken), den Saugroboter (er fährt eine Vase
- * spazieren), den Leuchter (er reisst mit, was unter ihm steht), den Kaktus
- * (da ist der Sprung zu Ende) und den Wecker. Danach kommt alles gemischt.
- * Die Zimmer sind von Hand entworfen (KARTEN), gespiegelt wird gewürfelt.
+ * Die Zimmer stehen in KARTEN und SPAET, zu jedem der kürzeste Weg; gespiegelt
+ * wird gewürfelt. Die Prüfungen springen jeden dieser Wege nach.
  *
  * Der Kern (KERN-ANFANG bis KERN-ENDE) rechnet das Spiel in festen Schritten
  * und weiss nichts vom Bild. Er rechnet nur mit + − × ÷ und Wurzel: Die geben
@@ -51,267 +51,390 @@
     // Punkts mal FEIN, c = 1, solange er zu sehen ist, plus 2 × Zahl der
     // Sprünge (modulo 4). V: Tempo des Sprungs, DICK: halbe Katze, DING: halbes
     // Ding, MITTE: Mitte über dem Brett, SITZ: Mitte der sitzenden Katze.
-    const K = { TAKT_MS, EIN, B: 10, H: 12, FEIN: 50, X0: 0.95, SP: 1.35, V: 46, DICK: 0.3, DING: 0.42, MITTE: 0.46, SITZ: 0.52, G: 36, MAX: 9, START: 6, WECHSEL: 58, SPALTEN: 7 };
+    // WURF: so schnell fliegt zur Seite, was weggefegt wird – je Stockwerk, das
+    // es fällt, landet es damit einen Platz weiter. ROLL: Tempo der Kugel,
+    // NEIGE: wie schräg ein Wippbrett am Ende hängt.
+    const K = { TAKT_MS, EIN, B: 10, H: 12, FEIN: 50, X0: 0.95, SP: 1.35, V: 46, DICK: 0.3, DING: 0.42, MITTE: 0.46, SITZ: 0.52, G: 36, WURF: 3.5, ROLL: 7, NEIGE: 0.34, START: 7, MAX: 9, WECHSEL: 58, SPALTEN: 7, UHR: 4.7 };
     const REIHE = [1.95, 3.85, 5.75, 7.65, 9.55, 11.7], BODEN = REIHE[5];
     const spalte = (i) => K.X0 + i * K.SP;
-
-    // Die Zimmer: sechs Reihen, sieben Spalten. o Ding, _ leeres Brett, t Ding
-    // auf dem gedeckten Tisch (am linken Ende hängt der Zipfel), G Globus,
-    // K Kaktus, W Wecker, L Leuchter an der Decke, H Hund, R Saugroboter mit
-    // einem Ding (er fährt, so weit die Striche reichen). Reihe 4 sind Möbel,
-    // Reihe 5 ist der Boden.
+    // ---- Die Zimmer --------------------------------------------------------
+    // Sechs Reihen zu sieben Plätzen, von oben; gespiegelt wird beim Bauen.
+    // Reihe 0 bis 3 sind Bretter (0: dort hängt auch der Kronleuchter), 4 die
+    // Möbel, 5 der Boden.
+    //   o  ein Ding        _  ein leeres Stück Brett     .  nichts
+    //   s z  hoher Schrank mit einem Ding, , ; ohne (von seinem Dach bis zum Boden)
+    //   w -  Wippbrett mit und ohne Ding                 t  Tisch mit Tuch
+    //   G  Kugel   K  Kaktus   L  Kronleuchter   U  Standuhr
+    // Zu jedem Zimmer sein kürzester Weg: Ort für Ort, wohin die Katze springt.
+    // Jedes der ersten acht bringt etwas Neues, in der Reihenfolge von THEMEN:
+    // Schrank, Kugel, Tischtuch, Wippbrett, Kaktus, zwei Schränke, Standuhr,
+    // Kronleuchter. Danach SPAET, bunt gemischt und in zufälliger Tapete.
     const THEMEN = ["stube", "kueche", "porzellan", "studier", "bad", "musik", "atelier", "dach"];
     const KARTEN = {
-      stube: ["......./....ooo/......./.oooo../......./.......", "......./..oooo./......./......./.ooo.../......."],
-      kueche: ["......./.oooo../......./.....oo/.tttt../.......", "....oo./o....../.oo..../......./..tttt./o......", "..o.o../......./.o...o./......./..ttt../o......"],
-      studier: ["......./.Goooo./......./o...oo./.o...../..o....", "ooG..../......./...oo../......./.oooo../.......", "....ooG/.o...../......./..o.oo./......./...o..."],
-      porzellan: [".ooo.../.ooo.../.ooo.../......./....oo./.Hh....", "...oooo/...oooo/......./.oo..../oo...../....Hh.", "ooo..../......./ooo.oo./....oo./......./.Hh..oo"],
-      bad: ["......./.oo.oo./......./oo...oo/......./--R----", ".o...o./......./..ooo../......./.o...o./..-R-..", "....ooo/..o..../......./.o...../....oo./R---..."],
-      musik: ["...L.../oo...oo/..ooo../......./..ooo../.......", ".L...../....ooo/.oo..../....oo./.oo..../......o", "....L../oo...../...ooo./o....../...oooo/......."],
-      atelier: ["......./ooKoo../......./...oo../.o....o/..o....", "..ooo../......./oK.oo../......./..ooKo./o......", "o.....o/.oo.oo./...K.../.oo.oo./......./......."],
-      dach: [".ooo.../......o/..oWo../.....oo/.ooo.../.......", "o...ooo/.o...../..oW.../...o.oo/....o../o......", "ooo..../....oWo/oo...../...ooo./......./.o...oo"],
+      stube: [
+        ["......./.oo..../.ss..../.ss.oo./.ss..../.ss.ooo", [[3.18,4.71],[1.05,1]]],
+        ["......./oo...../..ss.../..ss.oo/..ss..o/..ss.oo", [[3.84,4.74],[0.7,3.21]]],
+        ["ooo..../...ss../...ss../...ss.o/...ss.o/...ss.o", [[5.22,2.86],[0.7,1.35]]],
+      ],
+      kueche: [
+        [".Go_o../..ss.oo/o.ss.../..ss.../..ss.../..ss.o.", [[1.68,1.43],[4.06,3.42]]],
+        ["oG...../..ooo../.,s.o../.ss...o/.,s..../.ss...o", [[2.89,5.29],[1.95,1]]],
+        [".Go..../..._ooo/.ooo.o./.o...../......./.o..o..", [[2.38,1],[9.3,11.4]]],
+        [".ooG.../_ooo.../o_o..o_/oo...../....oo./..o...o", [[7.64,9.4],[4.6,1.41]]],
+      ],
+      porzellan: [
+        ["oo...../ooo_.../oo...../......./.tttt../......o", [[8.93,11.38],[1.29,1.09]]],
+        ["..oo..o/...o_oo/......./....ooo/.tttt../.....o.", [[9.3,1.03],[3.08,1.5],[5.42,3.82]]],
+        [".ooo..o/o...s,./....ss./....s,./ttt.ss./...oss.", [[0.8,1.3],[9.3,1.5],[5.99,3.3]]],
+        ["ooo_.../..ooo../....oo./...ooo./...tttt/.......", [[0.95,1],[7.7,3.2],[4.26,11.1]]],
+      ],
+      studier: [
+        ["..www-./..w-w../.,,..../.ss.o../.ss..._/.,soo..", [[4.01,5.2],[4.73,1]]],
+        ["..wwww./...-w../oo.,.../...s.oo/...s.../.o.so..", [[4.64,5.2],[4.68,1.03]]],
+        [".www._./..www../.o_..../.._.s,./.o..ss./...oss.", [[3.85,1],[5.99,7.1],[4.71,11.4]]],
+      ],
+      bad: [
+        ["..oo.GK/..,,.../..ss.../..ss.../..ss.../.oss..o", [[3.29,3.3],[3.15,1.26]]],
+        ["...Gooo/..,s.../K.ss._o/..,s.../..ss..o/..ss...", [[5.31,1.89],[3.33,3.7]]],
+        [".....Go/..ooo../...s,../Ko.ss../.o.ss../...sso.", [[8.04,1],[4.64,5.2]]],
+      ],
+      musik: [
+        ["...oo../..,,;../..ssz../..,sz../..ssz../..sszUo", [[5.36,3.3],[5.57,1]]],
+        ["._o..../......./.,s..../.ss.;;./.ss.zz./.ssozzo", [[3.93,4.75],[3.27,1.03]]],
+        ["......./o.zz.../..zz,,./..zzss./..zzss./..zzss.", [[8.22,6.88],[5.99,5.2]]],
+        ["..._o../...ooo./.....;z/..s..z;/_.s..zz/..soozz", [[6.89,1],[7.57,5.59]]],
+      ],
+      atelier: [
+        [".ww-w../.ooo_../..,s.../..ss.../..ss.../.oss.Uo", [[3.16,4.7],[1.79,1.61]]],
+        [".....oo/.--ww../.....oo/..,,.../..ss.../.ossUo.", [[3.74,7.4],[8.69,1],[4.84,3.38]]],
+        ["..ww-w./..,s.../..ss.../..ss.../..ss.../.oss..U", [[8,1.04],[8.68,6.74]]],
+        ["_o..oo./..oooo./..,..../..s..../..s..../.Usooo.", [[7.24,1],[1.3,1.41],[7.62,4.9]]],
+      ],
+      dach: [
+        ["oo..L../w-.,,../...s,../oo.ss../...ss../..ossoo", [[4.64,3.39],[1.27,1.14]]],
+        ["--...L./.,,.o_o/.s,..oo/.ss..oo/.ss.o../.ss...o", [[3.71,3.65],[7.14,1.5]]],
+        ["o..L.../_ooo.oo/..s,.../o.ss.../..ss.../..ss...", [[5.44,5.31],[0.73,1.88],[9.3,3.53]]],
+        [".o..L../..,,.../..ss.../..,s.../o.ss.../.ossUoo", [[3.69,3.49],[2.68,1]]],
+      ],
     };
-    // Ab dem neunten Zimmer: alles gemischt, und enger.
     const SPAET = [
-      "ooo.Goo/......./oWo.ooo/......./.tttt../.....R-", ".L..ooo/....ooo/.oo.ooo/......./.oo.oK./o......", "oooo.../....Koo/oooo.../.....oo/..tttt./Hh.....",
-      "o.o.o.o/.o.W.o./o.o.o.o/.o...o./o.o.o.o/.......", "..L..../o....oo/.ooo.../.....Ko/.ooo..o/....Hh.", "Gooo.oo/......./..oW.oo/oo...../...tttt/R--....",
-      "ooo.ooo/ooo.ooo/...K.../.oo.oo./......./o-R-..o", "o.....o/oo...oo/.oo.oo./..oKo../...o.../Hh...oo", ".....L./ooo..../...oooo/.W...../o.ooooo/.......", "oo.oo.o/......./.oGoo../.....o./ooo.K.o/.......",
+      ["Gooo.../o..wwww/.s,..o./.ss..K./.,s._oo/.s,....", [[1.32,1],[2.9,5.54]]],
+      ["..-www./.s,..oo/.ss..o_/.ss.K../.ss..o_/.ss.o..", [[3.64,3.43],[6.26,1.09]]],
+      ["...._o./.....;z/..s,.zz/..ss.;;/o.ss.zz/..ss.zz", [[8.02,1],[7.34,3.3]]],
+      ["...ooo./..;z.s,/..zz.ss/..;z.s,/..z;.ss/..;zUss", [[7.28,1],[7.34,3.3],[6.31,1]]],
+      ["...Gooo/oo_o.o./.ss.oo./.s,..../.,s..oo/.,s.o..", [[4.46,1.84],[3.8,5.43]]],
+      ["...oooG/oooo.../....,s./.o..ss./o...ss./...osso", [[9.3,1.03],[5.99,5.2]]],
+      ["..oo.o_/...oo_o/..,,.oo/G.ss.../..ss..o/..ssoo.", [[8.1,1],[3.29,5.2],[4.8,1]]],
+      ["...L.../oo..oo_/ooo.oo./....,s./ooo.ss./...oss.", [[9.07,1.01],[0.72,3.7],[6.25,7.59]]],
+      [".L..ooo/.www.../o_o..../..s,..o/o.ss.../..ss.oo", [[3.95,6.69],[0.8,1.3],[9.3,1.5]]],
+      ["wwww.../...s,../oo.ss.o/_o.ss../...,s../.o.,sU.", [[2.54,1.75],[4.58,3.17]]],
+      [".www-.o/....ooo/....oo./.,,..../.ss..../.ss..U.", [[6.57,1],[7.32,6.52],[8.64,1.73]]],
+      ["...L.../_..ww../.ww-.,,/Kooo.s,/o.ttt,,/.o...ss", [[5.04,3.28],[8.93,11.4],[4.95,1.29]]],
+      ["oK...oo/.....s,/..._.ss/.Go..ss/o....s,/...ooss", [[8.53,1],[7.69,3.55],[0.99,1.3]]],
+      ["ww-...o/...-w-./.,s.ooo/.s,.zz./.ss.zz./.ss.z;o", [[3.98,4.86],[4,1.56],[9.3,1.11]]],
+      ["...K.w-/o.ss.../..ss;../..,sz../..ssz../..sszU.", [[9.3,1.4],[6.23,11.4]]],
+      ["G...L../..z.www/..z..,s/..z..ss/..z..ss/.o;..ss", [[6.79,1.1],[7.38,5.6]]],
+      ["...www-/K.oooo./..s.ooo/..s;;../..szz../.Usz;o.", [[5.7,1]]],
+      ["...Goo./....o../....o../.s,.ooo/.ss.ttt/.sso...", [[5.23,1],[9.3,11.4],[5.86,8.74]]],
+      ["--w..L./...wwww/.ss.._./.,sz;../.sszz../.sszz..", [[3.91,4.75],[7.89,1.18],[3.09,1.53]]],
+      ["..oo_o./.o..ooG/.oo.s,;/....ss;/o...s,z/.oU.ssz", [[2.97,1],[8.4,1.29],[8.74,5.66]]],
+      [".oooo../..ooo../.oooo../_o_.,,./.tttss./....s,.", [[5.88,1.19],[2.05,1.7],[7.76,6.67]]],
     ];
-    // Wie viele Schafe ein Zimmer über das Nötige hinaus bringt, und wie viele
-    // Sekunden die Katze höchstens wartet.
-    const ZUGABE = [0, 2, 2, 2, 2, 2, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, -1, -1, -1, -2], GEDULD = [5.6, 5.4, 5.1, 4.8, 4.5, 4.2, 4, 3.8, 3.6, 3.4, 3.2, 3, 2.8, 2.6, 2.4];
-    const aus = (l, i) => l[Math.min(i, l.length - 1)];
-    const geduldZu = (nr) => Math.round(aus(GEDULD, nr) * HZ);
+    // So viele neue Laserpunkte gibt es für ein leeres Zimmer, je Zimmer; die
+    // letzte Zahl gilt weiter. Zuerst reicht es auch für Umwege, am Schluss
+    // nur noch für den kürzesten Weg, und auch das nicht in jedem Zimmer.
+    const NEU = [0, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 2];
 
-    // Ein Zimmer aus seiner Karte. d: alles, was die Katze berühren kann.
-    // z: 0 steht, 1 in Bewegung, 2 weg. zaehlt: muss weg, damit das Zimmer leer ist.
+    const aus = (l, i) => l[Math.min(i, l.length - 1)];
+
+    // Ein Zimmer aus seiner Karte.
+    //   f: Flächen, auf denen etwas steht oder landet (Brett, Wippe, Möbel,
+    //      Dach und Fächer eines Schranks, Boden). gr: was zusammengehört.
+    //   s: was kippen kann (Schränke, Standuhren). z: 0 steht, 1 kippt, 2 liegt.
+    //   d: alles, was die Katze berühren kann. z: 0 steht, 1 fällt oder rollt,
+    //      2 weg, 3 rutscht auf dem Wippbrett, 4 kippt im Schrank mit.
+    //      zaehlt: muss weg, damit das Zimmer leer ist.
+    // Gebaut wird immer ungespiegelt, gespiegelt wird zum Schluss.
     function bauen(karte, thema, spiegel, z) {
-      const M = karte.split("/").map((r) => (spiegel ? [...r].reverse().join("") : r)), R = { karte, thema, spiegel, bretter: [], d: [], robo: null, par: 0 };
-      const ding = (art, x, y, o = {}) => { const q = { id: R.d.length, art, x, y, px: x, py: y, r: K.DING, m: K.MITTE, z: 0, zaehlt: art === "ding", vx: 0, vy: 0, spr: 0, warte: 0, brett: -1, sorte: Math.floor(z() * 1000), ...o }; R.d.push(q); return q; };
-      for (let r = 0; r < 6; r += 1) {
-        const Z = M[r]; let i = 0;
+      const M = karte.split("/"), R = { karte, thema, spiegel, f: [], s: [], d: [], zahl: 0 }, streu = wuerfel(karte.length * 31 + karte.charCodeAt(9) * 7 + karte.charCodeAt(20));
+      const flaeche = (art, x0, x1, y, o = {}) => { const f = { nr: R.f.length, art, x0, x1, y, s: -1, gr: R.f.length, mx: (x0 + x1) / 2, u: 0, dir: 0, spr: 0, tuch: false, von: 0, bis: 0, reihe: 0, ...o }; R.f.push(f); return f; };
+      const ding = (art, x, y, f, o = {}) => { const q = { id: R.d.length, art, x, y, px: x, py: y, r: K.DING, m: K.MITTE, z: 0, zaehlt: art === "ding", vx: 0, vy: 0, spr: 0, warte: 0, f: f ? f.nr : -1, gr: f ? f.gr : -1, ab: -1, auf: -1, s: -1, bx: x, by: y, prall: 0, sorte: Math.floor(z() * 1000), ...o }; R.d.push(q); return q; };
+      const rueck = () => (streu() * 2 - 1) * 0.07, boden = flaeche("boden", 0, K.B, BODEN);
+      // Schränke: s oder z Ding, Komma oder Strichpunkt leer, von der obersten Reihe bis zum Boden
+      for (const [voll2, leer] of [["s", ","], ["z", ";"]]) {
+        const drin2 = (c) => c === voll2 || c === leer; let i = 0;
         while (i < K.SPALTEN) {
-          const c = Z[i];
-          if (r === 5) {
-            if (c === "o") ding("ding", spalte(i), BODEN, { brett: -2 });
-            if (c === "H") ding("hund", spalte(i) + (spiegel ? -0.5 : 0.5) * K.SP, BODEN, { r: 0.62, m: 0.42, zaehlt: false });
-            if (c === "R") { let a = i, b = i; while (a > 0 && Z[a - 1] === "-") a -= 1; while (b < K.SPALTEN - 1 && Z[b + 1] === "-") b += 1; R.robo = { x: spalte(i), px: spalte(i), a: spalte(a) - 0.2, b: spalte(b) + 0.2, v: z() < 0.5 ? 1 : -1, id: ding("ding", spalte(i), BODEN - 0.36, { brett: -3 }).id }; }
-            i += 1; continue;
-          }
-          if (c === ".") { i += 1; continue; }
-          if (c === "L") { ding("leuchter", spalte(i), 1.75, { r: 0.62, m: 0, zaehlt: false }); i += 1; continue; }
-          let e = i; while (e + 1 < K.SPALTEN && Z[e + 1] !== "." && Z[e + 1] !== "L") e += 1;
-          const schrank = r < 4 && [M[r - 1], M[r + 1]].some((q, k) => q && !(k === 1 && r === 3) && !(k === 0 && r === 0) && q.slice(i, e + 1).split("").every((u) => u === "o") && (i === 0 || q[i - 1] === ".") && (e === K.SPALTEN - 1 || q[e + 1] === "."));
-          const y = REIHE[r] + (r === 4 || schrank ? 0 : (z() * 2 - 1) * 0.16), tuch = Z.slice(i, e + 1).includes("t"), b = { nr: R.bretter.length, reihe: r, von: i, bis: e, x0: spalte(i) - 0.62, x1: spalte(e) + 0.62, y, moebel: r === 4, tuch, schrank };
-          R.bretter.push(b);
-          for (let k = i; k <= e; k += 1) { const u = Z[k], x = spalte(k) + (z() * 2 - 1) * 0.09; if (u === "o" || u === "t") ding("ding", x, y, { brett: b.nr }); else if (u === "G") ding("globus", x, y, { brett: b.nr, zaehlt: true }); else if (u === "K") ding("kaktus", spalte(k), y, { brett: b.nr, zaehlt: false }); else if (u === "W") ding("wecker", spalte(k), y, { brett: b.nr, zaehlt: false, r: 0.36, m: 0.4 }); }
-          if (tuch) { const li = !spiegel; ding("zipfel", li ? b.x0 + 0.12 : b.x1 - 0.12, y + 1.45, { r: 0.4, m: 0.45, brett: b.nr, zaehlt: false }); }
+          if (!drin2(M[5][i])) { i += 1; continue; } let e = i; while (e + 1 < K.SPALTEN && drin2(M[5][e + 1])) e += 1; let r0 = 5; while (r0 > 0 && drin2(M[r0 - 1][i])) r0 -= 1;
+          const x0 = spalte(i) - 0.66, x1 = spalte(e) + 0.66, y = REIHE[r0], nr = R.s.length; R.s.push({ nr, art: "schrank", x0, x1, y, h: BODEN - y, w: x1 - x0, z: 0, dir: 0, px: 0, t: 0, pt: 0, v: 0, ende: 1, spr: 0, los: false, warte: 0, uhr: -1, von: i, bis: e, reihe: r0 });
+          for (let r = r0; r < 6; r += 1) { const f = flaeche(r === r0 ? "schrank" : "fach", x0, x1, r === 5 ? BODEN - 0.16 : REIHE[r], { s: nr, gr: 1000 + nr, von: i, bis: e, reihe: r }); for (let k = i; k <= e; k += 1) if (M[r][k] === voll2) ding("ding", spalte(k) + rueck(), f.y, f, { s: nr }); }
           i = e + 1;
         }
       }
-      R.par = par(R); return R;
+      for (let r = 0; r < 6; r += 1) {
+        const Z = M[r]; let i = 0;
+        while (i < K.SPALTEN) {
+          const c = Z[i], x = spalte(i);
+          if (c === "L") { ding("leuchter", x, 1.75, null, { r: 0.62, m: 0, zaehlt: true }); i += 1; continue; }
+          if (r === 5) {
+            if (c === "o") ding("ding", x + rueck(), BODEN, boden); if (c === "G") ding("kugel", x, BODEN, boden, { zaehlt: false }); if (c === "K") ding("kaktus", x, BODEN, boden, { zaehlt: false });
+            if (c === "U") { const nr = R.s.length, h = K.UHR; R.s.push({ nr, art: "uhr", x0: x - 0.46, x1: x + 0.46, y: BODEN - h, h, w: 0.92, z: 0, dir: 0, px: 0, t: 0, pt: 0, v: 0, ende: 1, spr: 0, los: false, warte: 0, uhr: -1, von: i, bis: i, reihe: 5 }); flaeche("schrank", x - 0.46, x + 0.46, BODEN - h, { s: nr, gr: 1000 + nr, von: i, bis: i, reihe: 3 }); R.s[nr].uhr = ding("uhr", x, BODEN, null, { s: nr, zaehlt: true, gr: 1000 + nr }).id; }
+            i += 1; continue;
+          }
+          const art = "ot_GK".includes(c) ? 1 : "w-".includes(c) ? 2 : 0; if (!art) { i += 1; continue; }
+          let e = i; while (e + 1 < K.SPALTEN && (art === 1 ? "ot_GK" : "w-").includes(Z[e + 1])) e += 1;
+          const tuch = Z.slice(i, e + 1).includes("t"), f = flaeche(art === 2 ? "wippe" : r === 4 ? "moebel" : "brett", spalte(i) - 0.62, spalte(e) + 0.62, REIHE[r], { tuch, von: i, bis: e, reihe: r });
+          for (let k = i; k <= e; k += 1) { const u = Z[k]; if (u === "o" || u === "t" || u === "w") ding("ding", spalte(k) + rueck(), f.y, f); else if (u === "G") ding("kugel", spalte(k), f.y, f, { zaehlt: false }); else if (u === "K") ding("kaktus", spalte(k), f.y, f, { zaehlt: false }); }
+          if (tuch) ding("zipfel", f.x0 + 0.12, f.y + 1.45, f, { r: 0.4, m: 0.45, zaehlt: false });
+          i = e + 1;
+        }
+      }
+      if (spiegel) { const um = (o) => { const a = K.B - o.x1; o.x1 = K.B - o.x0; o.x0 = a; }; for (const f of R.f) { um(f); f.mx = K.B - f.mx; const a = 6 - f.bis; f.bis = 6 - f.von; f.von = a; } for (const s of R.s) { um(s); const a = 6 - s.bis; s.bis = 6 - s.von; s.von = a; } for (const q of R.d) q.x = q.px = q.bx = K.B - q.x; }
+      R.zahl = R.d.filter((q) => q.zaehlt).length; return R;
     }
 
-    // Was eine gerade Bahn berührt (Katze halb so dick wie DICK). m: Maske der
-    // Dinge, die herunterkommen, mit allem, was mitgerissen wird; direkt: alles,
-    // was sie selbst berührt; halt: wo sie endet; gefahr: id von Hund oder Wecker.
+    // ---- Geometrie ---------------------------------------------------------
+    // Wie nah eine gerade Bahn an einem Ding vorbeiführt (die Katze halb so dick wie DICK): 0…1 oder −1
     function streif(q, x0, y0, x1, y1) {
       const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy, cy = q.y - q.m, t = l2 > 0 ? clamp(((q.x - x0) * dx + (cy - y0) * dy) / l2, 0, 1) : 0;
+      if (q.art === "uhr") { for (let i = 0; i <= 12; i += 1) { const u = i / 12, x = x0 + dx * u, y = y0 + dy * u; if (x > q.x - 0.72 && x < q.x + 0.72 && y > BODEN - K.UHR - 0.2) return u; } return -1; }
       const a = x0 + dx * t - q.x, b = y0 + dy * t - cy, R = q.r + K.DICK; return a * a + b * b <= R * R ? t : -1;
     }
-    function bahn(R, x0, y0, x1, y1) {
-      let halt = 1, gefahr = -1, stachel = false; const T = [];
-      for (const q of R.d) { if (q.z !== 0) continue; const t = streif(q, x0, y0, x1, y1); if (t < 0) continue; T.push([t, q]); if ((q.art === "hund" || q.art === "wecker") && t < halt) { halt = t; gefahr = q.id; stachel = false; } else if (q.art === "kaktus" && t < halt) { halt = t; gefahr = -1; stachel = true; } }
-      let m = 0, direkt = 0; const mit = (q) => { if (q.z === 0 && q.zaehlt) m |= 1 << q.id; }, rechts = x1 >= x0;
-      for (const [t, q] of T) {
-        if (t > halt) continue; direkt |= 1 << q.id; if (q.zaehlt) mit(q);
-        if (q.art === "zipfel") for (const o of R.d) if (o.brett === q.brett) mit(o);
-        if (q.art === "leuchter") for (const o of R.d) if (o.x > q.x - 1.5 && o.x < q.x + 1.5 && o.y > q.y) mit(o);
-        if (q.art === "globus") for (const o of R.d) if (o.brett === q.brett && (rechts ? o.x > q.x : o.x < q.x)) mit(o);
-      }
-      return { m, direkt, halt, gefahr, stachel };
+    const drin = (x, y) => [clamp(x, 0.7, K.B - 0.7), clamp(y, 1, BODEN - 0.3)];
+    const rest = (R) => { let n = 0; for (const q of R.d) if (q.zaehlt && q.z === 0) n += 1; return n; };
+    // Wie hoch eine Fläche an einer Stelle liegt (ein Wippbrett hängt schräg)
+    const hoehe = (f, x) => (f.u > 0 ? f.y + (x - f.mx) * f.dir * K.NEIGE * weich(f.u) : f.y);
+    // Ein Schrank kippt um seine untere Kante. Der Winkel steht als t = tan(θ/2)
+    // da: So braucht es kein sin und kein cos.
+    const winkel = (t) => { const n = 1 + t * t; return [2 * t / n, (1 - t * t) / n]; };
+    const ausSin = (s) => { const u = clamp(s, 0, 1); return u / (1 + Math.sqrt(Math.max(0, 1 - u * u))); };
+    // Wo ein Punkt eines Schranks nach dem Kippen ist
+    function gekippt(s, x, y, t = s.t) { const [si, co] = winkel(t), a = (x - s.px) * s.dir, b = BODEN - y; return [s.px + s.dir * (a * co + b * si), BODEN - (b * co - a * si)]; }
+    // Liegt ein Punkt im Körper eines (kippenden) Schranks? vor: wie weit vor der Front er noch zählt
+    function imSchrank(s, x, y, vor = 0, oben = 0, t = s.t) { const [si, co] = winkel(t), a = (x - s.px) * s.dir, b = BODEN - y, l = a * si + b * co, h = b * si - a * co; return l > 0 && l < s.h + oben && h > -vor && h < s.w; }
+    // Kann er auf diese Seite kippen, und wie weit? 0: nein. Er fällt bis auf den
+    // Boden, bis an die Wand, auf ein Möbel oder auf das, was schon liegt.
+    function spielraum(R, s, dir) {
+      const px = dir > 0 ? s.x1 : s.x0, wand = dir > 0 ? K.B - px : px; let si = Math.min(1, wand / s.h); if (si < 0.3) return 0;
+      for (const f of R.f) { if (f.art !== "moebel") continue; const a = dir > 0 ? f.x0 - px : px - f.x1, b = BODEN - f.y; if (a < -0.3) continue; const l = laenge(a, b); if (l < s.h) si = Math.min(si, Math.max(0, a) / l); }
+      for (const n of R.s) { if (n === s || n.z === 1) continue; const a = dir > 0 ? n.x0 - px : px - n.x1; if (n.z === 0 && a > -0.1 && !faellt(R, n, dir)) si = Math.min(si, beruehrt(s, n, a)); }
+      let t = ausSin(si); for (const n of R.s) if (n !== s && n.z === 2) t = Math.min(t, ruht(s, px, dir, n, n.t, t)); return winkel(t)[0] < 0.2 ? 0 : t;
     }
-    const zahl = (m) => { let n = 0; while (m) { m &= m - 1; n += 1; } return n; };
-    const voll = (R) => { let m = 0; for (const q of R.d) if (q.zaehlt && q.z === 0) m |= 1 << q.id; return m; };
-    const drin = (x, y) => [clamp(x, 0.7, K.B - 0.7), clamp(y, 0.55, BODEN - 0.3)];
-    // Alle Bahnen von einem Ding über ein zweites, mit etwas Spiel neben der Mitte.
-    function linien(R, L) {
-      const aus2 = []; const spiel = [0, -0.42, 0.42];
-      for (let i = 0; i < L.length; i += 1) for (let j = i; j < L.length; j += 1) {
-        const p = L[i], q = L[j], ay = p.y - p.m, by = q.y - q.m; let dx = q.x - p.x, dy = by - ay, l = laenge(dx, dy); if (i === j) { dx = 1; dy = 0; l = 1; } dx /= l; dy /= l;
-        for (const a of spiel) for (const b of spiel) for (const e of [1, 0.25]) { const [x0, y0] = drin(p.x - dy * a - dx * e, ay + dx * a - dy * e), [x1, y1] = drin(q.x - dy * b + dx * e, by + dx * b + dy * e), w = bahn(R, x0, y0, x1, y1); if (w.m && w.gefahr < 0 && !w.stachel) aus2.push({ x0, y0, x1, y1, m: w.m, n: zahl(w.m) }); }
-      }
-      return aus2.sort((a, b) => b.n - a.n);
-    }
-    // Mit wie wenigen Bahnen alles wegkommt: gierig, von den besten Anfängen aus.
-    function decken(R, B, breit = 14) {
-      const alles = voll(R); let best = null, l0 = 0;
-      for (const a of B) { if (l0 >= breit) break; l0 += 1; let rest = alles & ~a.m; const W = [a]; while (rest) { let g = null, n = 0; for (const b of B) { if (b.n <= n) break; const k = zahl(b.m & rest); if (k > n) { n = k; g = b; } } if (!g) return best; W.push(g); rest &= ~g.m; if (best && W.length >= best.length) break; } if (!rest && (!best || W.length < best.length)) best = W; }
-      return best;
-    }
-    function par(R) { const B = linien(R, R.d.filter((q) => q.z === 0 && (q.zaehlt || q.art === "zipfel" || q.art === "leuchter"))); return (decken(R, B, 24) || []).length; }
+    const faellt = (R, n, dir) => { const wand = dir > 0 ? K.B - n.x1 : n.x0; if (wand / n.h < 0.3) return false; for (const f of R.f) { if (f.art !== "moebel") continue; const a = dir > 0 ? f.x0 - n.x1 : n.x0 - f.x1; if (a > -0.3 && a < 0.45) return false; } return true; };
+    // Bei welchem Winkel (sin) ein kippender Schrank den nächsten stehenden berührt; über 1: gar nicht
+    const beruehrt = (s, n, a) => { const g = Math.max(0, a); if (g >= s.h) return 2; const hoch = Math.sqrt(s.h * s.h - g * g); return hoch <= n.h ? g / s.h : g / laenge(g, n.h); };
+    // Wie weit er kippen kann, bis seine Front auf dem liegt, was von n daliegt
+    function ruht(s, px, dir, n, nt, bis) { const P = { ...s, px, dir }; for (let t = 0.04; t < bis; t += 0.02) { const [si, co] = winkel(t); for (let i = 1; i <= 12; i += 1) { const l = s.h * i / 12; if (imSchrank(n, px + dir * l * si, BODEN - l * co, 0, 0, nt)) return Math.max(0, t - 0.02); } for (const [a, b] of [[0, 0], [n.h, 0]]) { const q = gekippt(n, n.dir > 0 ? n.x0 : n.x1, BODEN - a, nt); if (b === 0 && imSchrank(P, q[0], q[1], 0, 0, t)) return Math.max(0, t - 0.02); } } return bis; }
 
-    // Die Welt einer Runde: alles, was aus der Saat entsteht. zahl() würfelt.
-    function neueWelt(zahl) { return { saat: Math.floor(zahl() * 4294967296) >>> 0 }; }
-
-    // Das nächste Zimmer: zuerst der Reihe nach, dann gemischt, nie zweimal
-    // hintereinander dieselbe Karte oder dieselbe Tapete.
-    function zimmer(S, nr) {
-      const w = S.z, spiegel = w() < 0.5; if (nr < THEMEN.length) { const th = THEMEN[nr], l = KARTEN[th]; return bauen(l[Math.floor(w() * l.length)], th, spiegel, w); }
-      if (!S.stapel.length) S.stapel = SPAET.map((_, i) => i); const i = Math.floor(w() * S.stapel.length), [k] = S.stapel.splice(i, 1); let th = THEMEN[Math.floor(w() * 8)]; if (th === S.raum.thema) th = THEMEN[(THEMEN.indexOf(th) + 3) % 8];
-      return bauen(SPAET[k], th, spiegel, w);
+    // ---- Ereignisse, Sprünge, Ketten ---------------------------------------
+    const melde = (S, art, o) => { if (!S.probe) S.ereignis.push({ art, ...o }); };
+    // Ein Ding kommt ins Fliegen. vx, vy: der Stoss. ab: Worauf es stand, darauf fällt es nicht zurück.
+    function stoss(S, q, J, vx, vy, warte = 0) {
+      if (q.z !== 0 && q.z !== 4 && q.z !== 3) return; if (q.art === "uhr") { kippen(S, S.raum.s[q.s], vx < 0 ? -1 : 1, J, 1.1); return; }
+      q.z = 1; q.spr = J.id; q.warte = warte; q.vx = vx; q.vy = vy; q.ab = q.gr; q.auf = -1; q.prall = 0; if (q.zaehlt) { J.n += 1; J.offen += 1; }
+      if (q.art === "kugel") { q.auf = q.f; q.vx = (vx < 0 ? -1 : 1) * K.ROLL; q.vy = 0; if (q.f < 0) q.auf = -1; } melde(S, "weg", { id: q.id, was: q.art, spr: J.id });
     }
-    function neuerLauf(W) {
-      const S = {
-        W, z: wuerfel(W.saat), tick: 0, punkte: 0, aus: false, grund: "", ereignis: [], stapel: [], raum: null, kommt: null, alt: null, nr: 0,
-        // Die Katze: Mitte, vorige Lage, worauf sie ist, wohin sie schaut
-        x: 0, y: 0, px: 0, py: 0, halt: "boden", rechts: true, flug: null, pause: 0,
-        // Der Punkt
-        zx: 5, zy: 6, pzx: 5, pzy: 6, da: false, zahl: 0, wunsch: [],
-        schafe: K.START, geduld: 0, voll: 0, leer: 0, wechsel: 0, wach: 0, wachGrund: "",
-        spr: 0, sprung: new Map(), spruenge: 0, laut: 0, meiste: 0, gross: {}, zimmer: 0, scherben: 0,
-      };
-      S.raum = zimmer(S, 0); S.kommt = zimmer(S, 1); eintreten(S); S.px = S.x; S.py = S.y; return S;
-    }
-    function eintreten(S) { const sp = S.raum.spiegel, frei = (x) => !S.raum.d.some((q) => q.y > BODEN - 0.5 && Math.abs(q.x - x) < q.r + 0.55); S.x = sp ? K.B - 0.95 : 0.95; for (let i = 0; i < 60 && !frei(S.x); i += 1) S.x += sp ? -0.14 : 0.14; S.y = BODEN - K.SITZ; S.halt = "boden"; S.rechts = !sp; S.flug = null; S.pause = 0; S.wunsch.length = 0; S.voll = S.geduld = geduldZu(S.nr); }
-    // Schluss. Was danach kommt, ist nur noch Bild.
-    function ende(S, grund) { if (S.aus) return; S.aus = true; S.grund = grund; S.ereignis.push({ art: "ende", grund }); }
-    function wecken(S, grund) { if (S.wach) return; S.wach = S.tick; S.wachGrund = grund; S.wunsch.length = 0; S.ereignis.push({ art: "wach", grund }); }
-
-    // Einmal Lärm je Sprung: Ein Schaf läuft davon.
-    function laerm(S, J) { if (J.laut) return; J.laut = true; S.laut += 1; if (S.wach) return; S.schafe -= 1; S.ereignis.push({ art: "schaf", rest: S.schafe }); if (S.schafe <= 0) wecken(S, "laerm"); }
-    // Ein Ding kommt ins Rutschen. vx, vy: der Stoss.
-    function stoss(S, q, J, vx, vy, warte = 0) { if (q.z !== 0) return; q.z = 1; q.spr = J.id; q.warte = warte; q.vx = vx; q.vy = vy; if (q.zaehlt) { J.n += 1; J.offen += 1; } S.ereignis.push({ art: "weg", id: q.id, was: q.art, spr: J.id }); }
-    function getroffen(S, q, J, dx, dy) {
-      if (J.erst === 0) { J.erst = S.tick; S.geduld = S.voll; }
-      const R = S.raum, sx = dx >= 0 ? 1 : -1;
-      if (q.art === "hund" || q.art === "wecker") { S.ereignis.push({ art: q.art, id: q.id }); wecken(S, q.art); return true; }
-      if (q.art === "kaktus") { S.ereignis.push({ art: "miau", id: q.id }); laerm(S, J); S.pause = 26; return true; }
-      if (q.art === "zipfel") { q.z = 2; S.ereignis.push({ art: "tuch", id: q.id, brett: q.brett }); for (const o of R.d) if (o.brett === q.brett && o.z === 0) stoss(S, o, J, (q.x < o.x ? -1 : 1) * 3.2, -1.5, Math.round(Math.abs(o.x - q.x) * 2.5)); return false; }
+    // Es zerspringt: das k-te Ding eines Sprungs zählt k.
+    function bricht(S, q, J) { q.z = 2; if (!q.zaehlt) { melde(S, "krach", { id: q.id, was: q.art }); return; } J.k += 1; J.offen -= 1; J.punkte += J.k; S.punkte += J.k; S.scherben += 1; melde(S, "scherbe", { id: q.id, was: q.art, k: J.k, spr: J.id }); }
+    function getroffen(S, q, J, ux, uy) {
+      const R = S.raum, sx = ux >= 0 ? 1 : -1;
+      if (q.art === "kaktus") { melde(S, "miau", { id: q.id }); S.pause = 26; return true; }
+      if (q.art === "zipfel") { q.z = 2; melde(S, "tuch", { id: q.id, f: q.f }); const zu = q.x < R.f[q.f].mx ? -1 : 1; for (const o of R.d) if (o.f === q.f && o.z === 0) stoss(S, o, J, zu * K.WURF, -2, Math.round(Math.abs(o.x - q.x) * 2.5)); return false; }
       if (q.art === "leuchter") { stoss(S, q, J, 0, 0); return false; }
-      if (q.art === "globus") { stoss(S, q, J, sx * 10, 0); return false; }
-      const l = laenge(dx, dy) || 1; stoss(S, q, J, dx / l * 8.5 + (q.id % 3 - 1) * 0.7, dy / l * 5 - 4.2); return false;
+      if (q.art === "uhr" || q.art === "kugel") { stoss(S, q, J, sx, 0); return false; }
+      stoss(S, q, J, clamp(ux * 1.4, -1, 1) * K.WURF, -2); return false;
     }
+    // Ein Schrank beginnt zu kippen. v: Schwung von dem, der ihn anstösst
+    function kippen(S, s, dir, J, v = 0) {
+      if (s.z !== 0) return false; const t = spielraum(S.raum, s, dir); if (!t) { melde(S, "wackelt", { s: s.nr, dir }); return false; }
+      s.z = 1; s.dir = dir; s.px = dir > 0 ? s.x1 : s.x0; s.t = s.pt = 0; s.v = v; s.ende = t; s.spr = J.id; s.los = false; for (const q of S.raum.d) if (q.s === s.nr && q.z === 0) { q.z = 4; q.bx = q.x; q.by = q.y; } if (s.uhr >= 0) { J.n += 1; J.offen += 1; S.raum.d[s.uhr].spr = J.id; }
+      melde(S, "kippt", { s: s.nr, dir, was: s.art }); return true;
+    }
+    // Was im Schrank und darauf steht, fliegt in Kipprichtung heraus.
+    function ausleeren(S, s, J) { s.los = true; for (const q of S.raum.d) if (q.s === s.nr && q.z === 4 && q.art !== "uhr") stoss(S, q, J, s.dir * K.WURF, -1); }
+    function schraenke(S) {
+      const R = S.raum; for (const s of R.s) {
+        s.pt = s.t; if (s.z !== 1) continue; const J = S.sprung.get(s.spr); s.v += (1.1 + 11 * s.t) * DT; s.t = Math.min(s.ende, s.t + s.v * DT); const fertig = s.t >= s.ende;
+        for (const q of R.d) if (q.s === s.nr && q.z === 4 && q.art !== "uhr") [q.x, q.y] = gekippt(s, q.bx, q.by);
+        if (!s.los && (s.t > 0.15 || fertig)) ausleeren(S, s, J);
+        // Was im Weg steht, nimmt er mit; den nächsten Schrank stösst er um.
+        for (const q of R.d) if (q.z === 0 && q.s !== s.nr && q.art !== "zipfel" && q.art !== "uhr" && imSchrank(s, q.x, q.y - q.m, 0.34, 0.2)) stoss(S, q, J, s.dir * K.WURF, -2);
+        for (const n of R.s) { if (n === s || n.z !== 0) continue; const a = s.dir > 0 ? n.x0 - s.px : s.px - n.x1; if (a < -0.1) continue; const b = beruehrt(s, n, a); if (b > 1 || winkel(s.t)[0] < b) continue; if (kippen(S, n, s.dir, J, Math.max(0.5, s.v * 0.9))) s.ende = Math.max(s.t, Math.min(s.ende, ruht(s, s.px, s.dir, n, n.ende, s.ende))); }
+        if (S.auf === s.nr) { [S.x, S.y] = gekippt(s, S.lx, S.ly); S.y = Math.min(S.y, BODEN - K.SITZ); S.x = clamp(S.x, 0.7, K.B - 0.7); }
+        if (fertig) { s.z = 2; melde(S, "gefallen", { s: s.nr, was: s.art, v: s.v }); if (s.uhr >= 0) { const q = R.d[s.uhr]; [q.x] = gekippt(s, q.bx, BODEN - s.h * 0.6); bricht(S, q, J); } if (S.auf === s.nr) { S.auf = -1; if (s.ende > 0.72) { S.x = clamp(s.px + s.dir * (s.h + 0.55), 0.7, K.B - 0.7); S.y = BODEN - K.SITZ; S.halt = "boden"; } else S.halt = "schraeg"; } }
+      }
+    }
+    // Ein Wippbrett kippt auf die Seite, auf der etwas landet; was darauf steht, rutscht hinunter.
+    function wippen(S, f, dir, J) { if (f.u > 0) return; f.u = 0.001; f.dir = dir; f.spr = J.id; melde(S, "wippt", { f: f.nr, dir }); for (const q of S.raum.d) if (q.f === f.nr && q.z === 0) { q.z = 3; q.spr = J.id; q.vx = dir * 0.6; if (q.zaehlt) { J.n += 1; J.offen += 1; } } }
+    const seite = (f, x, sx) => (x < f.mx - 0.2 ? -1 : x > f.mx + 0.2 ? 1 : sx < 0 ? -1 : 1);
 
-    // Loslassen: Sie springt, sofort. Ist sie noch unterwegs, gleich danach.
-    function springen(S, x, y, selbst = false) {
-      const [zx, zy] = drin(x, y), l = laenge(zx - S.x, zy - S.y); if (l < 0.5) return;
-      S.spr += 1; S.spruenge += 1; const J = { id: S.spr, n: 0, k: 0, offen: 0, laut: false, erst: 0, punkte: 0, da: false }; S.sprung.set(J.id, J);
-      S.flug = { x0: S.x, y0: S.y, x1: zx, y1: zy, l, s: 0, J, selbst }; if (Math.abs(zx - S.x) > 0.05) S.rechts = zx > S.x; S.ereignis.push({ art: "sprung", selbst, l });
+    // Loslassen: Sie springt, sofort. Ist sie noch unterwegs, gleich danach. Jeder Sprung kostet einen Punkt.
+    function springen(S, x, y) {
+      const [zx, zy] = drin(x, y), l = laenge(zx - S.x, zy - S.y); if (l < 0.5 || S.vorrat <= 0) return;
+      S.spr += 1; S.spruenge += 1; S.vorrat -= 1; const J = { id: S.spr, n: 0, k: 0, offen: 0, punkte: 0, da: false }; S.sprung.set(J.id, J); S.auf = -1;
+      S.flug = { x0: S.x, y0: S.y, x1: zx, y1: zy, l, s: 0, J }; if (Math.abs(zx - S.x) > 0.05) S.rechts = zx > S.x; melde(S, "sprung", { l, rest: S.vorrat });
     }
-    // Wo sie landet: auf dem, was gleich darunter ist, sonst krallt sie sich an die Tapete.
-    function landen(S) {
-      const R = S.raum, y0 = S.y; S.flug = null; let y = 99, halt = "wand"; if (S.y > BODEN - 1.2) { y = BODEN; halt = "boden"; }
-      for (const b of R.bretter) if (S.x > b.x0 - 0.15 && S.x < b.x1 + 0.15 && b.y > S.y - 0.15 && b.y < S.y + 1.15 && b.y < y) { y = b.y; halt = "brett"; }
-      if (halt === "boden" && R.robo && Math.abs(S.x - R.robo.x) < 0.75 && R.d[R.robo.id].z !== 0) halt = "robo";
-      if (halt !== "wand") { const ny = y - K.SITZ - (halt === "robo" ? 0.36 : 0); if (R.d.some((q) => q.z === 0 && laenge(q.x - S.x, q.y - q.m - ny) < q.r + 0.33 && laenge(q.x - S.x, q.y - q.m - S.y) >= q.r + 0.3)) halt = "wand"; else S.y = ny; }
-      S.halt = halt; S.ereignis.push({ art: "landung", halt, y: S.y - y0 });
+    // Worauf sie an einer Stelle landet: das, was gleich darunter ist. null: Sie krallt sich an die Tapete.
+    function landeplatz(R, x, y) {
+      let best = null, h = 99; for (const f of R.f) { if (x < f.x0 - 0.15 || x > f.x1 + 0.15) continue; if (f.s >= 0 && R.s[f.s].z !== 0) continue; const k = hoehe(f, x); if (k > y - 0.15 && k < y + (f.art === "schrank" ? 1.3 : 1.15) && k < h) { h = k; best = f; } } return best && { f: best, y: h };
     }
+    function landen(S, J, ux) {
+      const R = S.raum, y0 = S.y, L = landeplatz(R, S.x, S.y); S.flug = null; J.da = true; S.auf = -1;
+      if (!L) { S.halt = "wand"; melde(S, "landung", { halt: "wand", y: 0 }); return; }
+      S.y = L.y - K.SITZ; S.halt = L.f.art === "boden" ? "boden" : "brett"; melde(S, "landung", { halt: S.halt, y: S.y - y0 });
+      // Steht dort noch etwas, ist es jetzt auch weg.
+      for (const q of R.d) if (q.z === 0 && q.art !== "zipfel" && q.art !== "uhr" && q.art !== "leuchter" && laenge(q.x - S.x, q.y - q.m - S.y) < q.r + 0.33) { if (q.art === "kaktus") { S.halt = "wand"; S.y = y0; getroffen(S, q, J, ux, 0); return; } stoss(S, q, J, (Math.abs(ux) > 0.25 ? (ux < 0 ? -1 : 1) : q.x < S.x ? -1 : 1) * K.WURF, -2); }
+      if (L.f.art === "schrank") { const s = R.s[L.f.s]; S.lx = S.x; S.ly = S.y; S.auf = s.nr; if (!kippen(S, s, kippSeite(s, S.x, ux), J)) S.auf = -1; }
+      if (L.f.art === "wippe") { wippen(S, L.f, seite(L.f, S.x, ux), J); S.auf = -2 - L.f.nr; }
+    }
+    // Er kippt dorthin, wohin sie springt; kommt sie steil von oben, auf die Seite, auf der sie landet.
+    const kippSeite = (s, x, ux) => (Math.abs(ux) > 0.25 ? (ux < 0 ? -1 : 1) : x < (s.x0 + s.x1) / 2 ? -1 : 1);
     function fliegen(S) {
       const F = S.flug, J = F.J, s0 = F.s, ux = (F.x1 - F.x0) / F.l, uy = (F.y1 - F.y0) / F.l; F.s = Math.min(F.l, F.s + K.V * DT);
       const ax = F.x0 + ux * s0, ay = F.y0 + uy * s0, bx = F.x0 + ux * F.s, by = F.y0 + uy * F.s, T = [];
       for (const q of S.raum.d) if (q.z === 0) { const t = streif(q, ax, ay, bx, by); if (t >= 0) T.push([t, q]); }
       T.sort((a, b) => a[0] - b[0] || a[1].id - b[1].id); S.x = bx; S.y = by;
       for (const [t, q] of T) if (q.z === 0 && getroffen(S, q, J, ux, uy)) { S.x = lerp(ax, bx, t) - ux * 0.35; S.y = lerp(ay, by, t) - uy * 0.35; [S.x, S.y] = drin(S.x, S.y); F.s = F.l; break; }
-      if (F.s >= F.l) { J.da = true; landen(S); }
+      if (F.s >= F.l) landen(S, J, ux);
     }
 
-    // Was unterwegs ist: fallen, rollen, zerspringen. Erst beim Aufprall gibt es Punkte.
-    function fallen(S) {
-      const R = S.raum;
+    // Was unterwegs ist: fallen, rollen, rutschen, zerspringen.
+    function bewegen(S) {
+      const R = S.raum; for (const q of R.d) { q.px = q.x; q.py = q.y; } schraenke(S);
+      for (const f of R.f) if (f.u > 0 && f.u < 1) f.u = Math.min(1, f.u + DT * 4.2);
+      if (S.auf <= -2) S.y = hoehe(R.f[-2 - S.auf], S.x) - K.SITZ;
       for (const q of R.d) {
-        q.px = q.x; q.py = q.y; if (q.z !== 1) continue; const J = S.sprung.get(q.spr); if (q.warte > 0) { q.warte -= 1; continue; }
-        if (q.art === "globus" && !q.frei) {
-          const b = R.bretter[q.brett], sx = q.vx > 0 ? 1 : -1; q.x += q.vx * DT;
-          for (const o of R.d) if (o.z === 0 && o.brett === q.brett && (o.x - q.x) * sx > -0.2 && (o.x - q.x) * sx < 0.75) { if (o.art === "ding") stoss(S, o, J, sx * 7.5, -3.4); }
-          if (q.x < b.x0 - 0.1 || q.x > b.x1 + 0.1) { q.frei = true; q.vx *= 0.5; q.vy = 0; } q.x = clamp(q.x, 0.4, K.B - 0.4); if (q.x <= 0.4 || q.x >= K.B - 0.4) { q.frei = true; q.vx *= -0.3; } continue;
-        }
-        q.vy += K.G * DT; q.x += q.vx * DT; q.y += q.vy * DT; if (q.x < 0.35) { q.x = 0.35; q.vx = Math.abs(q.vx) * 0.4; } else if (q.x > K.B - 0.35) { q.x = K.B - 0.35; q.vx = -Math.abs(q.vx) * 0.4; }
-        if (q.art === "leuchter") for (const o of R.d) if (o.z === 0 && o.zaehlt && o.x > q.x - 1.5 && o.x < q.x + 1.5 && o.y - o.m < q.y && o.y > 1.75) stoss(S, o, J, (o.x < q.x ? -1 : 1) * 2.5 + (o.id % 3 - 1), -2.5);
-        if (q.y >= BODEN) {
-          q.y = BODEN; q.z = 2; if (!q.zaehlt) { S.ereignis.push({ art: "krach", id: q.id, was: q.art }); laerm(S, J); continue; }
-          J.k += 1; J.offen -= 1; J.punkte += J.k; S.punkte += J.k; S.scherben += 1; S.ereignis.push({ art: "scherbe", id: q.id, was: q.art, k: J.k, spr: J.id }); laerm(S, J);
-        }
+        if (q.z !== 1 && q.z !== 3) continue; const J = S.sprung.get(q.spr); if (q.warte > 0) { q.warte -= 1; continue; }
+        if (q.z === 3) { const f = R.f[q.f]; q.vx += f.dir * 15 * weich(f.u) * DT; q.x += q.vx * DT; q.y = hoehe(f, q.x); if (q.x < f.x0 || q.x > f.x1) { const n = J.n, o = J.offen; stoss(S, q, J, f.dir * K.WURF, 1); J.n = n; J.offen = o; if (q.art === "kugel") { q.auf = -1; q.vx = f.dir * K.WURF; q.vy = 1; } } continue; }
+        if (q.art === "kugel" && q.auf >= 0) { rollen(S, q, J); continue; }
+        q.vy += K.G * DT; const y0 = q.y; q.x += q.vx * DT; q.y += q.vy * DT; if (q.x < 0.4) { q.x = 0.4; q.vx = q.art === "kugel" ? Math.abs(q.vx) : 0; } else if (q.x > K.B - 0.4) { q.x = K.B - 0.4; q.vx = q.art === "kugel" ? -Math.abs(q.vx) : 0; }
+        if (q.vy <= 0) continue; const sx = Math.abs(q.vx) > 0.5 ? (q.vx < 0 ? -1 : 1) : 0;
+        // Was fällt, reisst mit, worauf es trifft.
+        let hin = false; if (q.art !== "leuchter") for (const o of R.d) { if (o.z !== 0 || o === q || o.gr === q.ab || o.art === "zipfel" || o.art === "leuchter" || o.art === "uhr") continue; const a = o.x - q.x; if (a > 0.76 || a < -0.76 || q.y < o.y - 0.95 || q.y > o.y + 0.25) continue; stoss(S, o, J, (sx || (a < 0 ? -1 : 1)) * K.WURF, -2); hin = true; if (q.art !== "kugel") break; }
+        if (hin && q.art !== "kugel") { bricht(S, q, J); continue; }
+        // Die oberste Fläche, durch die es in diesem Schritt fällt
+        let L = null, h = 99; const halb = q.art === "leuchter" ? 0.75 : 0.12; for (const f of R.f) { if ((f.gr === q.ab && f.art !== "boden") || q.x < f.x0 - halb || q.x > f.x1 + halb || (f.s >= 0 && R.s[f.s].z !== 0)) continue; const k = hoehe(f, q.x); if (k >= y0 - 0.02 && k <= q.y && k < h) { h = k; L = f; } }
+        if (!L) continue; q.y = h;
+        if (q.art === "leuchter") for (const o of R.d) if (o.z === 0 && o.art !== "zipfel" && o.art !== "uhr" && o.art !== "leuchter" && o.x > q.x - 1.5 && o.x < q.x + 1.5 && Math.abs(o.y - h) < 0.3) stoss(S, o, J, (o.x < q.x ? -1 : 1) * K.WURF, -2);
+        if (L.art === "wippe") wippen(S, L, seite(L, q.x, q.vx), J);
+        if (q.art === "kugel") { q.auf = L.nr; q.f = L.nr; q.gr = L.gr; q.ab = -1; q.vx = (q.vx < 0 ? -1 : 1) * K.ROLL; q.vy = 0; q.prall = 0; melde(S, "poltert", { id: q.id }); } else bricht(S, q, J);
       }
-      for (const [id, J] of S.sprung) if (J.da && J.offen === 0 && !R.d.some((q) => q.z === 1 && q.spr === id)) { if (J.n) { S.meiste = Math.max(S.meiste, J.n); const g = J.n < 3 ? "klein" : J.n < 5 ? "mittel" : "gross"; (S.gross[g] ||= [0, 0])[0] += 1; S.gross[g][1] += J.punkte; S.ereignis.push({ art: "summe", n: J.n, punkte: J.punkte }); } S.sprung.delete(id); }
+      for (const [id, J] of S.sprung) if (J.da && J.offen === 0 && !R.d.some((q) => q.z !== 0 && q.z !== 2 && q.spr === id) && !R.s.some((s) => s.z === 1 && s.spr === id)) { if (J.n) { S.meiste = Math.max(S.meiste, J.n); const g = J.n < 4 ? "klein" : J.n < 8 ? "mittel" : "gross"; (S.gross[g] ||= [0, 0])[0] += 1; S.gross[g][1] += J.punkte; melde(S, "summe", { n: J.n, punkte: J.punkte }); } S.sprung.delete(id); }
     }
-    // Der Saugroboter zieht seine Bahn, egal was geschieht. Wer auf ihm landet, fährt mit.
-    function roboTakt(S) {
-      const R = S.raum, r = R.robo; if (!r) return; r.px = r.x; r.x += r.v * 1.25 * DT; if (r.x < r.a) { r.x = r.a; r.v = 1; } else if (r.x > r.b) { r.x = r.b; r.v = -1; }
-      const q = R.d[r.id]; if (q.z === 0) { q.px = r.px; q.x = r.x; } if (S.halt === "robo" && !S.flug) S.x = r.x;
+    // Die Kugel rollt ihr Brett leer, fällt über die Kante und rollt auf dem
+    // nächsten weiter. An der Wand kehrt sie um; am Boden bleibt sie dort liegen.
+    function rollen(S, q, J) {
+      const R = S.raum, f = R.f[q.auf], sx = q.vx < 0 ? -1 : 1; if (f.s >= 0 && R.s[f.s].z !== 0) { q.auf = -1; q.ab = f.gr; return; } q.x += q.vx * DT; q.y = hoehe(f, q.x);
+      for (const o of R.d) if (o.z === 0 && o !== q && Math.abs(o.y - q.y) < 0.4 && o.art !== "zipfel" && o.art !== "leuchter" && (o.x - q.x) * sx > -0.2 && (o.x - q.x) * sx < (o.art === "uhr" ? 0.9 : 0.75)) stoss(S, o, J, sx * K.WURF, -2);
+      if (f.u > 0 && f.dir !== sx) { q.vx += f.dir * 30 * DT; }
+      if (q.x < 0.42 || q.x > K.B - 0.42) { q.x = clamp(q.x, 0.42, K.B - 0.42); q.prall += 1; if (f.art === "boden" || q.prall > 2) { q.z = 0; q.f = f.nr; q.gr = f.gr; q.vx = 0; melde(S, "steht", { id: q.id }); return; } q.vx = -sx * K.ROLL; melde(S, "poltert", { id: q.id }); return; }
+      if (q.x < f.x0 - 0.1 || q.x > f.x1 + 0.1) { q.auf = -1; q.ab = f.gr; q.vx = sx * K.WURF; q.vy = 0; }
     }
-    // Zu lange gewartet: Sie springt von selbst – auf den Punkt, wenn dort etwas zu
-    // holen ist, sonst aufs nächste beste Ding.
-    function selbst(S) {
-      if (S.da) { const z = drin(S.zx, S.zy), w = bahn(S.raum, S.x, S.y, ...z); if (w.m && !(w.gefahr >= 0) && laenge(z[0] - S.x, z[1] - S.y) > 0.5) { S.geduld = S.voll; springen(S, z[0], z[1], true); return; } }
-      let best = null, d = 99; for (const q of S.raum.d) { if (q.z !== 0 || !q.zaehlt) continue; const l = laenge(q.x - S.x, q.y - q.m - S.y); if (l >= d) continue; const k = (l + 0.7) / l, w = bahn(S.raum, S.x, S.y, ...drin(S.x + (q.x - S.x) * k, S.y + (q.y - q.m - S.y) * k)); if (w.gefahr >= 0 || !w.m) continue; d = l; best = q; }
-      S.geduld = S.voll; if (best) { const k = (d + 0.7) / d; springen(S, S.x + (best.x - S.x) * k, S.y + (best.y - best.m - S.y) * k, true); }
-    }
-    // Leer: weiter ins nächste Zimmer, und neue Schafe kommen.
-    function weiter(S) {
-      S.zimmer += 1; S.nr += 1; S.alt = S.raum; S.ax = S.x; S.ay = S.y; S.raum = S.kommt; S.kommt = zimmer(S, S.nr + 1); const neu = Math.max(1, S.raum.par + aus(ZUGABE, S.nr)), vor = S.schafe; S.schafe = Math.min(K.MAX, S.schafe + neu);
-      S.wechsel = K.WECHSEL; S.sprung.clear(); S.leer = 0; eintreten(S); S.px = S.x; S.py = S.y; S.ereignis.push({ art: "zimmer", nr: S.nr, thema: S.raum.thema, schafe: S.schafe - vor });
-    }
+    const unruhig = (S) => Boolean(S.flug) || S.raum.d.some((q) => q.z === 1 || q.z === 3 || q.z === 4) || S.raum.s.some((s) => s.z === 1);
+    // Eine Kopie zum Ausprobieren, ohne Bild und Ton
+    function kopie(S) { const R = S.raum; return { ...S, probe: true, ereignis: [], wunsch: [], gross: {}, flug: S.flug && { ...S.flug }, sprung: new Map([...S.sprung].map(([k, J]) => [k, { ...J }])), raum: { ...R, f: R.f.map((f) => ({ ...f })), s: R.s.map((s) => ({ ...s })), d: R.d.map((q) => ({ ...q })) } }; }
+    // Was ein Sprung anrichtet: der Zustand, wenn alles wieder still ist
+    function probe(S, x, y) { const T = kopie(S); T.vorrat = 99; springen(T, x, y); if (T.flug) T.flug.J = T.sprung.get(T.flug.J.id); let n = 0; while ((unruhig(T) || T.pause > 0) && n < 500) { n += 1; if (T.pause > 0) T.pause -= 1; if (T.flug) fliegen(T); bewegen(T); } T.lang = n; return T; }
 
+    // ---- Der Lauf ----------------------------------------------------------
+    // Die Welt einer Runde: alles, was aus der Saat entsteht. zahl() würfelt.
+    function neueWelt(zahl) { return { saat: Math.floor(zahl() * 4294967296) >>> 0 }; }
+    // Das nächste Zimmer: zuerst der Reihe nach, dann gemischt, nie zweimal
+    // hintereinander dieselbe Karte oder dieselbe Tapete.
+    function zimmer(S, nr) {
+      const w = S.z, spiegel = w() < 0.5; if (nr < THEMEN.length) { const th = THEMEN[nr], l = KARTEN[th], k = l[Math.floor(w() * l.length)]; return { ...bauen(k[0], th, spiegel, w), weg: k[1] }; }
+      if (!S.stapel.length) S.stapel = SPAET.map((_, i) => i); const i = Math.floor(w() * S.stapel.length), [k] = S.stapel.splice(i, 1); let th = THEMEN[Math.floor(w() * 8)]; if (th === S.raum.thema) th = THEMEN[(THEMEN.indexOf(th) + 3) % 8];
+      return { ...bauen(SPAET[k][0], th, spiegel, w), weg: SPAET[k][1] };
+    }
+    function neuerLauf(W) {
+      const S = {
+        W, z: wuerfel(W.saat), tick: 0, punkte: 0, aus: false, grund: "", ereignis: [], stapel: [], raum: null, kommt: null, alt: null, nr: 0,
+        // Die Katze: Mitte, vorige Lage, worauf sie ist, wohin sie schaut. auf:
+        // der Schrank (ab 0) oder das Wippbrett (−2 − nr), das sie gerade mitnimmt
+        x: 0, y: 0, px: 0, py: 0, halt: "boden", rechts: true, flug: null, pause: 0, auf: -1, lx: 0, ly: 0,
+        // Der Punkt, und wie viele noch in der Batterie sind
+        zx: 5, zy: 6, pzx: 5, pzy: 6, da: false, zahl: 0, wunsch: [], vorrat: K.START,
+        leer: 0, wechsel: 0, still: 0, spr: 0, sprung: new Map(), spruenge: 0, meiste: 0, gross: {}, zimmer: 0, scherben: 0, imZimmer: 0, probe: false,
+      };
+      S.raum = zimmer(S, 0); S.kommt = zimmer(S, 1); eintreten(S); S.px = S.x; S.py = S.y; return S;
+    }
+    // Sie kommt immer unten an derselben Seite herein.
+    function eintreten(S) { const sp = S.raum.spiegel; S.x = sp ? K.B - 0.95 : 0.95; S.y = BODEN - K.SITZ; S.halt = "boden"; S.rechts = !sp; S.flug = null; S.pause = 0; S.auf = -1; S.wunsch.length = 0; S.imZimmer = S.spruenge; }
+    // Schluss. Was danach kommt, ist nur noch Bild.
+    function ende(S, grund) { if (S.aus) return; S.aus = true; S.grund = grund; melde(S, "ende", { grund }); }
+    // Leer: weiter ins nächste Zimmer, und es gibt neue Punkte.
+    const neuePunkte = (nr) => aus(NEU, nr);
+    function weiter(S) {
+      const brauchte = S.spruenge - S.imZimmer; S.zimmer += 1; S.nr += 1; S.alt = S.raum; S.ax = S.x; S.ay = S.y; S.raum = S.kommt; S.kommt = zimmer(S, S.nr + 1); const vor = S.vorrat; S.vorrat = Math.min(K.MAX, S.vorrat + neuePunkte(S.nr));
+      S.wechsel = K.WECHSEL; S.sprung.clear(); S.leer = S.still = 0; eintreten(S); S.px = S.x; S.py = S.y; melde(S, "zimmer", { nr: S.nr, thema: S.raum.thema, neu: S.vorrat - vor, brauchte });
+    }
     function schritt(S, H) {
       if (S.aus) return; S.tick += 1; S.px = S.x; S.py = S.y; S.pzx = S.zx; S.pzy = S.zy;
       S.zx = clamp(H.a / K.FEIN, 0, K.B); S.zy = clamp(H.b / K.FEIN, 0, K.H); S.da = H.c % 2 === 1; const n = Math.floor(H.c / 2);
-      if (n !== S.zahl) { S.zahl = n; if (!S.wach && S.wechsel < 16) { if (S.wunsch.length > 1) S.wunsch.pop(); S.wunsch.push([S.zx, S.zy]); } }
-      if (S.wechsel > 0) { S.wechsel -= 1; if (S.wechsel === 0) S.alt = null; roboTakt(S); return; }
+      if (n !== S.zahl) { S.zahl = n; if (S.wechsel < 16) { if (S.wunsch.length > 1) S.wunsch.pop(); S.wunsch.push([S.zx, S.zy]); } }
+      if (S.wechsel > 0) { S.wechsel -= 1; if (S.wechsel === 0) S.alt = null; return; }
       if (S.pause > 0) S.pause -= 1;
-      if (!S.flug && !S.pause && !S.wach && !S.leer && S.wunsch.length) { const [x, y] = S.wunsch.shift(); springen(S, x, y); }
-      if (S.flug) fliegen(S); else if (!S.wach && !S.pause && voll(S.raum)) { S.geduld -= 1; if (S.geduld <= 0) selbst(S); }
-      roboTakt(S); fallen(S);
-      const unterwegs = S.flug || S.raum.d.some((q) => q.z === 1);
-      if (S.wach) { if (!unterwegs && S.tick - S.wach > 24) ende(S, S.wachGrund); return; }
-      if (!unterwegs && !voll(S.raum)) { S.leer += 1; if (S.leer > 15) weiter(S); } else S.leer = 0;
+      if (!S.flug && !S.pause && !S.leer && S.wunsch.length) { const [x, y] = S.wunsch.shift(); springen(S, x, y); }
+      if (S.flug) fliegen(S); bewegen(S);
+      if (unruhig(S)) { S.leer = S.still = 0; return; }
+      if (!rest(S.raum)) { S.leer += 1; if (S.leer > 15) weiter(S); return; } S.leer = 0;
+      // Kein Punkt mehr, und es steht noch etwas: aus.
+      if (S.vorrat <= 0) { S.still += 1; if (S.still > 24) ende(S, "punkte"); } else S.still = 0;
     }
 
     // Was einen Lauf ausmacht, in ganzen Zahlen: Daran merken die Prüfungen,
     // ob beim Zuschauen derselbe Lauf entsteht.
-    const abdruck = (S) => [S.tick, S.punkte, S.nr, S.schafe, S.spruenge, Math.round(S.x * 1e4), Math.round(S.y * 1e4), voll(S.raum), S.geduld];
+    const abdruck = (S) => [S.tick, S.punkte, S.nr, S.vorrat, S.spruenge, Math.round(S.x * 1e4), Math.round(S.y * 1e4), rest(S.raum), S.scherben];
 
-    // Der eingebaute Pilot: für Vorführung und Prüfung, und mit Verzug, Zielfehler
-    // und schlechterer Wahl als nachgebildeter Mensch. sicht: Anteil der Dinge, die
-    // er beim Planen sieht, plan: wie oft er das ganze Zimmer überlegt statt nur den
-    // nächsten Sprung, umweg: wie oft er sich zuerst still an einen besseren Ort setzt.
-    const GUETE = {
-      neuling: { verzug: 56, neu: 84, zug: 22, fehler: 0.62, sicht: 0.5, plan: 0, umweg: 0.2, blind: 0.3 }, geuebt: { verzug: 42, neu: 64, zug: 17, fehler: 0.36, sicht: 0.72, plan: 0.3, umweg: 0.55, blind: 0.08 },
-      koenner: { verzug: 30, neu: 48, zug: 14, fehler: 0.2, sicht: 0.9, plan: 0.75, umweg: 0.85, blind: 0.02 }, perfekt: { verzug: 14, neu: 24, zug: 9, fehler: 0.02, sicht: 1, plan: 1, umweg: 1, blind: 0 },
-    };
-    function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 0, los: 0, ab: [5, 6], ziel: null, dann: null, zahl: 0, zimmer: -1, H: { a: 250, b: 300, c: 0 } }; }
-    const RAND = [[0.6, 11], [9.4, 11], [0.6, 0.8], [9.4, 0.8], [5, 0.8], [5, 11], [0.6, 6], [9.4, 6], [0.6, 3], [9.4, 3], [0.6, 8.6], [9.4, 8.6]];
-    function planen(S, P) {
-      const R = S.raum, x = S.x, y = S.y, sicht = R.d.filter((q) => q.z === 0 && (q.zaehlt || q.art === "zipfel" || q.art === "leuchter") && P.z() < P.sicht), L = sicht.length ? sicht : R.d.filter((q) => q.z === 0 && q.zaehlt);
-      if (!L.length) return null; const von = (x0, y0) => { let best = null; for (const q of L) for (const a of [0, -0.42, 0.42]) for (const e of [0.9, 0.2]) { const cy = q.y - q.m, l = laenge(q.x - x0, cy - y0) || 1, ux = (q.x - x0) / l, uy = (cy - y0) / l, [x1, y1] = drin(q.x - uy * a + ux * e, cy + ux * a + uy * e), w = bahn(R, x0, y0, x1, y1); if (w.gefahr >= 0 && P.z() > P.blind) continue; const n = zahl(w.m) - (w.stachel ? 0.6 : 0) + P.z() * 0.3; if (w.m && (!best || n > best.n)) best = { x0, y0, x1, y1, m: w.m, n }; } return best; };
-      const hier = von(x, y); if (P.z() > P.umweg) return hier ? [hier] : null;
-      // Still an einen besseren Ort (auch über einen Zwischenhalt am Rand), dann die grosse Bahn
-      const still = (ax, ay, bx, by) => { const w = bahn(R, ax, ay, bx, by); return !w.m && w.gefahr < 0 && !w.stachel; };
-      const hin = (x0, y0) => { if (laenge(x0 - x, y0 - y) < 0.5) return []; if (still(x, y, x0, y0)) return [{ x1: x0, y1: y0 }]; if (P.z() > P.plan) return null; for (const [u, v] of RAND) if (still(x, y, u, v) && still(u, v, x0, y0)) return [{ x1: u, y1: v }, { x1: x0, y1: y0 }]; return null; };
-      const B = linien(R, L); let W = P.z() < P.plan ? decken(R, B, 14) : null; const ganz = Boolean(W); if (!W) W = B.slice(0, 12);
-      let best = hier ? { n: hier.n - (ganz && !W.some((b) => (b.m & ~hier.m) === 0) ? 1.2 : 0), w: [hier] } : null;
-      for (const b of W) for (const um of [false, true]) { const [x0, y0, x1, y1] = um ? [b.x1, b.y1, b.x0, b.y0] : [b.x0, b.y0, b.x1, b.y1], k = bahn(R, x0, y0, x1, y1); if (k.gefahr >= 0) continue; const weg = hin(x0, y0); if (!weg) continue; const n = zahl(k.m) - 0.15 * weg.length; if (!best || n > best.n + 1e-9) best = { n, w: [...weg, { x1, y1 }] }; }
-      return best ? best.w : null;
+    // Was die Katze selbst berührt, wenn sie jetzt hierhin springt, und was unter
+    // ihr kippt. Die Kette danach muss man selber sehen.
+    function zielt(S, x, y) {
+      const R = S.raum, [x1, y1] = drin(x, y), ux = (x1 - S.x) / (laenge(x1 - S.x, y1 - S.y) || 1), T = []; for (const q of R.d) if (q.z === 0) { const t = streif(q, S.x, S.y, x1, y1); if (t >= 0) T.push([t, q]); }
+      let halt = 2; for (const [t, q] of T) if (q.art === "kaktus") halt = Math.min(halt, t); const L = halt > 1 ? landeplatz(R, x1, y1) : null, direkt = T.filter(([t]) => t <= halt).map(([, q]) => q.id); if (!L) return { direkt, kippt: -1, wippt: -1, dir: 0, halt };
+      if (L.f.art === "schrank") { const s = R.s[L.f.s], dir = kippSeite(s, x1, ux); return { direkt, kippt: s.nr, wippt: -1, dir, geht: spielraum(R, s, dir) > 0, halt }; }
+      return { direkt, kippt: -1, wippt: L.f.art === "wippe" && !L.f.u ? L.f.nr : -1, dir: seite(L.f, x1, ux), halt };
     }
-    // Von hier geht nichts ohne Gefahr: irgendwohin, wo möglichst nichts steht
-    function ausweg(S, P) { let best = { x1: S.x, y1: S.y }, n = 99; for (let i = 0; i < 16; i += 1) { const [x1, y1] = drin(1 + 8 * P.z(), 1 + 9 * P.z()), w = bahn(S.raum, S.x, S.y, x1, y1), k = zahl(w.m) + (w.stachel ? 1 : 0); if (w.gefahr < 0 && k < n && laenge(x1 - S.x, y1 - S.y) > 1) { n = k; best = { x1, y1 }; } } return best; }
+
+    // ---- Der eingebaute Pilot ----------------------------------------------
+    // Für Vorführung und Prüfung, und mit Verzug, Zielfehler und schlechterer
+    // Wahl als nachgebildeter Mensch. kette: wie oft er bei einem Sprung die ganze
+    // Kette vorhersieht (sonst nur, was er selbst berührt), weg: wie oft er im
+    // neuen Zimmer den besten Weg (karte) kennt, wahl: wie viele Sprünge er abwägt.
+    const GUETE = {
+      neuling: { verzug: 76, zug: 22, fehler: 0.55, kette: 0.12, weg: 0, wahl: 9, rausch: 1.6 }, geuebt: { verzug: 62, zug: 17, fehler: 0.32, kette: 0.4, weg: 0.12, wahl: 16, rausch: 0.9 },
+      koenner: { verzug: 50, zug: 14, fehler: 0.17, kette: 0.75, weg: 0.45, wahl: 24, rausch: 0.4 }, perfekt: { verzug: 26, zug: 9, fehler: 0.02, kette: 1, weg: 1, wahl: 44, rausch: 0 },
+    };
+    function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 0, los: 0, ab: [5, 6], ziel: null, dann: [], zahl: 0, zimmer: -1, liste: null, best: null, H: { a: 250, b: 300, c: 0 } }; }
+    // Wohin ein Sprung lohnen könnte: über jedes Ding hinaus, an die Enden jeder Fläche, auf Schränke und Wippbretter
+    function ziele(S) {
+      const R = S.raum, Z = [], dazu = (x, y) => { const [a, b] = drin(x, y); if (laenge(a - S.x, b - S.y) > 0.6) Z.push([a, b]); };
+      for (const q of R.d) { if (q.z !== 0 || q.art === "kaktus") continue; const cy = q.art === "uhr" ? BODEN - 2.5 : q.y - q.m, l = laenge(q.x - S.x, cy - S.y) || 1, k = (l + 0.6) / l; dazu(S.x + (q.x - S.x) * k, S.y + (cy - S.y) * k); }
+      for (const f of R.f) { if (f.art === "boden" || (f.s >= 0 && R.s[f.s].z !== 0)) continue; const steht = R.d.some((q) => q.z === 0 && (q.f === f.nr || (f.art === "schrank" && q.s === f.s))); if (!steht) continue; for (const x of [f.x0 + 0.3, f.x1 - 0.3]) dazu(x, f.y - 0.55); }
+      return Z;
+    }
+    const summe = (n) => n * (n + 1) / 2;
+    function wert(S, P, [x, y]) {
+      if (P.z() < P.kette) { const T = probe(S, x, y); return { x, y, n: rest(S.raum) - rest(T.raum) + P.z() * P.rausch }; }
+      const w = zielt(S, x, y); let n = 0; for (const id of w.direkt) if (S.raum.d[id].zaehlt) n += 1; return { x, y, n: n + (w.kippt >= 0 && w.geht ? 1 : 0) + P.z() * P.rausch };
+    }
     // Gibt die Hand für die nächsten zwei Schritte: { a, b, c }
     function pilot(S, P) {
-      const H = P.H; if (P.zimmer !== S.nr) { P.zimmer = S.nr; P.ziel = P.dann = null; P.warte = P.neu; }
-      if (S.wach) { H.c = P.zahl * 2; return H; }
+      const H = P.H; if (P.zimmer !== S.nr) { P.zimmer = S.nr; P.ziel = null; P.liste = null; P.warte = P.verzug; P.dann = S.raum.weg && P.z() < P.weg ? S.raum.weg.map(([x, y]) => [S.raum.spiegel ? K.B - x : x, y]) : []; }
       if (P.ziel) {
         // Der Finger fährt hin und lässt los.
-        P.los += EIN; const t = weich(P.los / P.zug); H.a = Math.round(lerp(P.ab[0], P.ziel[0], t) * K.FEIN); H.b = Math.round(lerp(P.ab[1], P.ziel[1], t) * K.FEIN); if (P.los >= P.zug + 4) { P.zahl = (P.zahl + 1) % 4; P.ziel = null; P.warte = P.dann ? Math.ceil(P.verzug * 0.45) : P.verzug; H.c = P.zahl * 2; } else H.c = P.zahl * 2 + 1; return H;
+        P.los += EIN; const t = weich(P.los / P.zug); H.a = Math.round(lerp(P.ab[0], P.ziel[0], t) * K.FEIN); H.b = Math.round(lerp(P.ab[1], P.ziel[1], t) * K.FEIN); if (P.los >= P.zug + 4) { P.zahl = (P.zahl + 1) % 4; P.ziel = null; P.warte = P.verzug; H.c = P.zahl * 2; } else H.c = P.zahl * 2 + 1; return H;
       }
-      H.c = P.zahl * 2; if (S.flug || S.wechsel || S.pause) return H; P.warte -= EIN; if (P.warte > 0) return H;
-      if (!P.dann) { const w = planen(S, P); P.dann = w || [ausweg(S, P)]; }
-      let g = P.dann.shift(); if (!P.dann.length) P.dann = null;
-      // Sie sitzt vielleicht etwas anders als gedacht: Führte der geplante Sprung jetzt zu Hund oder Wecker, überlegt er neu.
-      if (bahn(S.raum, S.x, S.y, ...drin(g.x1, g.y1)).gefahr >= 0 && P.z() > P.blind) { P.dann = null; const w = planen(S, P); g = w ? w.shift() : ausweg(S, P); P.dann = w && w.length ? w : null; }
-      const f = () => (P.z() + P.z() - 1) * P.fehler * 1.4; P.ab = [H.a / K.FEIN, H.b / K.FEIN]; P.ziel = [clamp(g.x1 + f(), 0.2, 9.8), clamp(g.y1 + f(), 0.2, 11.8)]; P.los = 0; return H;
+      H.c = P.zahl * 2; if (S.wechsel || S.pause || S.leer || S.vorrat <= 0 || unruhig(S)) { P.liste = null; return H; } P.warte -= EIN;
+      let g = null;
+      if (P.dann.length) { if (P.warte > 0) return H; g = P.dann.shift(); } else {
+        // Er wägt ab, ein paar Sprünge je Schritt, damit nie ein Bild hängt.
+        if (!P.liste) { const Z = ziele(S); P.liste = []; while (Z.length && P.liste.length < P.wahl) P.liste.push(Z.splice(Math.floor(P.z() * Z.length), 1)[0]); P.best = null; }
+        for (let i = 0; i < 3 && P.liste.length; i += 1) { const w = wert(S, P, P.liste.pop()); if (!P.best || w.n > P.best.n) P.best = w; }
+        if (P.liste.length || P.warte > 0) return H; g = P.best ? [P.best.x, P.best.y] : [1 + 8 * P.z(), 2 + 8 * P.z()]; P.liste = null;
+      }
+      const f = () => (P.z() + P.z() - 1) * P.fehler * 1.4; P.ab = [H.a / K.FEIN, H.b / K.FEIN]; P.ziel = [clamp(g[0] + f(), 0.2, 9.8), clamp(g[1] + f(), 0.2, 11.8)]; P.los = 0; return H;
     }
 
-    return { K, DT, HZ, GUETE, REIHE, BODEN, THEMEN, KARTEN, SPAET, ZUGABE, GEDULD, clamp, lerp, weich, laenge, wuerfel, neueWelt, neuerLauf, schritt, ende, abdruck, pilotNeu, pilot, bauen, bahn, zahl, voll, par, linien, decken, springen, zimmer, geduldZu, spalte, streif, drin };
+    return { K, DT, HZ, GUETE, REIHE, BODEN, THEMEN, KARTEN, SPAET, NEU, clamp, lerp, weich, laenge, wuerfel, neueWelt, neuerLauf, schritt, ende, abdruck, pilotNeu, pilot, bauen, rest, springen, zimmer, spalte, streif, drin, hoehe, winkel, gekippt, spielraum, probe, kopie, zielt, ziele, unruhig, eintreten, summe };
   })();
   // KERN-ENDE
 
@@ -368,8 +491,6 @@
   // Die Grillen vor dem Fenster
   function kulissenAn() { kulissenAus(); const k = klang()?.kulisse?.("laserpunkt.nacht"); if (k) { k.laut?.(0.5); kulissen = [k]; } }
   function kulissenAus() { for (const k of kulissen) k?.stop?.(); kulissen = []; }
-  function kulissenTakt(S) { for (const k of kulissen) k.laut?.(S?.wach ? 0 : 0.5); }
-  const zittern = (m) => { if (state.phase === "spiel" && !state.stumm) kids()?.vibrate?.(m); };
 
 
   // ---------------------------------------------------------------------------
@@ -455,9 +576,8 @@
     atelier: ["farbtopf", "pinsel", "puppe", "bueste", "farbtopf", "amphore", "krug"], dach: ["lampe", "radio", "kugel", "buecher", "grammophon", "rahmen", "schaedel"],
   };
   const sorteVon = (R, q) => { const L = INVENTAR[R.thema], n = L[q.sorte % L.length], F = DINGE[n][1]; return [n, Math.floor(q.sorte / 7) % F.length]; };
-
   // ---------------------------------------------------------------------------
-  // Was die Rechnung ändert: Globus, Kaktus, Wecker, Leuchter, Hund, Saugroboter, Tischtuch
+  // Was die Kette macht: Kugel, Kaktus, Kronleuchter, Tischtuch, Standuhr, Kippschrank, Wippbrett
   // ---------------------------------------------------------------------------
   function maleGlobusFuss(q) { gedreht(q, [0, 0.27, 0.05, 0.26, 0.1, 0.06, 0.2, 0.05], "#6a3c28", { schein: 0 }); q.beginPath(); q.arc(0, -0.6, 0.43, 0.5, 3.6); q.strokeStyle = MESSING; q.lineWidth = 0.045; q.stroke(); }
   function maleGlobusKugel(q) {
@@ -472,33 +592,41 @@
     for (let i = 0; i < 26; i += 1) { const u = streu(i + 3), x = [0, 0.34, -0.32][i % 5 > 2 ? i % 5 - 2 : 0] + (streu(i * 3) - 0.5) * 0.22, y = i % 5 > 2 ? -0.72 - u * 0.24 : -0.52 - u * 0.72; strich(q, [x - 0.035, y - 0.03, x + 0.035, y + 0.03], "#f2ecd0", 0.012); strich(q, [x + 0.035, y - 0.03, x - 0.035, y + 0.03], "#f2ecd0", 0.012); }
     for (let i = 0; i < 5; i += 1) oval(q, Math.cos(i * 1.257) * 0.07, -1.37 + Math.sin(i * 1.257) * 0.05, 0.06, 0.045, "#e0709a", i * 1.257); oval(q, 0, -1.37, 0.035, 0.03, "#f2d060");
   }
-  function maleWecker(q) {
-    strich(q, [-0.2, -0.1, -0.28, 0], "#b9bcc8", 0.05); strich(q, [0.2, -0.1, 0.28, 0], "#b9bcc8", 0.05); for (const s of [-1, 1]) { q.save(); q.translate(s * 0.2, -0.79); q.rotate(s * 0.5); q.beginPath(); q.arc(0, 0, 0.16, Math.PI, TAU); q.closePath(); q.fillStyle = quer(q, -0.16, 0.16, [0, "#f2d48a"], [0.5, MESSING], [1, "#7a5524"]); q.fill(); q.restore(); }
-    strich(q, [0, -0.78, 0, -0.94], "#b9bcc8", 0.03); kasten(q, -0.05, -1.0, 0.1, 0.09, 0.02, "#b9bcc8"); q.beginPath(); q.arc(0, -0.95, 0.12, Math.PI, TAU); q.strokeStyle = "#b9bcc8"; q.lineWidth = 0.025; q.stroke();
-    oval(q, 0, -0.42, 0.37, 0.37, quer(q, -0.37, 0.37, [0, "#f07a66"], [0.4, "#c8352f"], [1, "#6a1624"])); oval(q, 0, -0.42, 0.29, 0.29, "#f6efdc"); for (let i = 0; i < 12; i += 1) { const w = i * TAU / 12, a = i % 3 ? 0.24 : 0.21; strich(q, [Math.cos(w) * a, -0.42 + Math.sin(w) * a, Math.cos(w) * 0.26, -0.42 + Math.sin(w) * 0.26], "#2a1c22", i % 3 ? 0.014 : 0.026); } strich(q, [0, -0.42, -0.1, -0.56], "#2a1c22", 0.032); strich(q, [0, -0.42, 0.03, -0.64], "#2a1c22", 0.024); oval(q, 0, -0.42, 0.025, 0.025, "#c8352f"); oval(q, -0.14, -0.54, 0.08, 0.04, "rgba(255,255,255,.7)", -0.7);
-  }
   // Der Leuchter hängt: Null ist seine Mitte
   function maleKronleuchter(q) {
     strich(q, [0, -0.5, 0, 0.42], dunkel(MESSING, 0.15), 0.07); gedreht(q, [-0.42, 0.05, -0.2, 0.16, 0.05, 0.05, 0.2, 0.12, 0.42, 0.04], MESSING, { glanz: 0.6, schein: 0 });
     for (const [x, t] of [[-0.72, 1], [0.72, 1], [-0.4, 0.7], [0.4, 0.7]]) { kurve(q, [0, 0.3, x * 0.5, 0.5 * t, x, 0.34 * t, x, 0.02], dunkel(MESSING, 0.2), 0.055); kurve(q, [0, 0.285, x * 0.5, 0.485 * t, x, 0.325 * t, x, 0.02], hell(MESSING, 0.35), 0.018); kasten(q, x - 0.1, -0.02, 0.2, 0.05, 0.02, MESSING); kasten(q, x - 0.035, -0.3, 0.07, 0.3, 0.015, "#efe6d2"); }
     for (let i = 0; i < 15; i += 1) { const x = (i - 7) * 0.105, y = 0.5 - Math.abs(i - 7) * 0.035 + (i % 2) * 0.1; strich(q, [x, y - 0.2, x, y], "rgba(220,230,250,.4)", 0.01); vieleck(q, [x, y - 0.04, x + 0.035, y + 0.03, x, y + 0.13, x - 0.035, y + 0.03], i % 3 ? "#cfe0f2" : "#ffffff"); } oval(q, 0, 0.66, 0.06, 0.07, "#e8f2ff");
   }
-  // Er schläft auf seinem Kissen: Null ist die Mitte am Boden, atem 0…1
-  function maleHund(q, atem = 0, wach = 0) {
-    const F = "#b9743f", D = "#8a4f2a"; oval(q, 0, -0.05, 1.12, 0.2, "#3f3a68"); oval(q, 0, -0.13, 1.06, 0.19, "#5f5a98"); oval(q, -0.1, -0.16, 0.9, 0.12, "#7570b0"); const b = atem * 0.035;
-    kurve(q, [0.8, -0.24, 1.08, -0.2, 1.02, -0.46], D, 0.1); q.beginPath(); q.moveTo(-0.5, -0.14); q.bezierCurveTo(-0.62, -0.66 - b, -0.1, -0.8 - b, 0.3, -0.74 - b); q.bezierCurveTo(0.86, -0.72 - b, 0.98, -0.2, 0.74, -0.12); q.closePath(); q.fillStyle = hoch(q, -0.8, -0.1, [0, hell(F, 0.35)], [0.5, F], [1, dunkel(F, 0.4)]); q.fill();
-    oval(q, 0.5, -0.32, 0.28, 0.24, hell(F, 0.06)); kasten(q, 0.14, -0.2, 0.44, 0.13, 0.06, "#f0e2cc"); q.beginPath(); q.ellipse(0.16, -0.5 - b, 0.24, 0.16, 0.3, 0, TAU); q.fillStyle = "#f0e2cc"; q.fill();
-    q.save(); q.translate(-0.62, -0.36 - wach * 0.5); q.rotate(wach * 0.25); oval(q, 0, 0, 0.32, 0.25, hoch(q, -0.25, 0.25, [0, hell(F, 0.3)], [1, F])); q.beginPath(); q.moveTo(-0.08, -0.14); q.quadraticCurveTo(-0.5, -0.1, -0.52, 0.1); q.quadraticCurveTo(-0.46, 0.24, -0.1, 0.22); q.fillStyle = "#f0e2cc"; q.fill(); oval(q, -0.5, 0, 0.07, 0.055, "#241820");
-    if (wach) { oval(q, -0.1, -0.08, 0.06, 0.07, "#fff"); oval(q, -0.12, -0.07, 0.03, 0.035, "#1a1016"); q.beginPath(); q.moveTo(-0.46, 0.14); q.quadraticCurveTo(-0.3, 0.38 * wach + 0.1, -0.1, 0.16); q.fillStyle = "#5a1f28"; q.fill(); } else { kurve(q, [-0.18, -0.05, -0.1, 0, -0.02, -0.06], "#3a2018", 0.025); kurve(q, [-0.44, 0.13, -0.3, 0.19, -0.14, 0.13], "#3a2018", 0.018); }
-    q.beginPath(); q.moveTo(0.08, -0.2); q.bezierCurveTo(0.4, -0.16, 0.34, 0.24, 0.16, 0.26); q.bezierCurveTo(0, 0.24, 0.02, 0, 0.08, -0.2); q.fillStyle = D; q.fill(); q.restore(); strich(q, [-0.42, -0.2, -0.28, -0.14], "#c8352f", 0.09);
-  }
-  function maleRobo(q) { kasten(q, -0.58, -0.3, 1.16, 0.22, 0.1, hoch(q, -0.3, -0.06, [0, "#6a6f80"], [0.4, "#3a3d4c"], [1, "#1e1f2a"])); kasten(q, -0.5, -0.36, 1, 0.1, 0.05, "#8a90a2"); kasten(q, -0.6, -0.17, 1.2, 0.06, 0.02, "#171821"); oval(q, -0.3, -0.05, 0.07, 0.07, "#14141c"); oval(q, 0.3, -0.05, 0.07, 0.07, "#14141c"); oval(q, 0.42, -0.22, 0.03, 0.03, "#7fe0a0"); oval(q, 0.34, -0.22, 0.02, 0.02, "#4f8a68"); }
   // Das Tischtuch: liegt über dem Tisch, am einen Ende hängt der lange Zipfel. zug 0…1: wie weit es schon weg ist.
   function maleTuch(q, b, li, zug = 0) {
     const s = li ? -1 : 1, x0 = b.x0 - 0.16, x1 = b.x1 + 0.16, y = b.y, e = li ? x0 : x1, a = li ? x1 : x0, w = x1 - x0; q.save(); if (zug) { q.beginPath(); q.rect(e - (li ? 6 : 1.6), y - 0.4, 7.6, 3.2); q.clip(); q.translate(s * zug * w * 1.02, zug * zug * 0.6); }
     const F = hoch(q, y - 0.05, y + 1.5, [0, "#fbf6ec"], [0.1, "#e9e0d4"], [1, "#a99cae"]); q.beginPath(); q.moveTo(a, y - 0.05); q.lineTo(e, y - 0.05); q.quadraticCurveTo(e + s * 0.06, y + 0.5, e + s * 0.02, y + 1.52); q.quadraticCurveTo(e - s * 0.34, y + 1.3, e - s * 0.62, y + 0.66); const n = Math.max(2, Math.round((w - 0.6) / 0.7)); for (let i = 1; i <= n; i += 1) { const u = e - s * (0.62 + (w - 0.62) * (i - 0.5) / n), v = e - s * (0.62 + (w - 0.62) * i / n); q.quadraticCurveTo(u, y + 0.78, v, y + 0.56); } q.closePath(); q.fillStyle = F; q.fill();
     q.save(); q.clip(); for (let i = 0; i < w * 2.2; i += 1) { const x = x0 + i * 0.45 + 0.2; kurve(q, [x, y + 0.04, x + 0.05, y + 0.3, x - 0.03, y + 1.5], "rgba(90,70,110,.2)", 0.06); } q.fillStyle = "rgba(176,64,74,.75)"; q.fillRect(x0 - 1, y + 0.42, w + 2, 0.045); q.fillRect(x0 - 1, y + 0.5, w + 2, 0.02); q.restore(); kasten(q, x0, y - 0.07, w, 0.06, 0.03, "#fffaf0"); q.restore();
   }
+  // Die Standuhr: schmal und hoch, ein Schubs, und sie kippt. Null ist die Mitte am Boden.
+  function maleStanduhr(q, T) {
+    const h = K.UHR, F = misch(T.holz, "#5a2f22", 0.55); oval(q, 0, -0.02, 0.62, 0.09, "rgba(14,8,28,.45)"); kasten(q, -0.46, -0.5, 0.92, 0.5, 0.03, quer(q, -0.46, 0.46, [0, hell(F, 0.3)], [0.5, F], [1, dunkel(F, 0.4)])); kasten(q, -0.34, -h + 1.1, 0.68, h - 1.5, 0.02, quer(q, -0.34, 0.34, [0, hell(F, 0.25)], [0.5, F], [1, dunkel(F, 0.42)]));
+    kasten(q, -0.23, -h + 1.35, 0.46, h - 2.1, 0.04, "#1a1224"); strich(q, [0, -h + 1.3, 0.05, -1.35], "#b98a38", 0.03); oval(q, 0.06, -1.26, 0.15, 0.15, MESSING); oval(q, 0.02, -1.3, 0.06, 0.05, "#f6e2a6"); for (const [x, y] of [[-0.13, -2.1], [0.15, -2.6]]) { strich(q, [x, -h + 1.35, x, y], "#8a6a34", 0.015); kasten(q, x - 0.045, y, 0.09, 0.42, 0.03, quer(q, x - 0.045, x + 0.045, [0, "#f2d890"], [1, "#8a6224"])); } vieleck(q, [-0.2, -h + 1.4, -0.06, -h + 1.4, -0.2, -1.9], "rgba(255,255,255,.13)");
+    kasten(q, -0.46, -h + 0.14, 0.92, 1.02, 0.05, quer(q, -0.46, 0.46, [0, hell(F, 0.35)], [0.5, F], [1, dunkel(F, 0.4)])); q.beginPath(); q.moveTo(-0.5, -h + 0.2); q.quadraticCurveTo(-0.3, -h + 0.16, -0.2, -h + 0.02); q.quadraticCurveTo(0, -h - 0.1, 0.2, -h + 0.02); q.quadraticCurveTo(0.3, -h + 0.16, 0.5, -h + 0.2); q.closePath(); q.fillStyle = hell(F, 0.16); q.fill();
+    oval(q, 0, -h + 0.66, 0.37, 0.37, MESSING); oval(q, 0, -h + 0.66, 0.325, 0.325, "#f4ecd6"); for (let i = 0; i < 12; i += 1) { const w = i * TAU / 12; strich(q, [Math.cos(w) * 0.25, -h + 0.66 + Math.sin(w) * 0.25, Math.cos(w) * 0.29, -h + 0.66 + Math.sin(w) * 0.29], "#3a2a2a", i % 3 ? 0.016 : 0.03); } strich(q, [0, -h + 0.66, -0.08, -h + 0.51], "#2a1c22", 0.032); strich(q, [0, -h + 0.66, 0.05, -h + 0.42], "#2a1c22", 0.022); oval(q, 0, -h + 0.66, 0.025, 0.025, "#2a1c22"); kasten(q, -0.5, -0.1, 1, 0.1, 0.02, dunkel(F, 0.2));
+  }
+  // Ein Schrank, der nur auf seinen Kugelfüssen steht. Null ist links unten; h reicht bis zum Dach.
+  function maleKippschrank(q, s, T) {
+    const w = s.w, h = s.h, F = T.holz, D = dunkel(misch(F, T.wand, 0.5), 0.5), u = 0.16; for (const x of [0.22, w - 0.22]) oval(q, x, -0.09, 0.13, 0.1, dunkel(F, 0.35));
+    kasten(q, 0, -h, w, h - 0.14, 0.05, quer(q, 0, w, [0, hell(F, 0.3)], [0.12, hell(F, 0.08)], [0.5, F], [1, dunkel(F, 0.34)])); kasten(q, 0.13, -h + 0.24, w - 0.26, h - 0.5, 0.02, hoch(q, -h, 0, [0, dunkel(D, 0.2)], [1, D]));
+    for (let i = 1; i < w / 0.42; i += 1) strich(q, [0.13 + i * 0.42, -h + 0.26, 0.13 + i * 0.42, -0.3], alpha(dunkel(D, 0.5), 0.55), 0.016);
+    for (let r = s.reihe + 1; r < 6; r += 1) { const y = (r === 5 ? kern.BODEN - 0.16 : kern.REIHE[r]) - kern.BODEN; q.fillStyle = hoch(q, y + 0.14, y + 0.62, [0, "rgba(10,6,24,.5)"], [1, "rgba(10,6,24,0)"]); if (r < 5) q.fillRect(0.13, y + 0.14, w - 0.26, 0.48); kasten(q, 0.1, y, w - 0.2, 0.15, 0.02, hoch(q, y, y + 0.15, [0, hell(F, 0.46)], [0.3, hell(F, 0.06)], [1, dunkel(F, 0.34)])); }
+    q.fillStyle = hoch(q, -h + 0.24, -h + 0.8, [0, "rgba(10,6,24,.55)"], [1, "rgba(10,6,24,0)"]); q.fillRect(0.13, -h + 0.24, w - 0.26, 0.56); q.fillStyle = quer(q, 0.13, 0.5, [0, "rgba(10,6,24,.4)"], [1, "rgba(10,6,24,0)"]); q.fillRect(0.13, -h + 0.24, 0.37, h - 0.5);
+    kasten(q, -0.1, -h, w + 0.2, u, 0.05, hoch(q, -h, -h + u, [0, hell(F, 0.52)], [0.35, hell(F, 0.12)], [1, dunkel(F, 0.25)])); kasten(q, -0.04, -h + u, w + 0.08, 0.08, 0.03, dunkel(F, 0.2)); kasten(q, -0.03, -0.28, w + 0.06, 0.13, 0.03, hoch(q, -0.28, -0.15, [0, hell(F, 0.2)], [1, dunkel(F, 0.35)]));
+  }
+  // Das Wippbrett: liegt nur in der Mitte auf. Null ist die Mitte seiner Oberkante, l: halbe Länge
+  function maleWippbrett(q, l, T) {
+    const F = misch(T.holz, "#c88a4a", 0.3), d = 0.18; kasten(q, -l, 0, 2 * l, d, 0.07, hoch(q, 0, d, [0, hell(F, 0.55)], [0.25, hell(F, 0.14)], [0.55, F], [1, dunkel(F, 0.42)])); for (let i = 0; i < l * 3; i += 1) { const a = -l + 0.15 + streu(i + l * 9) * (2 * l - 0.7); strich(q, [a, 0.07 + streu(i * 3) * 0.07, a + 0.4, 0.07 + streu(i * 3) * 0.07], alpha(dunkel(F, 0.45), 0.35), 0.01); } for (const s of [-1, 1]) kasten(q, s * l - (s > 0 ? 0.14 : 0), -0.012, 0.14, d + 0.024, 0.04, MESSING);
+  }
+  // Sein Lager an der Wand: ein Dreieck, auf dem es balanciert, mit einem dicken Bolzen
+  function maleWippLager(q, x, y, T) { const F = dunkel(T.holz, 0.3); vieleck(q, [x - 0.5, y + 1.02, x + 0.62, y + 1.02, x + 0.08, y + 0.2], "rgba(14,8,30,.35)"); vieleck(q, [x - 0.46, y + 0.94, x + 0.46, y + 0.94, x + 0.07, y + 0.15, x - 0.07, y + 0.15], quer(q, x - 0.46, x + 0.46, [0, hell(F, 0.35)], [0.5, F], [1, dunkel(F, 0.4)])); kasten(q, x - 0.54, y + 0.9, 1.08, 0.13, 0.03, hell(F, 0.12)); }
+  const maleBolzen = (q) => { oval(q, 0.015, 0.11, 0.16, 0.16, "rgba(14,8,30,.4)"); oval(q, 0, 0.09, 0.15, 0.15, MESSING); oval(q, -0.03, 0.055, 0.075, 0.065, "#f8e6b0"); strich(q, [-0.07, 0.13, 0.07, 0.05], "#7a5a22", 0.025); };
 
   // ---------------------------------------------------------------------------
   // Das Zimmer: Tapete, Boden, Fenster, Möbel, Bretter
@@ -532,7 +660,8 @@
     kasten(q, -0.1, y - 0.09, K.B + 0.2, 0.15, 0.03, hoch(q, y - 0.09, y + 0.06, [0, hell(F, 0.35)], [1, dunkel(F, 0.2)])); kasten(q, -0.1, 10.96, K.B + 0.2, 0.24, 0.02, hoch(q, 10.96, 11.2, [0, hell(F, 0.25)], [1, dunkel(F, 0.35)]));
   }
   // Die grösste leere Wandfläche (Reihen 0 bis 3): dort ist das Fenster.
-  function leereWand(R, M = R.karte.split("/").map((r) => (R.spiegel ? [...r].reverse().join("") : r)), ohne = null) {
+  const reihen = (R) => { const M = R.karte.split("/").map((r) => (R.spiegel ? [...r].reverse() : [...r])); M[5].forEach((c, i) => { if (c === "U") M[4][i] = M[3][i] = "U"; }); return M; };
+  function leereWand(R, M = reihen(R), ohne = null) {
     let best = null; for (let r0 = 0; r0 < 5; r0 += 1) for (let r1 = r0; r1 < 5; r1 += 1) for (let a = 0; a < 7; a += 1) for (let b = a; b < 7; b += 1) { let ok = true; for (let r = r0; r <= r1 && ok; r += 1) for (let c = a; c <= b; c += 1) if (M[r][c] !== "." || (ohne && r >= ohne.r0 && r <= ohne.r1 && c >= ohne.a && c <= ohne.b)) { ok = false; break; } const w = Math.min(b - a + 1, 3), h = Math.min(r1 - r0 + 1, 2.4), n = w * h - r0 * 0.05; if (ok && (!best || n > best.n)) best = { r0, r1, a, b, n }; }
     return best && { ...best, x0: kern.spalte(best.a) - 0.62, x1: kern.spalte(best.b) + 0.62, y0: best.r0 ? kern.REIHE[best.r0 - 1] + 0.3 : 0.35, y1: kern.REIHE[best.r1] - 0.1 };
   }
@@ -570,23 +699,19 @@
   }
   function maleBrett(q, b, T, thema) {
     const x = b.x0, w = b.x1 - b.x0, y = b.y, F = T.holz, d = 0.17; q.fillStyle = hoch(q, y + d, y + d + 0.55, [0, "rgba(14,8,30,.42)"], [1, "rgba(14,8,30,0)"]); q.beginPath(); q.moveTo(x + 0.05, y + d); q.lineTo(x + w + 0.02, y + d); q.lineTo(x + w + 0.2, y + d + 0.55); q.lineTo(x + 0.2, y + d + 0.55); q.fill();
-    if (!b.schrank) for (const s of w < 1.5 ? [0.5] : [Math.min(0.2, 0.3 / w), 1 - Math.min(0.2, 0.3 / w)]) { const m = x + w * s; if (thema === "bad" || thema === "porzellan" || thema === "musik") { kurve(q, [m, y + 0.62, m - 0.03, y + 0.3, m + 0.22, y + 0.12], thema === "musik" ? MESSING : dunkel(F, 0.25), 0.055); strich(q, [m, y + d, m, y + 0.64], thema === "musik" ? MESSING : dunkel(F, 0.25), 0.055); } else { vieleck(q, [m - 0.07, y + d, m + 0.1, y + d, m + 0.02, y + 0.58, m - 0.07, y + 0.62], dunkel(F, 0.3)); vieleck(q, [m - 0.07, y + d, m - 0.01, y + d, m - 0.03, y + 0.6, m - 0.07, y + 0.62], hell(F, 0.06)); } }
+    for (const s of w < 1.5 ? [0.5] : [Math.min(0.2, 0.3 / w), 1 - Math.min(0.2, 0.3 / w)]) { const m = x + w * s; if (thema === "bad" || thema === "porzellan" || thema === "musik") { kurve(q, [m, y + 0.62, m - 0.03, y + 0.3, m + 0.22, y + 0.12], thema === "musik" ? MESSING : dunkel(F, 0.25), 0.055); strich(q, [m, y + d, m, y + 0.64], thema === "musik" ? MESSING : dunkel(F, 0.25), 0.055); } else { vieleck(q, [m - 0.07, y + d, m + 0.1, y + d, m + 0.02, y + 0.58, m - 0.07, y + 0.62], dunkel(F, 0.3)); vieleck(q, [m - 0.07, y + d, m - 0.01, y + d, m - 0.03, y + 0.6, m - 0.07, y + 0.62], hell(F, 0.06)); } }
     kasten(q, x, y, w, d, 0.035, hoch(q, y, y + d, [0, hell(F, 0.5)], [0.22, hell(F, 0.1)], [0.5, F], [1, dunkel(F, 0.42)])); for (let i = 0; i < w * 1.6; i += 1) { const a = x + 0.1 + streu(i + y) * (w - 0.5); strich(q, [a, y + 0.07 + streu(i * 3 + y) * 0.07, a + 0.3, y + 0.07 + streu(i * 3 + y) * 0.07], alpha(dunkel(F, 0.4), 0.3), 0.01); }
   }
-  // Die Vitrine: hinter Brettern, die genau übereinander liegen
-  function maleSchrank(q, L, T) { const a = L[0], b = L[L.length - 1], x = a.x0 - 0.12, w = a.x1 - a.x0 + 0.24, y = a.y - 1.6, h = b.y + 0.34 - y, F = T.holz; kasten(q, x + 0.1, y + 0.14, w, h, 0.05, "rgba(14,8,30,.4)"); kasten(q, x, y, w, h, 0.05, quer(q, x, x + w, [0, hell(F, 0.25)], [0.5, F], [1, dunkel(F, 0.35)])); kasten(q, x + 0.14, y + 0.14, w - 0.28, h - 0.3, 0.02, hoch(q, y, y + h, [0, dunkel(misch(F, T.wand, 0.6), 0.45)], [1, dunkel(misch(F, T.wand, 0.6), 0.3)])); q.beginPath(); q.moveTo(x - 0.1, y + 0.04); q.lineTo(x + w + 0.1, y + 0.04); q.lineTo(x + w + 0.02, y - 0.1); q.quadraticCurveTo(x + w / 2, y - 0.34, x - 0.02, y - 0.1); q.closePath(); q.fillStyle = hoch(q, y - 0.3, y + 0.05, [0, hell(F, 0.4)], [1, dunkel(F, 0.2)]); q.fill(); for (const c of L) { q.fillStyle = "rgba(14,8,30,.3)"; q.fillRect(x + 0.14, c.y - 1.5, w - 0.28, 0.22); } }
-
   // Alles, was im Zimmer stillsteht, in einem Zug
   function maleZimmer(q, R) {
     const T = STIL[R.thema], st = R.thema; q.save(); q.beginPath(); q.rect(0, 0, K.B, K.H); q.clip(); tapete(q, T, st); maleSockel(q, T, st); maleBoden(q, T, st);
-    const L = leereWand(R), f = L && maleFenster(q, L, T, st), M = R.karte.split("/").map((r) => (R.spiegel ? [...r].reverse().join("") : r)), P = leereWand(R, M, L); if (P && P.x1 - P.x0 > 1) { const w = Math.min(1.7, P.x1 - P.x0 - 0.2), h = Math.min(1.35, P.y1 - P.y0 - 0.5); if (h > 0.8 && st !== "bad") maleBild(q, (P.x0 + P.x1) / 2 - w / 2, P.y0 + 0.2, w, h, Math.floor(R.par + P.a), T); }
+    const L = leereWand(R), f = L && maleFenster(q, L, T, st), M = reihen(R), P = leereWand(R, M, L); if (P && P.x1 - P.x0 > 1) { const w = Math.min(1.7, P.x1 - P.x0 - 0.2), h = Math.min(1.35, P.y1 - P.y0 - 0.5); if (h > 0.8 && st !== "bad") maleBild(q, (P.x0 + P.x1) / 2 - w / 2, P.y0 + 0.2, w, h, R.zahl + P.a, T); }
     kasten(q, -0.1, -0.1, K.B + 0.2, 0.28, 0.02, hoch(q, -0.1, 0.18, [0, hell(T.sockel, 0.4)], [1, dunkel(T.sockel, 0.1)])); q.fillStyle = hoch(q, 0.18, 0.8, [0, "rgba(14,8,30,.35)"], [1, "rgba(14,8,30,0)"]); q.fillRect(0, 0.18, K.B, 0.62);
     // Die Nacht: kühles Licht von links oben, unten rechts dunkel, und der Mond malt das Fenster auf den Boden.
     const n = q.createLinearGradient(0, 0, K.B, K.H); n.addColorStop(0, "rgba(120,150,230,.12)"); n.addColorStop(0.5, "rgba(26,22,70,.2)"); n.addColorStop(1, "rgba(16,10,44,.44)"); q.fillStyle = n; q.fillRect(0, 0, K.B, K.H);
-    const B = R.bretter.filter((b) => b.schrank), weg = new Set(); for (const b of B) if (!weg.has(b)) { const G = [b]; weg.add(b); for (const c of B) if (!weg.has(c) && c.von === b.von && c.bis === b.bis && c.reihe === G[G.length - 1].reihe + 1) { G.push(c); weg.add(c); } maleSchrank(q, G, T); }
-    for (const b of R.bretter) if (!b.moebel) maleBrett(q, b, T, st); for (const b of R.bretter) if (b.moebel) maleMoebel(q, b, T, st);
+    for (const b of R.f) { if (b.art === "brett") maleBrett(q, b, T, st); else if (b.art === "wippe") maleWippLager(q, b.mx, b.y, T); } for (const b of R.f) if (b.art === "moebel") maleMoebel(q, b, T, st);
     if (f) { q.globalCompositeOperation = "lighter"; const s = f.x + f.w / 2 > K.B / 2 ? -1 : 1, v = q.createLinearGradient(0, f.y, 0, 11.8); v.addColorStop(0, "rgba(120,150,230,.0)"); v.addColorStop(0.3, "rgba(120,150,230,.03)"); v.addColorStop(1, "rgba(120,150,230,.022)"); const dx = s * (11.6 - f.y - f.h) * 0.42; q.fillStyle = v; for (const [a, b] of [[0.03, 0.47], [0.53, 0.97]]) for (let i = 0; i < 6; i += 1) { const e = i * 0.05, u = (i - 1.5) * 0.11; q.beginPath(); q.moveTo(f.x + f.w * a + e, f.y); q.lineTo(f.x + f.w * b - e, f.y); q.lineTo(f.x + f.w * b + dx * 1.3 + 0.25 - u, 11.75); q.lineTo(f.x + f.w * a + dx * 1.3 - 0.25 + u, 11.75); q.fill(); } q.globalCompositeOperation = "source-over"; }
-    for (const q2 of R.d) if (q2.art === "globus") { q.save(); q.translate(q2.x, q2.y); maleGlobusFuss(q); q.restore(); }
+    for (const q2 of R.d) if (q2.art === "kugel") { q.save(); q.translate(q2.bx, q2.by); maleGlobusFuss(q); q.restore(); }
     q.restore();
   }
 
@@ -645,7 +770,7 @@
     const z = Math.sin(t * 60) * 0.014; q.translate(z, 0); schwanz(q, [-0.5, -0.1, -0.8, -0.3, -0.72, -0.8, -0.86, -1.1], 0.3); for (const x of [-0.46, -0.3, 0.3, 0.46]) bein(q, x * 0.9, 0, x * 1.1, 0.2, x * 1.2, 0.45, 0.14, FELL, 0.05);
     fell(q, (c) => { const n = 22; for (let i = 0; i <= n; i += 1) { const a = Math.PI + Math.PI * i / n, r = i % 2 ? 1.18 : 0.96; c[i ? "lineTo" : "moveTo"](Math.cos(a) * 0.58 * r, 0.12 + Math.sin(a) * 0.62 * r); } c.quadraticCurveTo(0, -0.12, -0.58, 0.12); c.closePath(); }, sp); q.save(); q.translate(0.5, -0.16); maleKopf(q, 0.3, 0.1, { schreck: 1, sp, gr: 1.12 }); q.restore();
   }
-  // Ertappt: Sie sitzt da, als wäre nichts, und putzt sich die Pfote.
+  // Nichts zu jagen: Sie sitzt da, als wäre nichts, und putzt sich die Pfote.
   function katzePutz(q, t, sp, lecken = 1) {
     const l = Math.sin(t * 9) * 0.5 + 0.5; oval(q, 0, 0.5, 0.6, 0.06, "rgba(10,6,24,.42)"); schwanz(q, [-0.38, 0.38, -0.95, 0.56, -0.5, 0.62, 0.34, 0.48], 0.17); fell(q, (c) => { c.moveTo(-0.44, 0.46); c.bezierCurveTo(-0.66, 0.1, -0.3, -0.2, -0.2, -0.46); c.bezierCurveTo(-0.06, -0.66, 0.3, -0.56, 0.3, -0.2); c.bezierCurveTo(0.32, 0.06, 0.4, 0.3, 0.34, 0.46); c.closePath(); }, sp);
     q.beginPath(); q.moveTo(0.1, -0.44); q.quadraticCurveTo(0.34, -0.3, 0.27, 0.14); q.quadraticCurveTo(0.1, 0.02, 0.1, -0.44); q.fillStyle = PFOTE; q.fill(); bein(q, 0.14, -0.06, 0.2, 0.2, 0.22, 0.46, 0.16); fell(q, (c) => c.ellipse(-0.2, 0.28, 0.25, 0.2, -0.3, 0, TAU), sp, "#2c2539"); bein(q, -0.2, 0.42, -0.06, 0.48, 0.06, 0.46, 0.13);
@@ -653,51 +778,12 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Nebenan: wer schläft, seine Schafe, und wie er am Schluss in der Tür steht
-  // ---------------------------------------------------------------------------
-  const HAUT = "#e6b594", HAAR = "#8a5a3a", SCHLAF = "#4a6aa8", DECKE = "#8f4a58";
-  // Der Kopf des Schläfers. stufe: 0 tief, 1 unruhig, 2 ein Auge, 3 wach. mund 0…1
-  function kopfSchlaf(q, stufe, mund) {
-    for (const [x, y, w] of [[-0.3, -0.3, -0.9], [-0.14, -0.42, -0.4], [0.06, -0.44, 0.1], [0.24, -0.36, 0.6]]) { q.save(); q.translate(x, y + 0.16); q.rotate(w); q.beginPath(); q.moveTo(-0.11, 0.02); q.quadraticCurveTo(-0.1, -0.2, 0.06, -0.36); q.quadraticCurveTo(0.12, -0.16, 0.11, 0.02); q.fillStyle = w < 0 ? hell(HAAR, 0.12) : HAAR; q.fill(); q.restore(); } oval(q, -0.34, 0.06, 0.09, 0.12, dunkel(HAUT, 0.12)); oval(q, 0.36, 0.06, 0.08, 0.12, dunkel(HAUT, 0.2)); q.beginPath(); q.ellipse(0, 0, 0.36, 0.4, 0, 0, TAU); q.fillStyle = quer(q, -0.36, 0.36, [0, hell(HAUT, 0.3)], [0.5, HAUT], [1, dunkel(HAUT, 0.25)]); q.fill(); oval(q, -0.2, 0.12, 0.08, 0.05, "rgba(214,110,100,.35)"); oval(q, 0.2, 0.12, 0.08, 0.05, "rgba(214,110,100,.35)");
-    if (stufe < 3) { q.save(); if (stufe === 2) q.rotate(-0.26); const y = stufe === 2 ? -0.16 : -0.1; strich(q, [-0.37, y - 0.02, 0.37, y - 0.02], "#2c2a48", 0.05); kasten(q, -0.3, y - 0.12, 0.28, 0.21, 0.1, hoch(q, y - 0.12, y + 0.1, [0, "#7f8fd0"], [1, "#4a548f"])); kasten(q, 0.02, y - 0.12, 0.28, 0.21, 0.1, hoch(q, y - 0.12, y + 0.1, [0, "#7f8fd0"], [1, "#4a548f"])); for (const x of [-0.16, 0.16]) kurve(q, [x - 0.08, y - 0.01, x, y + 0.05, x + 0.08, y - 0.01], "#dfe4ff", 0.02); q.restore(); } else { strich(q, [-0.34, -0.3, 0.34, -0.3], "#2c2a48", 0.05); kasten(q, -0.28, -0.39, 0.26, 0.17, 0.08, "#6672b4"); kasten(q, 0.02, -0.39, 0.26, 0.17, 0.08, "#6672b4"); }
-    if (stufe === 2) { oval(q, 0.15, -0.0, 0.085, 0.07, "#fff"); oval(q, 0.185, 0.0, 0.035, 0.04, "#2a1c22"); q.beginPath(); q.ellipse(0.15, -0.03, 0.095, 0.05, 0, Math.PI, TAU); q.fillStyle = dunkel(HAUT, 0.12); q.fill(); strich(q, [0.06, -0.14, 0.24, -0.11], HAAR, 0.04); }
-    if (stufe === 3) for (const s of [-1, 1]) { oval(q, s * 0.14, -0.05, 0.095, 0.1, "#fff"); oval(q, s * 0.14 + 0.02, -0.04, 0.032, 0.036, "#2a1c22"); strich(q, [s * 0.05, -0.19 + (s < 0 ? 0 : 0.02), s * 0.23, -0.17], HAAR, 0.045); }
-    oval(q, 0.02, 0.08, 0.085, 0.075, dunkel(HAUT, 0.06)); oval(q, 0, 0.06, 0.03, 0.025, "rgba(255,255,255,.5)"); oval(q, 0.01, 0.25, 0.06 + mund * 0.03, 0.02 + mund * 0.065, "#5a2430"); q.beginPath(); q.moveTo(0.01, 0.14); q.quadraticCurveTo(0.2, 0.12, 0.27, 0.25); q.quadraticCurveTo(0.12, 0.25, 0.01, 0.2); q.quadraticCurveTo(-0.1, 0.25, -0.25, 0.25); q.quadraticCurveTo(-0.18, 0.12, 0.01, 0.14); q.fillStyle = HAAR; q.fill();
-  }
-  // Das Bett von der Seite: 4,7 breit, Null ist links am Boden. wach: 0…1 (aufgesetzt)
-  function maleBett(q) { kasten(q, -0.06, -1.9, 0.24, 1.9, 0.08, quer(q, -0.06, 0.18, [0, "#a06a44"], [1, "#5f3a28"])); kasten(q, 4.5, -1.24, 0.2, 1.24, 0.07, quer(q, 4.5, 4.7, [0, "#945f3c"], [1, "#54321f"])); oval(q, 0.06, -1.94, 0.14, 0.13, "#a8744a"); oval(q, 4.6, -1.28, 0.12, 0.11, "#a8744a"); kasten(q, 0.1, -0.56, 4.45, 0.3, 0.03, "#7a4a30"); kasten(q, 0.14, -0.84, 4.38, 0.34, 0.1, hoch(q, -0.84, -0.5, [0, "#d8d4e2"], [1, "#8f88a8"])); }
-  function maleSchlaefer(q, t, stufe, wach, zuck) {
-    const a = Math.sin(t * 1.5) * 0.5 + 0.5, sch = stufe >= 2 ? 0.4 : 1, z = zuck * Math.sin(t * 50) * 0.05; q.save(); q.translate(0.72, -0.98); q.rotate(-0.1); kasten(q, -0.5, -0.24, 1.15, 0.42, 0.2, hoch(q, -0.24, 0.18, [0, "#f2eef6"], [1, "#a8a0c0"])); q.restore();
-    if (wach < 0.5) { q.save(); q.translate(0.82 + z, -1.26 - zuck * 0.05); q.rotate(stufe ? 0.1 + stufe * 0.1 : -0.35); kopfSchlaf(q, Math.min(stufe, 2), (stufe ? 0.1 : 0.9) * (1 - a) + zuck * 0.5); q.restore(); }
-    else { const k = weich(wach * 2 - 1); q.save(); q.translate(1.32, -0.9); q.beginPath(); q.moveTo(-0.5, 0.2); q.quadraticCurveTo(-0.52, -0.84 * k, -0.06, -0.9 * k); q.quadraticCurveTo(0.44, -0.84 * k, 0.5, 0.2); q.closePath(); q.fillStyle = quer(q, -0.5, 0.5, [0, hell(SCHLAF, 0.25)], [1, dunkel(SCHLAF, 0.3)]); q.fill(); for (let i = -2; i < 3; i += 1) strich(q, [i * 0.18, 0.1, i * 0.13, -0.8 * k], "rgba(255,255,255,.22)", 0.03); q.translate(0.02, -1.16 * k); kopfSchlaf(q, 3, 0.7); q.restore(); }
-    const b = (0.14 * a * sch + zuck * 0.1) * (1 - wach); q.beginPath(); q.moveTo(1.12, -0.7); q.bezierCurveTo(1.16, -1.24 - b * 0.4, 1.5, -1.62 - b, 2.05, -1.62 - b); q.bezierCurveTo(2.7, -1.6 - b, 2.8, -1.12, 3.5, -1.1); q.bezierCurveTo(3.8, -1.1, 3.9, -1.34, 4.1, -1.32); q.bezierCurveTo(4.36, -1.3, 4.44, -0.9, 4.46, -0.56); q.quadraticCurveTo(2.8, -0.36, 1.06, -0.5); q.closePath(); q.fillStyle = hoch(q, -1.7, -0.4, [0, hell(DECKE, 0.25)], [0.5, DECKE], [1, dunkel(DECKE, 0.42)]); q.fill();
-    q.save(); q.clip(); for (let i = 0; i < 7; i += 1) for (let k = 0; k < 4; k += 1) { const x = 1.2 + i * 0.52 + (k % 2) * 0.26, y = -1.5 + k * 0.32 - b * (1 - k * 0.25); vieleck(q, [x, y - 0.1, x + 0.1, y, x, y + 0.1, x - 0.1, y], (i + k) % 2 ? "rgba(244,214,160,.5)" : "rgba(60,30,70,.3)"); } q.restore(); kurve(q, [1.12, -0.72, 1.2, -1.22 - b * 0.4, 1.5, -1.45 - b], "#f0e6ee", 0.13);
-    // Die Füsse schauen unten heraus
-    for (const x of [4.16, 4.34]) { oval(q, x, -1.4 + Math.sin(t * 2 + x) * 0.012, 0.085, 0.14, HAUT, 0.14); for (let i = 0; i < 3; i += 1) oval(q, x - 0.05 + i * 0.05, -1.53 + Math.abs(i - 1) * 0.02, 0.03, 0.03, hell(HAUT, 0.12)); }
-    if (stufe === 1 && wach < 0.5) { const s = Math.sin(t * 7) * 0.06 * (Math.sin(t * 0.9) > 0 ? 1 : 0); kurve(q, [1.24, -1.0, 1.5, -1.1, 1.9 + s, -1.62 - b], SCHLAF, 0.2); oval(q, 1.94 + s, -1.66 - b, 0.12, 0.09, HAUT, -0.3); }
-  }
-  // Ein Schaf aus dem Traum. Null ist unten in der Mitte, 1 breit.
-  function maleSchaf(q, lauf = 0, angst = 0) {
-    const b = Math.sin(lauf) * 0.12; for (const [x, s] of [[-0.2, 1], [-0.08, -1], [0.14, 1], [0.24, -1]]) strich(q, [x, -0.22, x + b * s, -0.02], "#2c2640", 0.065); for (const [x, y, r] of [[-0.24, -0.38, 0.17], [-0.06, -0.5, 0.2], [0.14, -0.46, 0.18], [0.2, -0.32, 0.16], [-0.06, -0.3, 0.22], [-0.3, -0.3, 0.12]]) oval(q, x, y, r, r * 0.92, "#cfd0ea"); for (const [x, y, r] of [[-0.25, -0.41, 0.14], [-0.07, -0.53, 0.17], [0.13, -0.49, 0.15], [-0.05, -0.36, 0.17]]) oval(q, x, y, r, r * 0.9, "#f8f6ff");
-    q.save(); q.translate(0.36, -0.48 - angst * 0.08); q.rotate(0.15 - angst * 0.5); oval(q, 0, 0, 0.13, 0.17, "#3a3350", -0.5); oval(q, -0.13, -0.05, 0.08, 0.04, "#3a3350", 0.5); oval(q, -0.03, -0.15, 0.1, 0.07, "#f8f6ff"); oval(q, 0.02, -0.04, 0.034 + angst * 0.018, 0.038 + angst * 0.018, "#fff"); oval(q, 0.03, -0.035, 0.016, 0.018, "#17121f"); q.restore();
-  }
-  // Der Mensch im Pyjama, 5,4 hoch: Null ist zwischen den Füssen. k: wie weit er schon da ist, t: Zeit
-  function maleMensch(q, t) {
-    const P = SCHLAF, h = Math.sin(t * 2.2) * 0.03, streif = (a, b, y0, y1) => { for (let i = 1; i < 6; i += 1) strich(q, [lerp(a[0], b[0], i / 6), y0, lerp(a[1], b[1], i / 6), y1], "rgba(255,255,255,.26)", 0.045); };
-    oval(q, 0, 0, 1.3, 0.16, "rgba(10,6,24,.4)"); for (const s of [-1, 1]) { q.beginPath(); q.moveTo(s * 0.08, -2.1); q.lineTo(s * 0.72, -2.1); q.lineTo(s * 0.66, -0.2); q.lineTo(s * 0.16, -0.2); q.closePath(); q.fillStyle = quer(q, s * 0.1, s * 0.72, [0, s < 0 ? P : dunkel(P, 0.25)], [1, s < 0 ? hell(P, 0.15) : dunkel(P, 0.4)]); q.fill(); streif([s * 0.1, s * 0.18], [s * 0.7, s * 0.64], -2.1, -0.2); q.beginPath(); q.ellipse(s * 0.5, -0.12, 0.42, 0.17, 0, 0, TAU); q.fillStyle = "#a8485a"; q.fill(); oval(q, s * 0.78, -0.2, 0.13, 0.12, "#f2e6e0"); }
-    q.beginPath(); q.moveTo(-0.72, -3.7 + h); q.bezierCurveTo(-1.06, -2.9, -0.96, -2.2, -0.82, -1.86); q.lineTo(0.82, -1.86); q.bezierCurveTo(0.96, -2.2, 1.06, -2.9, 0.72, -3.7 + h); q.quadraticCurveTo(0, -3.95 + h, -0.72, -3.7 + h); q.closePath(); q.fillStyle = quer(q, -0.95, 0.95, [0, hell(P, 0.28)], [0.45, P], [1, dunkel(P, 0.38)]); q.fill(); q.save(); q.clip(); streif([-0.7, -0.9], [0.7, 0.9], -3.85, -1.86); strich(q, [0, -3.8, 0, -1.86], dunkel(P, 0.4), 0.03); for (let i = 0; i < 4; i += 1) oval(q, 0.08, -3.3 + i * 0.4, 0.045, 0.045, "#f2ece0"); q.restore(); vieleck(q, [-0.34, -3.82 + h, 0.34, -3.82 + h, 0, -3.3 + h], dunkel(HAUT, 0.08)); vieleck(q, [-0.42, -3.86 + h, -0.1, -3.8 + h, -0.02, -3.3 + h, -0.3, -3.46 + h], hell(P, 0.35)); vieleck(q, [0.42, -3.86 + h, 0.1, -3.8 + h, 0.02, -3.3 + h, 0.3, -3.46 + h], P);
-    // Die Hände am Kopf: Das darf nicht wahr sein.
-    for (const s of [-1, 1]) { q.lineJoin = "round"; q.beginPath(); q.moveTo(s * 0.66, -3.5 + h); q.lineTo(s * 1.34, -3.96 + h); q.lineTo(s * 0.72, -4.66 + h); q.strokeStyle = s < 0 ? hell(P, 0.12) : dunkel(P, 0.28); q.lineWidth = 0.4; q.lineCap = "round"; q.stroke(); }
-    q.save(); q.translate(0, -4.5 + h); q.scale(1.62, 1.62); kopfSchlaf(q, 3, 1); q.restore(); for (const s of [-1, 1]) { oval(q, s * 0.62, -4.78 + h, 0.17, 0.2, HAUT, s * -0.5); for (let i = 0; i < 3; i += 1) strich(q, [s * (0.56 - i * 0.02), -4.84 + i * 0.1 + h, s * (0.34 - i * 0.02), -4.92 + i * 0.11 + h], HAUT, 0.085); }
-  }
-
-  // ---------------------------------------------------------------------------
   // Die Fläche: das aufgeschnittene Haus
   // ---------------------------------------------------------------------------
   // s: Bildpunkte (CSS) je Einheit des Zimmers; ox, oy: wo seine linke obere Ecke
-  // liegt. oben: wie viel die Leiste verdeckt. kammer: das Schlafzimmer, hochkant
-  // über dem Zimmer, quer daneben; e: Bildpunkte je Einheit darin.
-  const view = { cssW: 0, cssH: 0, dpr: 1, s: 30, ox: 0, oy: 0, oben: 56, quer: false, kammer: null, flur: null, e: 30 };
+  // liegt. oben: wie viel die Leiste verdeckt. vorrat: wo die roten Punkte
+  // leuchten, die noch da sind (hochkant im Giebel, quer oben im Zimmer links).
+  const view = { cssW: 0, cssH: 0, dpr: 1, s: 30, ox: 0, oy: 0, oben: 56, quer: false, vorrat: { x: 0, y: 0, d: 20, r: 6 } };
   function buildPlatz() {
     const platz = shell.el("div", "lsp-platz"); feld = shell.el("div", "lsp-feld");
     if (!canvas) { canvas = document.createElement("canvas"); canvas.className = "lsp-canvas"; g = canvas.getContext("2d", { alpha: false }); }
@@ -712,62 +798,55 @@
     const leiste = host.querySelector(".cm-bar"); view.oben = leiste ? Math.max(0, leiste.getBoundingClientRect().bottom - feld.getBoundingClientRect().top) : 56;
     planen(); satzOrt(); vormalen();
   }
-  // Überall dasselbe Zimmer, ganz zu sehen. Was an Platz übrig ist, gehört dem Haus.
+  // Überall dasselbe Zimmer, ganz zu sehen. Quer sieht man links, was sie schon
+  // verwüstet hat, und rechts im Dunkeln, was noch kommt; hochkant den Giebel.
   const MAUER = 0.26;
   function planen() {
     // Auf ganze Bildpunkte gelegt: So wird das Zimmerbild nur kopiert, nicht umgerechnet.
     const d = view.dpr, glatt = (v) => Math.floor(v * d * 2) / 2 / d, punkt = (v) => Math.round(v * d) / d;
-    const W = view.cssW, H = view.cssH, o = view.oben, quer = view.quer = W > H * 1.12;
+    const W = view.cssW, H = view.cssH, o = view.oben, quer = view.quer = W > H * 1.12, V = view.vorrat;
     if (quer) {
-      const s = view.s = glatt(Math.min((H - o) / (K.H + 2 * MAUER), W / 17)), rest = W - K.B * s, links = Math.min(rest * 0.56, 9.5 * s); view.oy = punkt(H - (K.H + MAUER) * s); view.ox = punkt(Math.max(links, rest / 2));
-      const wb = Math.min(view.ox - 2 * MAUER * s, 9 * s), wf = Math.min(W - view.ox - K.B * s - 2 * MAUER * s, 9 * s); view.kammer = { x: view.ox - MAUER * s - wb, y: view.oy, w: wb, h: K.H * s }; view.flur = { x: view.ox + (K.B + MAUER) * s, y: view.oy, w: wf, h: K.H * s }; view.e = Math.min(wb / 5.1, K.H * s / 7.2);
+      const s = view.s = glatt(Math.min((H - o) / (K.H + 2 * MAUER), W / 15.2)); view.ox = punkt((W - K.B * s) / 2); view.oy = punkt(H - (K.H + MAUER) * s); const frei = view.ox - MAUER * s;
+      V.d = Math.min(0.78 * s, 46, (frei - 28) / 9.5); V.r = V.d * 0.27; V.x = frei / 2; V.y = Math.max(o + V.d * 0.9, view.oy + V.d * 1.3);
     } else {
-      const s = view.s = glatt(Math.min(W / (K.B + 0.24), (H - o) / (K.H + 2 * MAUER + 3.15))), rest = (H - o) / s - K.H - 2 * MAUER, unten = clamp((rest - 3.6) * 0.3, 0, 1.3), hb = Math.min(rest - unten, 4.6); view.ox = punkt((W - K.B * s) / 2); view.oy = punkt(H - (K.H + MAUER + unten) * s);
-      view.kammer = { x: view.ox, y: view.oy - (MAUER + hb) * s, w: K.B * s, h: hb * s }; view.flur = null; view.e = Math.min(view.kammer.w / 9.9, view.kammer.h / 3.1);
+      // Die Punkte stehen ganz unter den Gegnern (.gs-leiste, 40 unter der Leiste zu Ende).
+      const s = view.s = glatt(Math.min(W / (K.B + 0.24), (H - o) / (K.H + 2 * MAUER + 1.9), (H - o - 43) / (K.H + MAUER + 1.31))), rest = (H - o) / s - K.H - 2 * MAUER, unten = clamp((rest - 2.6) * 0.3, 0, 1.3); view.ox = punkt((W - K.B * s) / 2); view.oy = punkt(H - (K.H + MAUER + unten) * s);
+      V.d = Math.min(0.86 * s, 60); V.r = V.d * 0.27; V.x = W / 2; V.y = view.oy - (MAUER + 0.62) * s;
     }
   }
   // Wo der Satz vor dem Start steht (styles.css)
-  function satzOrt() { const F = view.flur, breit = F && F.w > 190, x = breit ? F.x + F.w / 2 : view.cssW / 2, b = breit ? F.w - 16 : view.quer ? 420 : view.cssW - 24, y = breit ? F.y + 10 : view.quer ? view.oben + 58 : view.oy + 8; for (const [k, v] of [["x", x], ["y", y], ["b", b]]) host.style.setProperty(`--lsp-satz-${k}`, `${Math.round(v)}px`); }
+  function satzOrt() { const rand = view.ox - MAUER * view.s, breit = view.quer && rand > 190, x = breit ? view.cssW - rand / 2 : view.cssW / 2, b = breit ? rand - 20 : view.quer ? 420 : view.cssW - 24, y = breit ? view.oy + 12 : view.quer ? view.oben + 10 : view.oy + 10; for (const [k, v] of [["x", x], ["y", y], ["b", b]]) host.style.setProperty(`--lsp-satz-${k}`, `${Math.round(v)}px`); }
   const zuBild = (x, y) => [view.ox + x * view.s, view.oy + y * view.s];
   const zuWelt = (x, y) => [(x - view.ox) / view.s, (y - view.oy) / view.s];
   // Was stillsteht und gross ist, wird einmal gemalt und dann nur noch aufgelegt
   // (iPhones rastern Canvas 2D auf dem Prozessor).
   const leinwand = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
-  let haus = null, RAEUME = new WeakMap(); const FIGUR = new Map(); let wackel = [0, 0];
+  let haus = null, flurBild = null, RAEUME = new WeakMap(), SCHRAENKE = new WeakMap(); const FIGUR = new Map(); let wackel = [0, 0];
   const imZimmer = (q, dx = 0) => { const d = view.dpr, s = view.s * d; q.setTransform(s, 0, 0, s, (view.ox + wackel[0]) * d + dx * s, (view.oy + wackel[1]) * d); };
-  const imRaum = (q, r, e) => { const d = view.dpr; q.setTransform(e * d, 0, 0, e * d, r.x * d, r.y * d); };
-  function vormalen() { RAEUME = new WeakMap(); FIGUR.clear(); haus = leinwand(canvas.width, canvas.height); hausMalen(haus.getContext("2d")); }
+  function vormalen() { RAEUME = new WeakMap(); SCHRAENKE = new WeakMap(); FIGUR.clear(); flurBild = null; haus = leinwand(canvas.width, canvas.height); hausMalen(haus.getContext("2d")); }
 
-  const KAMMER = { wand: "#4f5a92", muster: "damast", sockel: "#343a68", boden: "#6a4a3c", holz: "#8a5a3c" };
   function hausMalen(q) {
-    const d = view.dpr, W = view.cssW, H = view.cssH, s = view.s, k = view.kammer; q.setTransform(d, 0, 0, d, 0, 0); q.fillStyle = hoch(q, 0, H, [0, "#0e1638"], [0.5, "#24386e"], [1, "#3d4f80"]); q.fillRect(0, 0, W, H);
+    const d = view.dpr, W = view.cssW, H = view.cssH, s = view.s; q.setTransform(d, 0, 0, d, 0, 0); q.fillStyle = hoch(q, 0, H, [0, "#0e1638"], [0.5, "#24386e"], [1, "#3d4f80"]); q.fillRect(0, 0, W, H);
     for (let i = 0; i < 120; i += 1) oval(q, streu(i) * W, streu(i * 3 + 7) * H * 0.7, 0.4 + streu(i * 5) * 0.9, 0.4 + streu(i * 5) * 0.9, `rgba(255,255,255,${0.25 + streu(i * 9) * 0.6})`);
-    for (const [u, f, h] of [[0, "#1b2750", 0.32], [3, "#151d40", 0.2]]) for (let i = -1; i < W / (s * 2.6) + 1; i += 1) { const x = i * s * 2.6 + streu(i + u) * s, b = s * (2 + streu(i * 3 + u)), y = H * (1 - h) - streu(i * 7 + u) * s * 2.4; q.fillStyle = f; q.fillRect(x, y, b, H - y); vieleck(q, [x - s * 0.15, y, x + b / 2, y - s * 1.1, x + b + s * 0.15, y], f); if (streu(i * 11 + u) < 0.5) { q.fillStyle = "#d9a850"; q.fillRect(x + b * 0.3, y + s * 0.5, s * 0.26, s * 0.36); } }
-    // Dach und Mauern, im Schnitt
-    const x0 = view.quer ? k.x : view.ox, x1 = view.quer ? view.flur.x + view.flur.w : view.ox + K.B * s, y0 = k.y, m = MAUER * s, M = "#5a4560", M2 = "#8f7488", dach = (x0 + x1) / 2, hh = Math.min(s * 3.4, (x1 - x0) * 0.24);
-    q.save(); q.beginPath(); q.moveTo(x0 - m * 3.4, y0 - m * 0.2); q.lineTo(dach, y0 - m - hh); q.lineTo(x1 + m * 3.4, y0 - m * 0.2); q.closePath(); q.fillStyle = hoch(q, y0 - hh, y0, [0, "#6a3a48"], [1, "#4a2a40"]); q.fill(); q.clip(); for (let r = 0; r < 14; r += 1) for (let i = 0; i < (x1 - x0) / (s * 0.5) + 14; i += 1) { const x = x0 - m * 3 + i * s * 0.5 + (r % 2) * s * 0.25, y = y0 - r * s * 0.3; q.beginPath(); q.arc(x, y - s * 0.16, s * 0.25, 0, Math.PI); q.strokeStyle = "rgba(20,10,34,.5)"; q.lineWidth = s * 0.04; q.stroke(); } q.restore();
+    // Dach und Mauern, im Schnitt. Quer läuft das Haus nach beiden Seiten weiter.
+    const m = MAUER * s, x0 = view.quer ? -m * 4 : view.ox, x1 = view.quer ? W + m * 4 : view.ox + K.B * s, y0 = view.oy, M = "#5a4560", M2 = "#8f7488", F = "#4b3650";
+    if (view.quer) { const hh = y0 - m; if (hh > 0) { q.fillStyle = hoch(q, 0, hh, [0, "#5a3044"], [1, "#4a2a40"]); q.fillRect(0, Math.max(0, hh - s * 2.6), W, s * 2.6); for (let r = 0; r < 12; r += 1) for (let i = -1; i < W / (s * 0.5) + 1; i += 1) { q.beginPath(); q.arc(i * s * 0.5 + (r % 2) * s * 0.25, hh - r * s * 0.3 - s * 0.16, s * 0.25, 0, Math.PI); q.strokeStyle = "rgba(20,10,34,.5)"; q.lineWidth = s * 0.04; q.stroke(); } } }
+    else {
+      // Der Giebel: dunkles Holz, darauf leuchten die Punkte. Dahinter Mond und Nachbarhäuser.
+      const hh = Math.min(s * 3.7, y0 - m - 4), mx = W * 0.84, my = Math.max(view.oben + s * 0.5, y0 - s * 3.3); const v = q.createRadialGradient(mx, my, s * 0.3, mx, my, s * 2.2); v.addColorStop(0, "rgba(220,232,255,.5)"); v.addColorStop(1, "rgba(220,232,255,0)"); q.fillStyle = v; q.fillRect(0, 0, W, y0); oval(q, mx, my, s * 0.42, s * 0.42, "#f4f0dc"); oval(q, mx - s * 0.12, my - s * 0.06, s * 0.08, s * 0.07, "#dcd6c0"); oval(q, mx + s * 0.13, my + s * 0.13, s * 0.11, s * 0.09, "#dcd6c0");
+      const li = x0 - m * 1.6, re = x1 + m * 1.6, mi = W / 2, k = s * 1.7; q.beginPath(); q.moveTo(li, y0 - m); q.lineTo(li, y0 - m - Math.min(hh * 0.4, s * 1.35)); q.lineTo(mi - k * 0.1, y0 - m - hh); q.lineTo(mi + k * 0.1, y0 - m - hh); q.lineTo(re, y0 - m - Math.min(hh * 0.4, s * 1.35)); q.lineTo(re, y0 - m); q.closePath(); q.fillStyle = hoch(q, y0 - hh, y0, [0, "#3a2a46"], [1, F]); q.fill(); q.save(); q.clip(); for (let i = 0; i < 24; i += 1) { const x = li + i * s * 0.5; q.fillStyle = `rgba(20,12,40,${0.1 + streu(i) * 0.16})`; q.fillRect(x, 0, s * 0.5, y0); strich(q, [x, 0, x, y0], "rgba(16,8,30,.55)", s * 0.03); } q.restore();
+      const a = y0 - m - Math.min(hh * 0.4, s * 1.35), o = y0 - m - hh; strich(q, [li - m, a + m * 0.7, mi, o - m * 0.3, re + m, a + m * 0.7], "#2e1c34", s * 0.34); strich(q, [li - m, a + m * 0.5, mi, o - m * 0.5, re + m, a + m * 0.5], "#7a4456", s * 0.22);
+    }
     q.fillStyle = M; q.fillRect(x0 - m, y0 - m, x1 - x0 + 2 * m, H - y0 + m); q.fillStyle = M2; q.fillRect(x0 - m, y0 - m, x1 - x0 + 2 * m, m * 0.22); q.fillRect(x0 - m, y0 - m, m * 0.16, H);
-    q.fillStyle = hoch(q, view.oy + (K.H + 0.1) * s, H, [0, "#4a3850"], [1, "#2a2138"]); q.fillRect(x0 - m, view.oy + (K.H + MAUER) * s, x1 - x0 + 2 * m, H); for (let r = 0; r < 5; r += 1) for (let i = 0; i < 30; i += 1) { const x = x0 - m + i * s * 0.9 + (r % 2) * s * 0.45, y = view.oy + (K.H + MAUER + 0.08 + r * 0.36) * s; if (x < x1 && y < H) kasten(q, x, y, s * 0.82, s * 0.3, s * 0.05, "rgba(150,120,150,.14)"); }
-    kammerMalen(q); if (view.flur && view.flur.w > s) flurMalen(q);
-    q.setTransform(d, 0, 0, d, 0, 0);
+    const yb = view.oy + (K.H + MAUER) * s; if (yb < H) { q.fillStyle = hoch(q, yb - m, H, [0, "#4a3850"], [1, "#2a2138"]); q.fillRect(x0 - m, yb, x1 - x0 + 2 * m, H); for (let r = 0; r < 5; r += 1) for (let i = 0; i < 30; i += 1) { const x = x0 - m + i * s * 0.9 + (r % 2) * s * 0.45, y = yb + (0.08 + r * 0.36) * s; if (x < x1 && y < H) kasten(q, x, y, s * 0.82, s * 0.3, s * 0.05, "rgba(150,120,150,.14)"); } }
+    // Hinter den Punkten ein dunkles Feld, damit sie überall gleich leuchten
+    const V = view.vorrat; if (!view.quer) kasten(q, V.x - V.d * 4.75, V.y - V.d * 0.5, V.d * 9.5, V.d, V.d * 0.5, "rgba(14,8,26,.5)"); q.setTransform(d, 0, 0, d, 0, 0);
   }
-  // Ein Nebenraum: Tapete, Sockel und Boden wie im grossen Zimmer, auf den Ausschnitt gerückt
-  function nebenraum(q, r, T, st) { q.save(); q.beginPath(); q.rect(r.x, r.y, r.w, r.h); q.clip(); const s = view.s; q.translate(r.x, r.y + r.h - K.H * s); q.scale(s, s); tapete(q, T, st); if (r.h > 6 * s) maleSockel(q, T, st); else kasten(q, -0.1, 10.9, K.B + 0.2, 0.3, 0.02, hoch(q, 10.9, 11.2, [0, hell(T.sockel, 0.3)], [1, dunkel(T.sockel, 0.2)])); maleBoden(q, T, st); q.restore(); }
-  // Wo Bett und Traum liegen, in Einheiten der Kammer
-  function bettOrt() { const k = view.kammer, e = view.e, w = k.w / e, h = k.h / e; return view.quer ? { bx: Math.max(0.15, (w - 4.9) / 2), by: h - 0.24 * view.s / e, tx: Math.max(0.1, (w - 4.9) / 2), ty: Math.max(0.5, h - 6.5 - Math.max(0, h - 7.6) * 0.35) } : { bx: 0.14, by: h - 0.2 * view.s / e, tx: w - 4.95, ty: Math.max(0.06, h - 3.12 - Math.max(0, h - 3.5) * 0.4) }; }
-  function kammerMalen(q) {
-    const k = view.kammer, s = view.s, e = view.e, O = bettOrt(); nebenraum(q, k, KAMMER, "kammer"); q.save(); q.beginPath(); q.rect(k.x, k.y, k.w, k.h); q.clip();
-    q.fillStyle = "rgba(14,12,48,.34)"; q.fillRect(k.x, k.y, k.w, k.h); q.translate(k.x, k.y); q.scale(e, e); oval(q, O.bx + 2.3, O.by, 2.7, 0.16, "rgba(10,6,24,.5)"); q.save(); q.translate(O.bx, O.by); maleBett(q); q.restore();
-    if (!view.quer) { const x = O.bx + 5.35, y = O.by; if (k.w / e > 7) { kasten(q, x, y - 0.72, 0.95, 0.72, 0.04, quer(q, x, x + 0.95, [0, "#8a5a3c"], [1, "#4f3226"])); kasten(q, x - 0.06, y - 0.8, 1.07, 0.11, 0.03, "#a8744a"); oval(q, x + 0.48, y - 0.36, 0.05, 0.05, MESSING); } }
-    for (const a of [1.2, 1.75]) { oval(q, O.bx + a, O.by - 0.06, 0.24, 0.08, "#a8485a"); oval(q, O.bx + a + 0.16, O.by - 0.1, 0.07, 0.065, "#f2e6e0"); }
-    q.restore(); q.fillStyle = hoch(q, k.y, k.y + s * 0.5, [0, "rgba(10,6,30,.45)"], [1, "rgba(10,6,30,0)"]); q.fillRect(k.x, k.y, k.w, s * 0.5);
-  }
-  // Rechts daneben, nur im Querformat: der dunkle Flur
-  function flurMalen(q) {
-    const r = view.flur, s = view.s; nebenraum(q, r, { wand: "#6a5f7c", muster: "streifen", sockel: "#463c58", boden: "#6a4a3c" }, "flur"); q.save(); q.beginPath(); q.rect(r.x, r.y, r.w, r.h); q.clip(); q.translate(r.x, r.y); q.scale(s, s); const w = r.w / s, B = kern.BODEN;
-    const tx = Math.max(0.5, w - 4.4); kasten(q, tx - 0.2, B - 7.7, 3.6, 7.5, 0.04, "#8a7468"); kasten(q, tx, B - 7.5, 3.2, 7.3, 0.02, "#17132c"); for (let i = 0; i < 9; i += 1) { q.fillStyle = `rgba(150,140,190,${0.1 + i * 0.022})`; q.fillRect(tx + i * 0.3, B - 1.0 - i * 0.55, 3.2 - i * 0.3, 0.12); } q.save(); q.beginPath(); q.moveTo(tx, B - 7.5); q.lineTo(tx - 0.0 + 1.1, B - 7.2); q.lineTo(tx + 1.1, B + 0.05); q.lineTo(tx, B - 0.2); q.closePath(); q.fillStyle = quer(q, tx, tx + 1.1, [0, "#a88a70"], [1, "#6f5648"]); q.fill(); oval(q, tx + 0.92, B - 3.6, 0.1, 0.1, MESSING); q.restore();
-    if (w > 5.6) { const x = Math.min(tx - 1, 1.1); strich(q, [x, B - 0.1, x, B - 5.2], "#5f3f2e", 0.14); for (const a of [-0.5, 0.5]) strich(q, [x, B - 0.1, x + a, B], "#5f3f2e", 0.12); for (const a of [-0.55, 0.55]) kurve(q, [x, B - 4.6, x + a, B - 4.6, x + a, B - 5.1], "#5f3f2e", 0.1); q.beginPath(); q.moveTo(x + 0.1, B - 4.9); q.quadraticCurveTo(x + 0.95, B - 4.6, x + 0.9, B - 1.7); q.lineTo(x - 0.1, B - 1.6); q.quadraticCurveTo(x - 0.1, B - 3.8, x + 0.1, B - 4.9); q.fillStyle = quer(q, x, x + 0.9, [0, "#7a6a50"], [1, "#443a34"]); q.fill(); oval(q, x - 0.45, B - 5.15, 0.55, 0.13, "#3a3048"); kasten(q, x - 0.75, B - 5.6, 0.6, 0.42, 0.12, "#4a3f5a"); }
-    q.restore(); q.fillStyle = "rgba(14,10,40,.5)"; q.fillRect(r.x, r.y, r.w, r.h);
+  // Der Flur vor dem ersten Zimmer: von dort kommt sie.
+  function flurMalen() {
+    const s = view.s * view.dpr, c = leinwand(K.B * s, K.H * s), q = c.getContext("2d"), T = { wand: "#6a5f7c", muster: "streifen", sockel: "#463c58", boden: "#6a4a3c" }, B = kern.BODEN; q.setTransform(s, 0, 0, s, 0, 0); tapete(q, T, "flur"); maleSockel(q, T, "flur"); maleBoden(q, T, "flur"); const tx = 5.2;
+    kasten(q, tx - 0.2, B - 7.7, 3.6, 7.5, 0.04, "#8a7468"); kasten(q, tx, B - 7.5, 3.2, 7.3, 0.02, "#17132c"); for (let i = 0; i < 9; i += 1) { q.fillStyle = `rgba(150,140,190,${0.1 + i * 0.022})`; q.fillRect(tx + i * 0.3, B - 1.0 - i * 0.55, 3.2 - i * 0.3, 0.12); } q.beginPath(); q.moveTo(tx, B - 7.5); q.lineTo(tx + 1.1, B - 7.2); q.lineTo(tx + 1.1, B + 0.05); q.lineTo(tx, B - 0.2); q.closePath(); q.fillStyle = quer(q, tx, tx + 1.1, [0, "#a88a70"], [1, "#6f5648"]); q.fill(); oval(q, tx + 0.92, B - 3.6, 0.1, 0.1, MESSING);
+    const x = 2.6; strich(q, [x, B - 0.1, x, B - 5.2], "#5f3f2e", 0.14); for (const a of [-0.5, 0.5]) strich(q, [x, B - 0.1, x + a, B], "#5f3f2e", 0.12); for (const a of [-0.55, 0.55]) kurve(q, [x, B - 4.6, x + a, B - 4.6, x + a, B - 5.1], "#5f3f2e", 0.1); q.beginPath(); q.moveTo(x + 0.1, B - 4.9); q.quadraticCurveTo(x + 0.95, B - 4.6, x + 0.9, B - 1.7); q.lineTo(x - 0.1, B - 1.6); q.quadraticCurveTo(x - 0.1, B - 3.8, x + 0.1, B - 4.9); q.fillStyle = quer(q, x, x + 0.9, [0, "#7a6a50"], [1, "#443a34"]); q.fill(); oval(q, x - 0.45, B - 5.15, 0.55, 0.13, "#3a3048"); kasten(q, x - 0.75, B - 5.6, 0.6, 0.42, 0.12, "#4a3f5a"); return c;
   }
 
   // Das Zimmer und seine Dinge: einmal gemalt, dann nur noch aufgelegt. In das
@@ -777,14 +856,22 @@
   // Etwas bleibt für immer im Zimmer (auch wenn das Gerät gedreht und neu gemalt wird)
   function bleibt(R, f) { let l = ABFALL.get(R); if (!l) ABFALL.set(R, l = []); l.push(f); const c = RAEUME.get(R); if (c) { const q = c.getContext("2d"), s = view.s * view.dpr; q.setTransform(s, 0, 0, s, 0, 0); f(q); } }
   const artVon = (R, q) => (q.art === "ding" ? sorteVon(R, q) : [q.art === "leuchter" ? "krone" : q.art, 0]);
-  const SONDER = { globus: maleGlobusKugel, kaktus: maleKaktus, wecker: maleWecker, krone: maleKronleuchter, robo: maleRobo };
-  const MASS = { krone: [-0.95, -0.7, 1.9, 1.55], globus: [-0.5, -0.5, 1, 1], robo: [-0.7, -0.45, 1.4, 0.55] };
+  const SONDER = { globus: maleGlobusKugel, kaktus: maleKaktus, krone: maleKronleuchter };
+  const MASS = { krone: [-0.95, -0.7, 1.9, 1.55], globus: [-0.5, -0.5, 1, 1] };
   function figur(name, farbe = 0) {
     const key = `${name}/${farbe}`; let F = FIGUR.get(key); if (F) return F; const [x, y, w, h] = MASS[name] || [-0.78, -1.48, 1.56, 1.6], s = view.s * view.dpr, c = leinwand(w * s, h * s), q = c.getContext("2d"); q.setTransform(s, 0, 0, s, -x * s, -y * s);
     if (!MASS[name]) oval(q, 0, 0.0, 0.34, 0.045, "rgba(10,6,24,.5)"); q.save(); if (SONDER[name]) SONDER[name](q); else DINGE[name][2](q, DINGE[name][1][farbe]); q.restore();
     FIGUR.set(key, F = { c, x, y, w, h, mitte: -0.46, teile: null, name }); return F;
   }
   const lege = (F, x, y, w = 0, um = 0) => { if (!w) { g.drawImage(F.c, x + F.x, y + F.y, F.w, F.h); return; } g.save(); g.translate(x, y + um); g.rotate(w); g.drawImage(F.c, F.x, F.y - um, F.w, F.h); g.restore(); };
+  // Kippschränke und Standuhren: gemalt von ihrer linken unteren Ecke aus, gedreht um die Kante, über die sie fallen
+  const moebelMalen = (q, s, T) => { if (s.art === "uhr") { q.translate(s.w / 2, 0); maleStanduhr(q, T); q.translate(-s.w / 2, 0); } else maleKippschrank(q, s, T); };
+  function schrankBild(R, s) { let c = SCHRAENKE.get(s); if (!c) { const k = view.s * view.dpr; c = leinwand((s.w + 0.5) * k, (s.h + 0.5) * k); const q = c.getContext("2d"); q.setTransform(k, 0, 0, k, 0.25 * k, (s.h + 0.3) * k); moebelMalen(q, s, STIL[R.thema]); SCHRAENKE.set(s, c); } return c; }
+  const neigung = (s, f = 1) => 2 * Math.atan(lerp(s.pt, s.t, f)) * s.dir;
+  function legeSchrank(R, s, w = 0, dir = 1) { const px = s.z ? s.px : dir > 0 ? s.x1 : s.x0, d = s.z ? s.dir : dir; g.save(); g.translate(px, kern.BODEN); g.rotate(w); g.drawImage(schrankBild(R, s), (d > 0 ? -s.w : 0) - 0.25, -s.h - 0.3, s.w + 0.5, s.h + 0.5); g.restore(); }
+  // Ein Wippbrett, gedreht um seine Mitte
+  function wippBild(R, b) { const l = (b.x1 - b.x0) / 2, key = `wippe/${R.thema}/${l.toFixed(2)}`; let F = FIGUR.get(key); if (!F) { const s = view.s * view.dpr, c = leinwand((2 * l + 0.2) * s, 0.4 * s), q = c.getContext("2d"); q.setTransform(s, 0, 0, s, (l + 0.1) * s, 0.1 * s); maleWippbrett(q, l, STIL[R.thema]); FIGUR.set(key, F = { c, x: -l - 0.1, y: -0.1, w: 2 * l + 0.2, h: 0.4 }); } return F; }
+  const schraege = (b) => Math.atan(K.NEIGE * weich(b.u)) * b.dir;
   // Die Stücke, in die etwas zerspringt: aus seinem eigenen Bild geschnitten
   const TEILUNG = { blech: null, gummi: null, papier: [1, 4, 0], holz: [2, 3, 0.25], farbe: [2, 2, 0.1] };
   function stuecke(F, material) {
@@ -841,149 +928,156 @@
   // ---------------------------------------------------------------------------
   // Das Bild
   // ---------------------------------------------------------------------------
-  // Was sich nur im Bild bewegt: die Katze (Landen, Nachfedern, Spur), die
-  // Schafe, das Tuch, das Erwachen.
-  const KATZE = { rechts: 1, lande: 9, dy: 0, spur: [], gier: 0, wild: 0, blick: [0, 0], kratz: 0 }; let SCHAFE = [], zuckt = 0, TUCH = [], wach = 0, SCHLUSS = null, zappelt = 0, atem = 0, bellt = 0, gesagt = false;
+  // Was sich nur im Bild bewegt: die Katze (Landen, Nachfedern, Spur), das Tuch,
+  // die Punkte im Vorrat. VORIGE: die Zimmer, aus denen sie kommt.
+  const KATZE = { rechts: 1, lande: 9, dy: 0, spur: [], wild: 0, blick: [0, 0], lang: 0 }; let TUCH = [], SCHLUSS = null, zappelt = "", GLUT = [], VORIGE = []; const FEST = new WeakSet();
   // Gemalt wird zwischen den beiden letzten Schritten (f), damit es auf jedem
   // Bildschirm gleitet.
   function zeichnen() {
     if (!g || !view.cssW) return; const S = lauf(); if (!S) return;
     const f = S.aus ? 1 : clamp(state.demo ? state.demo.rest : state.rest, 0, 1), m = state.ruck > 0 ? state.ruck * state.ruck * 5 : 0; wackel = [Math.sin(state.zeit * 71) * m, Math.cos(state.zeit * 57) * m];
-    hausLegen(m); maleKammer(S); maleWelt(S, f); maleZahlen();
+    hausLegen(m); maleWelt(S, f); maleVorrat(S); maleZahlen();
   }
-  // Unter dem Zimmer braucht es das Haus nicht – ausser es wackelt gerade.
+  // Wo die Zimmer stehen: hochkant eines, quer der ganze Streifen von Rand zu Rand
+  const streifen = () => (view.quer ? [0, view.cssW] : [view.ox, view.ox + K.B * view.s]);
+  // Unter den Zimmern braucht es das Haus nicht – ausser es wackelt gerade.
   function hausLegen(m) {
-    const d = view.dpr, W = canvas.width, H = canvas.height, x0 = Math.ceil(view.ox * d) + 1, y0 = Math.ceil(view.oy * d) + 1, x1 = Math.floor((view.ox + K.B * view.s) * d) - 1, y1 = Math.min(H, Math.floor((view.oy + K.H * view.s) * d) - 1); g.setTransform(1, 0, 0, 1, 0, 0);
+    const d = view.dpr, W = canvas.width, H = canvas.height, [a, b] = streifen(), x0 = view.quer ? 0 : Math.ceil(a * d) + 1, y0 = Math.ceil(view.oy * d) + 1, x1 = view.quer ? W : Math.floor(b * d) - 1, y1 = Math.min(H, Math.floor((view.oy + K.H * view.s) * d) - 1); g.setTransform(1, 0, 0, 1, 0, 0);
     if (m) { g.drawImage(haus, 0, 0); return; } for (const [x, y, w, h] of [[0, 0, W, y0], [0, y0, x0, y1 - y0], [x1, y0, W - x1, y1 - y0], [0, y1, W, H - y1]]) if (w > 0 && h > 0) g.drawImage(haus, x, y, w, h, x, y, w, h);
   }
+  const WEIT = K.B + MAUER;
   function maleWelt(S, f) {
-    const R = S.raum, t = state.zeit, w = S.wechsel > 0 ? weich(1 - (S.wechsel - f) / (K.WECHSEL - 8)) : 1, weit = K.B + MAUER, d = view.dpr; g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.beginPath(); g.rect(view.ox, view.oy, K.B * view.s, K.H * view.s); g.clip();
-    if (w < 1 && S.alt) { imZimmer(g, -w * weit); g.drawImage(raumBild(S.alt), 0, 0, K.B, K.H); maleRest(S.alt, f, t); for (const p of SCHERBEN) if (p.R === S.alt) scherbeMalen(g, p); g.fillStyle = "#5a4560"; g.fillRect(K.B, 0, MAUER, K.H); }
-    imZimmer(g, (1 - w) * weit); g.drawImage(raumBild(R), 0, 0, K.B, K.H); maleDinge(S, R, f, t); for (const p of SCHERBEN) if (p.R === R) scherbeMalen(g, p);
-    maleKatze(S, f, t, w); if (w >= 1) maleTeile(); malePunkt(S, f); if (SCHLUSS) maleSchluss(S); g.restore();
+    const R = S.raum, t = state.zeit, w = S.wechsel > 0 ? weich(1 - (S.wechsel - f) / (K.WECHSEL - 8)) : 1, d = view.dpr, [a, b] = streifen(); g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.beginPath(); g.rect(a, view.oy, b - a, K.H * view.s); g.clip();
+    if (view.ox > (WEIT + MAUER) * view.s) { g.fillStyle = "#17122a"; g.fillRect(a, view.oy, b - a, K.H * view.s); }
+    // Das Haus zieht vorbei: links, woher sie kommt, rechts im Dunkeln, was noch kommt.
+    const reihe = [[VORIGE[VORIGE.length - 2] ?? (VORIGE.length === 1 ? "flur" : null), -1 - w], [VORIGE[VORIGE.length - 1] ?? "flur", -w], [R, 1 - w], [S.kommt, 2 - w]], rand = (view.ox / view.s + 0.5) / WEIT;
+    for (const [Z, k] of reihe) {
+      if (!Z || Math.abs(k) >= 1 + rand) continue; const x = k * WEIT, nacht = Math.min(1, Math.abs(k)); imZimmer(g, x);
+      if (Z === "flur") { flurBild ||= flurMalen(); g.drawImage(flurBild, 0, 0, K.B, K.H); } else if (Z === S.kommt && !RAEUME.has(Z)) { g.fillStyle = "#17122a"; g.fillRect(0, 0, K.B, K.H); } else { g.drawImage(raumBild(Z), 0, 0, K.B, K.H); maleDinge(S, Z, f, t, Z === R); for (const p of SCHERBEN) if (p.R === Z) scherbeMalen(g, p); }
+      if (nacht > 0) { g.fillStyle = `rgba(12,9,36,${0.68 * nacht})`; g.fillRect(0, 0, K.B, K.H); } g.fillStyle = "#5a4560"; g.fillRect(K.B, 0, MAUER, K.H); g.fillStyle = "#8f7488"; g.fillRect(K.B, 0, 0.05, K.H);
+    }
+    if (view.quer) { imZimmer(g, -w * WEIT); g.fillStyle = "#5a4560"; g.fillRect(-MAUER, 0, MAUER, K.H); }
+    maleKatze(S, f, t, w); if (w >= 1) { imZimmer(g); maleTeile(); } malePunkt(S, f); g.restore();
   }
-  // Was im alten Zimmer noch steht, während es hinausgleitet
-  function maleRest(R, f, t) { for (const q of R.d) if (q.z === 0 && !q.zaehlt) maleSonder(R, q, t, 0); if (R.robo) lege(figur("robo"), R.robo.x, kern.BODEN); }
-  function maleSonder(R, q, t, z) {
-    const x = q.x + z * Math.sin(t * 52 + q.id) * 0.022, w = z * Math.sin(t * 45 + q.id * 2) * 0.035;
-    if (q.art === "hund") { g.save(); g.translate(x, q.y); if (!R.spiegel) g.scale(-1, 1); maleHund(g, Math.sin(t * 1.7) * 0.5 + 0.5, bellt); g.restore(); } else if (q.art === "leuchter") { const a = Math.sin(t * 0.9) * 0.02 + z * Math.sin(t * 20) * 0.03; g.save(); g.translate(q.x, 0.15); g.rotate(a); strich(g, [0, 0, 0, q.y - 0.65], dunkel(MESSING, 0.1), 0.035); g.translate(-q.x, -0.15); lege(figur("krone"), q.x, q.y); g.restore(); } else if (q.art === "zipfel") { const b = R.bretter[q.brett]; maleTuch(g, b, q.x < (b.x0 + b.x1) / 2); } else if (q.art === "wecker" && SCHLUSS?.grund === "wecker") lege(figur("wecker"), q.x + Math.sin(t * 90) * 0.06, q.y - Math.abs(Math.sin(t * 24)) * 0.12, Math.sin(t * 70) * 0.16); else lege(figur(q.art), x, q.y, w);
-  }
-  function maleDinge(S, R, f, t) {
-    const B = zielt(S), z = (q) => (B && (B.direkt | B.m) & (1 << q.id) ? 1 : 0);
-    for (const q of R.d) if (q.art === "zipfel" && q.z === 0) maleSonder(R, q, t, 0); for (const T of TUCH) if (T.R === R) maleTuch(g, T.b, T.li, weich(T.t / 0.42) * 1.0);
-    if (R.robo) lege(figur("robo"), lerp(R.robo.px, R.robo.x, f), kern.BODEN);
-    for (const q of R.d) { if (q.z !== 0 || q.art === "zipfel") continue; const k = z(q); if (q.art !== "ding") { if (q.art === "globus") lege(figur("globus"), q.x + k * Math.sin(t * 52) * 0.022, q.y - 0.6); else maleSonder(R, q, t, k); continue; } const [n, c] = sorteVon(R, q), x = lerp(q.px, q.x, f); lege(figur(n, c), x + k * Math.sin(t * 52 + q.id) * 0.02, q.y, k * Math.sin(t * 45 + q.id * 2) * 0.045); }
+  // Alles in einem Zimmer, was nicht für immer steht. hier: das Zimmer, in dem sie ist
+  function maleDinge(S, R, f, t, hier) {
+    const B = hier ? zielt(S) : null, z = (q) => (B && B.direkt.includes(q.id) ? 1 : 0), zitter = (k, n) => k * Math.sin(t * 52 + n);
+    for (const q of R.d) if (q.art === "zipfel" && q.z === 0) { const b = R.f[q.f]; maleTuch(g, b, q.x < b.mx); } for (const T of TUCH) if (T.R === R) maleTuch(g, T.b, T.li, weich(T.t / 0.42));
+    for (const b of R.f) if (b.art === "wippe") { const k = B && B.wippt === b.nr ? 1 : 0; g.save(); g.translate(b.mx, b.y); g.rotate(schraege(b) + (k ? B.dir * 0.035 + zitter(0.008, 1) : 0)); const F = wippBild(R, b); g.drawImage(F.c, F.x, F.y, F.w, F.h); maleBolzen(g); g.restore(); }
+    // Ein Schrank lehnt sich schon dorthin, wohin er kippen würde.
+    const nickt = (s) => (B && B.kippt === s.nr ? (B.geht ? B.dir * 0.022 : 0) + zitter(0.006, s.nr) : s.uhr >= 0 && z(R.d[s.uhr]) ? zitter(0.009, 2) : 0), dir = B ? B.dir : 1;
+    for (const s of R.s) if (s.z === 0) legeSchrank(R, s, nickt(s), dir);
+    for (const q of R.d) {
+      if ((q.z !== 0 && q.z !== 3) || q.art === "zipfel" || q.art === "uhr") continue; const k = z(q);
+      if (q.art === "leuchter") { const a = Math.sin(t * 0.9) * 0.02 + k * Math.sin(t * 20) * 0.03; g.save(); g.translate(q.x, 0.15); g.rotate(a); strich(g, [0, 0, 0, q.y - 0.65], dunkel(MESSING, 0.1), 0.035); g.translate(-q.x, -0.15); lege(figur("krone"), q.x, q.y); g.restore(); continue; }
+      let x = lerp(q.px, q.x, f), y = lerp(q.py, q.y, f), w = 0; if (q.art === "kugel") { lege(figur("globus"), x + zitter(k * 0.022, 0), y - (q.x === q.bx && q.z === 0 ? 0.6 : 0.4), q.w || 0); continue; }
+      const s = q.s >= 0 ? R.s[q.s] : null, b = q.z === 3 || q.f >= 0 && R.f[q.f].art === "wippe" ? R.f[q.f] : null; if (s && s.z === 0) { const n = nickt(s); if (n) { const px = dir > 0 ? s.x1 : s.x0, a = x - px, h = kern.BODEN - y; x = px + a * Math.cos(n) + h * Math.sin(n); y = kern.BODEN - (h * Math.cos(n) - a * Math.sin(n)); w = n; } } else if (b) { const n = schraege(b) || (B && B.wippt === b.nr ? B.dir * 0.035 : 0); if (!b.u && n) y += (x - b.mx) * Math.sin(n); w = n; }
+      const [n, c] = artVon(R, q); lege(figur(n, c), x + zitter(k * 0.02, q.id), y, w + k * Math.sin(t * 45 + q.id * 2) * 0.045);
+    }
+    for (const s of R.s) if (s.z > 0 && !FEST.has(s)) legeSchrank(R, s, neigung(s, f));
+    for (const q of R.d) if (q.z === 4 && q.art !== "uhr") { const [n, c] = artVon(R, q); lege(figur(n, c), lerp(q.px, q.x, f), lerp(q.py, q.y, f), neigung(R.s[q.s], f)); }
     // Was gerade fällt, ist vor allem anderen.
-    for (const q of R.d) { if (q.z !== 1) continue; const x = lerp(q.px, q.x, f), y = lerp(q.py, q.y, f); if (q.warte > 0) { const [n, c] = artVon(R, q); lege(figur(n, c), x + Math.sin(t * 60) * 0.03, y); continue; } q.w = (q.w || 0) + (q.vw ||= q.art === "leuchter" ? 0.0 : q.art === "globus" ? Math.sign(q.vx) * 0.38 : (q.vx >= 0 ? 1 : -1) * (0.07 + streu(q.id + q.sorte) * 0.15)) * bildK; if (q.art === "leuchter") lege(figur("krone"), x, y, Math.sin(t * 9) * 0.1); else if (q.art === "globus") lege(figur("globus"), x, y - 0.46, q.w); else { const [n, c] = sorteVon(R, q); lege(figur(n, c), x, y, q.w, -0.46); } }
+    for (const q of R.d) {
+      if (q.z !== 1 || q.art === "uhr") continue; const x = lerp(q.px, q.x, f), y = lerp(q.py, q.y, f), [n, c] = artVon(R, q); if (q.warte > 0) { lege(figur(n, c), x + Math.sin(t * 60) * 0.03, y); continue; }
+      if (q.art === "kugel") { q.w = (q.w || 0) + (x - (q.wx ?? x)) / 0.39; q.wx = x; lege(figur("globus"), x, y - 0.4, q.w); continue; }
+      q.w = (q.w || 0) + (q.vw ||= q.art === "leuchter" ? 0 : (q.vx >= 0 ? 1 : -1) * (0.05 + streu(q.id + q.sorte) * 0.09)) * bildK; if (q.art === "leuchter") lege(figur("krone"), x, y - 0.6, Math.sin(t * 9) * 0.1); else lege(figur(n, c), x, y, q.w, -0.46);
+    }
   }
   let bildK = 1;
-  // Was die Katze jetzt träfe: Es zittert schon leise.
-  function zielt(S) { if (!S.da || S.flug || S.wechsel || S.wach || S.pause) return null; const [x, y] = kern.drin(S.zx, S.zy); return kern.laenge(x - S.x, y - S.y) < 0.5 ? null : kern.bahn(S.raum, S.x, S.y, x, y); }
+  // Was die Katze jetzt berührte: Es zittert schon leise, und was unter ihr kippte, neigt sich.
+  function zielt(S) { if (!S.da || S.flug || S.wechsel || S.aus || S.pause || S.vorrat <= 0) return null; const [x, y] = kern.drin(ZEIGT.x, ZEIGT.y); return kern.laenge(x - S.x, y - S.y) < 0.5 ? null : kern.zielt(S, x, y); }
   function maleKatze(S, f, t, w) {
-    const M = KATZE; if (M.spur.length) { g.globalCompositeOperation = "lighter"; for (const p of M.spur) { const a = Math.max(0, 1 - p.t / 0.28), v = g.createLinearGradient(p.x0, p.y0, p.x1, p.y1); v.addColorStop(0, "rgba(120,150,255,0)"); v.addColorStop(1, `rgba(150,175,255,${0.34 * a})`); const l = Math.hypot(p.x1 - p.x0, p.y1 - p.y0) || 1, nx = -(p.y1 - p.y0) / l * 0.3 * a, ny = (p.x1 - p.x0) / l * 0.3 * a; g.beginPath(); g.moveTo(p.x0, p.y0); g.lineTo(p.x1 + nx, p.y1 + ny); g.lineTo(p.x1 - nx, p.y1 - ny); g.closePath(); g.fillStyle = v; g.fill(); } g.globalCompositeOperation = "source-over"; }
+    imZimmer(g); const M = KATZE; if (M.spur.length) { g.globalCompositeOperation = "lighter"; for (const p of M.spur) { const a = Math.max(0, 1 - p.t / 0.28), v = g.createLinearGradient(p.x0, p.y0, p.x1, p.y1); v.addColorStop(0, "rgba(120,150,255,0)"); v.addColorStop(1, `rgba(150,175,255,${0.34 * a})`); const l = Math.hypot(p.x1 - p.x0, p.y1 - p.y0) || 1, nx = -(p.y1 - p.y0) / l * 0.3 * a, ny = (p.x1 - p.x0) / l * 0.3 * a; g.beginPath(); g.moveTo(p.x0, p.y0); g.lineTo(p.x1 + nx, p.y1 + ny); g.lineTo(p.x1 - nx, p.y1 - ny); g.closePath(); g.fillStyle = v; g.fill(); } g.globalCompositeOperation = "source-over"; }
     let x = lerp(S.px, S.x, f), y = lerp(S.py, S.y, f); const sp = M.rechts; g.save();
     if (w < 1 && S.alt) { // Von Zimmer zu Zimmer in einem einzigen grossen Satz
-      const weit = K.B + MAUER; x = lerp(S.ax - weit, S.x, w) ; y = lerp(S.ay, S.y, w) - Math.sin(w * Math.PI) * 1.5; x = clamp(x, -weit - 1 + w * 2, K.B); const x2 = lerp(S.ax, S.x + 0, w); imZimmer(g); g.translate(x2, y); g.rotate(clamp((w - 0.5) * 0.7, -0.5, 0.5)); katzeFlug(g, t, w, 1); g.restore(); return; }
+      y = lerp(S.ay, S.y, w) - Math.sin(w * Math.PI) * 1.5; g.translate(lerp(S.ax, S.x, w), y); g.rotate(clamp((w - 0.5) * 0.7, -0.5, 0.5)); katzeFlug(g, t, w, 1); g.restore(); return; }
     g.translate(x, y);
     if (S.flug) { const F = S.flug, a = Math.atan2(F.y1 - F.y0, F.x1 - F.x0), um = Math.cos(a) < 0 ? -1 : 1; g.rotate(a); g.scale(1, um); const k = Math.min(1, F.s / 1.2); g.scale(0.8 + 0.28 * k, 1.1 - 0.16 * k); katzeFlug(g, t, 1, um); g.restore(); return; }
+    // Auf dem kippenden Schrank und dem Wippbrett reitet sie mit.
+    const R = S.raum; if (S.auf >= 0 && R.s[S.auf].z === 1) g.rotate(neigung(R.s[S.auf], f) * 0.75); else if (S.auf <= -2) { const b = R.f[-2 - S.auf]; g.translate(0, K.SITZ); g.rotate(schraege(b)); g.translate(0, -K.SITZ); }
     if (M.lande < 0.09) g.translate(0, M.dy * -(1 - M.lande / 0.09)); const fe = Math.max(0, 1 - M.lande / 0.2); g.scale(sp, 1); const [bx, by] = M.blick;
-    if (S.pause > 0) { g.translate(0, -Math.sin(clamp((26 - S.pause) / 12, 0, 1) * Math.PI) * 0.5); katzeSchreck(g, t, sp); } else if (SCHLUSS && S.halt !== "wand") katzePutz(g, t, sp, SCHLUSS.t > 0.5 ? 1 : 0); else if (S.halt === "wand") katzeWand(g, t, bx * sp, by, SCHLUSS ? 0 : M.wild, sp); else katzeLauer(g, t, bx * sp, by, M.wild, sp, fe, clamp(((sp > 0 ? x : K.B - x) - 0.75) / 0.6, 0, 1));
+    if (S.pause > 0) { g.translate(0, -Math.sin(clamp((26 - S.pause) / 12, 0, 1) * Math.PI) * 0.5); katzeSchreck(g, t, sp); } else if (S.halt !== "wand" && M.lang > 7) katzePutz(g, t, sp, M.lang > 7.5 ? 1 : 0); else if (S.halt === "wand") katzeWand(g, t, bx * sp, by, SCHLUSS ? 0 : M.wild, sp); else katzeLauer(g, t, bx * sp, by, M.wild, sp, fe, clamp(((sp > 0 ? x : K.B - x) - 0.75) / 0.6, 0, 1));
     g.restore();
+  }
+  // Die Punkte, die noch im Laserzeiger sind. Der, den der Finger gerade führt, fehlt schon in der Reihe.
+  function maleVorrat(S) {
+    const V = view.vorrat, d = view.dpr, t = state.zeit, hebt = S.da && !S.flug && S.vorrat > 0 && !S.aus && !state.demo ? 1 : 0; g.setTransform(d, 0, 0, d, 0, 0); if (view.quer) kasten(g, V.x - V.d * 4.75, V.y - V.d * 0.5, V.d * 9.5, V.d, V.d * 0.5, "rgba(14,8,26,.55)");
+    for (let i = 0; i < K.MAX; i += 1) { const x = V.x + (i - 4) * V.d, G = (GLUT[i] ||= { a: i < S.vorrat ? 1 : 0, t: 9 }), a = G.a; oval(g, x, V.y, V.r * 0.6, V.r * 0.6, "rgba(10,4,18,.7)"); oval(g, x, V.y, V.r * 0.34, V.r * 0.34, "rgba(120,40,60,.5)"); if (a < 0.02) continue; const mal = i === S.vorrat - 1 && hebt ? 0.16 : S.vorrat === 1 && !S.wechsel ? 0.72 + 0.28 * Math.sin(t * 9) : 1, k = V.r * (G.t < 0.3 ? 1 + 0.9 * (1 - G.t / 0.3) : 1); hofMachen(); g.globalCompositeOperation = "lighter"; g.globalAlpha = a * mal; g.drawImage(hof, x - k * 3, V.y - k * 3, k * 6, k * 6); g.globalCompositeOperation = "source-over"; oval(g, x, V.y, k * 0.62 * a, k * 0.62 * a, "#ff3a34"); oval(g, x, V.y, k * 0.33 * a, k * 0.33 * a, "#fff0ea"); g.globalAlpha = 1; }
   }
   // Der rote Punkt: ein heller Kern, ein Hof, grösser als die Fingerkuppe, und er flimmert wie echt.
-  let hof = null; function malePunkt(S, f) {
+  let hof = null; function hofMachen() { if (hof) return; hof = leinwand(160, 160); const q = hof.getContext("2d"), v = q.createRadialGradient(80, 80, 2, 80, 80, 80); v.addColorStop(0, "rgba(255,90,70,.95)"); v.addColorStop(0.1, "rgba(255,40,40,.75)"); v.addColorStop(0.3, "rgba(235,20,40,.34)"); v.addColorStop(0.55, "rgba(215,10,50,.15)"); v.addColorStop(1, "rgba(200,0,50,0)"); q.fillStyle = v; q.fillRect(0, 0, 160, 160); }
+  function malePunkt(S, f) {
     // Losgelassen leuchtet er dort weiter, bis die Katze ihn hat.
-    const F = S.flug; if ((!S.da && !(F && !F.selbst)) || S.wach) return; let x = S.da ? lerp(S.pzx, S.zx, f) : F.x1, y = S.da ? lerp(S.pzy, S.zy, f) : F.y1; if (S.da && state.phase === "spiel" && !state.autopilot && zeiger.da) [x, y] = zuWelt(zeiger.x, zeiger.y); x = clamp(x, 0.1, K.B - 0.1); y = clamp(y, 0.1, K.H - 0.1);
-    if (!hof) { hof = leinwand(160, 160); const q = hof.getContext("2d"), v = q.createRadialGradient(80, 80, 2, 80, 80, 80); v.addColorStop(0, "rgba(255,90,70,.95)"); v.addColorStop(0.1, "rgba(255,40,40,.75)"); v.addColorStop(0.3, "rgba(235,20,40,.34)"); v.addColorStop(0.55, "rgba(215,10,50,.15)"); v.addColorStop(1, "rgba(200,0,50,0)"); q.fillStyle = v; q.fillRect(0, 0, 160, 160); }
-    const k = Math.max(1.5, 46 / view.s) * (1 + Math.sin(state.zeit * 31) * 0.04); g.globalCompositeOperation = "lighter"; g.drawImage(hof, x - k, y - k, 2 * k, 2 * k); g.globalCompositeOperation = "source-over"; oval(g, x, y, 0.115, 0.115, "#ff3a34"); oval(g, x, y, 0.062, 0.062, "#fff0ea");
-  }
-
-  // Nebenan: das Bett, der Traum und seine Schafe
-  const traumOrt = () => { const O = bettOrt(), k = view.kammer, e = view.e; return { x: k.x + O.tx * e, y: k.y + (O.ty + 1.1) * e, w: 4.7 * e, h: 1.4 * e }; };
-  const PLAETZE = [[0.62, 2.16], [1.42, 2.24], [2.24, 2.2], [3.06, 2.26], [3.86, 2.16], [1.0, 1.66], [1.84, 1.7], [2.66, 1.68], [3.46, 1.7]];
-  let wolke = null, wolkeE = 0; function maleWolke(q) {
-    const P = [[0.7, 1.9, 0.62], [0.95, 1.05, 0.72], [1.85, 0.72, 0.72], [2.85, 0.74, 0.74], [3.8, 1.02, 0.7], [4.05, 1.85, 0.62], [3.3, 2.3, 0.55], [2.35, 2.36, 0.56], [1.4, 2.34, 0.54]]; for (const [x, y, r] of P) oval(q, x + 0.03, y + 0.07, r + 0.03, r + 0.02, "rgba(12,8,40,.35)"); for (const [x, y, r] of P) oval(q, x, y, r, r, "#e4e8fb"); q.beginPath(); rund(q, 0.5, 0.8, 3.8, 1.8, 0.5); q.fillStyle = "#e4e8fb"; q.fill();
-    q.save(); q.beginPath(); for (const [x, y, r] of P) { q.moveTo(x + r - 0.11, y); q.arc(x, y, r - 0.11, 0, TAU); } q.rect(0.7, 0.9, 3.4, 1.5); q.clip(); q.fillStyle = hoch(q, 0, 2.9, [0, "#9fd0f0"], [0.55, "#e2f0dc"], [1, "#e2f0dc"]); q.fillRect(0, 0, 5, 3); oval(q, 3.55, 0.72, 0.24, 0.24, "#fbe9a8"); oval(q, 1.1, 2.6, 2.2, 1.18, "#a4cf7c"); oval(q, 3.6, 2.7, 2.2, 1.22, "#8cc06c"); oval(q, 2.2, 3.2, 3.4, 1.2, "#78b05c"); for (let i = 0; i < 12; i += 1) oval(q, 0.3 + streu(i) * 4.3, 2.1 + streu(i * 3) * 0.6, 0.03, 0.025, i % 2 ? "#fff6c0" : "#f2b0c0"); q.restore();
-  }
-  function maleKammer(S) {
-    const k = view.kammer, e = view.e, O = bettOrt(), t = state.zeit, d = view.dpr; g.save(); g.setTransform(d, 0, 0, d, 0, 0); g.beginPath(); g.rect(k.x, k.y, k.w, k.h); g.clip(); imRaum(g, k, e);
-    const stufe = S.schafe >= 4 ? 0 : S.schafe >= 2 ? 1 : 2; g.save(); g.translate(O.bx, O.by); if (SCHLUSS && SCHLUSS.t > 0.45) { /* Das Bett ist leer: er steht schon in der Tür */ kurve(g, [1.3, -0.84, 2.2, -1.25, 3, -0.7], DECKE, 0.34); kurve(g, [2.3, -0.9, 3.3, -1.2, 4.3, -0.8], dunkel(DECKE, 0.16), 0.3); } else maleSchlaefer(g, t, stufe, wach, zuckt); g.restore();
-    if (wach) { g.globalCompositeOperation = "lighter"; g.fillStyle = `rgba(255,190,110,${0.2 * wach})`; g.fillRect(0, 0, k.w / e, k.h / e); g.globalCompositeOperation = "source-over"; }
-    // Der Traum: Blasen vom Kopf hinauf, dann die Weide. Beim Aufwachen zerplatzt er.
-    const a = 1 - weich(wach * 1.4); if (a > 0) {
-      if (!wolke || wolkeE !== e * d) { wolkeE = e * d; wolke = leinwand(4.9 * e * d, 3.1 * e * d); const q = wolke.getContext("2d"); q.setTransform(e * d, 0, 0, e * d, 0, 0); maleWolke(q); }
-      g.globalAlpha = a; const sx = O.tx, sy = O.ty + Math.sin(t * 0.8) * 0.04, K0 = [O.bx + 1.0, O.by - 1.95], B = view.quer ? [[0.1, -0.1, 0.1], [0.3, -0.42, 0.15]] : [[0.5, -0.12, 0.09], [1.35, -0.2, 0.12], [2.35, -0.1, 0.15], [3.2, 0.02, 0.18]]; for (const [u, v, r] of B) oval(g, K0[0] + u, Math.max(0.2, K0[1] + v + Math.sin(t * 1.2 + u) * 0.03), r, r * 0.9, "#e4e8fb");
-      g.save(); g.translate(sx, sy); const z = 1 + (1 - a) * 0.3; g.translate(2.4, 1.5); g.scale(z, z); g.translate(-2.4, -1.5); g.drawImage(wolke, 0, 0, 4.9, 3.1); for (const q of [...SCHAFE].sort((p, r) => p.y - r.y)) { g.save(); g.globalAlpha = a * q.a; g.translate(q.x, q.y - q.h); const gr = (0.6 + (q.y - 1.6) * 0.34) * 1.08; g.scale(gr * q.dir, gr); g.rotate(q.w || 0); maleSchaf(g, q.lauf, q.angst); g.restore(); } g.restore(); g.globalAlpha = 1;
-    }
-    g.restore();
-  }
-  // Ein Schaf für jedes, das der Kern zählt. Neue hüpfen von links herein, Vertriebene rennen rechts hinaus.
-  function schafeStellen(n) { SCHAFE = []; for (let i = 0; i < n; i += 1) SCHAFE.push(schafNeu(i, false)); }
-  const schafNeu = (i, kommt, warte = 0) => ({ platz: i, x: kommt ? -0.6 : PLAETZE[i][0], y: PLAETZE[i][1], h: 0, a: kommt ? 0 : 1, art: kommt ? "kommt" : "da", t: -warte, lauf: i * 1.7, angst: 0, dir: 1, w: 0 });
-  function schafeTakt(S, dt) {
-    const t = state.zeit; for (let i = SCHAFE.length - 1; i >= 0; i -= 1) { const q = SCHAFE[i], [zx] = PLAETZE[q.platz]; q.t += dt;
-      if (q.art === "da") { q.lauf = Math.sin(t * 0.7 + q.platz) * 0.6; q.h = zuckt > 0.2 ? Math.abs(Math.sin(t * 22 + q.platz)) * 0.08 : 0; q.angst = S.schafe <= 2 ? 0.6 : zuckt; q.dir = Math.sin(t * 0.23 + q.platz * 2.1) > -0.4 ? 1 : -1; }
-      if (q.art === "kommt" && q.t > 0) { const k = Math.min(1, q.t / 0.55); q.a = Math.min(1, k * 4); q.x = lerp(-0.5, zx, k); q.h = Math.abs(Math.sin(k * Math.PI * 3)) * 0.34; q.lauf = q.t * 26; if (k >= 1) q.art = "da"; }
-      if (q.art === "flieht") { const k = q.t / 0.75; q.x += dt * (2.2 + k * 6); q.h = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.9; q.lauf = q.t * 40; q.angst = 1; q.w = -0.3 + k * 0.6; q.a = clamp((1 - k) * 2.4, 0, 1); q.dir = 1; if (k >= 1) SCHAFE.splice(i, 1); } }
-  }
-  function maleSchluss(S) {
-    const t = SCHLUSS.t, an = clamp(t * 7, 0, 1) * (t < 0.1 ? 0.5 : 1), li = SCHLUSS.links; if (an > 0) { const x = li ? 0 : K.B, v = g.createRadialGradient(x, 4, 1, x, 6, 14); v.addColorStop(0, `rgba(255,206,130,${0.4 * an})`); v.addColorStop(0.5, `rgba(255,186,110,${0.24 * an})`); v.addColorStop(1, `rgba(255,170,100,${0.12 * an})`); g.globalCompositeOperation = "lighter"; g.fillStyle = v; g.fillRect(0, 0, K.B, K.H); g.globalCompositeOperation = "source-over"; }
-    const k = clamp((t - 0.35) / 0.34, 0, 1); if (k > 0) { const u = 1 - (1 - k) ** 3, x = li ? lerp(-2, 1.75, u) : lerp(K.B + 2, K.B - 1.75, u); g.save(); g.translate(x, kern.BODEN + 0.12); g.scale(li ? 1 : -1, 1); g.rotate((1 - k) * 0.12 - Math.sin(Math.min(1, (t - 0.69) * 5) * Math.PI) * (k >= 1 && t < 0.9 ? 0.04 : 0)); g.scale(1.16, 1.16); maleMensch(g, t); g.restore(); }
+    const F = S.flug; if ((!S.da && !F) || S.aus || (S.vorrat <= 0 && !F)) return; let x = S.da ? ZEIGT.x : F.x1, y = S.da ? ZEIGT.y : F.y1; if (S.da && selbst() && zeiger.da) [x, y] = zuWelt(zeiger.x, zeiger.y); x = clamp(x, 0.1, K.B - 0.1); y = clamp(y, 0.1, K.H - 0.1);
+    hofMachen(); imZimmer(g); const k = Math.max(1.5, 46 / view.s) * (1 + Math.sin(state.zeit * 31) * 0.04); g.globalCompositeOperation = "lighter"; g.drawImage(hof, x - k, y - k, 2 * k, 2 * k); g.globalCompositeOperation = "source-over"; oval(g, x, y, 0.115, 0.115, "#ff3a34"); oval(g, x, y, 0.062, 0.062, "#fff0ea");
   }
 
   // ---------------------------------------------------------------------------
   // Was im Kern geschieht, wird Bild und Klang
   // ---------------------------------------------------------------------------
   const KLANG = { porzellan: "laserpunkt.porzellan", glas: "laserpunkt.glas", ton: "laserpunkt.ton", gips: "laserpunkt.ton", holz: "laserpunkt.holz", blech: "laserpunkt.blech", papier: "laserpunkt.papier", gummi: "laserpunkt.gummi", farbe: "laserpunkt.farbe" };
+  const MAT = (q, art) => (q.art === "leuchter" ? "glas" : q.art === "kaktus" ? "ton" : DINGE[art[0]][0]);
   // Scherben, deren Fall niemand gesehen hat (vorgespult): Sie liegen schon da.
-  function hinlegen(R, q) { if (!view.cssW || (q.art !== "ding" && q.art !== "leuchter" && q.art !== "globus")) return; const a = artVon(R, q), F = figur(a[0], a[1]), mat = q.art === "ding" ? DINGE[a[0]][0] : q.art === "leuchter" ? "glas" : "holz"; for (const t of stuecke(F, mat)) liegen({ R, t, x: clamp(q.x + zufallig(-1.3, 1.3), 0.3, K.B - 0.3), y: kern.BODEN + zufallig(-0.16, 0.2) - (t.ganz ? 0.3 : 0), w: t.ganz ? Math.PI / 2 : zufallig(0, TAU) }); }
+  function hinlegen(R, q) { if (!view.cssW || (q.art !== "ding" && q.art !== "leuchter" && q.art !== "kaktus")) return; const a = artVon(R, q), F = figur(a[0], a[1]), mat = MAT(q, a); for (const t of stuecke(F, mat)) liegen({ R, t, x: clamp(q.x + zufallig(-1.3, 1.3), 0.3, K.B - 0.3), y: kern.BODEN + zufallig(-0.16, 0.2) - (t.ganz ? 0.3 : 0), w: t.ganz ? Math.PI / 2 : zufallig(0, TAU) }); }
+  // Ein gefallenes Möbel gehört von jetzt an zum Zimmerbild; die Scherben danach liegen darauf und davor.
+  function bleibtLiegen(R, s) { if (FEST.has(s)) return; FEST.add(s); s.pt = s.t; const w = neigung(s), k = { ...s }, T = STIL[R.thema]; bleibt(R, (q) => { q.save(); q.translate(k.px, kern.BODEN); q.rotate(w); q.translate(k.dir > 0 ? -k.w : 0, 0); moebelMalen(q, k, T); q.restore(); }); }
   function aufprall(S, e) {
-    const R = S.raum, q = R.d[e.id], art = artVon(R, q), F = figur(art[0], art[1]), mat = q.art === "globus" ? "holz" : q.art === "leuchter" ? "glas" : DINGE[art[0]][0], farbe = q.art === "ding" ? DINGE[art[0]][1][art[1]] : q.art === "leuchter" ? "#dfe9f6" : "#4f8fb4"; if (state.stumm) { hinlegen(R, q); return; }
-    if (q.art === "globus" || q.art === "leuchter") F.mitte = 0; zerspringen(R, F, mat, q.x, q.y, q.vx, q.w || 0); const y = kern.BODEN - 0.1;
+    const R = S.raum, q = R.d[e.id]; if (q.art === "uhr") { if (!state.stumm) { funken(q.x, q.y - 0.6, 14, 6, "#f2dca0", { eckig: true, r: 0.08, leben: 0.8, fall: 22, auf: 4, boden: true }); ton("laserpunkt.standuhr"); } return; }
+    const art = artVon(R, q), F = figur(art[0], art[1]), mat = MAT(q, art), farbe = q.art === "ding" ? DINGE[art[0]][1][art[1]] : q.art === "leuchter" ? "#dfe9f6" : "#3f8a58"; if (state.stumm) { hinlegen(R, q); return; }
+    if (q.art === "leuchter") F.mitte = 0; zerspringen(R, F, mat, q.x, q.y, q.vx, q.w || 0); const y = q.y - 0.1;
     funken(q.x, y, mat === "papier" ? 5 : 9, 5, hell(farbe, 0.4), { eckig: true, r: 0.07, leben: 0.75, fall: 22, auf: 4, boden: true, flach: 0.7 }); funken(q.x, y, 5, 1.6, "rgba(200,196,230,.5)", { r: 0.24, leben: 0.55, bremse: 3, flach: 0.3, auf: 0.5, a: 0.4 });
-    if (mat === "farbe") { const f = farbe, x = q.x, n = q.sorte; funken(x, y, 16, 7, f, { r: 0.1, leben: 0.8, fall: 20, auf: 5 }); bleibt(R, (c) => { oval(c, x, 11.78, 0.95, 0.16, f); for (let i = 0; i < 12; i += 1) { const w = -0.2 - streu(n + i) * 2.8, l = 0.5 + streu(n + i * 3) * 1.5; oval(c, x + Math.cos(w) * l, 11.5 + Math.sin(w) * l, 0.06 + streu(i + n) * 0.13, 0.06 + streu(i * 5 + n) * 0.12, f); } }); }
-    if (mat === "glas" && DINGE[art[0]] && art[0] === "glas") { const f = farbe, x = q.x; bleibt(R, (c) => { oval(c, x, 11.8, 0.6, 0.09, alpha(f, 0.85)); oval(c, x + 0.5, 11.74, 0.16, 0.05, alpha(f, 0.85)); }); } if (art[0] === "flasche") { const x = q.x; bleibt(R, (c) => { oval(c, x, 11.82, 0.7, 0.08, "rgba(96,20,40,.8)"); }); }
-    const k = e.k || 1; ruck(q.art === "leuchter" ? 1 : 0.32 + Math.min(0.4, k * 0.06)); ton(q.art === "leuchter" ? "laserpunkt.leuchter" : KLANG[mat], { hoehe: 0.86 + Math.min(k, 9) * 0.045, laut: 0.8 }, 26);
+    if (mat === "farbe") { const f = farbe, x = q.x, n = q.sorte, u = Math.min(q.y, 11.5), o = u > 11; funken(x, y, 16, 7, f, { r: 0.1, leben: 0.8, fall: 20, auf: 5 }); bleibt(R, (c) => { if (o) oval(c, x, 11.78, 0.95, 0.16, f); for (let i = 0; i < 12; i += 1) { const w = -0.2 - streu(n + i) * 2.8, l = 0.5 + streu(n + i * 3) * 1.5; oval(c, x + Math.cos(w) * l, u + Math.sin(w) * l, 0.06 + streu(i + n) * 0.13, 0.06 + streu(i * 5 + n) * 0.12, f); } }); }
+    if (q.y > 11) { if (mat === "glas" && art[0] === "glas") { const f = farbe, x = q.x; bleibt(R, (c) => { oval(c, x, 11.8, 0.6, 0.09, alpha(f, 0.85)); oval(c, x + 0.5, 11.74, 0.16, 0.05, alpha(f, 0.85)); }); } if (art[0] === "flasche") { const x = q.x; bleibt(R, (c) => { oval(c, x, 11.82, 0.7, 0.08, "rgba(96,20,40,.8)"); }); } }
+    const k = e.k || 1; ruck(q.art === "leuchter" ? 1 : 0.32 + Math.min(0.4, k * 0.04)); ton(q.art === "leuchter" ? "laserpunkt.leuchter" : KLANG[mat], { hoehe: 0.86 + Math.min(k, 14) * 0.035, laut: 0.8 }, 26);
   }
   function ereignisse(S) {
-    if (!S.ereignis.length) return; const M = KATZE;
+    if (!S.ereignis.length) return; const M = KATZE, laut = !state.stumm;
     for (const e of S.ereignis) {
-      if (e.art === "sprung") { M.start = [S.px, S.py]; M.rechts = S.rechts ? 1 : -1; ton(e.selbst ? "laserpunkt.schnattern" : "laserpunkt.sprung", { hoehe: 1.25 - e.l * 0.035 }); if (!state.stumm) funken(S.px, S.py + 0.4, 4, 1.4, "#b9b4d6", { r: 0.1, leben: 0.35, a: 0.4, flach: 0.4 }); }
-      if (e.art === "weg" && !state.stumm) { const q = S.raum.d[e.id]; funken(q.x, q.y - 0.5, 3, 3, "#f0ecff", { r: 0.05, leben: 0.3 }); }
-      if (e.art === "landung") { M.lande = 0; M.dy = e.y; gesagt = false; ton(e.halt === "wand" ? "laserpunkt.krallen" : "laserpunkt.landung", {}, 60); if (e.halt === "wand") { const R = S.raum, x = S.x, y = S.y; bleibt(R, (c) => { for (const [a, b] of [[-0.42, -0.6], [0.42, -0.6], [-0.38, 0.58], [0.38, 0.58]]) for (let i = -1; i < 2; i += 1) strich(c, [x + a + i * 0.06, y + b - 0.05, x + a + i * 0.06 - 0.01, y + b + 0.22], "rgba(240,232,216,.4)", 0.02); }); } }
-      if (e.art === "scherbe") { aufprall(S, e); const q = S.raum.d[e.id]; zahl(`+${e.k}`, q.x + [0, 0.5, -0.5, 0.2][e.k % 4], 11 - ((e.k - 1) % 5) * 0.5, e.k > 4 ? "#ffd76a" : "#ffffff", 0.52 + Math.min(e.k, 9) * 0.07); }
+      const R = S.raum;
+      if (e.art === "sprung") { M.start = [S.px, S.py]; M.rechts = S.rechts ? 1 : -1; M.lang = 0; const G = GLUT[e.rest]; if (G) G.t = 0; ton("laserpunkt.sprung", { hoehe: 1.25 - e.l * 0.035 }); if (laut) funken(S.px, S.py + 0.4, 4, 1.4, "#b9b4d6", { r: 0.1, leben: 0.35, a: 0.4, flach: 0.4 }); }
+      if (e.art === "weg") { const q = R.d[e.id]; if (laut) funken(q.x, q.y - 0.5, 3, 3, "#f0ecff", { r: 0.05, leben: 0.3 }); if (e.was === "kugel") ton("laserpunkt.kugel"); }
+      if (e.art === "landung") { M.lande = 0; M.dy = e.y; ton(e.halt === "wand" ? "laserpunkt.krallen" : "laserpunkt.landung", {}, 60); if (e.halt === "wand") { const x = S.x, y = S.y; bleibt(R, (c) => { for (const [a, b] of [[-0.42, -0.6], [0.42, -0.6], [-0.38, 0.58], [0.38, 0.58]]) for (let i = -1; i < 2; i += 1) strich(c, [x + a + i * 0.06, y + b - 0.05, x + a + i * 0.06 - 0.01, y + b + 0.22], "rgba(240,232,216,.4)", 0.02); }); } }
+      if (e.art === "scherbe") { aufprall(S, e); const q = R.d[e.id]; zahl(`+${e.k}`, q.x + [0, 0.4, -0.4, 0.2][e.k % 4], Math.min(q.y, 11.4) - 0.8 - (e.k % 3) * 0.32, e.k > 7 ? "#ffd76a" : "#ffffff", 0.5 + Math.min(e.k, 14) * 0.045); }
       if (e.art === "krach") aufprall(S, e);
-      if (e.art === "summe" && e.n >= 4) zahl(String(e.punkte), K.B / 2, 8.9, "#ffd76a", 1.1 + Math.min(1, e.n * 0.08), 1.15);
-      if (e.art === "schaf") { zuckt = 1; const q = SCHAFE.filter((p) => p.art !== "flieht").sort((a, b) => b.platz - a.platz)[0]; if (q) { q.art = "flieht"; q.t = 0; q.a = 1; } if (state.stumm) schafeStellen(Math.max(0, e.rest)); ton("laserpunkt.schaf", { hoehe: 0.9 + Math.random() * 0.2 }, 120); if (e.rest > 0 && e.rest < 4) ton("laserpunkt.murmeln", { hoehe: 1 + (3 - e.rest) * 0.1 }, 900); zittern(14); }
-      if (e.art === "tuch") { const R = S.raum, q = R.d[e.id], b = R.bretter[e.brett]; TUCH.push({ R, b, li: q.x < (b.x0 + b.x1) / 2, t: 0 }); ton("laserpunkt.tuch"); }
-      if (e.art === "weg" && e.was === "globus") ton("laserpunkt.kugel"); if (e.art === "miau") { ton("laserpunkt.miau"); ruck(0.3); } if (e.art === "hund") { bellt = 1; ton("laserpunkt.bellen"); } if (e.art === "wecker") ton("laserpunkt.wecker");
-      if (e.art === "zimmer") { M.lande = 9; M.spur.length = 0; M.rechts = S.rechts ? 1 : -1; TUCH = TUCH.filter((T) => T.R === S.alt); for (const p of TEILE) p.leben = 0; const da = SCHAFE.filter((q) => q.art !== "flieht"); for (let i = da.length, k = 0; i < S.schafe; i += 1, k += 1) SCHAFE.push(schafNeu(i, true, 0.15 + k * 0.1)); ton("laserpunkt.zimmer"); }
+      if (e.art === "summe" && e.n >= 4) zahl(String(e.punkte), K.B / 2, 7.4, "#ffd76a", 1.1 + Math.min(1.1, e.n * 0.07), 1.25);
+      if (e.art === "tuch") { const q = R.d[e.id], b = R.f[e.f]; TUCH.push({ R, b, li: q.x < b.mx, t: 0 }); ton("laserpunkt.tuch"); }
+      if (e.art === "kippt") ton("laserpunkt.knarren", { hoehe: e.was === "uhr" ? 1.25 : 1 }, 90); if (e.art === "wackelt") ton("laserpunkt.landung", { hoehe: 0.8 }); if (e.art === "wippt") ton("laserpunkt.wippe", {}, 80); if (e.art === "poltert") { ton("laserpunkt.poltern", {}, 60); ruck(0.2); }
+      if (e.art === "gefallen") {
+        const s = R.s[e.s]; bleibtLiegen(R, s); if (laut) { if (e.was !== "uhr") ton("laserpunkt.schrank", {}, 60); ruck(e.was === "uhr" ? 0.7 : 1.05); const [x1, y1] = kern.gekippt(s, s.dir > 0 ? s.x1 : s.x0, s.y); for (let i = 0; i <= 9; i += 1) { const u = i / 9, x = lerp(s.px, x1, u), y = lerp(kern.BODEN, y1, u); funken(x, y, 3, 2.4, "rgba(214,204,226,.55)", { r: 0.34, leben: 0.9, bremse: 2.6, flach: 0.4, auf: 0.9, a: 0.45 }); } }
+      }
+      if (e.art === "miau") { ton("laserpunkt.miau"); ruck(0.3); }
+      if (e.art === "zimmer") { M.lande = 9; M.lang = 0; M.spur.length = 0; M.rechts = S.rechts ? 1 : -1; TUCH = TUCH.filter((T) => T.R === S.alt); VORIGE.push(S.alt); if (VORIGE.length > 2) VORIGE.shift(); for (const p of TEILE) p.leben = 0; ton("laserpunkt.zimmer"); }
       if (e.art === "ende") schluss(S, e);
     }
     S.ereignis.length = 0;
   }
+  // Wo der Punkt im Bild ist: unter dem eigenen Finger sofort; beim Zuschauen gleitet er nach,
+  // denn aufgezeichnet wird er unterwegs nur ab und zu (handLesen).
+  const ZEIGT = { x: 5, y: 6, da: false }, selbst = () => state.phase === "spiel" && !state.autopilot;
+  function augeTakt(S, dt) { const k = selbst() || !ZEIGT.da ? 1 : Math.min(1, dt * 16); let x = S.zx, y = S.zy; if (selbst() && zeiger.da) [x, y] = zuWelt(zeiger.x, zeiger.y); ZEIGT.x = lerp(ZEIGT.x, x, k); ZEIGT.y = lerp(ZEIGT.y, y, k); ZEIGT.da = S.da; }
   // Was sich nur im Bild rührt
   function bildTakt(dt) {
-    const S = lauf(); if (!S) return; const M = KATZE, t = state.zeit; bildK = Math.min(3, dt * 60); M.lande += dt; zuckt = Math.max(0, zuckt - dt * 2.2); scherbenTakt(dt); schafeTakt(S, dt); for (let i = TUCH.length - 1; i >= 0; i -= 1) { TUCH[i].t += dt; if (TUCH[i].t > 0.42) TUCH.splice(i, 1); }
-    wach = S.wach ? Math.min(1, wach + dt * 3) : 0; if (SCHLUSS) { SCHLUSS.t += dt; if (SCHLUSS.t >= 0 && !SCHLUSS.licht) { SCHLUSS.licht = true; ton("laserpunkt.ende"); } } if (bellt && !S.wach) bellt = 0;
+    const S = lauf(); if (!S) return; const M = KATZE, t = state.zeit; augeTakt(S, dt); bildK = Math.min(3, dt * 60); M.lande += dt; scherbenTakt(dt); for (let i = TUCH.length - 1; i >= 0; i -= 1) { TUCH[i].t += dt; if (TUCH[i].t > 0.42) TUCH.splice(i, 1); } if (SCHLUSS) SCHLUSS.t += dt;
+    // Die Punkte im Vorrat: Neue springen einer nach dem anderen hinein, verbrauchte verglühen.
+    for (let i = 0; i < K.MAX; i += 1) { const G = (GLUT[i] ||= { a: i < S.vorrat ? 1 : 0, t: 9 }); G.t += dt; if (i < S.vorrat && G.a < 1) { if (G.a <= 0) { if (i && GLUT[i - 1].a < 0.6) continue; G.t = 0; ton("laserpunkt.klick", { hoehe: 0.86 + i * 0.045 }, 40); } G.a = Math.min(1, G.a + dt * 7); } else if (i >= S.vorrat && G.a > 0) G.a = Math.max(0, G.a - dt * 5); }
     if (S.flug) { const l = M.spur[M.spur.length - 1]; if (l && l.J === S.flug.J) { l.x1 = S.x; l.y1 = S.y; } else M.spur.push({ J: S.flug.J, x0: S.flug.x0, y0: S.flug.y0, x1: S.x, y1: S.y, t: 0 }); } for (const p of M.spur) if (!S.flug || p.J !== S.flug.J) { if (!p.fertig) { p.fertig = true; if (M.lande < 0.05) { p.x1 = S.px; p.y1 = S.py - M.dy; } } p.t += dt; } while (M.spur.length && M.spur[0].t > 0.28) M.spur.shift();
     // Der Blick folgt dem Punkt ohne Verzug; ohne Punkt schaut sie dorthin, wo er zuletzt war.
-    const da = S.da && !S.wach, dx = S.zx - S.x, dy = S.zy - S.y + 0.2, l = Math.hypot(dx, dy) || 1, z = S.wechsel > 0 ? [0.6 * M.rechts, 0] : SCHLUSS ? [SCHLUSS.links ? -0.9 : 0.9, -0.5] : [clamp(dx / Math.max(1.4, l), -1, 1), clamp(dy / Math.max(1.4, l), -1, 1)]; if (da) M.blick = z; else { const k = Math.min(1, dt * 7); M.blick = [lerp(M.blick[0], z[0] * 0.7 + Math.sin(t * 0.9) * 0.2, k), lerp(M.blick[1], z[1] * 0.6, k)]; }
-    if (!S.flug && Math.abs(M.blick[0]) > 0.14 && !S.pause) M.rechts = M.blick[0] > 0 ? 1 : -1; if (S.flug) M.rechts = S.rechts ? 1 : -1;
-    const u = 1 - S.geduld / Math.max(1, S.voll), soll = S.wach ? 0 : clamp(Math.max(0, (u - 0.34) / 0.66) ** 1.4 + (da ? 0.16 : 0), 0, 1); M.wild = soll; if (!gesagt && u > 0.66 && !S.wach && !S.wechsel) { gesagt = true; ton("laserpunkt.schnattern", { hoehe: 1, laut: 0.7 }); }
+    const da = S.da && !S.aus, dx = ZEIGT.x - S.x, dy = ZEIGT.y - S.y + 0.2, l = Math.hypot(dx, dy) || 1, z = S.wechsel > 0 ? [0.6 * M.rechts, 0] : SCHLUSS ? [0.25 * M.rechts, 0.1] : [clamp(dx / Math.max(1.4, l), -1, 1), clamp(dy / Math.max(1.4, l), -1, 1)]; if (da) M.blick = z; else { const k = Math.min(1, dt * 7); M.blick = [lerp(M.blick[0], z[0] * 0.7 + Math.sin(t * 0.9) * 0.2, k), lerp(M.blick[1], z[1] * 0.6, k)]; }
+    if (!S.flug && Math.abs(M.blick[0]) > 0.14 && !S.pause && !SCHLUSS) M.rechts = M.blick[0] > 0 ? 1 : -1; if (S.flug) M.rechts = S.rechts ? 1 : -1;
+    // Solange der Punkt zu sehen ist, duckt sie sich und wackelt immer mehr. Ohne ihn wird ihr bald langweilig.
+    if (da) { M.wild = Math.min(1, Math.max(M.wild, 0.25) + dt * 0.35); M.lang = 0; } else { M.wild = Math.max(0, M.wild - dt * 1.5); M.lang = S.flug || S.wechsel || kern.unruhig(S) ? 0 : M.lang + dt * (SCHLUSS ? 12 : 1); }
     // Was gleich getroffen würde, klirrt leise, sobald etwas dazukommt.
-    const B = S === state.S && state.phase === "spiel" ? zielt(S) : null, m = B ? B.direkt | B.m : 0; if (m & ~zappelt) ton("laserpunkt.klirr", { hoehe: 0.9 + kern.zahl(m) * 0.05 }, 70); zappelt = m;
-    atem += dt; if (!S.wach && !state.demo && S.schafe >= 4 && atem > 4.2 && state.phase === "spiel") { atem = 0; ton("laserpunkt.schnarchen"); }
+    const B = S === state.S && state.phase === "spiel" ? zielt(S) : null, m = B ? `${B.direkt.join()}|${B.kippt}|${B.wippt}` : ""; if (m && m !== zappelt && B.direkt.length) ton("laserpunkt.klirr", { hoehe: 0.9 + Math.min(8, B.direkt.length) * 0.05 }, 70); zappelt = m;
     // Das nächste Zimmer wird gemalt, solange hier noch Ruhe ist.
-    if (S.kommt && !RAEUME.has(S.kommt) && !S.flug && !S.wechsel && !SCHERBEN.length && view.cssW && !state.stumm) raumBild(S.kommt);
+    if (S.kommt && !RAEUME.has(S.kommt) && !S.flug && !S.wechsel && !SCHERBEN.length && view.cssW && !state.stumm && state.zeit > 0.15) { raumBild(S.kommt); for (const s of S.kommt.s) schrankBild(S.kommt, s); }
   }
-  // Der Lauf ist aus: Die Welt steht still, nur das Unglück läuft noch ab.
-  // So viele Sekunden, je Grund; danach kommt die Tafel.
-  const ENDE_S = { zeit: 0.06, laerm: 2.1 }, ENDE_SONST = 2.5;
+  // Der Lauf ist aus: Die Welt steht still, der letzte Punkt verglüht, und sie
+  // putzt sich die Pfote. So viele Sekunden, je Grund; danach kommt die Tafel.
+  const ENDE_S = { zeit: 0.06 }, ENDE_SONST = 1.7;
   const endeDauer = (grund) => ENDE_S[grund] ?? ENDE_SONST;
   function schluss(S, e) {
     if (state.demo) { if (state.demo.S === S) state.demo = null; return; }
-    if (state.endet) return; state.endet = state.zeit || 1e-3; state.dauer = S.tick * K.TAKT_MS / 1000; state.grund = e.grund; if (e.grund !== "zeit") SCHLUSS = { t: e.grund === "laerm" ? 0 : -0.5, licht: false, grund: e.grund, links: S.x > K.B / 2 };
+    if (state.endet) return; state.endet = state.zeit || 1e-3; state.dauer = S.tick * K.TAKT_MS / 1000; state.grund = e.grund; if (e.grund !== "zeit") { SCHLUSS = { t: 0, grund: e.grund }; ton("laserpunkt.leer"); }
     allesLos();
     if (state.stumm) return;
     kulissenAus();
@@ -1041,9 +1135,14 @@
   const hand = { a: 0, b: 0, c: 0 };
   // a, b: wo der Punkt ist (mal FEIN); c: 1, solange er zu sehen ist, plus 2 × Zahl der
   // Sprünge (modulo 4). Je Probe höchstens ein Sprung, der nächste wartet 33 ms.
+  // Genau zählt der Ort nur beim Sprung. Unterwegs steht er bloss fürs Zuschauen da: ab und
+  // zu, auf Fünftel gerundet, und je länger die Runde, desto seltener – sonst hätte ein
+  // langer, überlegter Lauf in der Aufzeichnung keinen Platz.
+  let spar = 0;
   function handLesen(H) {
-    const L = zeiger.los.shift(), [x, y] = zuWelt(...(L || [zeiger.x, zeiger.y])); if (L) zeiger.nr = (zeiger.nr + 1) % 4;
-    if (L || zeiger.da) { H.a = Math.round(clamp(x, 0, K.B) * K.FEIN); H.b = Math.round(clamp(y, 0, K.H) * K.FEIN); } H.c = zeiger.nr * 2 + (zeiger.da ? 1 : 0);
+    const L = zeiger.los.shift(), vor = H.c % 2, an = zeiger.da ? 1 : 0; if (L) zeiger.nr = (zeiger.nr + 1) % 4; H.c = zeiger.nr * 2 + an; spar += 1;
+    if (L) { const [x, y] = zuWelt(...L); H.a = Math.round(clamp(x, 0, K.B) * K.FEIN); H.b = Math.round(clamp(y, 0, K.H) * K.FEIN); spar = 0; return; }
+    if (!an || (vor && spar < 5 + state.S.tick / 1800)) return; const [x, y] = zuWelt(zeiger.x, zeiger.y), a = Math.round(clamp(x, 0, K.B) * 5) * K.FEIN / 5, b = Math.round(clamp(y, 0, K.H) * 5) * K.FEIN / 5; if (!vor || Math.abs(a - H.a) + Math.abs(b - H.b) >= 20) { H.a = a; H.b = b; spar = 0; }
   }
   const probe = { a: 0, b: 0, c: 0 };
   // Aufgezeichnet wird am Ende der zwei Schritte: c mal 2, dazu 1, wenn hier Schluss war.
@@ -1059,9 +1158,10 @@
     if (S.aus) state.rest = 0;
   }
   // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
-  // laufe schon. Drei geprüfte Läufe, still vorgespult: Zu sehen ist er erst, wenn demoDa zutrifft.
+  // laufe schon. Drei Läufe, in denen gleich grosse Ketten kommen, still vorgespult: Zu sehen ist er erst,
+  // wenn demoDa zutrifft.
   // [Saat, ab welchem Zimmer]
-  const DEMO_SAATEN = [[11, 2], [6, 4], [1, 6]], DEMO_S = 30, demoDa = (S, nr) => S.nr >= nr && !S.wechsel && S.laut > 0 && S.sprung.size === 0 && S.raum.d.some((q) => q.z === 2);
+  const DEMO_SAATEN = [[125, 6], [109, 4], [55, 2]], DEMO_S = 30, demoDa = (S, nr) => S.nr >= nr && !S.wechsel && S.spruenge > S.imZimmer && S.sprung.size === 0 && kern.rest(S.raum) > 2 && !S.leer && !S.flug && !kern.unruhig(S);
   let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
   function demoSchritt(D) { if (D.S.tick % K.EIN === 0) Object.assign(D.H, kern.pilot(D.S, D.P)); kern.schritt(D.S, D.H); }
   function demoNeu() {
@@ -1075,7 +1175,7 @@
   }
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
   function anfang() {
-    for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; SCHERBEN = []; TUCH = []; SCHLUSS = null; wach = zuckt = bellt = 0; zappelt = 0; gesagt = false; atem = 2; const S = lauf(), M = KATZE; M.spur.length = 0; M.lande = 9; M.wild = 0; M.rechts = S?.rechts === false ? -1 : 1; M.blick = [0.6 * M.rechts, 0]; if (S) { schafeStellen(Math.max(0, S.schafe)); if (!ABFALL.has(S.raum)) for (const q of S.raum.d) if (q.z === 2) hinlegen(S.raum, q); }
+    for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; SCHERBEN = []; TUCH = []; SCHLUSS = null; zappelt = ""; GLUT = []; VORIGE = []; const S = lauf(), M = KATZE; M.spur.length = 0; M.lande = 9; M.wild = 0; M.lang = 0; M.rechts = S?.rechts === false ? -1 : 1; M.blick = [0.6 * M.rechts, 0]; if (S && !ABFALL.has(S.raum)) { for (const s of S.raum.s) if (s.z === 2) bleibtLiegen(S.raum, s); for (const q of S.raum.d) if (q.z === 2) hinlegen(S.raum, q); }
   }
   function takt(dt) {
     state.zeit += dt;
@@ -1084,7 +1184,7 @@
     // Nach dem Ende läuft die Uhr der Aufzeichnung weiter: So sieht man das
     // Unglück beim Zuschauen so lange wie damals.
     else if (state.phase === "spiel") { state.ms += dt * 1000; meldeHand(true); }
-    if (state.phase === "spiel" && !state.endet) tastenTakt(dt); teileTakt(dt); bildTakt(dt); if (!state.demo) kulissenTakt(state.S);
+    if (state.phase === "spiel" && !state.endet) tastenTakt(dt); teileTakt(dt); bildTakt(dt);
   }
   function loop(now) { frame = window.requestAnimationFrame(loop); const dt = clamp((now - last) / 1000, 0, 0.1); last = now; messen(); takt(dt); zeichnen(); }
 
@@ -1136,12 +1236,12 @@
   }
   // Der Satz vor dem Start: die ganze Regel.
   const MAUS = Boolean(window.matchMedia?.("(hover: hover) and (pointer: fine)")?.matches);
-  const PROMPT = `Zeig und ${MAUS ? "klick" : "lass los"}: Die Katze springt hin und räumt ab. Jeder laute Sprung vertreibt ein Schaf, egal wie viel fällt. Sind alle fort, wacht jemand auf.`;
+  const PROMPT = `Zeig und ${MAUS ? "klick" : "lass los"}: Die Katze springt hin und fegt alles weg. Räum jedes Zimmer mit möglichst wenigen Laserpunkten leer.`;
   // Woran es lag: derselbe Grund, den man im Bild sieht.
-  const GRUND = { zeit: "", laerm: "Der Lärm hat jemanden geweckt", hund: "Der Hund hat gebellt", wecker: "Der Wecker hat geklingelt" };
+  const GRUND = { zeit: "", punkte: "Kein Laserpunkt mehr" };
   // Wie die Zahl zustande kam: kleine, mittlere und grosse Sprünge
   function rechnung(S) {
-    const z = [["Sprünge mit 1 oder 2", "klein"], ["Sprünge mit 3 oder 4", "mittel"], ["Sprünge mit 5 und mehr", "gross"]].filter(([, k]) => S.gross[k]).map(([was, k]) => ({ was, mal: String(S.gross[k][0]), punkte: S.gross[k][1] }));
+    const z = [["Sprünge mit 1 bis 3", "klein"], ["Sprünge mit 4 bis 7", "mittel"], ["Sprünge mit 8 und mehr", "gross"]].filter(([, k]) => S.gross[k]).map(([was, k]) => ({ was, mal: String(S.gross[k][0]), punkte: S.gross[k][1] }));
     return z.length > 1 && z.reduce((n, q) => n + q.punkte, 0) === S.punkte ? z : null;
   }
   function finish() {
@@ -1172,8 +1272,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "laserCat", fassung: "h1", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "laserCat", host, art: "tempo", fassung: "h1", zufall, uhr: () => state.ms }) || null;
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "laserCat", fassung: "h2", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "laserCat", host, art: "tempo", fassung: "h2", zufall, uhr: () => state.ms }) || null;
   startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });
@@ -1183,7 +1283,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappLaserpunkt = {
-    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, zeiger, zuBild, zuWelt, anfang, schluss, rechnung, raumBild, zielt, traumOrt, DEMO_SAATEN, demoDa,
+    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, zeiger, zuBild, zuWelt, anfang, schluss, rechnung, raumBild, zielt, ZEIGT, bildTakt, DEMO_SAATEN, demoDa,
     bereit: () => Boolean(g && view.cssW > 0),
     // Der eingebaute Pilot spielt ({ guete, saat }) oder die Hände (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },

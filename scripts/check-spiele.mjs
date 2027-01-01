@@ -39172,77 +39172,119 @@ try {
   // Nicht blinzeln: Ende.
 
   // --- 4g127. Ringkuh ----
-  // Kuhkampf im Ring: Ein Wisch ist ein Stoss, wer über die Kante gerät, ist
-  // draussen. Geprüft wird das Gemeinsame (kernSpiel), dann jede Regel einzeln
-  // am Kern – Konter, eingestemmte Hufe, jede Gegnerin, jede Gegend – und
-  // zuletzt Finger, Maus und Tasten im Browser und was auf kleinen Schirmen
-  // zu sehen ist.
+  // Kuhkampf im Ring: Die eigene Kuh läuft stufenlos, wohin man lenkt, und
+  // stösst genau dem Pfeil nach; wer über die Kante gerät, ist draussen.
+  // Geprüft wird das Gemeinsame (kernSpiel), dann am Kern: dass die Steuerung
+  // genau ist (jede Richtung, keine Ecken, nie zu Fuss über die Kante), jede
+  // Regel einzeln – Konter, eingestemmte Hufe, jede Gegnerin, jede Gegend –,
+  // und dass die Gegnerinnen es schwer machen (Haken, Ausweichen, Herumreissen).
+  // Zuletzt Finger, Maus und Tasten im Browser und was auf kleinen Schirmen zu
+  // sehen ist.
   {
-    const st = (w) => [{ art: 1, p: ((Math.round(w / (2 * Math.PI) * 1024) % 1024) + 1024) % 1024 }];
+    const teil = (w) => ((Math.round(w / (2 * Math.PI) * 1024) % 1024) + 1024) % 1024, RUHE = { a: 0, b: 0, c: 0 }, st = (w) => ({ a: 0, b: 0, c: 1 + teil(w) }), geh = (w, b = 5) => ({ a: 1 + (teil(w) >> 1), b, c: 0 });
     const { kern, rein } = await kernSpiel({
-      pfad: "ringkuh", name: "Ringkuh", id: "cowFight", global: "LernappRingkuh", vor: "rku", art: "z", fassung: "z1",
-      kurve: { neuling: [18, 62], geuebt: [45, 120], koenner: [55, 150], perfekt: [70, 280] },
+      pfad: "ringkuh", name: "Ringkuh", id: "cowFight", global: "LernappRingkuh", vor: "rku", art: "h", fassung: "h1",
+      kurve: { neuling: [30, 75], geuebt: [45, 115], koenner: [75, 165], perfekt: [105, 260] },
       blind: {
-        nichts: () => () => [], rechts: () => (S) => (S.tick % 30 === 0 ? st(0) : []), hinher: () => (S) => (S.tick % 32 === 0 ? st(S.tick % 64 ? 0 : Math.PI) : []),
-        aufab: () => (S) => (S.tick % 40 === 0 ? st(S.tick % 80 ? 1.571 : 4.712) : []), zufall: (nr, k) => { const z = k.wuerfel(nr * 31 + 7); return (S) => (S.tick % 36 === 0 ? st(z() * 6.283) : []); },
+        nichts: () => () => RUHE, rechts: () => (S) => (S.tick % 30 === 0 ? st(0) : RUHE), hinher: () => (S) => (S.tick % 32 === 0 ? st(S.tick % 64 ? 0 : Math.PI) : RUHE),
+        // im Kreis laufen, ohne je zu stossen; irgendwohin laufen; irgendwohin stossen
+        kreis: () => (S) => { const a = Math.atan2(S.ich.y, S.ich.x) + 0.35; return geh(Math.atan2(Math.sin(a) * 2 - S.ich.y, Math.cos(a) * 2 - S.ich.x)); },
+        irgendwohin: (nr, k) => { const z = k.wuerfel(nr * 31 + 7); let w = 0; return (S) => { if (S.tick % 40 === 0) w = z() * 6.283; return geh(w); }; },
+        zufall: (nr, k) => { const z = k.wuerfel(nr * 31 + 7); return (S) => (S.tick % 36 === 0 ? st(z() * 6.283) : RUHE); },
       }, blindAnteil: 0.5, laeufe: 25,
     });
-    const { K, ART, LAGE, GEGEND, laenge } = kern;
+    const { K, ART, LAGE, GEGEND, laenge } = kern, grad = (a, b) => Math.abs(kern.dreh(a, b)) * 180 / Math.PI;
     // Eine gestellte Lage: Kampf n, meine Kuh und genau diese Gegnerinnen
     const lage = (n, ich, wer) => {
       const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(5))); S.kampf = n; S.gegend = kern.gegendVon(n); S.kuehe.length = 0; S.R = S.Rziel = K.R0; Object.assign(S.ich, { x: ich[0], y: ich[1], px: ich[0], py: ich[1], w: ich[2] ?? 0 });
-      wer.forEach((g, i) => { const D = kern.WESEN[g.art]; S.kuehe.push({ ich: false, nr: 100 + i, x: 0, y: 0, vx: 0, vy: 0, w: Math.PI, r: D.r, m: D.m, lage: LAGE.LAUF, in: 0, seit: 0, stoesse: 0, konter: 0, quer: 1, wach: 0, bereit: 900, a: 0, ...g }); const q = S.kuehe[i]; q.px = q.x; q.py = q.y; q.pw = q.w; }); S.ereignis.length = 0; return S;
+      wer.forEach((g, i) => { const D = kern.WESEN[g.art]; S.kuehe.push({ ich: false, nr: 100 + i, x: 0, y: 0, vx: 0, vy: 0, w: Math.PI, r: D.r, m: D.m, lage: LAGE.LAUF, in: 0, seit: 0, stoesse: 0, konter: 0, quer: 1, wach: 0, bereit: 900, a: 0, hk: 0, hw: 0, dreht: 0, ...g }); const q = S.kuehe[i]; q.px = q.x; q.py = q.y; q.pw = q.w; }); S.ereignis.length = 0; return S;
     };
-    const lauf = (S, n, f = () => [], halt = () => false) => { const l = []; for (let i = 0; i < n && !S.aus && !halt(S, l); i += 1) { for (const e of f(S) || []) kern.tu(S, e.art, e.p); kern.schritt(S); l.push(...S.ereignis.map((e) => ({ ...e, tick: S.tick }))); S.ereignis.length = 0; } return l; };
-    const weg = (S, x0, y0) => (S.kuehe[0] ? laenge(S.kuehe[0].x - x0, S.kuehe[0].y - y0) : 99);
+    // f gibt die Hand dieses Schritts (oder nichts); gestossen wird mit kern.stossen.
+    const lauf = (S, n, f = () => null, halt = () => false) => { const l = []; for (let i = 0; i < n && !S.aus && !halt(S, l); i += 1) { kern.schritt(S, f(S) || undefined); l.push(...S.ereignis.map((e) => ({ ...e, tick: S.tick }))); S.ereignis.length = 0; } return l; };
+    const weg = (S, x0, y0) => (S.kuehe[0] ? laenge(S.kuehe[0].x - x0, S.kuehe[0].y - y0) : 99), leer = (g, ich = [0, 0]) => { const S = lage(g * 5 + 1, ich, []); S.pause = -1e9; return S; };
     {
-      // Der Stoss: sofort, immer gleich stark, mit kurzer Sperre; ins Leere rutscht man weit.
-      const S = lage(1, [0, 0], [{ art: ART.KUH, x: 0, y: -4.4 }]); const gut = kern.tu(S, 1, 0), v = laenge(S.ich.vx, S.ich.vy), zu = kern.tu(S, 1, 512); lauf(S, 6); const gleich = kern.tu(S, 1, 512); lauf(S, 90);
-      pruefe(gut && Math.abs(v - K.STOSS) < 1e-3 && zu && !gleich, `Ringkuh: Ein Stoss wirkt nicht sofort und gleich stark, oder die kurze Sperre fehlt: ${JSON.stringify({ gut, v, zu, gleich })}`);
-      const L = lage(1, [0, 0], [{ art: ART.KUH, x: 0, y: -4.4 }]); kern.tu(L, 1, 0); lauf(L, 90); const M = lage(6, [0, 0], [{ art: ART.KUH, x: 0, y: -4.4 }]); kern.tu(M, 1, 0); lauf(M, 90);
-      pruefe(L.ich.x > 3.4 && L.ich.x < 4.3 && M.ich.x > L.ich.x + 0.4, `Ringkuh: Ins Leere rutscht sie nicht weit, oder im Regen nicht weiter als auf der Wiese: ${L.ich.x.toFixed(2)} / ${M.ich.x.toFixed(2)}`);
+      // Laufen: in jede Richtung genau dorthin, gleich schnell; schwach gezogen langsamer.
+      let schief = 0, tempo = [99, 0]; for (let i = 0; i < 128; i += 1) { const w = i / 128 * 2 * Math.PI, S = leer(0); lauf(S, 50, () => geh(w)); schief = Math.max(schief, grad(Math.atan2(S.ich.y, S.ich.x), w)); const v = laenge(S.ich.vx, S.ich.vy); tempo = [Math.min(tempo[0], v), Math.max(tempo[1], v)]; }
+      const halb = leer(0); lauf(halb, 50, () => geh(1, 2)); const vh = laenge(halb.ich.vx, halb.ich.vy);
+      pruefe(schief < 0.5 && tempo[0] > 3.5 && tempo[1] - tempo[0] < 0.05 && vh > tempo[0] * 0.33 && vh < tempo[0] * 0.5, `Ringkuh: Sie läuft nicht in jede Richtung genau dorthin und gleich schnell: ${JSON.stringify({ schief, tempo, vh })}`);
+      // Flüssig: Dreht die Hand im Kreis, läuft sie einen runden Bogen; kehrt man um, folgt sie sofort.
+      const S = leer(0); let knick = 0, alt = null, kopf = 0, w0 = S.ich.w; lauf(S, 240, (q) => { if (q.tick > 30) { const a = Math.atan2(q.ich.vy, q.ich.vx); if (alt !== null) knick = Math.max(knick, grad(a, alt)); alt = a; } kopf = Math.max(kopf, grad(q.ich.w, w0)); w0 = q.ich.w; return geh(q.tick / 60 * 2 * Math.PI); });
+      const um = [0, 1, 2, 3, 4, 5].map((g) => { const U = leer(g); lauf(U, 40, () => geh(0)); let n = 0; lauf(U, 90, () => { n += 1; return geh(Math.PI); }, (q) => q.ich.vx < -2); return n; });
+      pruefe(knick < 9 && kopf < 14 && um.every((n, g) => n < (g === 5 ? 32 : g === 1 ? 24 : 16)), `Ringkuh: Ihr Lauf hat Ecken, oder sie folgt der Hand nur träge: ${JSON.stringify({ knick, kopf, um })}`);
+      // Zu Fuss geht sie nie über die Kante, auch nicht über die weggebrochene oder die enge.
+      const drin = [0, 1, 2, 4, 5].every((g) => [0, 1, 2, 3, 4, 5, 6, 7].every((i) => { const E = leer(g); if (i > 5) E.R = E.Rziel = K.RENG; lauf(E, 300, () => geh(i * 0.785 + 0.1)); return !E.aus; })), B = leer(3); B.bruch.fill(-1); B.bruchIn = 1e9; lauf(B, 300, () => geh(2));
+      pruefe(drin && !B.aus, `Ringkuh: Zu Fuss läuft sie über die Kante: ${JSON.stringify({ drin, bruch: B.aus })}`);
+    }
+    {
+      // Der Stoss: genau in diese Richtung und immer gleich weit, egal wie sie gerade läuft; mit kurzer Sperre.
+      let schief = 0, weiten = [99, 0]; for (let i = 0; i < 96; i += 1) { const w = i / 96 * 2 * Math.PI, S = leer(0); lauf(S, 30, () => geh(w + 1 + i)); S.R = S.Rziel = 99; const x = S.ich.x, y = S.ich.y; kern.stossen(S, teil(w)); lauf(S, 90); const dx = S.ich.x - x, dy = S.ich.y - y; schief = Math.max(schief, grad(Math.atan2(dy, dx), teil(w) / 1024 * 2 * Math.PI)); weiten = [Math.min(weiten[0], laenge(dx, dy)), Math.max(weiten[1], laenge(dx, dy))]; }
+      const S = lage(1, [0, 0], [{ art: ART.KUH, x: 0, y: -4.4 }]), gut = kern.stossen(S, 0), zu = kern.stossen(S, 512); lauf(S, 3); const v = S.ich.vx; lauf(S, 14); const wieder = kern.stossen(S, 512);
+      pruefe(schief < 1.5 && weiten[1] - weiten[0] < 0.25 && Math.abs(weiten[1] - kern.weite(0)) < 0.2 && gut && !zu && v > 13 && wieder, `Ringkuh: Ein Stoss geht nicht genau dorthin oder nicht immer gleich weit, oder die kurze Sperre fehlt: ${JSON.stringify({ schief, weiten, weite: kern.weite(0), gut, zu, v, wieder })}`);
+      // Ins Leere rutscht man weit, im Regen und im Schnee weiter, im Sand kürzer; wer dagegen lenkt, bremst früher.
+      const W = [0, 1, 2, 3, 4, 5].map(kern.weite), L = leer(0); kern.stossen(L, 0); lauf(L, 90, () => geh(Math.PI)); let gegen = 0; { const G = leer(0); kern.stossen(G, 0); lauf(G, 90, (q) => { gegen = Math.max(gegen, q.ich.x); return geh(Math.PI); }); }
+      pruefe(W[0] > 3.2 && W[0] < 4.2 && W[1] > W[0] + 0.5 && W[5] > W[1] + 0.5 && W[2] < W[0] - 0.3 && gegen < W[0] - 0.3 && gegen > 1.8, `Ringkuh: Ins Leere rutscht sie nicht weit, überall gleich, oder Gegenlenken hilft nichts: ${JSON.stringify({ W, gegen })}`);
+      // Zu Fuss schiebt sie niemanden weg.
+      const F = lage(1, [-2.5, 0], [{ art: ART.JUNG, x: 0, y: 0, lage: LAGE.SCHARR, in: 400 }]); lauf(F, 120, () => geh(0));
+      pruefe(weg(F, 0, 0) < 0.3, `Ringkuh: Zu Fuss schiebt sie eine Gegnerin vor sich her: ${weg(F, 0, 0).toFixed(2)}`);
     }
     {
       // Kontern: Sie stürmt, ich stosse ihr entgegen. Sie fliegt weiter, und es zählt doppelt.
-      const steht = lage(1, [-1.5, 0], [{ art: ART.KUH, x: 1, y: 0 }]); kern.tu(steht, 1, 0); lauf(steht, 70); const ohne = weg(steht, 1, 0);
-      const sturm = lage(1, [-2, 0], [{ art: ART.KUH, x: 2.4, y: 0, lage: LAGE.SCHARR, in: 4 }]); const l = lauf(sturm, 200, (S) => (S.kuehe[0]?.lage === LAGE.STOSS && S.seit > 60 ? st(0) : []), (S) => S.punkte > 0);
+      const steht = lage(1, [-1.5, 0], [{ art: ART.KUH, x: 1, y: 0 }]); kern.stossen(steht, 0); lauf(steht, 70); const ohne = weg(steht, 1, 0);
+      const sturm = lage(1, [-2, 0], [{ art: ART.KUH, x: 2.4, y: 0, lage: LAGE.SCHARR, in: 4 }]); const l = lauf(sturm, 200, (S) => { if (S.kuehe[0]?.lage === LAGE.STOSS && S.seit > 60) kern.stossen(S, 0); }, (S) => S.punkte > 0);
       pruefe(l.some((e) => e.art === "konter") && sturm.punkte === 2 && sturm.konterpunkte === 1 && sturm.ich.x < 2 && ohne < 4.6, `Ringkuh: Der Konter wirft sie nicht weiter hinaus oder zählt nicht doppelt: ${JSON.stringify({ konter: l.some((e) => e.art === "konter"), punkte: sturm.punkte, x: sturm.ich.x, ohne })}`);
       // Wer scharrt, hat die Hufe eingestemmt: von vorn prallt man ab, von der Seite nicht.
-      const stoss = (w, x, y, p) => { const S = lage(1, [x, y], [{ art: ART.KUH, x: 0, y: 0, w, lage: LAGE.SCHARR, in: 60 }]); kern.tu(S, 1, p); lauf(S, 14); return { weit: weg(S, 0, 0), scharrt: S.kuehe[0].lage === LAGE.SCHARR }; };
+      const stoss = (w, x, y, p) => { const S = lage(1, [x, y], [{ art: ART.KUH, x: 0, y: 0, w, lage: LAGE.SCHARR, in: 60 }]); kern.stossen(S, p); lauf(S, 17); return { weit: weg(S, 0, 0), scharrt: S.kuehe[0].lage === LAGE.SCHARR }; };
       const vorn = stoss(Math.PI, -1.8, 0, 0), seite = stoss(Math.PI, 0, -1.8, 256);
       pruefe(vorn.scharrt && !seite.scharrt && seite.weit > vorn.weit * 1.8, `Ringkuh: Eine scharrende Kuh hält von vorn nicht besser stand als von der Seite: ${JSON.stringify({ vorn, seite })}`);
+      // Wer stehen bleibt, wird weit zurückgeschlagen.
+      const H = lage(1, [0, 0], [{ art: ART.KUH, x: 2.6, y: 0, lage: LAGE.SCHARR, in: 2 }]); lauf(H, 60);
+      pruefe(H.ich.x < -1.5 || H.aus, `Ringkuh: Ein Angriff wirft einen kaum zurück: ${H.ich.x.toFixed(2)}`);
       // Zwei kurz nacheinander: die zweite zählt doppelt, die dritte dreifach.
       const R = lage(1, [0, 0], [0, 1, 2].map((i) => ({ art: ART.JUNG, x: 4.9, y: (i - 1) * 1.6, vx: 9 - i * 2.4 }))); lauf(R, 60, undefined, (S) => S.zahl === 3);
       pruefe(R.zahl === 3 && R.punkte === 6 && R.reihenpunkte === 3 && R.grundpunkte === 3, `Ringkuh: Mehrere kurz nacheinander zählen nicht 1, 2, 3: ${JSON.stringify([R.zahl, R.punkte, R.grundpunkte, R.reihenpunkte])}`);
     }
     {
       // Die Königin greift dreimal an und ist dann müde: Erst dann lässt sie sich gut stossen.
-      const S = lage(5, [-2.4, 0], [{ art: ART.KOENIGIN, x: 1.5, y: 0, bereit: 1 }]); let mal = 0; S.ich.m = 1e6; const l = lauf(S, 900, () => { S.ich.vx = S.ich.vy = 0; return []; }, (q, e) => { mal = e.filter((x) => x.art === "stuermt").length; return e.some((x) => x.art === "muede"); });
-      const schub = (lg) => { const Q = lage(5, [-1.9, 0], [{ art: ART.KOENIGIN, x: 0, y: 0, lage: lg, in: 90 }]); kern.tu(Q, 1, 0); lauf(Q, 40); return weg(Q, 0, 0); }, wach = schub(LAGE.LAUF), muede = schub(LAGE.MUEDE);
+      const S = lage(5, [-2.4, 0], [{ art: ART.KOENIGIN, x: 1.5, y: 0, bereit: 1 }]); let mal = 0; S.ich.m = 1e6; const l = lauf(S, 900, () => { S.ich.vx = S.ich.vy = 0; }, (q, e) => { mal = e.filter((x) => x.art === "stuermt").length; return e.some((x) => x.art === "muede"); });
+      const schub = (lg) => { const Q = lage(5, [-1.9, 0], [{ art: ART.KOENIGIN, x: 0, y: 0, lage: lg, in: 90 }]); kern.stossen(Q, 0); lauf(Q, 43); return weg(Q, 0, 0); }, wach = schub(LAGE.LAUF), muede = schub(LAGE.MUEDE);
       pruefe(l.some((e) => e.art === "muede") && mal === 3 && muede > wach * 1.7, `Ringkuh: Die Königin greift nicht dreimal an und wird dann müde: ${JSON.stringify({ mal, wach, muede })}`);
       // Die Schlaue weicht dem ersten Stoss aus, dem gleich folgenden nicht.
-      const C = lage(4, [-3, 0], [{ art: ART.SCHLAU, x: 0, y: 0 }]); kern.tu(C, 1, 0); const wich = C.kuehe[0].lage === LAGE.WEICHT; lauf(C, 26); const g = C.kuehe[0]; g.lage = LAGE.LAUF; C.ich.x = g.x - 2; C.ich.y = g.y; C.sperre = 0; C.seit = 99; kern.tu(C, 1, 0);
+      const C = lage(4, [-3, 0], [{ art: ART.SCHLAU, x: 0, y: 0 }]); kern.stossen(C, 0); const wich = C.kuehe[0].lage === LAGE.WEICHT; lauf(C, 26); const g = C.kuehe[0]; g.lage = LAGE.LAUF; C.ich.x = g.x - 2; C.ich.y = g.y; C.sperre = 0; C.seit = 99; kern.stossen(C, 0);
       pruefe(wich && Math.abs(g.y) > 0.8 && g.lage !== LAGE.WEICHT, `Ringkuh: Die Schlaue weicht nicht aus, oder immer: ${JSON.stringify({ wich, y: g.y, lage: g.lage })}`);
       // Die Zwillinge scharren gemeinsam und stürmen gemeinsam.
       const Z = lage(6, [0, 0], [{ art: ART.ZWILLING, x: 3, y: 0, bereit: 20 }, { art: ART.ZWILLING, x: -3, y: 0, w: 0, bereit: 400 }]), lz = lauf(Z, 200, undefined, (S, e) => e.filter((x) => x.art === "stuermt").length === 2), sturm = lz.filter((e) => e.art === "stuermt");
       pruefe(sturm.length === 2 && sturm[1].tick - sturm[0].tick <= 1, `Ringkuh: Die Zwillinge greifen nicht zusammen an: ${JSON.stringify(sturm.map((e) => e.tick))}`);
       // Die Sture: von vorn wie ein Fels, von der Seite nicht.
-      const sturV = lage(7, [-1.9, 0], [{ art: ART.STUR, x: 0, y: 0 }]), sturS = lage(7, [0, -1.9], [{ art: ART.STUR, x: 0, y: 0 }]); kern.tu(sturV, 1, 0); kern.tu(sturS, 1, 256); lauf(sturV, 16); lauf(sturS, 16);
+      const sturV = lage(7, [-1.9, 0], [{ art: ART.STUR, x: 0, y: 0 }]), sturS = lage(7, [0, -1.9], [{ art: ART.STUR, x: 0, y: 0 }]); kern.stossen(sturV, 0); kern.stossen(sturS, 256); lauf(sturV, 19); lauf(sturS, 19);
       pruefe(weg(sturS, 0, 0) > weg(sturV, 0, 0) * 2, `Ringkuh: Die Sture steht von vorn nicht fester als von der Seite: ${weg(sturV, 0, 0).toFixed(2)} / ${weg(sturS, 0, 0).toFixed(2)}`);
       // Je schwerer, desto kürzer der Flug; die Junge fliegt am weitesten.
-      const flug = [ART.JUNG, ART.KUH, ART.SCHWER].map((art) => { const S1 = lage(1, [-1.6, 0], [{ art, x: 0, y: 0 }]); kern.tu(S1, 1, 0); let weit = 0; lauf(S1, 80, () => { weit = Math.max(weit, weg(S1, 0, 0)); return []; }); return weit; });
+      const flug = [ART.JUNG, ART.KUH, ART.SCHWER].map((art) => { const S1 = lage(1, [-1.6, 0], [{ art, x: 0, y: 0 }]); kern.stossen(S1, 0); let weit = 0; lauf(S1, 80, () => { weit = Math.max(weit, weg(S1, 0, 0)); }); return weit; });
       pruefe(flug[0] > flug[1] * 1.08 && flug[1] > flug[2] * 1.25, `Ringkuh: Das Gewicht spielt keine Rolle: ${flug.map((x) => x.toFixed(2))}`);
     }
     {
+      // Schwer machen es die Gegnerinnen: Haken im Gehen (die Junge ab dem zweiten Kampf, nie im ersten; die Träge nie) …
+      const haken = (art, n) => { let z = 0; for (let k = 0; k < 20; k += 1) { const S = lage(n, [0, 0], [{ art, x: 3.2, y: 0 }]); S.z = kern.wuerfel(k + 3); for (const e of lauf(S, 400, () => { const g = S.kuehe[0]; if (!g.hk) { g.bereit = 900; g.seit = 99; } S.dauer = 1; })) if (e.art === "haken") z += 1; } return z; };
+      const H = [[ART.JUNG, 1], [ART.JUNG, 2], [ART.JUNG, 12], [ART.KUH, 5], [ART.KUH, 12], [ART.SCHWER, 20], [ART.STUR, 20]].map(([a, n]) => haken(a, n));
+      pruefe(H[0] === 0 && H[1] > 3 && H[2] > H[1] * 1.5 && H[3] === 0 && H[4] > 8 && H[5] === 0 && H[6] === 0, `Ringkuh: Die Haken der Gegnerinnen kommen zu früh, nie oder bei den Falschen: ${JSON.stringify(H)}`);
+      // … Ausweichen auch der Flinken (erst ab dem sechsten Kampf, und nie, solange sie scharren) …
+      const weicht = (art, n, lg = LAGE.LAUF) => { let z = 0; for (let k = 0; k < 60; k += 1) { const S = lage(n, [-3, 0], [{ art, x: 0, y: 0, lage: lg, in: 50 }]); S.z = kern.wuerfel(k + 3); kern.stossen(S, 0); z += S.kuehe[0].lage === LAGE.WEICHT ? 1 : 0; } return z / 60; };
+      const A = [weicht(ART.JUNG, 5), weicht(ART.JUNG, 12), weicht(ART.JUNG, 40), weicht(ART.JUNG, 40, LAGE.SCHARR), weicht(ART.SCHWER, 40), weicht(ART.SCHLAU, 4)];
+      pruefe(A[0] === 0 && A[1] > 0.12 && A[2] > A[1] && A[2] < 0.7 && A[3] === 0 && A[4] === 0 && A[5] === 1, `Ringkuh: Die Flinken weichen zu früh, nie oder immer aus: ${JSON.stringify(A)}`);
+      // … und im Sturm herumreissen (ab dem siebten Kampf, nie die Schwere): zu mir hin, höchstens 43 Grad.
+      const reisst = (art, n) => { let z = 0, zu = true; for (let k = 0; k < 40; k += 1) { const S = lage(n, [-3, 0], [{ art, x: 1, y: 0, lage: LAGE.SCHARR, in: 2 }]); S.z = kern.wuerfel(k + 3); let w = null; for (const e of lauf(S, 24, (q) => { if (q.kuehe[0].lage === LAGE.STOSS && w === null) w = q.kuehe[0].w; q.ich.x = -2.4; q.ich.y = q.tick > 8 ? 2.2 : 0; q.ich.vx = q.ich.vy = 0; })) if (e.art === "haken" && e.sturm) { z += 1; const d = kern.dreh(e.g.w, w) * 180 / Math.PI; zu = zu && d < 0 && d > -44; } } return [z / 40, zu]; };
+      const D = [reisst(ART.KUH, 6), reisst(ART.KUH, 9), reisst(ART.KUH, 30), reisst(ART.SCHWER, 30)];
+      pruefe(D[0][0] === 0 && D[1][0] > 0.05 && D[2][0] > 0.35 && D[2][0] < 0.85 && D[3][0] === 0 && D.every((x) => x[1]), `Ringkuh: Im Sturm herumreissen tun sie zu früh, nie, immer oder von mir weg: ${JSON.stringify(D)}`);
+    }
+    {
       // Die bröckelnde Kante: zuerst zwei Sekunden Risse, dann ist das Stück weg.
-      const S = lage(16, [0, 0], [{ art: ART.STUR, x: 0, y: -1.2 }]); S.bruchIn = 1; const l = lauf(S, 200, () => { S.ich.x = S.ich.y = 0; S.kuehe[0].bereit = 900; return []; }, (q, e) => e.some((x) => x.art === "bruch")), riss = l.find((e) => e.art === "riss"), bruch = l.find((e) => e.art === "bruch");
+      const S = lage(16, [0, 0], [{ art: ART.STUR, x: 0, y: -1.2 }]); S.bruchIn = 1; const l = lauf(S, 200, () => { S.ich.x = S.ich.y = 0; S.kuehe[0].bereit = 900; }, (q, e) => e.some((x) => x.art === "bruch")), riss = l.find((e) => e.art === "riss"), bruch = l.find((e) => e.art === "bruch");
       const w = (bruch.i + 0.5) / K.TEILE * 2 * Math.PI - Math.PI, R = kern.randBei(S, Math.cos(w), Math.sin(w)); Object.assign(S.ich, { x: Math.cos(w) * (R + 0.6), y: Math.sin(w) * (R + 0.6), vx: 0, vy: 0 }); S.seit = 300; lauf(S, 2);
       pruefe(riss && riss.i === bruch.i && bruch.tick - riss.tick >= 110 && Math.abs(R - (S.R - K.BRUCH)) < 0.05 && S.aus && S.grund === "kante", `Ringkuh: Die Kante bröckelt ohne Warnung, oder das Stück fehlt nicht wirklich: ${JSON.stringify({ riss, bruch, R, grund: S.grund })}`);
       // Abend: Wer in einen Laternenpfahl stürmt, ist eine Weile benommen.
       const [px, py] = K.PFAEHLE[0], A = lage(21, [px - 4, py], [{ art: ART.KUH, x: px + 3, y: py, vx: -13, lage: LAGE.STOSS, in: 26 }]), la = lauf(A, 40, undefined, (q, e) => e.some((x) => x.art === "pfahl"));
       pruefe(A.gegend === GEGEND.ABEND && la.some((e) => e.art === "pfahl") && A.kuehe[0].lage === LAGE.MUEDE && A.kuehe[0].x > px, `Ringkuh: Am Laternenpfahl geschieht nichts: ${JSON.stringify([A.gegend, A.kuehe[0]?.lage, la.map((e) => e.art)])}`);
       // Zieht sich ein Kampf hin, wird der Ring enger; zum nächsten ist er wieder ganz.
-      const E = lage(2, [0, 0], [{ art: ART.STUR, x: 0, y: -3.6 }]); lauf(E, K.GEDULD + 300, () => { E.kuehe[0].bereit = 900; return []; }); const eng = E.R; E.kuehe.length = 0; lauf(E, 160);
+      const E = lage(2, [0, 0], [{ art: ART.STUR, x: 0, y: -3.6 }]); lauf(E, K.GEDULD + 300, () => { E.kuehe[0].bereit = 900; }); const eng = E.R; E.kuehe.length = 0; lauf(E, 160);
       pruefe(eng < K.R0 - 0.6 && E.R > eng + 0.5, `Ringkuh: Ein langer Kampf macht den Ring nicht enger, oder er bleibt es: ${eng.toFixed(2)} / ${E.R.toFixed(2)}`);
       // Alle mit derselben Saat bekommen dieselben Gegnerinnen; die ersten Kämpfe sind immer gleich, jede Art kommt vor.
       const W1 = { saat: 77 }, W2 = { saat: 78 }, alle = (W) => Array.from({ length: 40 }, (_, i) => kern.aufstellung(W, i + 1).join("")), a1 = alle(W1), a2 = alle(W2);
@@ -39253,35 +39295,76 @@ try {
     }
     // Finger, Maus und Tasten, auf vier Bildschirmen; dazu alle Gegenden
     for (const [width, height, tippt] of [[390, 664, true], [320, 568, true], [844, 390, true], [1440, 900, false]]) {
-      const { kontext, seite } = await neueSeite({ width, height });
-      await seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (!window.__still) f(t); }); });
+      const { kontext, seite } = await neueSeite({ width, height }, { handy: tippt });
+      await seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window), echt = performance.now.bind(performance); window.requestAnimationFrame = (f) => alt((t) => { if (!window.__still) f(t); }); window.__uhr = null; performance.now = () => window.__uhr ?? echt(); });
       await seite.goto(`${BASIS}/ringkuh`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappRingkuh?.bereit?.(), undefined, { timeout: 30000 });
-      const sicht = await seite.evaluate(() => { const G = window.LernappRingkuh, v = G.view, R = G.K.R0; return { oben: G.zuBild(0, -R, 0.9)[1] - v.oben, unten: v.cssH - G.zuBild(0, R, -0.62)[1], links: G.zuBild(-R - 0.6, 0)[0], rechts: v.cssW - G.zuBild(R + 0.6, 0)[0], kuh: 1.7 * v.s, hof: v.cssH - v.oben }; });
-      pruefe(sicht.oben >= 0 && sicht.unten >= 0 && sicht.links >= 0 && sicht.rechts >= 0 && sicht.kuh >= 38, `Ringkuh (${width}×${height}): Der Ring ist nicht ganz zu sehen, oder die Kühe sind zu klein: ${JSON.stringify(sicht)}`);
-      // Der Satz vor dem Start verdeckt weder den Ring noch die erste Gegnerin, die am Rand hereinkommt; auf dem Handy höchstens drei Zeilen.
-      const satz = await seite.evaluate(() => { const G = window.LernappRingkuh, p = document.querySelector(".rku-prompt"), r = p.getBoundingClientRect(), c = document.querySelector(".rku-canvas").getBoundingClientRect(), b = document.createRange(); b.selectNodeContents(p); let drauf = 0; for (let i = 0; i < 96; i += 1) for (const [R, z] of [[3, 0], [5.2, 0], [5.2, 0.9], [6, -0.62]]) { const a = i / 96 * 2 * Math.PI, [x, y] = G.zuBild(Math.cos(a) * R, Math.sin(a) * R, z); if (x + c.left > r.left && x + c.left < r.right && y + c.top > r.top && y + c.top < r.bottom) drauf += 1; } return { da: getComputedStyle(p).opacity !== "0" && r.width > 0, drauf, zeilen: new Set([...b.getClientRects()].map((q) => Math.round(q.top))).size, imBild: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight }; });
-      pruefe(satz.da && satz.drauf === 0 && satz.imBild && (width > height || satz.zeilen <= 3), `Ringkuh (${width}×${height}): Der Satz vor dem Start verdeckt den Ring, ragt hinaus oder ist zu lang: ${JSON.stringify(satz)}`);
-      // Der erste Wisch beginnt das Spiel. Ein langer Wisch ist ein Stoss, eine neue Richtung ein zweiter.
-      await seite.evaluate(() => { const G = window.LernappRingkuh; G.halte(3); document.querySelector(".cm-bar-left .cm-icon-again").click(); window.__still = true; window.__los = []; const alt = G.kern.tu; G.kern.tu = (S, art, p) => { const ok = alt(S, art, p); if (ok && art === 1 && S === G.state.S) window.__los.push(p); return ok; }; });
-      const mx = Math.round(width / 2), my = Math.round(height * 0.6), takte = (n) => seite.evaluate((k) => { const G = window.LernappRingkuh; for (let i = 0; i < k; i += 1) G.takt(1 / 60); G.zeichnen(); }, n), wieviel = () => seite.evaluate(() => window.__los.length);
-      await seite.mouse.move(mx, my); await seite.mouse.down(); const da = await seite.evaluate(() => window.LernappRingkuh.state.phase); for (let i = 1; i <= 8; i += 1) { await seite.mouse.move(mx + i * 12, my); await takte(3); }
-      const einmal = await wieviel(); for (let i = 1; i <= 4; i += 1) await seite.mouse.move(mx + 96 - i * 12, my); await takte(2); const zweimal = await wieviel(); await seite.mouse.up();
-      const p = await seite.evaluate(() => window.__los);
-      pruefe(da === "spiel" && einmal === 1 && zweimal === 2 && p[0] === 0 && p[1] === 512, `Ringkuh (${width}×${height}): Ein langer Wisch ist nicht genau ein Stoss, oder die neue Richtung zählt nicht: ${JSON.stringify({ da, einmal, zweimal, p })}`);
-      // Wohin gewischt wird, dorthin läuft sie auf dem Bildschirm – auch schräg.
-      const schief = []; for (let i = 0; i < 8; i += 1) {
-        const w = i / 8 * 2 * Math.PI + 0.2, start = await seite.evaluate(() => { const G = window.LernappRingkuh, S = G.state.S; S.kuehe.length = 0; S.pause = -9999; Object.assign(S.ich, { x: 0, y: 0, vx: 0, vy: 0 }); S.sperre = 0; S.seit = 99; return G.zuBild(0, 0); });
-        await seite.mouse.move(mx, my); await seite.mouse.down(); await seite.mouse.move(mx + Math.cos(w) * 40, my + Math.sin(w) * 40, { steps: 3 }); await seite.mouse.up(); await takte(12);
-        const da2 = await seite.evaluate(() => { const G = window.LernappRingkuh; return G.zuBild(G.state.S.ich.x, G.state.S.ich.y); }); let d = Math.atan2(da2[1] - start[1], da2[0] - start[0]) - w; d = Math.abs(d - 2 * Math.PI * Math.round(d / 2 / Math.PI)); if (d > 0.09) schief.push([i, d]);
+      const wo = `Ringkuh (${width}×${height})`, sicht = await seite.evaluate(() => { const G = window.LernappRingkuh, v = G.view, R = G.K.R0; return { oben: G.zuBild(0, -R, 0.9)[1] - v.oben, unten: v.cssH - G.zuBild(0, R, -0.62)[1], links: G.zuBild(-R - 0.6, 0)[0], rechts: v.cssW - G.zuBild(R + 0.6, 0)[0], kuh: 1.7 * v.s, hof: v.cssH - v.oben }; });
+      pruefe(sicht.oben >= 0 && sicht.unten >= 0 && sicht.links >= 0 && sicht.rechts >= 0 && sicht.kuh >= 38, `${wo}: Der Ring ist nicht ganz zu sehen, oder die Kühe sind zu klein: ${JSON.stringify(sicht)}`);
+      // Der Satz vor dem Start nennt den Handgriff dieses Geräts und verdeckt weder den Ring noch die erste Gegnerin, die am Rand hereinkommt; auf dem Handy höchstens drei Zeilen.
+      const satz = await seite.evaluate(() => { const G = window.LernappRingkuh, p = document.querySelector(".rku-prompt"), r = p.getBoundingClientRect(), c = document.querySelector(".rku-canvas").getBoundingClientRect(), b = document.createRange(); b.selectNodeContents(p); let drauf = 0; for (let i = 0; i < 96; i += 1) for (const [R, z] of [[3, 0], [5.2, 0], [5.2, 0.9], [6, -0.62]]) { const a = i / 96 * 2 * Math.PI, [x, y] = G.zuBild(Math.cos(a) * R, Math.sin(a) * R, z); if (x + c.left > r.left && x + c.left < r.right && y + c.top > r.top && y + c.top < r.bottom) drauf += 1; } return { da: getComputedStyle(p).opacity !== "0" && r.width > 0, drauf, zeilen: new Set([...b.getClientRects()].map((q) => Math.round(q.top))).size, imBild: r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, griff: p.textContent.startsWith("Ziehen") ? "Finger" : p.textContent.includes("Zeiger") ? "Maus" : "" }; });
+      pruefe(satz.da && satz.drauf === 0 && satz.imBild && (width > height || satz.zeilen <= 3) && satz.griff === (tippt ? "Finger" : "Maus"), `${wo}: Der Satz vor dem Start verdeckt den Ring, ragt hinaus, ist zu lang oder nennt den falschen Handgriff: ${JSON.stringify(satz)}`);
+      // Ab hier rechnet das Spiel nur, wenn es die Prüfung sagt. __los sammelt die Stösse (Richtung in Grad).
+      await seite.evaluate(() => { const G = window.LernappRingkuh; G.halte(3); document.querySelector(".cm-bar-left .cm-icon-again").click(); window.__still = true; window.__uhr = performance.now(); window.__los = []; });
+      const takte = (n) => seite.evaluate((k) => { const G = window.LernappRingkuh; for (let i = 0; i < k; i += 1) { const t = G.state.S.tick; window.__uhr += 16.5; G.takt(0.0165 + 1e-9); const S = G.state.S; if (S.tick !== t && S.seit === S.tick - t) window.__los.push(Math.round(S.sw * 1800 / Math.PI) / 10); } G.zeichnen(); }, n);
+      const stoesse = () => seite.evaluate(() => window.__los.splice(0)), stelle = (x = 0, y = 0) => seite.evaluate(([a, b]) => { const G = window.LernappRingkuh, S = G.state.S; S.kuehe.length = 0; S.pause = -99999; Object.assign(S.ich, { x: a, y: b, px: a, py: b, vx: 0, vy: 0, w: 0 }); Object.assign(S, { sperre: 0, anlauf: 0, seit: 99, getroffen: -999 }); window.__los.length = 0; return [...G.zuBild(a, b, 0.62), G.view.s]; }, [x, y]);
+      const ich = () => seite.evaluate(() => { const G = window.LernappRingkuh, S = G.state.S; return { b: G.zuBild(S.ich.x, S.ich.y, 0.62), v: Math.hypot(S.ich.vx, S.ich.vy), seit: S.seit, a: G.hand.a, stark: G.hand.b }; }), phase = () => seite.evaluate(() => window.LernappRingkuh.state.phase);
+      const richtungVon = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]), daneben = (a, b, w) => { const d = richtungVon(a, b) - w; return Math.abs(d - 2 * Math.PI * Math.round(d / 2 / Math.PI)) * 180 / Math.PI; };
+      const mx = Math.round(width / 2), my = Math.round(height * (width > height ? 0.6 : 0.78)), schief = [], ohne = []; let p0;
+      if (tippt) {
+        const c = await kontext.newCDPSession(seite), finger = (type, ...l) => c.send("Input.dispatchTouchEvent", { type, touchPoints: l.map(([x, y], id) => ({ x, y, id })) });
+        // Der erste Finger beginnt die Runde; hebt er ab, ohne zu ziehen, ist das noch kein Stoss.
+        await finger("touchStart", [mx, my]); const da = await phase(); await takte(2); await finger("touchEnd"); await takte(6); const erst = await stoesse();
+        pruefe(da === "spiel" && !erst.length, `${wo}: Der erste Finger beginnt die Runde nicht, oder er stösst schon: ${JSON.stringify({ da, erst })}`);
+        // Ziehen: Sie läuft genau in die Richtung auf dem Bildschirm. Loslassen: Sie stösst genau dorthin, einmal.
+        for (let i = 0; i < 16; i += 1) {
+          const w = i / 16 * 2 * Math.PI + 0.13; p0 = await stelle(); await finger("touchStart", [mx, my]); for (let k = 1; k <= 4; k += 1) { await finger("touchMove", [mx + Math.cos(w) * 10 * k, my + Math.sin(w) * 10 * k]); await takte(1); } await takte(20); const q = await ich(), l = daneben(p0, q.b, w), frueh = await stoesse();
+          p0 = await stelle(); await finger("touchEnd"); await takte(12); const s = daneben(p0, (await ich()).b, w), n = await stoesse(); if (l > 1.5 || s > 1.5 || frueh.length || n.length !== 1) schief.push([i, l.toFixed(1), s.toFixed(1), frueh, n]);
+        }
+        pruefe(!schief.length, `${wo}: Gezogen läuft sie nicht genau dorthin, oder losgelassen stösst sie nicht genau einmal dorthin: ${JSON.stringify(schief)}`);
+        // Auch aus vollem Zug herumgerissen und sofort losgelassen gilt, wohin der Pfeil zeigt – nicht, woher der Finger kam.
+        await stelle(); await finger("touchStart", [mx, my]); await finger("touchMove", [mx - 38, my]); await takte(6); for (const a of [-2.9, -2.5, -2, -1.571]) { await finger("touchMove", [mx + Math.cos(a) * 38, my + Math.sin(a) * 38]); await takte(1); } await finger("touchEnd"); await takte(2); const riss = await stoesse();
+        // Wer ruhig zielt, dem rollt der Finger beim Abheben weg: Das zählt kaum.
+        await stelle(); await finger("touchStart", [mx, my]); await finger("touchMove", [mx + 38, my]); await takte(8); await finger("touchMove", [mx + 37, my + 6]); await takte(1); await finger("touchEnd"); await takte(2); const roll = await stoesse();
+        pruefe(riss.length === 1 && Math.abs(riss[0] - 270) < 2.5 && roll.length === 1 && Math.abs(roll[0]) < 5, `${wo}: Losgelassen geht der Stoss nicht dem Pfeil nach: ${JSON.stringify({ riss, roll })}`);
+        // Zurück zum Anfang und loslassen ist kein Stoss; ein kurzer Tipp stösst genau dorthin, wo er hinkommt.
+        await stelle(); await finger("touchStart", [mx, my]); await finger("touchMove", [mx + 30, my]); await takte(3); await finger("touchMove", [mx + 3, my]); await takte(3); await finger("touchEnd"); await takte(6); const doch = await stoesse();
+        for (let i = 0; i < 6; i += 1) { const w = i / 6 * 2 * Math.PI + 0.3; p0 = await stelle(); await finger("touchStart", [p0[0] + Math.cos(w) * p0[2] * 3, p0[1] + Math.sin(w) * p0[2] * 3]); await takte(3); await finger("touchEnd"); await takte(12); const d = daneben(p0, (await ich()).b, w); if (d > 1.5) ohne.push([i, d]); }
+        pruefe(!doch.length && !ohne.length, `${wo}: Zurückgezogen stösst sie trotzdem, oder ein Tipp trifft nicht: ${JSON.stringify({ doch, ohne })}`);
+        // Ein zweiter Finger stösst, und der erste lenkt weiter. Hebt der erste danach ab, ist das kein zweiter Stoss.
+        await stelle(); await finger("touchStart", [mx, my]); await finger("touchMove", [mx + 36, my]); await takte(6); await finger("touchStart", [mx + 36, my], [mx - 90, my - 60]); await takte(20); const zwei = await stoesse(), q = await ich(); await finger("touchEnd"); await takte(20); const mehr = await stoesse();
+        pruefe(zwei.length === 1 && Math.abs(zwei[0]) < 1 && q.a === 1 && q.stark === 5 && !mehr.length, `${wo}: Ein zweiter Finger stösst nicht genau einmal, oder der erste lenkt nicht weiter: ${JSON.stringify({ zwei, q, mehr })}`);
+        // Im Kreis gezogen läuft sie einen Bogen ohne Ecken.
+        await stelle(); await finger("touchStart", [mx, my]); const bahn = []; for (let i = 0; i < 76; i += 1) { const a = i / 60 * 2 * Math.PI; await finger("touchMove", [mx + Math.cos(a) * 38, my + Math.sin(a) * 38]); await takte(1); bahn.push((await ich()).b); } await finger("touchMove", [mx, my]); await finger("touchEnd");
+        let knick = 0; for (let i = 16; i < bahn.length; i += 1) knick = Math.max(knick, daneben(bahn[i - 1], bahn[i], richtungVon(bahn[i - 2], bahn[i - 1]))); pruefe(knick < 14, `${wo}: Ihr Bogen hat Ecken: ${knick.toFixed(1)} Grad von einem Bild zum nächsten`);
+        // Zu früh verlangt, gilt ein Stoss gleich nach der Sperre.
+        await stelle(); const zug = async (d) => { await finger("touchStart", [mx, my]); await finger("touchMove", [mx + d, my]); await takte(1); await finger("touchEnd"); }; await zug(34); await takte(8); await zug(-34); const noch = (await stoesse()).length; await takte(12); const dann = await stoesse();
+        pruefe(noch === 1 && dann.length === 1 && Math.abs(dann[0] - 180) < 1, `${wo}: Ein zu früher Stoss geht verloren: ${JSON.stringify({ noch, dann })}`);
+      } else {
+        // Der erste Klick beginnt die Runde und ist noch kein Stoss.
+        await seite.mouse.move(mx, my); await seite.mouse.down(); const da = await phase(); await seite.mouse.up(); await takte(6); const erst = await stoesse();
+        pruefe(da === "spiel" && !erst.length, `${wo}: Der erste Klick beginnt die Runde nicht, oder er stösst schon: ${JSON.stringify({ da, erst })}`);
+        // Die Kuh läuft genau zum Zeiger, ein Klick stösst genau auf ihn zu, beim Zeiger bleibt sie stehen.
+        for (let i = 0; i < 16; i += 1) {
+          const w = i / 16 * 2 * Math.PI + 0.13; p0 = await stelle(); await seite.mouse.move(p0[0] + Math.cos(w) * p0[2] * 3, p0[1] + Math.sin(w) * p0[2] * 3); await takte(20); const l = daneben(p0, (await ich()).b, w), frueh = await stoesse();
+          p0 = await stelle(); await seite.mouse.down(); await seite.mouse.up(); await takte(12); const s = daneben(p0, (await ich()).b, w), n = await stoesse(); if (l > 1.5 || s > 1.5 || frueh.length || n.length !== 1) schief.push([i, l.toFixed(1), s.toFixed(1), frueh, n]);
+        }
+        p0 = await stelle(-2, 1); const ziel = [p0[0] + p0[2] * 3, p0[1] - p0[2]]; await seite.mouse.move(...ziel); await takte(140); const steht = await ich(), fern = Math.hypot(steht.b[0] - ziel[0], steht.b[1] - ziel[1]) / p0[2];
+        pruefe(!schief.length && fern < 0.25 && steht.v < 0.2, `${wo}: Sie folgt dem Zeiger nicht genau, oder ein Klick stösst nicht genau auf ihn zu: ${JSON.stringify({ schief, fern, v: steht.v })}`);
+        // Wer auf den Körper einer Kuh zeigt, trifft sie in der Mitte: links und rechts wie oben und unten.
+        const mitten = await seite.evaluate(() => { const G = window.LernappRingkuh, S = G.state.S; return [0, 1, 2, 3].map((i) => { const a = i * Math.PI / 2, x = Math.cos(a) * 2.6, y = Math.sin(a) * 2.6, [bx, by] = G.zuBild(x, y, 0), cv = document.createElement("canvas"); cv.width = cv.height = 400; const q = cv.getContext("2d", { willReadFrequently: true }); G.maleKuh(q, 200, 200, G.view.s, 1, { w: a + Math.PI, kopf: 0, gang: 0, lauf: 0, scharr: 0, zeit: 0 }); const d = q.getImageData(0, 0, 400, 400).data; let sx = 0, sy = 0, n = 0; for (let k = 3, z = 0; k < d.length; k += 4, z += 1) if (d[k] > 90) { sx += z % 400; sy += Math.floor(z / 400); n += 1; } G.mausZug(bx + sx / n - 200, by + sy / n - 200); Object.assign(S.ich, { x: 0, y: 0 }); return Math.abs(G.kern.dreh(G.zielt(), a)) * 180 / Math.PI; }); });
+        pruefe(mitten.every((d) => d < 5), `${wo}: Wer auf eine Kuh zeigt, zielt an ihr vorbei (Grad): ${mitten.map((d) => d.toFixed(1)).join(" ")}`);
+        // Tasten: eine Richtung, zwei zugleich gehen schräg, dazwischen dreht sie weich; die Leertaste stösst dem Pfeil nach, auch zu früh gedrückt.
+        await seite.evaluate(() => { window.__uhr += 3000; }); p0 = await stelle(); await seite.keyboard.down("ArrowRight"); await takte(16); const r = daneben(p0, (await ich()).b, 0); await seite.keyboard.down("KeyW"); const wege = []; for (let i = 0; i < 10; i += 1) { await takte(2); wege.push(((1 - (await ich()).a) % 512 + 512) % 512); } p0 = await stelle(); await takte(14); const schraeg = daneben(p0, (await ich()).b, -Math.PI / 4);
+        p0 = await stelle(); await seite.keyboard.press("Space"); await takte(6); const sch = await stoesse(); await seite.keyboard.press("Space"); const vorher = await stoesse(); await takte(14); const nachher = await stoesse(); await seite.keyboard.up("ArrowRight"); await seite.keyboard.up("KeyW");
+        const stufen = wege.map((x, i) => (i ? x - wege[i - 1] : x)); pruefe(r < 1.5 && schraeg < 1.5 && Math.max(...stufen) <= 34 && wege.at(-1) > 50 && sch.length === 1 && !vorher.length && nachher.length === 1, `${wo}: Pfeile und WASD lenken nicht, nicht schräg oder mit Ecken, oder die Leertaste stösst nicht: ${JSON.stringify({ r, schraeg, wege, sch, vorher, nachher })}`);
       }
-      pruefe(!schief.length, `Ringkuh (${width}×${height}): Sie läuft nicht dorthin, wohin gewischt wird: ${JSON.stringify(schief)}`);
-      if (!tippt) {
-        // Tasten: eine Richtung, zwei zugleich gehen schräg; zu früh gedrückt gilt sie gleich danach.
-        const taste = (f) => seite.evaluate(f); await taste(() => { const S = window.LernappRingkuh.state.S; Object.assign(S.ich, { x: 0, y: 0, vx: 0, vy: 0 }); S.sperre = 0; S.seit = 99; window.__los.length = 0; });
-        await seite.keyboard.down("ArrowRight"); await takte(2); await seite.keyboard.down("ArrowUp"); await takte(1); const schraeg = await taste(() => [...window.__los, window.LernappRingkuh.state.S.ich.vx > 1, window.LernappRingkuh.state.S.ich.vy < -1]); await seite.keyboard.up("ArrowRight"); await seite.keyboard.up("ArrowUp");
-        await takte(6); await seite.keyboard.press("KeyA"); const vorher = await wieviel(); await takte(12); const nachher = await taste(() => window.__los);
-        pruefe(schraeg[0] === 0 && schraeg.at(-2) && schraeg.at(-1) && nachher.length === vorher + 1 && nachher.at(-1) === 512, `Ringkuh: Pfeile und WASD stossen nicht, nicht schräg, oder eine zu frühe Taste geht verloren: ${JSON.stringify({ schraeg, vorher, nachher })}`);
-      }
+      // Der Pfeil ist zu sehen, solange man zielt, und zeigt, wohin der Stoss geht; ohne Hand ist keiner da.
+      const pfeil = await seite.evaluate((mitFinger) => {
+        const G = window.LernappRingkuh, S = G.state.S, cv = document.querySelector(".rku-canvas"), q = cv.getContext("2d"), dpr = G.view.dpr, hell = (w, r) => { const [x, y] = G.zuBild(S.ich.x + Math.cos(w) * r, S.ich.y + Math.sin(w) * r, 0.62), d = q.getImageData(Math.round(x * dpr) - 2, Math.round(y * dpr) - 2, 5, 5).data; let m = 0; for (let i = 0; i < d.length; i += 4) m = Math.max(m, Math.min(d[i], d[i + 2] + 40)); return m; };
+        S.kuehe.length = 0; S.gegend = 1; S.sperre = 0; S.seit = 99; Object.assign(S.ich, { x: 0, y: 0, px: 0, py: 0, vx: 0, vy: 0, w: 1 }); G.finger.id = null; G.maus.da = false; G.zeichnen(); const spitze = G.kern.weite(1) - 0.2, ohne = hell(0.8, spitze);
+        const [x, y, z] = [...G.zuBild(0, 0, 0.62), G.view.s], dx = Math.cos(0.8) * z * 2.6, dy = Math.sin(0.8) * 0.76 * z * 2.6; if (mitFinger) { G.fingerAn(77, x, y); G.fingerZug(77, x + dx, y + dy); } else G.mausZug(x + dx, y + dy); G.zeichnen(); const mit = hell(0.8, spitze), neben = hell(2.4, spitze); G.finger.id = null; G.maus.da = false; return { ohne, mit, neben };
+      }, tippt);
+      pruefe(pfeil.mit > 225 && pfeil.ohne < 200 && pfeil.neben < 200, `${wo}: Der Pfeil fehlt, zeigt woandershin oder steht auch ohne Hand da: ${JSON.stringify(pfeil)}`);
       // Jede Gegend lässt sich malen und sieht anders aus; alle Arten sind im Bild.
       const farben = await seite.evaluate(() => {
         const G = window.LernappRingkuh, S = G.state.S, c = document.querySelector(".rku-canvas"), l = [];
@@ -40026,78 +40109,94 @@ try {
 
   // --- 4g134. Laserpunkt ----
   // Der Finger ist der rote Punkt, beim Loslassen springt die Katze in einer
-  // geraden Linie hin und fegt herunter, was darauf steht. Ein Sprung macht
-  // einmal Lärm und vertreibt ein Schaf, egal wie viel fällt; das k-te Ding
-  // zählt k. Geprüft: jede Regel am Kern, jedes Zimmer lösbar, echte Finger,
-  // Maus und Tasten, und dass Punkt und Schafe überall zu sehen sind.
+  // geraden Linie hin. Jeder Sprung kostet einen Laserpunkt; ein leeres Zimmer
+  // bringt neue, ohne Punkte ist Schluss. Geprüft: jede Kette am Kern (Treppe,
+  // Schrank, Domino, Wippe, Kugel, Tuch, Leuchter, Standuhr, Kaktus), jedes
+  // Zimmer auf seinem kürzesten Weg, echte Finger, Maus und Tasten, und dass
+  // die Punkte im Vorrat überall zu sehen sind.
   {
     // Ein blindes Muster: alle t Schritte ein Sprung an den nächsten Ort
-    // (Nicht dabei, weil es über der Grenze liegt: Reihe für Reihe hin und her fegen, genau auf Höhe der Bretter,
-    // trägt 47 Punkte weit, drei Viertel eines Neulings, bis im dritten Zimmer der Hund im Weg liegt.)
     const muster = (t, ort) => (nr, k) => { const W = k.wuerfel(nr * 31 + 5); let n = 0, i = 0, a = 250, b = 300; return (S) => { if (S.tick && S.tick % t === 0) { const [x, y] = ort(i, W); a = Math.round(x * 50); b = Math.round(y * 50); n = (n + 1) % 4; i += 1; } return { a, b, c: n * 2 + 1 }; }; };
     const { kern } = await kernSpiel({
-      pfad: "laserpunkt", name: "Laserpunkt", id: "laserCat", global: "LernappLaserpunkt", vor: "lsp", art: "h", fassung: "h1",
-      kurve: { neuling: [24, 60], geuebt: [50, 100], koenner: [65, 150], perfekt: [60, 240] },
+      pfad: "laserpunkt", name: "Laserpunkt", id: "laserCat", global: "LernappLaserpunkt", vor: "lsp", art: "h", fassung: "h2",
+      kurve: { neuling: [25, 80], geuebt: [45, 120], koenner: [80, 180], perfekt: [100, 240] },
       blind: {
-        nichts: () => () => ({ a: 0, b: 0, c: 0 }), irgendwo: muster(40, (i, W) => [W() * 10, W() * 12]), hastig: muster(20, (i, W) => [W() * 10, W() * 12]),
-        zickzack: muster(40, (i) => [i % 2 ? 0.5 : 9.5, [1.95, 3.85, 5.75, 7.65, 9.55, 11.7][i % 6] - 0.5]), kreuz: muster(40, (i) => [[0.5, 0.8], [9.5, 11.4], [9.5, 0.8], [0.5, 11.4]][i % 4]), mitte: muster(40, () => [5, 6]),
-      }, blindAnteil: 0.5,
+        nichts: () => () => ({ a: 0, b: 0, c: 0 }), irgendwo: muster(90, (i, W) => [W() * 10, W() * 12]), hastig: muster(20, (i, W) => [W() * 10, W() * 12]),
+        zickzack: muster(90, (i) => [i % 2 ? 0.5 : 9.5, [1.95, 3.85, 5.75, 7.65, 9.55, 11.7][i % 6] - 0.5]), kreuz: muster(90, (i) => [[0.5, 0.8], [9.5, 11.4], [9.5, 0.8], [0.5, 11.4]][i % 4]), mitte: muster(90, () => [5, 6]),
+      }, blindAnteil: 0.6,
     });
     const K = kern.K, befunde = [];
-    // Ein Lauf mit einem eigenen Zimmer. R: sechs Reihen zu sieben Plätzen (siehe KARTEN).
-    const mitRaum = (karte, schafe = 6) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(5))); S.raum = kern.bauen(karte, "stube", false, () => 0.5); S.schafe = schafe; S.x = S.px = 0.95; S.y = S.py = kern.BODEN - K.SITZ; S.geduld = S.voll; S.hand = { a: 0, b: 0, c: 0 }; S.n = 0; S.alle = []; return S; };
+    // Ein Lauf mit einem eigenen Zimmer. karte: sechs Reihen zu sieben Plätzen (siehe KARTEN).
+    const mitRaum = (karte, vorrat = 9) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(5))); S.raum = kern.bauen(karte, "stube", false, () => 0.5); S.vorrat = vorrat; kern.eintreten(S); S.px = S.x; S.py = S.y; S.hand = { a: 0, b: 0, c: 0 }; S.n = 0; S.alle = []; return S; };
     const schritt = (S, n = 1) => { for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S, S.hand); S.alle.push(...S.ereignis); S.ereignis.length = 0; } };
-    const spring = (S, x, y, n = 130) => { S.n = (S.n + 1) % 4; S.hand = { a: Math.round(x * K.FEIN), b: Math.round(y * K.FEIN), c: S.n * 2 }; schritt(S, n); };
-    const X = (i) => K.X0 + i * K.SP, H = (r) => kern.REIHE[r] - K.MITTE, war = (S, art) => S.alle.filter((e) => e.art === art), weg = (S) => S.raum.d.filter((q) => q.z !== 0).length;
-    // Ein Sprung durch vier: einmal Lärm, ein Schaf, 1 + 2 + 3 + 4 Punkte. Einzeln: vier Schafe, vier Punkte.
-    { const S = mitRaum("......./......./.oooo../......./......./......o"); spring(S, 0.7, H(2)); const still = [S.schafe, S.punkte, S.laut, S.halt]; spring(S, 7.6, H(2)); const T = mitRaum("......./......./.oooo../......./......./......o"); spring(T, 0.7, H(2)); for (const i of [1, 2, 3, 4]) spring(T, X(i) - 0.1, H(2)); 
-      if (still.join() !== "6,0,0,wand") befunde.push(`Ein Sprung ins Leere ist nicht still, oder sie hält sich nicht an der Tapete: ${still}`); if (S.punkte !== 10 || S.schafe !== 5 || S.laut !== 1 || war(S, "schaf").length !== 1) befunde.push(`Vier auf einmal: ${S.punkte} Punkte, ${S.schafe} Schafe, ${S.laut}-mal Lärm`); if (T.punkte >= 8 || T.schafe >= 4) befunde.push(`Einzeln geholt: ${T.punkte} Punkte, ${T.schafe} Schafe`); }
+    const spring = (S, x, y, n = 400) => { S.n = (S.n + 1) % 4; S.hand = { a: Math.round(x * K.FEIN), b: Math.round(y * K.FEIN), c: S.n * 2 }; const R = S.raum; schritt(S, 4); for (let i = 4; i < n && !S.aus && S.raum === R && (S.flug || S.pause || kern.unruhig(S)); i += 1) schritt(S); };
+    const X = (i) => K.X0 + i * K.SP, H = (r) => kern.REIHE[r] - K.MITTE, war = (S, art) => S.alle.filter((e) => e.art === art), steht = (S) => kern.rest(S.raum);
+    // Ein Sprung durch vier: ein Laserpunkt, 1 + 2 + 3 + 4 Punkte. Ein Sprung ins Leere kostet auch einen.
+    { const S = mitRaum("o....../......./.oooo../......./......./......."); spring(S, 0.7, H(2)); const leer = [S.vorrat, S.punkte, S.halt]; spring(S, 7.6, H(2)); if (leer.join() !== "8,0,wand" || S.vorrat !== 7 || S.punkte !== 10 || steht(S) !== 1) befunde.push(`Vier auf einmal: ${leer}, dann ${S.vorrat} Laserpunkte, ${S.punkte} Punkte, ${steht(S)} stehen noch`); }
     // Sofort: Im selben Schritt fliegt sie, und nach höchstens 0,35 Sekunden ist sie genau dort.
-    { const S = mitRaum("......o/......./......./......./......./......."); spring(S, 9, 1.2, 1); const los = Boolean(S.flug), t = S.tick; while (S.flug && S.tick < 99) schritt(S); if (!los || (S.tick - t) * K.TAKT_MS > 350 || Math.abs(S.x - 9) > 0.05) befunde.push(`Der Sprung: sofort ${los}, ${Math.round((S.tick - t) * K.TAKT_MS)} ms, bei ${S.x}`); }
+    { const S = mitRaum("......o/......./......./......./......./......."); S.hand = { a: 9 * 50, b: 1.2 * 50, c: 2 }; schritt(S); const los = Boolean(S.flug), t = S.tick; while (S.flug && S.tick < 99) schritt(S); if (!los || (S.tick - t) * K.TAKT_MS > 350 || Math.abs(S.x - 9) > 0.05) befunde.push(`Der Sprung: sofort ${los}, ${Math.round((S.tick - t) * K.TAKT_MS)} ms, bei ${S.x}`); }
     // Zwei Sprünge, schnell nacheinander getippt: Keiner geht verloren.
-    { const S = mitRaum("o......o/......./......./......./......./.......".replace("o......o", "o.....o")); spring(S, 5, 6, 3); spring(S, 9, 6, 2); schritt(S, 120); if (S.spruenge !== 2) befunde.push(`Zwei schnelle Tipps geben ${S.spruenge} Sprünge`); }
-    // Warten: Sie springt von selbst, und zwar auf den Punkt, wenn dort etwas steht; sonst aufs nächste Ding. Leere Sprünge halten sie nicht hin.
-    { const S = mitRaum("......./..o..../......./....o../......./......."); S.hand = { a: X(2) * K.FEIN, b: H(1) * K.FEIN, c: 1 }; schritt(S, S.voll + 90); const T = mitRaum("......./..o..../......./....o../......./......."); schritt(T, T.voll + 90); const U = mitRaum("......./..o..../......./....o../......./......."); for (let i = 0; i < 20 && !war(U, "sprung").some((e) => e.selbst); i += 1) spring(U, i % 2 ? 9 : 0.8, 11, 30);
-      if (S.raum.d[0].z !== 2 || S.raum.d[1].z !== 0 || T.raum.d[0].z !== 0 || T.raum.d[1].z !== 2) befunde.push("Nach zu langem Warten springt sie nicht auf den Punkt oder nicht aufs nächste Ding"); if (!war(U, "sprung").some((e) => e.selbst)) befunde.push("Mit Sprüngen ins Leere lässt sich ihre Ungeduld hinhalten"); }
-    // Das Besondere: Tuch, Leuchter, Globus, Kaktus, Staubsauger
-    { const S = mitRaum("......./......./......./......./..tttt./......."), z = S.raum.d.find((q) => q.art === "zipfel"); spring(S, z.x + (z.x < 5 ? 0.1 : -0.1), z.y, 160); if (S.punkte !== 10 || S.laut !== 1) befunde.push(`Das Tischtuch räumt nicht den ganzen Tisch: ${S.punkte}`); }
-    { const S = mitRaum("...L.../......./......./..ooo../......./......o"); spring(S, 0.7, 1.4); spring(S, X(3), 1.6, 200); if (S.punkte !== 6 || S.laut !== 1 || !war(S, "krach").length) befunde.push(`Der Kronleuchter reisst nicht mit, was darunter steht: ${S.punkte}`); }
-    { const S = mitRaum("......./......./.Goooo./......./......./......o"); spring(S, 0.7, H(2)); spring(S, X(1) - 0.2, H(2), 200); if (S.punkte !== 15 || S.laut !== 1) befunde.push(`Der Globus rollt das Brett nicht leer: ${S.punkte}`); }
-    { const S = mitRaum("......./......./.oKoo../......./......./......."); spring(S, 0.7, H(2)); spring(S, 9, H(2)); if (S.punkte !== 1 || !war(S, "miau").length || S.raum.d.filter((q) => q.art === "ding" && q.z === 0).length !== 2 || S.x > X(3) - 0.6) befunde.push(`Der Kaktus hält den Sprung nicht auf: ${S.punkte}, x ${S.x}`); }
-    { const S = mitRaum("......o/......./......./......./......./--R----"); spring(S, S.raum.robo.x, kern.BODEN - 0.5, 40); const x = S.x, da = S.halt; schritt(S, 60); if (da !== "robo" || Math.abs(S.x - x) < 0.3) befunde.push(`Auf dem Staubsauger fährt sie nicht mit: ${da}, ${x} → ${S.x}`); }
-    // Die drei Enden
-    { const S = mitRaum("......./......./.oo..../......./......./.Hh....", 9), h = S.raum.d.find((q) => q.art === "hund"); spring(S, h.x + 1, h.y - 0.4, 300); const T = mitRaum("......./......./..Wo.../......./......./......."); spring(T, 0.7, H(2)); spring(T, X(2), H(2), 300); const U = mitRaum("......./......./.oooo../......./......./......o", 1); spring(U, 0.7, H(2)); spring(U, 7.6, H(2), 400);
-      if (S.grund !== "hund" || T.grund !== "wecker" || U.grund !== "laerm" || U.punkte !== 10) befunde.push(`Die Enden: ${S.grund}, ${T.grund}, ${U.grund} (${U.punkte} Punkte: was noch fällt, zählt)`); }
-    // Leer: weiter ins nächste Zimmer, mit neuen Schafen, nie über neun.
-    { const S = mitRaum("......./......./.oooo../......./......./.......", 9); spring(S, 0.7, H(2)); spring(S, 7.6, H(2), 220); if (S.nr !== 1 || S.zimmer !== 1 || S.schafe !== K.MAX || S.wechsel) befunde.push(`Nach dem leeren Zimmer: Zimmer ${S.nr}, ${S.schafe} Schafe`); }
-    // Jedes Zimmer hat eine Lösung ohne Hund und Wecker, und keine kommt mit mehr als fünf Sprüngen daher.
-    { const k = [...Object.values(kern.KARTEN).flat(), ...kern.SPAET]; for (const karte of k) for (const sp of [false, true]) { const R = kern.bauen(karte, "stube", sp, () => 0.5), p = kern.par(R); if (!(p >= 1 && p <= 5)) befunde.push(`Zimmer ${karte} braucht ${p} Sprünge`); } if (k.length < 30) befunde.push(`Nur ${k.length} Zimmer`); }
+    { const S = mitRaum("o.....o/......./......./......./......./......."); S.hand = { a: 250, b: 300, c: 2 }; schritt(S, 3); S.hand = { a: 450, b: 300, c: 4 }; schritt(S, 120); if (S.spruenge !== 2 || S.vorrat !== 7) befunde.push(`Zwei schnelle Tipps geben ${S.spruenge} Sprünge`); }
+    // Überlegen kostet nichts: Nach drei Minuten sitzt sie noch da, und alles steht.
+    { const S = mitRaum("......./..o..../......./....o../......./......."); schritt(S, 180 * kern.HZ); if (S.aus || S.spruenge || S.vorrat !== 9 || steht(S) !== 2 || S.alle.length) befunde.push(`Beim Warten geschieht etwas: ${S.grund}, ${S.spruenge} Sprünge, ${JSON.stringify(S.alle.slice(0, 3))}`); }
+    // Die Treppe: Was fällt, reisst mit, worauf es landet – je Stockwerk einen Platz weiter.
+    { const S = mitRaum("......./.o...../..o..../...o.../....o../.......".replace("....o..", "...._o.")); spring(S, 0.7, H(1)); spring(S, X(1) + 0.3, H(1)); const k = war(S, "scherbe").length; if (k < 3 || S.punkte !== k * (k + 1) / 2) befunde.push(`Die Treppe reisst nur ${k} von 4 mit (${S.punkte} Punkte)`); }
+    // Der Schrank kippt in Sprungrichtung und leert sich; was im Weg steht, geht mit. Von oben entscheidet die Hälfte, auf der sie landet.
+    { const karte = "......./......./..ss.../..ss.o./..ss..o/..ss.oo", S = mitRaum(karte); spring(S, X(3), kern.REIHE[2] - 0.5); const T = mitRaum(karte); spring(T, X(2) - 0.5, 1); spring(T, X(2) - 0.1, kern.REIHE[2] - 0.5);
+      if (steht(S) > 1 || S.raum.s[0].dir !== 1 || S.raum.s[0].z !== 2 || S.vorrat !== 8 || S.punkte < 55) befunde.push(`Der Schrank kippt nicht nach rechts oder wird nicht leer: ${steht(S)} stehen, Richtung ${S.raum.s[0].dir}, ${S.punkte} Punkte`); if (T.raum.s[0].dir !== -1 || T.raum.d.some((q) => q.s === 0 && q.z === 0)) befunde.push(`Auf seiner linken Hälfte kippt er nicht nach links: ${T.raum.s[0].dir}`); }
+    // Domino: Der erste stösst den zweiten um. Und wo kein Platz ist, wackelt er nur.
+    { const S = mitRaum("......./......./.ss..../.ss.zz./.ss.zz./.ss.zz."); spring(S, X(2), kern.REIHE[2] - 0.5, 700); if (S.raum.s.some((s) => s.z !== 2) || steht(S) > 1) befunde.push(`Domino: ${S.raum.s.map((s) => s.z)}, ${steht(S)} stehen`);
+      const T = mitRaum("......./......./.....ss/.....ss/.....ss/o....ss"); spring(T, 9.2, kern.REIHE[2] - 0.5); if (T.raum.s[0].z !== 0 || !war(T, "wackelt").length) befunde.push("An der Wand müsste der Schrank stehen bleiben und wackeln"); }
+    // Wippbrett, Kugel, Tischtuch, Kronleuchter, Standuhr
+    { const S = mitRaum("......./......./..www../......./......./o......"); spring(S, 9.3, 3); spring(S, X(4), H(2)); if (S.raum.f.find((f) => f.art === "wippe").dir !== 1 || steht(S) > 1) befunde.push(`Das Wippbrett kippt nicht dorthin, wo sie landet, oder wird nicht leer: ${steht(S)} stehen`); }
+    { const S = mitRaum("......./......./.Goooo./......./.....oo/......."); spring(S, 0.7, H(2)); spring(S, X(1) + 0.1, H(2), 700); if (S.punkte < 15 || S.raum.d.filter((q) => q.art === "ding" && q.by < 6 && q.z === 0).length) befunde.push(`Die Kugel rollt das Brett nicht leer: ${S.punkte}`); }
+    { const S = mitRaum("......o/......./......./......./..tttt./......."), z = S.raum.d.find((q) => q.art === "zipfel"); spring(S, z.x, z.y); if (S.punkte !== 10 || S.vorrat !== 8) befunde.push(`Das Tischtuch räumt nicht den ganzen Tisch: ${S.punkte}`); }
+    { const S = mitRaum("...L.../......o/......./..ooo../......./......."); spring(S, 0.7, 1.4); spring(S, X(3), 1.6); if (S.punkte !== 10 || steht(S) !== 1) befunde.push(`Der Kronleuchter reisst nicht mit, was darunter steht: ${S.punkte}`); }
+    { const S = mitRaum("......./......./......./......./......./..U.ooo"); spring(S, X(2), 9.5); if (S.raum.s[0].z !== 2 || steht(S) > 1) befunde.push(`Die Standuhr fällt nicht über das, was daneben steht: ${steht(S)}`); }
+    { const S = mitRaum("......./......./.oKoo../......./......./......."); spring(S, 0.7, H(2)); spring(S, 9, H(2)); if (S.punkte !== 1 || !war(S, "miau").length || steht(S) !== 2 || S.x > X(3) - 0.6) befunde.push(`Der Kaktus hält den Sprung nicht auf: ${S.punkte}, x ${S.x}`); }
+    // Kein Punkt mehr: aus, aber erst, wenn alles liegt – und was noch fällt, zählt. Mit dem letzten Punkt leergeräumt geht es weiter.
+    { const S = mitRaum("o....../......./.oooo../......./......./.......", 1); S.x = S.px = 0.7; S.y = S.py = H(2); spring(S, 7.6, H(2), 20); const frueh = S.aus; schritt(S, 400); if (frueh || S.grund !== "punkte" || S.punkte !== 10) befunde.push(`Das Ende: zu früh ${frueh}, Grund ${S.grund}, ${S.punkte} Punkte`);
+      const T = mitRaum("......./......./.oooo../......./......./.......", 1); T.x = T.px = 0.7; T.y = T.py = H(2); spring(T, 7.6, H(2)); schritt(T, 120); if (T.aus || T.nr !== 1 || T.vorrat !== kern.NEU[1] || T.wechsel) befunde.push(`Mit dem letzten Punkt leergeräumt: aus ${T.aus}, Zimmer ${T.nr}, ${T.vorrat} Laserpunkte`);
+      const U = mitRaum("......./......./.oooo../......./......./.......", 9); spring(U, 0.7, H(2)); spring(U, 7.6, H(2)); schritt(U, 120); if (U.nr !== 1 || U.vorrat !== K.MAX) befunde.push(`Nie mehr als ${K.MAX} Laserpunkte: ${U.vorrat}`); }
+    // Jedes Zimmer lässt sich auf dem Weg, der dabeisteht, mit höchstens drei Punkten leeren, auch gespiegelt und etwas ungenau gezielt.
+    // Und das lohnt sich: Wer nur sieht, was er selbst berührt, braucht mehr.
+    {
+      const alle = [...Object.values(kern.KARTEN).flat(), ...kern.SPAET], gehe = (karte, sp, weg) => { let S = mitRaum(karte); S.raum = kern.bauen(karte, "stube", sp, () => 0.5); kern.eintreten(S); for (const [x, y] of weg) S = kern.probe(S, sp ? K.B - x : x, y); return steht(S); };
+      const naiv = (karte) => { let S = mitRaum(karte, 99), n = 0; while (steht(S) && n < 14) { let b = null; for (const [x, y] of kern.ziele(S)) { const w = kern.zielt(S, x, y), m = w.direkt.filter((id) => S.raum.d[id].zaehlt).length; if (!b || m > b.m) b = { x, y, m }; } if (!b) return 99; S = kern.probe(S, b.x, b.y); n += 1; } return n; };
+      let mehr = 0; for (const [karte, weg] of alle) { const W = kern.wuerfel(7); let gut = 0; for (let i = 0; i < 12; i += 1) gut += gehe(karte, i % 2 === 1, weg.map(([x, y]) => [x + (W() - 0.5) * 0.24, y + (W() - 0.5) * 0.24])) ? 0 : 1; const n = naiv(karte); mehr += n - weg.length; if (gehe(karte, false, weg) || gehe(karte, true, weg) || weg.length > 3 || gut < 9 || n <= weg.length) befunde.push(`Zimmer ${karte}: ${weg.length} Sprünge lassen ${gehe(karte, false, weg)} und gespiegelt ${gehe(karte, true, weg)} stehen, ungenau klappt es ${gut}-mal von 12, ohne Blick für die Kette braucht es ${n}`); }
+      if (alle.length < 30 || mehr / alle.length < 2) befunde.push(`${alle.length} Zimmer, der beste Weg spart im Schnitt nur ${mehr / alle.length} Laserpunkte`);
+    }
     pruefe(befunde.length === 0, `Laserpunkt: Die Regeln stimmen nicht:\n  ${befunde.join("\n  ")}`);
+    // Geschlafen wird hier nicht mehr: nur der Punkt, die Katze und was kaputtgeht.
+    pruefe(!/schaf|schläf|schlief|aufwach|wecker|lärm|hund\b/i.test(readFileSync(path.join(WURZEL, "laserpunkt.js"), "utf8")), "Laserpunkt: Im Skript kommen noch Schläfer, Schafe, Hund oder Lärm vor.");
 
     // Echte Finger: Der Tipp zum Start springt nicht, Ziehen zeigt den Punkt, Loslassen springt genau dorthin.
-    for (const [width, height] of [[390, 664], [320, 568], [844, 390]]) {
+    for (const [width, height] of [[390, 664], [375, 553], [320, 568], [844, 390]]) {
       const { kontext, seite } = await neueSeite({ width, height }, { handy: true }); await seite.goto(`${BASIS}/laserpunkt`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLaserpunkt?.bereit?.(), null, { timeout: 30000 });
       const c = await kontext.newCDPSession(seite), tippe = (type, p) => c.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 1 }] : [] });
-      // Vor dem Start verdeckt nichts die Schafe, und das ganze Zimmer steht unter der Leiste.
+      // Nichts verdeckt den Vorrat an Laserpunkten, und das ganze Zimmer steht unter der Leiste.
       // ding: wie breit der Streifen ist, in dem eine Bahn ein Ding trifft. Hochkant gelten die 44 px für den
       // Finger; auf dem Handy quer ist das Zimmer nur 330 px hoch, dort sind es bloss 37.
-      const frei = await seite.evaluate(() => { const G = window.LernappLaserpunkt, T = G.traumOrt(), v = G.view, f = document.querySelector(".lsp-feld").getBoundingClientRect(), x = T.x + f.left, y = T.y + f.top, im = (s) => [...document.querySelectorAll(s)].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.left < x + T.w - 2 && r.right > x + 2 && r.top < y + T.h && r.bottom > y + 2).length; return { satz: im(".lsp-prompt"), gegner: im(".gs-chip"), knopf: im(".cm-bar button"), oben: v.oy >= v.oben - 1, unten: v.oy + 12 * v.s <= v.cssH + 1, breit: v.ox >= 0 && v.ox + 10 * v.s <= v.cssW + 1, ding: 2 * (G.K.DICK + G.K.DING) * v.s }; });
-      pruefe(!frei.satz && !frei.gegner && !frei.knopf && frei.oben && frei.unten && frei.breit && frei.ding >= (width > height ? 37 : 44), `Laserpunkt ${width}×${height}: Etwas verdeckt die Schafe, das Zimmer ist nicht ganz zu sehen, oder die Dinge sind schwer zu treffen: ${JSON.stringify(frei)}`);
+      const frei = await seite.evaluate(() => { const G = window.LernappLaserpunkt, v = G.view, V = v.vorrat, f = document.querySelector(".lsp-feld").getBoundingClientRect(), x = V.x + f.left, y = V.y + f.top, im = (s) => [...document.querySelectorAll(s)].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.left < x + V.d * 4.5 && r.right > x - V.d * 4.5 && r.top < y + V.d * 0.5 && r.bottom > y - V.d * 0.5).length; return { satz: im(".lsp-prompt"), gegner: im(".gs-chip"), knopf: im(".cm-bar button"), oben: v.oy >= v.oben - 1, unten: v.oy + 12 * v.s <= v.cssH + 1, breit: v.ox >= 0 && v.ox + 10 * v.s <= v.cssW + 1, punkte: V.x - V.d * 4.5 >= 0 && V.x + V.d * 4.5 <= v.cssW && V.y - V.r >= 0 && V.d >= 14, ding: 2 * (G.K.DICK + G.K.DING) * v.s }; });
+      pruefe(!frei.satz && !frei.gegner && !frei.knopf && frei.oben && frei.unten && frei.breit && frei.punkte && frei.ding >= (width > height ? 37 : 44), `Laserpunkt ${width}×${height}: Etwas verdeckt die Laserpunkte, das Zimmer ist nicht ganz zu sehen, oder die Dinge sind schwer zu treffen: ${JSON.stringify(frei)}`);
       await tippe("touchStart", [width / 2, height * 0.8]); await seite.waitForTimeout(60); await tippe("touchEnd"); await seite.waitForTimeout(120);
-      const start = await seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S; return { phase: G.state.phase, spruenge: S.spruenge, p: G.zuBild(5, 5.2), q: G.zuBild(8, 8) }; });
-      await tippe("touchStart", start.q); for (let i = 1; i <= 5; i += 1) { await tippe("touchMove", [start.q[0] + (start.p[0] - start.q[0]) * i / 5, start.q[1] + (start.p[1] - start.q[1]) * i / 5]); await seite.waitForTimeout(16); } await seite.waitForTimeout(160);
+      const start = await seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S; S.raum = G.kern.bauen("o.....o/......./......./......./......./.......", "stube", false, () => 0.5); return { phase: G.state.phase, spruenge: S.spruenge, p: G.zuBild(5, 5.2), q: G.zuBild(8, 8) }; });
+      await tippe("touchStart", start.q); for (let i = 1; i <= 5; i += 1) { await tippe("touchMove", [start.q[0] + (start.p[0] - start.q[0]) * i / 5, start.q[1] + (start.p[1] - start.q[1]) * i / 5]); await seite.waitForTimeout(16); } await seite.waitForTimeout(260);
       // Der Hof des Punkts schaut rund um die Fingerkuppe (44 px) heraus: Dort ist es röter als ohne ihn.
       const ziel = await seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S, g = document.querySelector(".lsp-canvas").getContext("2d"), d = G.view.dpr, [x, y] = [G.zeiger.x, G.zeiger.y], rot = () => { let n = 0; for (let i = 0; i < 24; i += 1) { const w = i * Math.PI / 12, p = g.getImageData(Math.round((x + Math.cos(w) * 27) * d), Math.round((y + Math.sin(w) * 27) * d), 1, 1).data; n += p[0] - p[2]; } return n / 24; }; G.stopLoop(); G.zeichnen(); const mit = rot(), da = S.da; S.da = false; G.zeichnen(); const ohne = rot(); S.da = da; return { da, mit, ohne, spruenge: S.spruenge }; });
-      await tippe("touchEnd"); const sprung = await seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S; for (let i = 0; i < 3; i += 1) G.takt(1 / 60); const los = Boolean(S.flug); for (let i = 0; i < 40; i += 1) G.takt(1 / 60); return { los, x: S.x, y: S.y, spruenge: S.spruenge, da: S.da }; });
+      await tippe("touchEnd"); const sprung = await seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S; for (let i = 0; i < 3; i += 1) G.takt(1 / 60); const los = Boolean(S.flug); for (let i = 0; i < 40; i += 1) G.takt(1 / 60); return { los, x: S.x, y: S.y, spruenge: S.spruenge, da: S.da, vorrat: S.vorrat }; });
       pruefe(start.phase === "spiel" && start.spruenge === 0 && ziel.da && ziel.spruenge === 0 && ziel.mit - ziel.ohne > 12, `Laserpunkt ${width}×${height}: Der Tipp zum Start springt schon, oder der Punkt verschwindet unter dem Finger: ${JSON.stringify({ start, ziel })}`);
-      pruefe(sprung.los && sprung.spruenge === 1 && !sprung.da && Math.abs(sprung.x - 5) < 0.3 && sprung.y > 4.4 && sprung.y < 6.2, `Laserpunkt ${width}×${height}: Beim Loslassen springt sie nicht sofort oder nicht dorthin: ${JSON.stringify(sprung)}`);
+      pruefe(sprung.los && sprung.spruenge === 1 && !sprung.da && Math.abs(sprung.x - 5) < 0.3 && sprung.y > 4.4 && sprung.y < 6.2 && sprung.vorrat === K.START - 1, `Laserpunkt ${width}×${height}: Beim Loslassen springt sie nicht sofort oder nicht dorthin, oder es kostet nicht genau einen Punkt: ${JSON.stringify(sprung)}`);
+      // Im Vorrat leuchten so viele, wie noch da sind.
+      const leuchten = await seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S, V = G.view.vorrat, d = G.view.dpr, g = document.querySelector(".lsp-canvas").getContext("2d"), l = []; for (const n of [9, 5, 2, 0]) { S.vorrat = n; for (let i = 0; i < 240; i += 1) G.bildTakt(1 / 60); G.zeichnen(); let k = 0; for (let i = 0; i < 9; i += 1) { const p = g.getImageData(Math.round((V.x + (i - 4) * V.d) * d), Math.round(V.y * d), 1, 1).data; if (p[0] > 200 && p[1] > 110) k += 1; } l.push(k); } return l; });
+      pruefe(leuchten.join() === "9,5,2,0", `Laserpunkt ${width}×${height}: Im Vorrat leuchten nicht so viele Punkte, wie noch da sind (9, 5, 2, 0): ${leuchten}`);
       await kontext.close();
     }
     // Maus: Sie führt den Punkt ohne Taste, der Klick springt beim Drücken. Tasten: Pfeile führen, Leertaste springt.
     {
       const { kontext, seite } = await neueSeite({ width: 1440, height: 900 }); await seite.goto(`${BASIS}/laserpunkt`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLaserpunkt?.bereit?.(), null, { timeout: 30000 });
-      const ort = (x, y) => seite.evaluate(([a, b]) => { const G = window.LernappLaserpunkt, r = document.querySelector(".lsp-feld").getBoundingClientRect(), p = G.zuBild(a, b); return [p[0] + r.left, p[1] + r.top]; }, [x, y]), stand = () => seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S; return { phase: G.state.phase, da: S.da, spruenge: S.spruenge, zx: S.zx, zy: S.zy, x: S.x, y: S.y }; });
-      await seite.mouse.click(...await ort(2, 9)); await seite.waitForTimeout(80); const a = await stand(); await seite.mouse.move(...await ort(5, 5.2)); await seite.waitForTimeout(90); const b = await stand(); await seite.mouse.down(); await seite.waitForTimeout(450); const d = await stand(); await seite.mouse.up(); await seite.waitForTimeout(60);
+      const ort = (x, y) => seite.evaluate(([a, b]) => { const G = window.LernappLaserpunkt, r = document.querySelector(".lsp-feld").getBoundingClientRect(), p = G.zuBild(a, b); return [p[0] + r.left, p[1] + r.top]; }, [x, y]), stand = () => seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S; return { phase: G.state.phase, da: S.da, spruenge: S.spruenge, zx: G.ZEIGT.x, zy: G.ZEIGT.y, x: S.x, y: S.y }; });
+      await seite.mouse.click(...await ort(2, 9)); await seite.evaluate(() => { const G = window.LernappLaserpunkt; G.state.S.raum = G.kern.bauen("o.....o/......./......./......./......./.......", "stube", false, () => 0.5); }); await seite.waitForTimeout(80); const a = await stand(); await seite.mouse.move(...await ort(5, 5.2)); await seite.waitForTimeout(90); const b = await stand(); await seite.mouse.down(); await seite.waitForTimeout(450); const d = await stand(); await seite.mouse.up(); await seite.waitForTimeout(60);
       await seite.keyboard.down("ArrowUp"); await seite.waitForTimeout(200); await seite.keyboard.up("ArrowUp"); await seite.waitForTimeout(60); const e = await stand(); await seite.keyboard.press("Space"); await seite.waitForTimeout(450); const f = await stand();
       pruefe(a.phase === "spiel" && a.spruenge === 0 && b.da && Math.abs(b.zx - 5) < 0.1 && b.spruenge === 0 && d.spruenge === 1 && Math.abs(d.x - 5) < 0.3, `Laserpunkt: Die Maus führt den Punkt nicht, oder der Klick springt nicht beim Drücken: ${JSON.stringify({ a, b, d })}`);
       pruefe(e.zy < d.zy - 0.5 && e.spruenge === 1 && f.spruenge === 2 && f.y < d.y - 0.3, `Laserpunkt: Pfeile und Leertaste steuern nicht: ${JSON.stringify({ d, e, f })}`);

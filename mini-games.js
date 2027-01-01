@@ -540,8 +540,8 @@
     // Nicht blinzeln: Nachts im Museum folgt die Lampe dem Finger; im Licht erstarren und zerbröckeln die Figuren, im
     // Dunkeln kommen sie näher. Alle zwanzig Sekunden ein neuer Saal, um sieben geht die Sonne auf.
     dontBlink: 9,
-    // Ringkuh: Kuhkampf von schräg oben – ein Wisch ist ein Stoss, wer über die Kante gerät, ist draussen; wer einer
-    // Angreiferin entgegenstösst, kontert. Jeder fünfte Kampf gehört der Königin (alles gezeichnet, keine Bilder).
+    // Ringkuh: Kuhkampf von schräg oben – ziehen (oder zeigen) lenkt stufenlos, loslassen (oder klicken) stösst; wer über
+    // die Kante gerät, ist draussen, wer einer Angreiferin entgegenstösst, kontert. Jeder fünfte Kampf gehört der Königin.
     cowFight: 9,
     // Kantönligeist: Der Geist von Bern zieht ein Band über die Schweizer Karte; was es umschliesst, gehört ihm, wer
     // es vorher kreuzt, wirft ihn hinaus – freie Fahrt in alle Richtungen statt Felder.
@@ -557,8 +557,8 @@
     // Rundlauf: je Schlag 1 (hoch) bis 4 (flach), mal die Hitze des Ballwechsels, genau getroffen doppelt; je Hinauswurf 10,
     // an jedem Ort 5 mehr; allein am Tisch 5, 10, 15 … Nur wenige kommen über 3000.
     tableRun: 9,
-    // Laserpunkt: Der Finger führt den roten Punkt, beim Loslassen springt die Katze hin und fegt alles vom Regal, was
-    // auf der Linie steht. Ein Sprung macht einmal Lärm, egal wie viel fällt; nebenan laufen die Schafe aus dem Traum.
+    // Laserpunkt: Der Finger führt den roten Punkt, beim Loslassen springt die Katze hin und fegt alles weg, was auf der
+    // Linie steht. Jeder Sprung kostet einen Laserpunkt; Schränke kippen, und was fällt, reisst mit: 1 + 2 + 3 … je Sprung.
     laserCat: 9,
     // Kreisel: ein Tipp, ein Auto; je voller der Kreisverkehr, desto mehr zählt jedes – seit 1.1.2027 dabei
     roundabout: 9,
@@ -984,12 +984,15 @@
     // Kantönligeist: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // kantoenligeist.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     cantonClaim: { fassung: "h1", eingabe: "abc" },
+    // Ringkuh: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (a wohin, b wie schnell, c der Stoss mal 2,
+    // dazu 1 am Ende) – ringkuh.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu. Bei z1 gab es nur Stösse.
+    cowFight: { fassung: "h1", eingabe: "abc" },
     // Lasso: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // lasso.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     lassoLoop: { fassung: "h3", eingabe: "abc" },
     // Laserpunkt: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // laserpunkt.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
-    laserCat: { fassung: "h1", eingabe: "abc" },
+    laserCat: { fassung: "h2", eingabe: "abc" },
     // Hochwasser: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // hochwasser.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     floodDam: { fassung: "h2", eingabe: "abc" },
@@ -1064,9 +1067,6 @@
     // Loch in der Wand: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // loch-in-der-wand.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     wallPose: { fassung: "z1" },
-    // Ringkuh: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
-    // ringkuh.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
-    cowFight: { fassung: "z1" },
     // Planetensuppe: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // planetensuppe.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     planetSoup: { fassung: "z1" },
@@ -1146,7 +1146,6 @@
     rocketFlight: { zug: true },
     recoil: { zug: true },
     wallPose: { zug: true },
-    cowFight: { zug: true },
     planetSoup: { zug: true },
     tableRun: { zug: true },
     roundabout: { zug: true },

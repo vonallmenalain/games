@@ -1,12 +1,14 @@
 /*
  * ringkuh.js – Ringkuh
  * ---------------------------------------------------------------------------
- * Kuhkampf im Wallis, von schräg oben. Ein Wisch, und die eigene Kuh stürmt in
- * diese Richtung los; wer über die Kante gerät, ist draussen. Scharrt eine
- * Gegnerin, greift sie gleich an: Wer ihr im Sturm entgegenstösst (Konter),
- * schickt sie doppelt so weit und bekommt das Doppelte. Kampf um Kampf kommen
- * neue Charaktere, jeder fünfte gehört der Königin, danach wechselt die
- * Gegend: Alp, Regen, Arena, bröckelnder Moorhügel, Abend mit Laternen, Schnee.
+ * Kuhkampf im Wallis, von schräg oben. Die eigene Kuh läuft stufenlos dorthin,
+ * wohin man lenkt, und stösst genau dem Pfeil nach; wer über die Kante gerät,
+ * ist draussen. Scharrt eine Gegnerin, greift sie gleich an: Wer ihr im Sturm
+ * entgegenstösst (Konter), schickt sie doppelt so weit und bekommt das Doppelte.
+ * Die Steuerung ist genau; schwer machen es die Gegnerinnen: Sie schlagen
+ * Haken, springen zur Seite, reissen im Sturm herum und stossen hart zurück.
+ * Kampf um Kampf kommen neue Charaktere, jeder fünfte gehört der Königin, danach
+ * wechselt die Gegend: Alp, Regen, Arena, bröckelnder Moorhügel, Abend, Schnee.
  * Punkte: Wert der Kuh × Konter (2) × wie viele kurz nacheinander fliegen.
  *
  * Der Kern (KERN-ANFANG bis KERN-ENDE) rechnet das Spiel in festen Schritten
@@ -20,7 +22,8 @@
   // KERN-ANFANG (die Prüfungen lesen den Kern von hier bis KERN-ENDE und
   // rechnen damit ohne Browser)
   const kern = (() => {
-    const TAKT_MS = 1000 / 60, HZ = 60, DT = 1 / HZ;
+    // 16,5 ms: Zwei Schritte sind genau eine Probe der Aufzeichnung (geist.js, TAKT_MS).
+    const TAKT_MS = 16.5, HZ = 1000 / TAKT_MS, DT = TAKT_MS / 1000;
     const PI = 3.141592653589793, TAU = 2 * PI;
     const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
     const lerp = (a, b, t) => a + (b - a) * t;
@@ -47,12 +50,13 @@
       return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     }
 
-    // Die Handlungen (0 bis 7). START und SCHLUSS gehören dem Gerüst.
-    const TU = { START: 0, STOSS: 1, SCHLUSS: 7 };
     // Eine Einheit ist gut ein Meter, die Mitte des Rings liegt bei 0/0, y zeigt nach unten.
+    // EIN: So viele Schritte gilt dieselbe Hand. RICHT: in so viele Richtungen stösst sie (je ein Drittel Grad), LENK: in so viele läuft
+    // sie, STARK: so viele Stufen vom Stehen zum Laufen. Feiner spürt man es nicht, und es müsste alles in die Aufzeichnung.
+    // GANG: so schnell läuft meine Kuh, GRIFF: so rasch folgt sie der Hand (je Gegend), LASS: dieser Teil davon bremst sie, wenn niemand lenkt.
     const K = {
-      TAKT_MS, R0: 5.2, RMIN: 4.35, ICH_R: 0.64, STOSS: 14.4, SPERRE: 16, KORR: 5, KONTER: 21, KONTER_T: 24, REIHE: 84, GEDULD: 600, RENG: 2.1, WUCHT: 14.6, FLUG: 0.6,
-      BLOCK: 5, TEILE: 14, BRUCH: 1.35, PFAHL_R: 0.26,
+      TAKT_MS, EIN: 2, RICHT: 1024, LENK: 512, STARK: 5, R0: 5.2, RMIN: 4.35, ICH_R: 0.64, GANG: 4.3, GRIFF: [36, 22, 42, 36, 36, 16], LASS: 0.12, STOSS: 15, ANLAUF: 3, SPERRE: 16,
+      KONTER: 21, KONTER_T: 24, REIHE: 84, GEDULD: 600, RENG: 2.1, WUCHT: 14.6, FLUG: 0.6, BLOCK: 5, TEILE: 14, BRUCH: 1.35, PFAHL_R: 0.26,
       // Reibung je Gegend: Im Regen und auf dem Eis rutscht man weiter, im Sand kürzer.
       BODEN: [3.7, 3.1, 4.3, 3.7, 3.7, 2.65],
       PFAEHLE: [[0, -2.5], [2.3, 1.45], [-2.3, 1.45]],
@@ -98,7 +102,8 @@
         kampf: 0, gegend: 0, R: K.R0, Rziel: K.R0, pause: 0, dauer: 0, kuhNr: 0,
         bruch: new Array(K.TEILE).fill(0), bruchIn: 150,
         ich: { ich: true, art: -1, nr: 0, x: 0, y: 1.9, px: 0, py: 1.9, vx: 0, vy: 0, w: -PI / 2, pw: -PI / 2, r: K.ICH_R, m: 1, lage: LAGE.LAUF, konter: 0 },
-        kuehe: [], seit: 999, sperre: 0, fx: 0, fy: 0, prall: -999, getroffen: -999, von: -1,
+        // seit: Schritte seit dem Stoss · sperre: bis zum nächsten · anlauf, zx, zy: Sie nimmt gerade Schwung auf dieses Tempo · sw: wohin sie stösst
+        kuehe: [], seit: 999, sperre: 0, anlauf: 0, zx: 0, zy: 0, sw: 0, prall: -999, getroffen: -999, von: -1,
         zuletzt: -999, reihe: 0, zahl: 0, grundpunkte: 0, konterpunkte: 0, reihenpunkte: 0,
       };
       neuerKampf(S); return S;
@@ -116,7 +121,7 @@
         const g1 = {
           ich: false, art, nr: S.kuhNr, x: c * (S.R + 2.4), y: s * (S.R + 2.4), px: 0, py: 0, vx: 0, vy: 0, w: a + PI, pw: a + PI, r: D.r, m: D.m,
           lage: LAGE.KOMMT, in: 40 + i * 9, seit: 0, stoesse: 0, konter: 0, quer: S.z() < 0.5 ? -1 : 1, wach: 60, bereit: Math.round((S.kampf === 1 ? 50 : 26) + S.z() * 40 + i * 16),
-          a, paar: art === ART.ZWILLING ? (zw += 1) : 0, naechst: 0,
+          a, paar: art === ART.ZWILLING ? (zw += 1) : 0, hk: 0, hw: 0, dreht: 0,
         };
         g1.px = g1.x; g1.py = g1.y; S.kuehe.push(g1);
       });
@@ -127,30 +132,48 @@
     const teilVon = (x, y) => { const i = Math.floor((winkel(y, x) / TAU + 0.5) * K.TEILE); return i < 0 ? 0 : i >= K.TEILE ? K.TEILE - 1 : i; };
     const randBei = (S, x, y) => (S.gegend === GEGEND.KANTE && S.bruch[teilVon(x, y)] < 0 ? S.R - K.BRUCH : S.R);
 
-    // Eine Handlung. p ist eine ganze Zahl (0 bis 16 777 215). Falsch heisst:
-    // Hier ging das nicht – dann steht sie auch nicht in der Aufzeichnung.
-    function tu(S, art, p) {
-      if (S.aus) return false;
-      if (art === TU.SCHLUSS) { ende(S, "zeit"); return true; }
-      if (art !== TU.STOSS) return false;
-      // Der Stoss: sofort und immer gleich stark, egal wohin man gerade rutscht.
-      // Kurz danach lässt er sich noch lenken (zwei Pfeiltasten für schräg).
-      const lenkt = S.sperre > 0 && S.seit <= K.KORR; if (S.sperre > 0 && !lenkt) return false;
-      const w = (p % 1024) / 1024 * TAU, ich = S.ich, v = K.STOSS;
+    // Der Stoss: in genau diese Richtung (0 bis RICHT − 1), immer gleich stark, egal wohin sie gerade rutscht.
+    function stossen(S, p) {
+      if (S.aus || S.sperre > 0) return false; const w = p / K.RICHT * TAU, ich = S.ich;
       // Wer eben weggeschleudert wurde, stösst dagegen an: Ein Teil des Schwungs bleibt.
-      if (!lenkt) { const flug = S.tick - S.getroffen < 40 ? K.FLUG : 0; S.fx = ich.vx * flug; S.fy = ich.vy * flug; }
-      ich.vx = cosinus(w) * v + S.fx; ich.vy = sinus(w) * v + S.fy; ich.w = w; if (!lenkt) { S.sperre = K.SPERRE; S.seit = 0; for (const g of S.kuehe) schlau(S, g, w); }
-      S.ereignis.push({ art: "los", w, lenkt }); return true;
+      const flug = S.tick - S.getroffen < 40 ? K.FLUG : 0; S.zx = cosinus(w) * K.STOSS + ich.vx * flug; S.zy = sinus(w) * K.STOSS + ich.vy * flug; S.sw = w;
+      S.anlauf = K.ANLAUF; S.sperre = K.SPERRE; S.seit = 0; for (const g of S.kuehe) ausweichen(S, g, w);
+      S.ereignis.push({ art: "los", w }); return true;
     }
-    // Die Schlaue sieht den Stoss kommen und springt zur Seite – aber nicht zweimal nacheinander.
-    function schlau(S, g, w) {
-      if (g.art !== ART.SCHLAU || g.wach > 0 || (g.lage !== LAGE.LAUF && g.lage !== LAGE.SCHARR)) return;
-      const dx = g.x - S.ich.x, dy = g.y - S.ich.y, d = laenge(dx, dy); if (d > 4.6 || d < 1.5) return;
-      const ab = dreh(winkel(dy, dx), w); if (ab > 0.5 || ab < -0.5) return;
+    // Meine Kuh, ein Schritt: Sie geht, wohin die Hand zeigt (a: Richtung + 1; b: wie schnell, 0 heisst niemand lenkt). Mitten im Stoss
+    // greift das noch nicht, danach immer besser: So lässt sich abbremsen und ein Bogen laufen. Wer eben getroffen wurde, findet erst nach und nach wieder Halt.
+    function gehen(S, a, b) {
+      const ich = S.ich, lenkt = a > 0 && b > 0, w = lenkt ? (a - 1) / K.LENK * TAU : 0;
+      if (S.anlauf > 0) { ich.vx += (S.zx - ich.vx) / S.anlauf; ich.vy += (S.zy - ich.vy) / S.anlauf; S.anlauf -= 1; }
+      else {
+        let zx = lenkt ? cosinus(w) * K.GANG * b / K.STARK : 0, zy = lenkt ? sinus(w) * K.GANG * b / K.STARK : 0; const r = laenge(ich.x, ich.y);
+        // Zu Fuss geht sie nie über die Kante: Dort stemmt sie die Hufe ein.
+        if (r > randBei(S, ich.x, ich.y) - 0.45) { const nx = ich.x / r, ny = ich.y / r, aus = zx * nx + zy * ny; if (aus > 0) { zx -= aus * nx; zy -= aus * ny; } }
+        const halt = weich((S.seit - 7) / 17) * weich((S.tick - S.getroffen - 8) / 30), dx = zx - ich.vx, dy = zy - ich.vy, l = laenge(dx, dy), g = K.GRIFF[S.gegend] * halt * (lenkt ? 1 : K.LASS) * DT;
+        if (l > 0) { const k = l > g ? g / l : 1; ich.vx += dx * k; ich.vy += dy * k; }
+      }
+      // Wohin sie schaut: im Stoss nach vorn, sonst wohin sie geht, und steht sie, zur nächsten Gegnerin.
+      let ziel = null, rate = 13; if (S.seit < 20) { ziel = S.sw; rate = 42; } else if (lenkt) ziel = w;
+      else if (laenge(ich.vx, ich.vy) < 2.3) { let n = null, nd = 1e9; for (const g of S.kuehe) { const d = laenge(g.x - ich.x, g.y - ich.y); if (d < nd) { nd = d; n = g; } } if (n) { ziel = winkel(n.y - ich.y, n.x - ich.x); rate = 7; } }
+      if (ziel !== null) ich.w += clamp(dreh(ziel, ich.w), -rate * DT, rate * DT);
+    }
+    // Wie weit ein Stoss ins Leere trägt, je Gegend: so lang ist der Pfeil am Boden.
+    const WEIT = [];
+    function weite(g) {
+      if (!WEIT[g]) { const S = { ich: { x: 0, y: 0, vx: 0, vy: 0, w: 0 }, kuehe: [], ereignis: [], tick: 0, getroffen: -999, gegend: g, R: 99, bruch: [], sperre: 0, seit: 99, anlauf: 0 }; stossen(S, 0); for (let i = 0; i < 90; i += 1) { S.seit += 1; S.tick += 1; gehen(S, 0, 0); S.ich.vx *= S.anlauf ? 1 : 1 - K.BODEN[g] * DT; S.ich.x += S.ich.vx * DT; } WEIT[g] = S.ich.x; }
+      return WEIT[g];
+    }
+    // Sie sieht den Stoss kommen und springt zur Seite: die Schlaue immer, die anderen ab dem
+    // sechsten Kampf und je weiter, desto öfter. Nie zweimal kurz nacheinander, und nie, solange sie scharrt.
+    const flink = (S, g) => (g.art === ART.SCHLAU ? 1 : g.art === ART.JUNG || g.art === ART.KUH || g.art === ART.ZWILLING ? clamp((S.kampf - 5) * 0.045, 0, 0.5) : 0);
+    function ausweichen(S, g, w) {
+      const klug = g.art === ART.SCHLAU; if (g.wach > 0 || (g.lage !== LAGE.LAUF && !(klug && g.lage === LAGE.SCHARR))) return;
+      const dx = g.x - S.ich.x, dy = g.y - S.ich.y, d = laenge(dx, dy); if (d > 4.6 || d < (klug ? 1.5 : 1.9)) return;
+      const ab = dreh(winkel(dy, dx), w); if (ab > 0.5 || ab < -0.5) return; const p = flink(S, g); if (p <= 0 || (p < 1 && S.z() > p)) return;
       // weg von der Linie des Stosses, aber nie über die eigene Kante
       let s = ab >= 0 ? 1 : -1; const X = (q) => g.x - sinus(w) * q * 2.1, Y = (q) => g.y + cosinus(w) * q * 2.1;
       if (laenge(X(s), Y(s)) > S.R - 0.7) s = -s; if (laenge(X(s), Y(s)) > S.R - 0.5) return;
-      g.vx = -sinus(w) * s * 8.4; g.vy = cosinus(w) * s * 8.4; g.lage = LAGE.WEICHT; g.in = 20; g.seit = 0; g.wach = 135; S.ereignis.push({ art: "weicht", g });
+      const v = klug ? 8.4 : 7.6; g.vx = -sinus(w) * s * v; g.vy = cosinus(w) * s * v; g.lage = LAGE.WEICHT; g.in = 20; g.seit = 0; g.hk = 0; g.wach = klug ? 135 : 160; S.ereignis.push({ art: "weicht", g });
     }
 
     // Wie schwer eine Kuh in dieser Richtung wiegt (nx, ny zeigt zu ihr hin).
@@ -167,6 +190,12 @@
     function prallen(S, a, b) {
       const dx = b.x - a.x, dy = b.y - a.y, m = a.r + b.r, d2 = dx * dx + dy * dy; if (d2 >= m * m) return;
       const d = wurzel(d2) || 0.001, nx = dx / d, ny = dy / d, ma = gewicht(a, -nx, -ny), mb = gewicht(b, nx, ny), ms = ma + mb, ue = m - d;
+      if (a.ich) {
+        // Stand sie schon daneben, trifft sie gleich mit dem ganzen Schwung.
+        if (S.anlauf > 0 && S.zx * nx + S.zy * ny > 0) { a.vx = S.zx; a.vy = S.zy; } S.anlauf = 0;
+        // Zu Fuss schiebt sie niemanden: Sie steht an.
+        const v = a.vx * nx + a.vy * ny; if (S.seit > 26 && v < 5 && laenge(b.vx, b.vy) < 2.5) { a.x -= nx * ue; a.y -= ny * ue; if (v > 0) { a.vx -= v * nx; a.vy -= v * ny; } return; }
+      }
       a.x -= nx * ue * mb / ms; a.y -= ny * ue * mb / ms; b.x += nx * ue * ma / ms; b.y += ny * ue * ma / ms;
       const va = a.vx * nx + a.vy * ny, vb = -(b.vx * nx + b.vy * ny), rel = va + vb; if (rel <= 0) return;
       const mx = a.x + nx * a.r, my = a.y + ny * a.r;
@@ -203,6 +232,12 @@
     // Wie weit die Runde gediehen ist: 0 am Anfang, 1 im 17. Kampf
     const steil = (S) => clamp((S.kampf - 1) / 16, 0, 1.5);
 
+    // Wie oft sie im Gehen einen Haken schlägt (je Schritt): die Junge ab dem zweiten Kampf, andere ab dem sechsten
+    function haken(S, g) {
+      const ab = [2, 6, 99, 4, 6, 99, 99][g.art], oft = [1, 0.6, 0, 0.8, 0.7, 0, 0][g.art]; return S.kampf < ab ? 0 : oft * clamp(0.005 + 0.0016 * (S.kampf - ab), 0, 0.022);
+    }
+    // Wie oft sie im Sturm noch umdreht: ab dem siebten Kampf, die Königin ab ihrem zweiten
+    const kurve = (S, g) => (g.art === ART.SCHWER || g.art === ART.STUR ? 0 : g.art === ART.KOENIGIN ? (S.kampf >= 10 ? 0.5 : 0) : clamp((S.kampf - 6) * 0.06, 0, 0.6));
     function kuhTakt(S, g) {
       const D = WESEN[g.art], ich = S.ich, k = steil(S), dx = ich.x - g.x, dy = ich.y - g.y, d = laenge(dx, dy) || 0.01, tempo = laenge(g.vx, g.vy), zu = winkel(dy, dx);
       g.seit += 1; g.in -= 1; if (g.konter > 0) g.konter -= 1; if (g.wach > 0) g.wach -= 1;
@@ -216,6 +251,12 @@
       }
       if (g.lage === LAGE.LAUF) {
         if (g.bereit > 0) g.bereit -= 1; if (tempo > 2.4) return;
+        // Ein Haken: Sie rennt plötzlich zur Seite, und schon schaut sie wieder her.
+        if (g.hk > 0) {
+          g.hk -= 1; const v = 5.4 + 0.8 * Math.min(1, k); let nx = g.x + cosinus(g.hw) * 0.9, ny = g.y + sinus(g.hw) * 0.9; if (laenge(nx, ny) > randBei(S, nx, ny) - 0.6) { g.hw = winkel(-g.y, -g.x); nx = g.x + cosinus(g.hw); ny = g.y + sinus(g.hw); }
+          g.x += cosinus(g.hw) * v * DT; g.y += sinus(g.hw) * v * DT; g.geht = v; g.w += clamp(dreh(g.hw, g.w), -16 * DT, 16 * DT); return;
+        }
+        if (g.bereit > 20 && d > 1.9 && S.z() < haken(S, g)) { g.hk = 12 + Math.floor(S.z() * 8); g.hw = zu + (S.z() < 0.5 ? -1 : 1) * (1.1 + 0.9 * S.z()); g.wach = Math.max(g.wach, 20); S.ereignis.push({ art: "haken", g }); return; }
         // Wohin sie schaut und geht: jede nach ihrer Art
         let gx = dx / d, gy = dy / d, v = D.gang * (1 + 0.25 * k), wd = 5;
         if (g.art === ART.JUNG) { const s = sinus(S.tick * 0.09 + g.nr * 2) * 0.9, c = cosinus(s), t = sinus(s); const x = gx * c - gy * t; gy = gx * t + gy * c; gx = x; if (d < 1.7) v = 0; }
@@ -243,32 +284,38 @@
       if (g.lage === LAGE.SCHARR) {
         if (tempo > 4.5) { g.lage = LAGE.LAUF; g.seit = 0; g.bereit = 30 + Math.floor(S.z() * 30); return; }
         // Zuletzt steht die Richtung fest: Dann lässt sich ausweichen.
-        if (g.in > 9) g.w += clamp(dreh(zu, g.w), -5 * DT, 5 * DT);
-        if (g.in <= 0) { const v = D.stoss * (0.84 + 0.16 * Math.min(1, S.kampf / 6) + 0.16 * k + 0.35 * lang); g.vx = cosinus(g.w) * v; g.vy = sinus(g.w) * v; g.lage = LAGE.STOSS; g.in = 26; g.seit = 0; S.ereignis.push({ art: "stuermt", g }); }
+        // Und je weiter man ist, desto besser schätzt sie, wo ich gleich bin – nur die Trägen nicht.
+        if (g.in > 9) { const vor = (0.15 + d / 11) * (g.art === ART.SCHWER || g.art === ART.STUR || S.seit < 24 ? 0 : clamp((S.kampf - 5) / 8, 0, 1)), zw = winkel(dy + ich.vy * vor, dx + ich.vx * vor); g.w += clamp(dreh(zw, g.w), -5 * DT, 5 * DT); }
+        if (g.in <= 0) { const v = D.stoss * (0.84 + 0.16 * Math.min(1, S.kampf / 6) + 0.16 * k + 0.35 * lang); g.vx = cosinus(g.w) * v; g.vy = sinus(g.w) * v; g.lage = LAGE.STOSS; g.in = 26; g.seit = 0; const q = kurve(S, g); g.dreht = q > 0 && S.z() < q ? 7 + Math.floor(S.z() * 5) : 0; S.ereignis.push({ art: "stuermt", g }); }
         return;
       }
+      // Mitten im Sturm reisst sie herum, dorthin, wo ich jetzt bin.
+      if (g.lage === LAGE.STOSS && g.dreht > 0 && g.seit === g.dreht) { const ab = dreh(zu, g.w); if (ab < 1.3 && ab > -1.3 && (ab > 0.1 || ab < -0.1)) { const w = g.w + clamp(ab, -0.75, 0.75); g.vx = cosinus(w) * tempo; g.vy = sinus(w) * tempo; g.w = w; S.ereignis.push({ art: "haken", g, sturm: true }); } }
       if (g.lage === LAGE.STOSS && g.in <= 0) {
         g.stoesse += 1;
         if (g.art === ART.KOENIGIN) { if (g.stoesse < 3) { g.lage = LAGE.SCHARR; g.in = Math.round(30 - 7 * Math.min(1, k)); g.seit = 0; S.ereignis.push({ art: "scharr", g }); } else { g.lage = LAGE.MUEDE; g.in = Math.round(120 - 25 * Math.min(1, k)); g.seit = 0; g.stoesse = 0; S.ereignis.push({ art: "muede", g }); } return; }
         g.lage = LAGE.LAUF; g.seit = 0; g.bereit = Math.round(D.ruhe * (1 - 0.35 * Math.min(1.3, k)) * (0.7 + 0.7 * S.z()) * wut); return;
       }
       if (g.lage === LAGE.MUEDE && g.in <= 0 && tempo < 3) { g.lage = LAGE.LAUF; g.seit = 0; g.bereit = Math.round(D.ruhe * 0.7); return; }
-      // Nach dem Ausweichen geht die Schlaue gleich selbst los.
+      // Nach dem Ausweichen geht die Schlaue gleich selbst los; die anderen sammeln sich erst.
+      if (g.lage === LAGE.WEICHT && g.in <= 0 && g.art !== ART.SCHLAU) { g.lage = LAGE.LAUF; g.seit = 0; g.bereit = 24 + Math.floor(S.z() * 24); return; }
       if (g.lage === LAGE.WEICHT && g.in <= 0) { g.lage = LAGE.SCHARR; g.in = Math.round(34 - 8 * Math.min(1, k)); g.seit = 0; S.ereignis.push({ art: "scharr", g }); }
     }
 
-    function schritt(S) {
-      if (S.aus) return; S.tick += 1; S.dauer += 1; S.seit += 1; if (S.sperre > 0) S.sperre -= 1; const ich = S.ich, boden = K.BODEN[S.gegend];
+    // Ein Schritt. hand: { a, b, c } in ganzen Zahlen, je EIN Schritte dieselbe. a, b: wohin meine Kuh geht und wie schnell (gehen);
+    // c: ein Stoss, Richtung + 1, und + RICHT, wenn er erst im zweiten der beiden Schritte kam.
+    const RUHE = { a: 0, b: 0, c: 0 };
+    function schritt(S, hand) {
+      if (S.aus) return; const H = hand || RUHE; if (H.c > 0 && (H.c > K.RICHT ? 1 : 0) === S.tick % K.EIN) stossen(S, (H.c - 1) % K.RICHT);
+      S.tick += 1; S.dauer += 1; S.seit += 1; if (S.sperre > 0) S.sperre -= 1; const ich = S.ich, boden = K.BODEN[S.gegend];
       ich.px = ich.x; ich.py = ich.y; ich.pw = ich.w; for (const g of S.kuehe) { g.px = g.x; g.py = g.y; g.pw = g.w; g.geht = 0; }
       // Zieht sich ein Kampf hin, bröckelt der Ring ringsum ab; zum nächsten ist er wieder ganz.
       if (S.dauer > K.GEDULD && S.kuehe.length) { S.Rziel = Math.max(K.RENG, S.Rziel - 0.2 * DT); if ((S.dauer - K.GEDULD) % 60 === 1) S.ereignis.push({ art: "eng" }); }
       S.R += clamp(S.Rziel - S.R, -0.01, 0.05);
       for (const g of S.kuehe) kuhTakt(S, g);
-      const alle = [ich, ...S.kuehe.filter((g) => g.lage !== LAGE.KOMMT)];
-      for (const q of alle) { const b = q.ich ? boden : boden * (q.lage === LAGE.STOSS ? 0.84 : 1.08), f = 1 - b * DT; q.vx *= f; q.vy *= f; q.x += q.vx * DT; q.y += q.vy * DT; if (S.gegend === GEGEND.ABEND) pfaehle(S, q); }
+      const alle = [ich, ...S.kuehe.filter((g) => g.lage !== LAGE.KOMMT)]; gehen(S, H.a, H.b);
+      for (const q of alle) { const b = q.ich ? (S.anlauf ? 0 : boden) : boden * (q.lage === LAGE.STOSS ? 0.84 : 1.08), f = 1 - b * DT; q.vx *= f; q.vy *= f; q.x += q.vx * DT; q.y += q.vy * DT; if (S.gegend === GEGEND.ABEND) pfaehle(S, q); }
       for (let i = 0; i < alle.length; i += 1) for (let j = i + 1; j < alle.length; j += 1) prallen(S, alle[i], alle[j]);
-      // Steht sie still, schaut meine Kuh zur nächsten Gegnerin.
-      if (laenge(ich.vx, ich.vy) < 2.3) { let n = null, nd = 1e9; for (const g of S.kuehe) { const d = laenge(g.x - ich.x, g.y - ich.y); if (d < nd) { nd = d; n = g; } } if (n) ich.w += clamp(dreh(winkel(n.y - ich.y, n.x - ich.x), ich.w), -7 * DT, 7 * DT); }
       if (S.gegend === GEGEND.KANTE) bruchTakt(S);
       for (const q of alle) {
         const R = randBei(S, q.x, q.y) + 0.12; if (q.x * q.x + q.y * q.y <= R * R) continue;
@@ -295,56 +342,72 @@
     const abdruck = (S) => [S.tick, S.punkte, S.kampf, rund(S.ich.x), rund(S.ich.y), rund(S.ich.vx), rund(S.R), S.bruch.reduce((a, b, i) => a + (b < 0 ? (i + 1) * (i + 3) : 0), 0), ...S.kuehe.flatMap((g) => [g.nr, g.lage, rund(g.x), rund(g.y), rund(g.w)])];
 
     // Der eingebaute Pilot: für Vorführung und Prüfung, und mit Verzug und
-    // zittriger Hand als nachgebildeter Mensch. verzug: Schritte, bis er etwas
-    // merkt · fehler: wie weit er danebenzielt (rad) · takt: wie ungenau er
-    // den Augenblick trifft (Schritte) · mut: wie oft er kontert statt ausweicht
+    // zittriger Hand als nachgebildeter Mensch. verzug: So viele Schritte alt ist,
+    // was er sieht · fehler: wie weit er danebenzielt (rad) · takt: wie ungenau er
+    // den Augenblick trifft (Schritte) · mut: wie oft er kontert statt ausweicht ·
+    // blick: wie gut er die eigene Lage einschätzt
     const GUETE = {
-      neuling: { verzug: 32, fehler: 0.34, takt: 13, mut: 0.2, blick: 0.5 }, geuebt: { verzug: 21, fehler: 0.2, takt: 8, mut: 0.5, blick: 0.8 },
-      koenner: { verzug: 14, fehler: 0.11, takt: 4.5, mut: 0.8, blick: 0.95 }, perfekt: { verzug: 6, fehler: 0.03, takt: 1.5, mut: 1, blick: 1 },
+      neuling: { verzug: 26, fehler: 0.24, takt: 12, mut: 0.3, blick: 0.5 }, geuebt: { verzug: 19, fehler: 0.14, takt: 7.5, mut: 0.55, blick: 0.8 },
+      koenner: { verzug: 13, fehler: 0.08, takt: 4.5, mut: 0.8, blick: 0.95 }, perfekt: { verzug: 6, fehler: 0.02, takt: 1.5, mut: 1, blick: 1 },
     };
-    function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 40, plan: null, gesehen: 0, H: { a: 0, b: 0, c: 0 } }; }
-    // Gibt die Handlungen dieses Schritts: [{ art, p }]
+    function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 40, plan: null, gesehen: "", film: [], seite: 1, zittert: 0, H: { a: 0, b: 0, c: 0 } }; }
+    // Gibt die Hand der nächsten zwei Schritte: { a, b, c }
     function pilot(S, P) {
-      const ich = S.ich, boden = K.BODEN[S.gegend], streu = () => (P.z() + P.z() + P.z() - 1.5) * 1.15, weit = K.STOSS / boden;
-      const stoss = (w) => { P.warte = P.verzug * 0.75 + 5 + P.z() * 6; let q = w + streu() * P.fehler; q -= TAU * Math.floor(q / TAU); return [{ art: TU.STOSS, p: Math.floor(q / TAU * 1024) % 1024 }]; };
-      if (P.warte > 0) P.warte -= 1; if (S.sperre > 0) return [];
+      const ich = S.ich, H = P.H, boden = K.BODEN[S.gegend], streu = () => (P.z() + P.z() + P.z() - 1.5) * 1.15, weit = weite(S.gegend), teil = (w, N) => { const q = w / TAU, n = Math.floor((q - Math.floor(q)) * N); return n >= N ? 0 : n; };
+      H.b = H.c = 0; if (P.warte > 0) P.warte -= 2; P.zittert += (streu() * P.fehler - P.zittert) * 0.1;
+      // Was er sieht, ist schon eine Weile her.
+      P.film.push({ t: S.tick, k: S.kuehe.map((g) => ({ g, nr: g.nr, art: g.art, x: g.x, y: g.y, vx: g.vx, vy: g.vy, w: g.w, lage: g.lage, in: g.in, seit: g.seit, stoesse: g.stoesse, r: g.r, m: g.m })) });
+      while (P.film.length > 1 && P.film[1].t <= S.tick - P.verzug) P.film.shift(); const alt = S.tick - P.film[0].t, da = P.film[0].k.filter((q) => S.kuehe.includes(q.g));
+      for (const q of da) { q.hx = q.x + q.vx * alt * DT * 0.6; q.hy = q.y + q.vy * alt * DT * 0.6; }
+      const gehe = (w, b = 1) => { H.a = 1 + teil(w + P.zittert, K.LENK); H.b = Math.floor(clamp(b, 0, 1) * K.STARK + 0.5); return H; };
+      const stoss = (w) => { if (S.sperre > 0) return H; P.warte = P.verzug * 0.9 + 9 + P.z() * 8; H.c = 1 + teil(w + streu() * P.fehler, K.RICHT); return H; };
       const Rda = (x, y) => { let R = S.R; if (S.gegend === GEGEND.KANTE && P.blick > P.z() * 0.4 && S.bruch[teilVon(x, y)] !== 0) R -= K.BRUCH; return R; };
-      // 1. Rutscht er hinaus, stösst er zurück zur Mitte.
+      const heim = winkel(-ich.y, -ich.x), r0 = laenge(ich.x, ich.y);
+      // Wer scharrt, dem bleibt man nicht vor der Nase stehen: dorthin, wo drei Schritte Abstand sind und hinter einem noch Platz ist.
+      const weg = (q) => { let bw = 0, b = -1e9; for (let i = 0; i < 12; i += 1) { const w = i / 12 * TAU, x = ich.x + cosinus(w) * 1.2, y = ich.y + sinus(w) * 1.2, n = Math.min(3.2, laenge(x - q.hx, y - q.hy)) - Math.max(0, laenge(x, y) - 2.4) * 0.8; if (n > b) { b = n; bw = w; } } return gehe(bw); };
+      // 1. Rutscht er hinaus, zieht er dagegen, und reicht das nicht, stösst er zurück zur Mitte.
       const ex = ich.x + ich.vx / boden, ey = ich.y + ich.vy / boden, er = laenge(ex, ey), eigen = S.seit < 60 && S.tick - S.getroffen > S.seit, merkt = eigen ? S.seit : S.tick - S.getroffen;
-      if (er > Rda(ex, ey) - 0.25 && merkt >= P.verzug * (eigen ? 0.75 : 1) && merkt < 90) { P.plan = null; return stoss(winkel(-ich.y, -ich.x)); }
-      if (er > Rda(ex, ey) - 0.1 && merkt >= 90) return stoss(winkel(-ich.y, -ich.x));
+      if (er > Rda(ex, ey) - 0.3 && laenge(ich.vx, ich.vy) > 4.5 && merkt >= P.verzug * (eigen ? 0.75 : 1)) { P.plan = null; if (S.sperre === 0) return stoss(heim); return gehe(heim); }
+      if (r0 > Rda(ich.x, ich.y) - 0.5 && merkt > P.verzug) { P.plan = null; if (merkt > 40) return gehe(heim); }
       // 2. Wer scharrt? Kontern, oder im letzten Augenblick zur Seite.
-      let nah = null; for (const g of S.kuehe) if ((g.lage === LAGE.SCHARR && g.seit >= P.verzug) || (g.lage === LAGE.STOSS && g.seit < 14)) { const t = g.lage === LAGE.SCHARR ? g.in : 0; if (!nah || t < nah.t) nah = { g, t }; }
-      if (nah && P.gesehen !== nah.g.nr * 1000 + nah.g.stoesse * 100 + (S.kampf % 100) + nah.g.konter) {
-        P.gesehen = nah.g.nr * 1000 + nah.g.stoesse * 100 + (S.kampf % 100) + nah.g.konter;
-        if (P.z() < P.blick) { const d = laenge(nah.g.x - ich.x, nah.g.y - ich.y); P.plan = { g: nah.g, wann: S.tick + nah.t + (P.z() < P.mut ? clamp((d - 3.6) * 2, 0, 6) + 1 : 4) + streu() * P.takt, konter: P.z() < P.mut }; }
-      }
+      let nah = null; for (const q of da) if (q.lage === LAGE.SCHARR || (q.lage === LAGE.STOSS && q.seit < 8)) { const t = q.lage === LAGE.SCHARR ? q.in - alt : 0; if (!nah || t < nah.t) nah = { q, t }; }
+      const merk = nah ? `${nah.q.nr}/${nah.q.stoesse}/${S.kampf}/${nah.q.lage === LAGE.STOSS ? nah.q.seit >> 4 : Math.floor((S.tick + nah.t) / 24)}` : "";
+      if (nah && !P.plan && P.gesehen !== merk) { P.gesehen = merk; if (P.z() < P.blick) { const d = laenge(nah.q.hx - ich.x, nah.q.hy - ich.y), konter = P.z() < P.mut; P.plan = { g: nah.q.g, wann: S.tick + nah.t + (konter ? clamp((d - 3.6) * 2, 0, 6) + 1 : -6) + streu() * P.takt, konter }; } }
       if (P.plan) {
-        const g = P.plan.g; if (!S.kuehe.includes(g) || (g.lage !== LAGE.SCHARR && g.lage !== LAGE.STOSS)) P.plan = null;
-        else if (S.tick >= P.plan.wann) {
-          const zu = winkel(g.y - ich.y, g.x - ich.x), d = laenge(g.x - ich.x, g.y - ich.y), tx = ich.x + cosinus(zu) * weit * 0.72, ty = ich.y + sinus(zu) * weit * 0.72, mut = P.plan.konter && (d < 3.4 || laenge(tx, ty) < Rda(tx, ty) - 0.2 || P.z() > P.blick); P.plan = null; if (mut) return stoss(zu);
-          let best = zu + 1.6, bw = 1e9; for (const s of [1.5, -1.5, 1.1, -1.1, 2, -2]) { const w = zu + s, r = laenge(ich.x + cosinus(w) * weit, ich.y + sinus(w) * weit); if (r < bw) { bw = r; best = w; } } return stoss(best);
-        } else if (S.tick >= P.plan.wann - 26) return [];
+        const g = P.plan.g, q = da.find((x) => x.g === g); if (!q || S.tick > P.plan.wann + 40 || (q.lage !== LAGE.SCHARR && q.lage !== LAGE.STOSS && S.tick > P.plan.wann)) P.plan = null;
+        else {
+          const zu = winkel(q.hy - ich.y, q.hx - ich.x), d = laenge(q.hx - ich.x, q.hy - ich.y);
+          if (S.tick >= P.plan.wann) {
+            if (P.plan.konter) { const tx = ich.x + cosinus(zu) * weit * 0.7, ty = ich.y + sinus(zu) * weit * 0.7, mut = d < 3.4 || laenge(tx, ty) < Rda(tx, ty) - 0.2 || P.z() > P.blick; P.plan = null; if (mut) return stoss(zu); }
+            else { const w = zu + P.seite * 1.5; if (S.tick > P.plan.wann + 22) P.plan = null; return gehe(w); }
+          } else if (S.tick >= P.plan.wann - 24) {
+            // bereit: Er rückt zur Mitte, damit hinter ihm Platz ist, und wählt schon die Seite.
+            const a1 = laenge(ich.x + cosinus(zu + 1.5) * 2, ich.y + sinus(zu + 1.5) * 2), a2 = laenge(ich.x + cosinus(zu - 1.5) * 2, ich.y + sinus(zu - 1.5) * 2); P.seite = a1 < a2 ? 1 : -1; if (d < 2.8) return weg(q); return r0 > 1.6 ? gehe(heim, 0.6) : H;
+          } else if (d < 2.8) return weg(q);
+        }
       }
-      if (P.warte > 0) return [];
       // 3. Angreifen: die, die am ehesten über die Kante geht, ohne selbst hinterherzurutschen.
       let ziel = null, bestens = -1e9;
-      for (const g of S.kuehe) {
-        if (g.lage === LAGE.KOMMT || (g.lage === LAGE.LAUF && g.seit < P.verzug * 0.5)) continue; const dx = g.x - ich.x, dy = g.y - ich.y, d = laenge(dx, dy); if (d > weit + 0.6) continue;
-        if (laenge(g.x + g.vx / boden / 1.1, g.y + g.vy / boden / 1.1) > Rda(g.x, g.y) + 0.1 && P.blick > 0.6) continue; // die ist schon unterwegs
-        const r = laenge(g.x, g.y) || 0.01, raus = (dx * g.x + dy * g.y) / (d * r), v = clamp((K.STOSS - d * boden) / K.STOSS, 0, 1), schwer = gewicht(g, dx / d, dy / d);
+      for (const q of da) {
+        if (q.lage === LAGE.KOMMT || (q.lage === LAGE.LAUF && q.seit < 6)) continue; const dx = q.hx - ich.x, dy = q.hy - ich.y, d = laenge(dx, dy); if (d > weit + 0.5) continue;
+        if (laenge(q.x + q.vx / boden / 1.1, q.y + q.vy / boden / 1.1) > Rda(q.x, q.y) + 0.1 && P.blick > 0.6) continue; // die ist schon unterwegs
+        const r = laenge(q.hx, q.hy) || 0.01, raus = (dx * q.hx + dy * q.hy) / (d * r), v = clamp((K.STOSS - d * boden) / K.STOSS, 0, 1), schwer = gewicht(q, dx / d, dy / d);
         // Wo ich selbst zu liegen käme, ginge der Stoss ins Leere
-        const w = winkel(dy, dx), fx = ich.x + cosinus(w) * weit, fy = ich.y + sinus(w) * weit, weg = laenge(fx, fy) - Rda(fx, fy), bx = ich.x + cosinus(w) * weit * 0.72, by = ich.y + sinus(w) * weit * 0.72, sicher = laenge(bx, by) < Rda(bx, by) - 0.15 ? 0 : d < 2 && schwer > 0.7 ? 0.9 : 3;
-        const wert = raus * (r / S.R) * 2 + v * 1.4 - schwer * 0.55 - (weg > 0 ? weg * 0.5 * P.blick : 0) - sicher * P.blick * P.blick + (P.z() - 0.5) * (1.2 - P.blick); if (wert > bestens) { bestens = wert; ziel = { g, w, d }; }
+        const w = winkel(dy, dx), fx = ich.x + cosinus(w) * weit, fy = ich.y + sinus(w) * weit, weg = laenge(fx, fy) - Rda(fx, fy), bx = ich.x + cosinus(w) * weit * 0.72, by = ich.y + sinus(w) * weit * 0.72, sicher = laenge(bx, by) < Rda(bx, by) - 0.15 ? 0 : d < 2.2 && schwer > 0.7 ? 0.7 : 2.4;
+        const wert = raus * (r / S.R) * 2.4 + v * 1.4 - schwer * 0.55 - (weg > 0 ? weg * 0.5 * P.blick : 0) - sicher * P.blick * P.blick + (P.z() - 0.5) * (1.2 - P.blick); if (wert > bestens) { bestens = wert; ziel = { q, w, d }; }
       }
-      if (ziel && bestens > 0.15) return stoss(ziel.w);
-      // 4. Sonst einen Platz suchen: Richtung Mitte, dorthin, wo keine steht.
-      if (laenge(ich.x, ich.y) > S.R * 0.55 && P.z() < 0.05) return stoss(winkel(-ich.y, -ich.x));
-      if (S.kuehe.length && P.z() < 0.012) { const g = S.kuehe[Math.floor(P.z() * S.kuehe.length)]; if (g.lage !== LAGE.KOMMT) return stoss(winkel(g.y - ich.y, g.x - ich.x) + (P.z() < 0.5 ? 0.5 : -0.5)); }
-      return [];
+      if (ziel && P.warte <= 0 && bestens > 0.4 + 0.5 * P.blick - Math.min(0.9, S.dauer / 900)) return stoss(ziel.w);
+      // 4. Sonst läuft er hinter eine: auf die Seite zur Mitte, von wo es hinausgeht. Hält Abstand, solange sie scharrt.
+      let nach = null, nd = 1e9; for (const q of da) { if (q.lage === LAGE.KOMMT) continue; const d = laenge(q.hx - ich.x, q.hy - ich.y) - (ziel && ziel.q === q ? 1.5 : 0); if (d < nd) { nd = d; nach = q; } }
+      if (nach) { const r = laenge(nach.hx, nach.hy) || 0.01, n = Math.max(-1, r - 2.1) / r, zx = nach.hx * n - ich.x, zy = nach.hy * n - ich.y, l = laenge(zx, zy); let w = winkel(zy, zx);
+        // Steht sie selbst im Weg, geht es um sie herum.
+        const zu = winkel(nach.hy - ich.y, nach.hx - ich.x), ab = dreh(w, zu); if (laenge(nach.hx - ich.x, nach.hy - ich.y) < 2.3 && ab < 1 && ab > -1) w = zu + (ab >= 0 ? 1.4 : -1.4);
+        if (l > 0.35) return gehe(w, 0.25 + l * 0.6); return H;
+      }
+      return r0 > 1.2 ? gehe(heim, 0.55) : H;
     }
 
-    return { K, DT, HZ, TU, ART, WESEN, LAGE, GEGEND, GUETE, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, neueWelt, aufstellung, gegendVon, neuerLauf, neuerKampf, randBei, teilVon, tu, schritt, ende, abdruck, pilotNeu, pilot };
+    return { K, DT, HZ, ART, WESEN, LAGE, GEGEND, GUETE, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, neueWelt, aufstellung, gegendVon, neuerLauf, neuerKampf, randBei, teilVon, stossen, weite, schritt, ende, abdruck, pilotNeu, pilot };
   })();
   // KERN-ENDE
 
@@ -352,7 +415,7 @@
   if (document.body.dataset.page !== "ringkuh" || !host) return;
 
   const shellApi = window.LernappGameShell;
-  const { K, TU, HZ } = kern;
+  const { K, HZ } = kern;
   const kids = () => window.LernappKids || null;
   const klang = () => window.ArcadeKlang || null;
   const zufall = window.LernappZufall?.fuer?.("cowFight");
@@ -382,12 +445,12 @@
     halt: 0, ruck: 0, jubel: 0, neuling: false,
     tafel: null, gezeigt: new Set(), // «Kampf 3 · Die Schwere»
     wechsel: null,          // Übergang in die nächste Gegend: { von, t }
-    autopilot: null, autopilotArt: null, zugNr: 0, zugVor: null, stumm: false,
+    autopilot: null, autopilotArt: null, stumm: false,
   };
   // Der Lauf, der im Bild ist
   const lauf = () => (state.demo ? state.demo.S : state.S);
   let shell = null, feld = null, canvas = null, g = null, promptEl = null;
-  let frame = null, last = 0, stepTimer = null, gegner = null, aufnahme = null, zuschauer = null;
+  let frame = null, last = 0, stepTimer = null, gegner = null, zuschauer = null;
   const clearStep = () => { if (stepTimer) { window.clearTimeout(stepTimer); stepTimer = null; } };
   const stopLoop = () => { if (frame) { window.cancelAnimationFrame(frame); frame = null; } };
 
@@ -449,6 +512,8 @@
   // aus jeder Richtung, im Stürmen, im Flug und auf dem Rücken.
   // SEHY, SEHZ: wie stark die Tiefe gestaucht ist und wie hoch etwas aufragt.
   const SEHY = 0.76, SEHZ = 0.65;
+  // Gezielt wird auf Höhe der Körper: Dort sieht man die Kühe, nicht bei ihren Hufen. Auf ihr liegt auch der Pfeil.
+  const ZIELZ = 0.62;
   // Wie jede aussieht: Fell in drei Tönen, Hörner (Länge, Schwung), Zeichen
   const FELL = {
     ich: { f: ["#171311", "#2b2421", "#4b413b"], horn: [0.34, 0.1, 0.13], blesse: 1, socken: 1, band: "#d4231f", glocke: 1, nr: "1" },
@@ -592,7 +657,7 @@
       g.globalAlpha = clamp((1.15 - q.t) * 4, 0, 1); wort(q.text, x, y, gr, q.farbe); if (q.unter) wort(q.unter, x, y + gr * 0.72 + 5, uk, "#fff", 700);
     }
     // Welcher Kampf, und wer Neues dabei ist
-    const T = state.tafel; if (T && T.t < 1.9 && !state.demo && !state.endet) { const a = clamp(T.t * 7, 0, 1) * clamp((1.9 - T.t) * 4, 0, 1), [x, y0] = zuBild(0, -K.R0), y = Math.max(view.oben + 22, y0 - view.s * 1.25), gr = Math.max(17, view.s * 0.62); g.globalAlpha = a; wort(T.text, x, y - (1 - clamp(T.t * 5, 0, 1)) * 10, gr, "#fff"); if (T.wer) wort(T.wer, x, y + gr * 0.95, gr * 0.78, "#ffd98a", 700); }
+    const T = state.tafel; if (T && T.t < 1.9 && !state.demo && !state.endet) { const a = clamp(T.t * 7, 0, 1) * clamp((1.9 - T.t) * 4, 0, 1), [x, y0] = zuBild(0, -K.R0), gr = Math.max(17, view.s * 0.62); T.oben ??= Math.max(view.oben, (host.querySelector(".gs-leiste:not([hidden])")?.getBoundingClientRect().bottom || 0) - feld.getBoundingClientRect().top) + gr * 0.95; const y = Math.max(T.oben, y0 - view.s * 1.25); g.globalAlpha = a; wort(T.text, x, y - (1 - clamp(T.t * 5, 0, 1)) * 10, gr, "#fff"); if (T.wer) wort(T.wer, x, y + gr * 0.95, gr * 0.78, "#ffd98a", 700); }
     g.globalAlpha = 1;
   }
   const ruck = (k) => { if (!ruhig() && !state.stumm) state.ruck = Math.max(state.ruck, k); };
@@ -855,6 +920,21 @@
   function malePfahl(x, y) { const s = view.s, [bx, by] = zuBild(x, y, 0); g.save(); g.translate(bx, by); g.scale(s, s); g.fillStyle = "rgba(8,8,24,.3)"; g.beginPath(); g.ellipse(0.1, 0.03, 0.34, 0.16, 0, 0, TAU); g.fill(); g.fillStyle = "#3c2716"; g.beginPath(); g.roundRect(-0.19, -1.02, 0.38, 1.1, 0.1); g.fill(); g.fillStyle = "#7d5732"; g.beginPath(); g.roundRect(-0.15, -1.0, 0.2, 1.02, 0.08); g.fill(); g.fillStyle = "#2a2524"; g.beginPath(); g.moveTo(-0.24, -1.0); g.lineTo(0.24, -1.0); g.lineTo(0.17, -1.48); g.lineTo(-0.17, -1.48); g.fill(); g.fillStyle = "#ffdf8e"; g.beginPath(); g.moveTo(-0.17, -1.05); g.lineTo(0.17, -1.05); g.lineTo(0.12, -1.42); g.lineTo(-0.12, -1.42); g.fill(); g.fillStyle = "#2a2524"; g.beginPath(); g.moveTo(-0.22, -1.46); g.lineTo(0, -1.66); g.lineTo(0.22, -1.46); g.fill(); g.restore(); }
   // Sterne um den Kopf: Sie ist in einen Pfahl gerannt oder gekontert worden.
   function maleBenommen(x, y, s) { for (let i = 0; i < 3; i += 1) { const a = state.zeit * 6 + i * TAU / 3, px = x + Math.cos(a) * 0.4 * s, py = y + Math.sin(a) * 0.15 * s, r = 0.11 * s; g.fillStyle = "#ffd84a"; g.strokeStyle = "#5a3a08"; g.lineWidth = Math.max(0.8, 0.03 * s); g.beginPath(); for (let k = 0; k < 10; k += 1) { const b = k * Math.PI / 5 - Math.PI / 2, q = k % 2 ? r * 0.45 : r; g.lineTo(px + Math.cos(b) * q, py + Math.sin(b) * q); } g.closePath(); g.stroke(); g.fill(); } }
+  // Der Pfeil: wohin der nächste Stoss geht und wie weit er trüge, träfe sie niemanden. Gepunktet, am Boden, unter den Kühen;
+  // jenseits der Kante blasser. Solange sie noch stösst, ist er nur angedeutet. Beim Zuschauen zeigt er, wohin damals gelenkt wurde.
+  function malePfeil(S, f) {
+    if (S.aus || state.autopilot) return; const w = state.phase === "spiel" && !state.endet ? zielt() : state.phase === "zuschauen" && hand.b ? (hand.a - 1) / K.LENK * TAU : null; if (w === null) return;
+    const s = view.s, c = Math.cos(w), n = Math.sin(w), x = lerp(S.ich.px, S.ich.x, f), y = lerp(S.ich.py, S.ich.y, f), weit = kern.weite(S.gegend), da = S.sperre > 0 ? 0.35 : 1, P = (d, q = 0) => zuBild(x + c * d - n * q, y + n * d + c * q, ZIELZ);
+    const aus = (d) => { const px = x + c * d, py = y + n * d; return Math.hypot(px, py) > kern.randBei(S, px, py); }, strich = (d) => { g.beginPath(); g.moveTo(...P(d)); g.lineTo(...P(d + 0.2)); g.stroke(); };
+    // Die Spitze liegt flach auf dem Boden, darum ist auch sie schräg gesehen.
+    const spitze = () => { g.beginPath(); [[weit + 0.1, 0], [weit - 0.46, 0.33], [weit - 0.3, 0], [weit - 0.46, -0.33]].forEach(([d, q], i) => { if (i) g.lineTo(...P(d, q)); else g.moveTo(...P(d, q)); }); g.closePath(); };
+    g.save(); g.lineCap = "round"; g.lineJoin = "round";
+    for (const [farbe, dick] of [[S.gegend === 5 ? "rgba(40,28,60,.7)" : "rgba(44,24,10,.55)", 0.22], ["#fff6dc", 0.13]]) {
+      g.strokeStyle = g.fillStyle = farbe; for (let d = 1.3; d < weit - 0.6; d += 0.46) { g.lineWidth = dick * s; g.globalAlpha = da * (aus(d + 0.1) ? 0.5 : 1); strich(d); }
+      g.lineWidth = Math.max(1, (dick - 0.1) * s); g.globalAlpha = da * (aus(weit) ? 0.6 : 1); spitze(); g.stroke(); if (dick < 0.2) g.fill();
+    }
+    g.restore();
+  }
   function maleRingkuh(S, q, f) {
     const L = kern.LAGE, gr = groesse(q), s = view.s * gr, h = haltung(q.nr); let x = lerp(q.px, q.x, f), y = lerp(q.py, q.y, f), z = 0; const w = q.pw + kern.dreh(q.w, q.pw) * f;
     if (q.lage === L.KOMMT) { if (q.in > 40) return; const u = clamp((Math.hypot(x, y) - (S.R - 1.05)) / 3.45, 0, 1); z = u > 0.52 ? GZ + Math.sin((1 - u) / 0.48 * Math.PI) * 1.15 : u > 0.14 ? lerp(GZ, 0, (0.52 - u) / 0.38) + Math.sin((0.52 - u) / 0.38 * Math.PI) * 0.55 : 0; }
@@ -896,7 +976,7 @@
     // Der Ring; beim Schrumpfen wird er im Ganzen kleiner
     const k = S.R / K.R0, lege = (q, bruch, a) => { const p = platteVon(q, bruch), [x, y] = zuBild(0, 0); const d = view.dpr, voll = Math.abs(k - 1) < 0.002; g.globalAlpha = a; if (voll) g.drawImage(p.c, Math.round((x - p.rx) * d) / d, Math.round((y - p.ob) * d) / d, p.c.width / d, p.c.height / d); else g.drawImage(p.c, x - p.rx * k, y - p.ob * k, p.w * k, p.ob * 2 * k + (p.h - 2 * p.ob)); g.globalAlpha = 1; };
     if (alt) lege(alt, NICHTS, 1); lege(w, S.bruch, alt ? weich(state.wechsel.t) : 1); if (S.gegend === 3) maleRisse(S);
-    const drin = [...S.kuehe.filter((q) => !(q.lage === kern.LAGE.KOMMT && Math.hypot(q.x, q.y) > S.R + 0.5)), ...(S.aus && RAUS.some((q) => q.ich) ? [] : [S.ich])].map((q) => ({ y: q.y, m: () => maleRingkuh(S, q, f) })); if (S.gegend === 4) for (const [x, y] of K.PFAEHLE) drin.push({ y, m: () => malePfahl(x, y) }); drin.sort((a, b) => a.y - b.y); maleTeile(true); for (const o of drin) o.m();
+    const drin = [...S.kuehe.filter((q) => !(q.lage === kern.LAGE.KOMMT && Math.hypot(q.x, q.y) > S.R + 0.5)), ...(S.aus && RAUS.some((q) => q.ich) ? [] : [S.ich])].map((q) => ({ y: q.y, m: () => maleRingkuh(S, q, f) })); if (S.gegend === 4) for (const [x, y] of K.PFAEHLE) drin.push({ y, m: () => malePfahl(x, y) }); drin.sort((a, b) => a.y - b.y); maleTeile(true); malePfeil(S, f); for (const o of drin) o.m();
     const vorn = [...D.filter((d) => Math.sin(d.w) >= 0).flatMap((d) => [{ y: Math.sin(d.w) * DINGR - 0.3, m: () => maleDing(d, wv.u, false) }, { y: Math.sin(d.w) * DINGR + 0.4, m: () => maleDing(d, wv.u, true) }]), ...RAUS.filter((q) => !q.hinten).map((q) => ({ y: q.y, m: () => maleRaus(q) })), ...S.kuehe.filter((q) => q.lage === kern.LAGE.KOMMT && q.y >= 0 && Math.hypot(q.x, q.y) > S.R + 0.5).map((q) => ({ y: q.y, m: () => maleRingkuh(S, q, f) }))].sort((a, b) => a.y - b.y); for (const o of vorn) o.m();
     maleTeile(false); maleZaun(g, wv.u, true); maleVolk(wv, false); maleWetter(S);
   }
@@ -912,13 +992,14 @@
     if (!S.ereignis.length) return; const U = UMWELT[S.gegend], still = state.stumm;
     for (const e of S.ereignis) {
       if (e.art === "ende") schluss(S, e); else if (still) continue;
-      else if (e.art === "los") { if (!e.lenkt) { const c = Math.cos(e.w), s = Math.sin(e.w), i = S.ich; haltung(0).stauch = 0.7; staub(i.x - c * 0.5, i.y - s * 0.5, 0, 6, -c * 2.4, -s * 2.4, U.staub, 0.22, 1.2); if (S.gegend === 1) spritzer(i.x - c * 0.4, i.y - s * 0.4, 0, 6, 2.6, ["#7b6046", "#5d452f"], 0.06); ton("ringkuh.los", { hoehe: 0.95 + Math.random() * 0.1 }); } }
+      else if (e.art === "los") { const c = Math.cos(e.w), s = Math.sin(e.w), i = S.ich; haltung(0).stauch = 0.7; staub(i.x - c * 0.5, i.y - s * 0.5, 0, 6, -c * 2.4, -s * 2.4, U.staub, 0.22, 1.2); if (S.gegend === 1) spritzer(i.x - c * 0.4, i.y - s * 0.4, 0, 6, 2.6, ["#7b6046", "#5d452f"], 0.06); ton("ringkuh.los", { hoehe: 0.95 + Math.random() * 0.1 }); }
       else if (e.art === "bums") {
         const k = clamp((e.kraft - 3) / 20, 0, 1); for (const q of [e.a, e.b]) haltung(q.nr).stauch = 0.4 + 0.6 * k; staub(e.x, e.y, 0.3, 3 + 6 * k, 0, 0, U.staub, 0.22, 2.4); if (S.gegend === 1 || S.gegend === 5) spritzer(e.x, e.y, 0, 5 + 6 * k, 3.4, S.gegend === 1 ? ["#7b6046", "#5d452f"] : ["#fff", "#dbe8f3"], 0.07);
         ton("ringkuh.stoss", { hoehe: (e.fest ? 0.8 : 1.12) - 0.16 * k, laut: 0.35 + 0.65 * k }, 45); if (e.ich) { ruck(0.3 + 0.45 * k); if (e.kraft > 11 && state.phase !== "zuschauen") state.halt = 0.03 + 0.02 * k; zittern(e.kraft > 9 ? 22 : 10); } jubel(0.2 + 0.4 * k);
       } else if (e.art === "konter") { haltung(0).stauch = 1; staub(e.x, e.y, 0.3, 12, 0, 0, U.staub, 0.28, 4); spritzer(e.x, e.y, 0.6, 14, 6, ["#fff3cf", "#ffd36b", "#ffffff"], 0.075, { g: 5 }); ton("ringkuh.konter"); ruck(0.85); if (state.phase !== "zuschauen") state.halt = 0.075; zittern([18, 20, 34]); jubel(0.85); }
       else if (e.art === "scharr") ton("ringkuh.scharr", { hoehe: stimme(e.g), laut: 0.8 }, 90);
       else if (e.art === "stuermt") { ton("ringkuh.sturm", { hoehe: stimme(e.g), laut: 0.9 }, 60); staub(e.g.x, e.g.y, 0, 6, -Math.cos(e.g.w) * 2, -Math.sin(e.g.w) * 2, U.staub, 0.24, 1.2); }
+      else if (e.art === "haken") { const w = e.sturm ? e.g.w : e.g.hw; staub(e.g.x, e.g.y, 0, e.sturm ? 8 : 5, -Math.cos(w) * 1.6, -Math.sin(w) * 1.6, U.staub, 0.2, 1.4); ton("ringkuh.hopp", { hoehe: stimme(e.g), laut: e.sturm ? 0.9 : 0.55 }, 120); }
       else if (e.art === "weicht") ton("ringkuh.hopp"); else if (e.art === "muede") ton("ringkuh.schnauf", {}, 200);
       else if (e.art === "raus") {
         hinaus(S, e.g); ton("ringkuh.muh", { hoehe: stimme(e.g), laut: 0.8, verzoegerung: 0.05 }, 120); jubel(0.45 + 0.2 * e.reihe + (e.konter ? 0.2 : 0)); if (e.reihe > 1 || e.p >= 5) ton("ringkuh.jubel", { laut: clamp(0.35 + 0.1 * e.p, 0.4, 0.9) }, 700); else ton("ringkuh.oh", { laut: 0.5 }, 700);
@@ -950,78 +1031,112 @@
   function nachSchritt(S) { ereignisse(S); if (S === state.S && S.punkte !== state.punkte) { state.punkte = S.punkte; if (!state.stumm) shell.setCount(state.punkte); gegner?.takt(state.punkte); } }
 
   // ---------------------------------------------------------------------------
-  // Die Handlungen und ihre Aufzeichnung
-  // ---------------------------------------------------------------------------
-  /*
-   * Ein Zug ist
-   *   a   der Schritt, in dem er wirkt; im Multiplayer dazu 131072 × (Art + 8 ×
-   *       Schritte davor) des vorigen Zugs, wenn er höchstens 63 Schritte alt
-   *       ist – dort werden Züge, die innert 40 ms kommen, zu einem (live-spiel.js)
-   *   b   p, eine ganze Zahl; im Multiplayer dazu 2^24 × das p des vorigen
-   *   c   laufende Nummer × 8 + Art (kern.TU)
-   */
-  const STELLE = 131072, P24 = 16777216; let liveMs = -9;
-  function meldeZug(art, p = 0) {
-    if (state.phase !== "spiel" || state.stumm) return; const T = state.S.tick, nr = state.zugNr, V = state.zugVor; state.zugNr += 1;
-    const ort = { a: T, b: p, c: nr * 8 + art }; aufnahme?.zug(state.S.punkte, ort); state.zugVor = { a: T, art, p };
-    const live = window.LernappLiveSpiel; if (!shell?.live || !live?.zug || !live.gestartet?.()) return;
-    const mit = V && T - V.a <= 63, punkte = state.S.punkte, zug = { a: T + (mit ? STELLE * (V.art + 8 * (T - V.a)) : 0), b: p + (mit ? P24 * V.p : 0), c: ort.c };
-    // Zwei Züge in derselben Millisekunde (zwei Finger): Der zweite kommt einen Augenblick später, sonst gälte er drüben als alt.
-    const ms = performance.now(); if (ms - liveMs < 2) window.setTimeout(() => live.zug(punkte, zug), 3); else { liveMs = ms; live.zug(punkte, zug); }
-  }
-  // Was die Hand tut: hier hinein, nie direkt in den Kern.
-  function handle(art, p = 0) {
-    if (state.phase !== "spiel" || state.endet || state.autopilot || !state.S) return false;
-    const ok = kern.tu(state.S, art, p); if (ok) meldeZug(art, p); nachSchritt(state.S); return ok;
-  }
-
-  // ---------------------------------------------------------------------------
   // Finger, Maus und Tasten
   // ---------------------------------------------------------------------------
   /*
-   * Ein Wisch von WISCH Bildpunkten genügt, der Finger muss nicht erst weg vom
-   * Glas. Bleibt er liegen, zählt der nächste Wisch, sobald er die Richtung
-   * wechselt oder kurz ruhte: Ein langer Wisch ist trotzdem nur ein Stoss.
-   * Kommt der Wisch im Augenblick zu früh (die Kuh stürmt noch), gilt er gleich
-   * danach (wunsch).
+   * Ein Pfeil am Boden zeigt jederzeit, wohin der nächste Stoss geht und wie
+   * weit er ins Leere trüge. Auf jedem Gerät geht es stufenlos in jede Richtung:
+   *
+   *   Finger  Wo er aufsetzt, ist der Anker; vom Anker zum Finger zeigt der
+   *           Pfeil, und dorthin läuft die Kuh (wenig gezogen: Sie zielt nur).
+   *           Loslassen stösst. Zurück zum Anker und loslassen: kein Stoss. Ein
+   *           kurzer Tipp stösst dorthin, wo er hinkam. Ein zweiter Finger löst
+   *           auch aus, dann muss der erste nicht weg.
+   *   Maus    Die Kuh läuft zum Zeiger, ein Klick stösst genau auf ihn zu.
+   *   Tasten  Pfeile oder WASD, zwei zugleich schräg; dazwischen dreht sie
+   *           weich. Die Leertaste stösst, wohin der Pfeil zeigt.
+   *
+   * Kommt ein Stoss zu früh (der letzte ist noch im Gang), gilt er gleich danach (wunsch).
    */
-  const tasten = new Set(), WISCH = 15, finger = { id: null, x: 0, y: 0, ax: 0, ay: 0, rx: 0, ry: 0, ms: 0, wunsch: -1, bis: 0 };
-  const allesLos = () => { finger.id = null; finger.wunsch = -1; tasten.clear(); };
+  // In Bildpunkten: TOT zählt noch nicht als Zug, ab LAUF läuft sie, ab VOLL so schnell sie kann; weiter weg als ANKER kommt der Anker nach.
+  const TOT = 7, LAUF = 12, VOLL = 36, ANKER = 44;
+  const finger = { id: null, ax: 0, ay: 0, x: 0, y: 0, zug: 0, ab: 0, erst: false, zweiter: false, spur: [] }, maus = { da: false, x: 0, y: 0, ms: -1e9, klick: null, stoesst: false }, tasten = new Set(), dreh = { w: null, ms: -1e9 };
+  let wunsch = null;
+  const allesLos = () => { finger.id = null; maus.da = maus.stoesst = false; maus.klick = null; tasten.clear(); dreh.w = null; wunsch = null; };
   const ortIm = (event) => { const r = (feld || host).getBoundingClientRect(); return [event.clientX - r.left, event.clientY - r.top]; };
-  // Die Richtung auf dem Bildschirm als ganze Zahl; die schräge Sicht ist eingerechnet.
-  const richtung = (dx, dy) => { const w = Math.atan2(dy / SEHY, dx); return ((Math.round(w / TAU * 1024) % 1024) + 1024) % 1024; };
-  function stosse(p, tick = 12) { if (handle(TU.STOSS, p)) { finger.wunsch = -1; return true; } if (state.phase === "spiel" && !state.endet) { finger.wunsch = p; finger.bis = state.S.tick + tick; } return false; }
-  // Nach jedem Schritt: Wartet noch ein Wunsch?
-  function wunschTakt() { if (finger.wunsch < 0) return; if (state.S.tick > finger.bis) { finger.wunsch = -1; return; } if (state.S.sperre === 0) { const p = finger.wunsch; finger.wunsch = -1; handle(TU.STOSS, p); } }
-  function fingerAn(id, x, y) { Object.assign(finger, { id, x, y, ax: x, ay: y, rx: 0, ry: 0, ms: performance.now() }); }
-  function fingerZug(id, x, y) {
-    if (finger.id !== id) return; const ms = performance.now(); if (ms - finger.ms > 110) { finger.rx = finger.ry = 0; } if (Math.hypot(x - finger.x, y - finger.y) > 1.5) finger.ms = ms; finger.x = x; finger.y = y;
-    const dx = x - finger.ax, dy = y - finger.ay, l = Math.hypot(dx, dy); if (l < 3) return;
-    // Noch derselbe Wisch: Der Anker läuft mit.
-    if ((finger.rx || finger.ry) && dx * finger.rx + dy * finger.ry > 0.6 * l) { finger.ax = x; finger.ay = y; return; }
-    if (l < WISCH) return; finger.ax = x; finger.ay = y; finger.rx = dx / l; finger.ry = dy / l; stosse(richtung(dx, dy));
+  // Die Richtung auf dem Bildschirm als Winkel der Welt; die schräge Sicht ist eingerechnet.
+  const winkelVon = (dx, dy) => Math.atan2(dy / SEHY, dx);
+  const richtung = (w, N = K.RICHT) => ((Math.round(w / TAU * N) % N) + N) % N;
+  // Vom Platz meiner Kuh zu einem Punkt auf dem Bild: [Winkel, Weg in Einheiten]
+  const zuPunkt = (x, y) => { const S = state.S, [wx, wy] = zuWelt(x, y + ZIELZ * SEHZ * view.s), dx = wx - S.ich.x, dy = wy - S.ich.y; return [Math.atan2(dy, dx), Math.hypot(dx, dy)]; };
+  // Wohin der Pfeil zeigt (Winkel der Welt), oder null
+  function zielt() {
+    if (finger.id !== null) return Math.hypot(finger.x - finger.ax, finger.y - finger.ay) >= TOT ? winkelVon(finger.x - finger.ax, finger.y - finger.ay) : null;
+    // Maus und Tasten zugleich: Wer mit der Maus stösst oder sie eben bewegt hat, zielt mit ihr.
+    if (maus.da && (!tasten.size || maus.stoesst || performance.now() - maus.ms < 1500)) { const [w, d] = zuPunkt(maus.x, maus.y); return d > 0.35 ? w : state.S.ich.w; }
+    return dreh.w;
   }
-  function fingerAus(id) { if (finger.id !== id) return; finger.id = null; }
+  // Ein Stoss ist verlangt. w() sagt, wohin – gefragt wird erst, wenn er wirklich kommt.
+  function verlange(w) { if (state.phase === "spiel" && !state.endet) wunsch = { w, bis: state.S.tick + 14 }; }
+  function fingerAn(id, x, y, erst = false) { Object.assign(finger, { id, x, y, ax: x, ay: y, zug: 0, ab: performance.now(), erst, zweiter: false, spur: [] }); }
+  function fingerZug(id, x, y) {
+    if (finger.id !== id) return; let dx = x - finger.ax, dy = y - finger.ay; const l = Math.hypot(dx, dy); finger.x = x; finger.y = y; finger.zug = Math.max(finger.zug, l);
+    if (l > ANKER) { finger.ax = x - dx / l * ANKER; finger.ay = y - dy / l * ANKER; dx = x - finger.ax; dy = y - finger.ay; }
+    finger.spur.push({ ms: performance.now(), dx, dy }); if (finger.spur.length > 24) finger.spur.shift();
+  }
+  function fingerAus(id, gilt = true) {
+    if (finger.id !== id) return; finger.id = null; if (!gilt || state.phase !== "spiel" || state.endet || finger.zweiter) return; const ms = performance.now();
+    if (finger.zug < TOT) { if (!finger.erst && ms - finger.ab < 260) { const { x, y } = finger; verlange(() => zuPunkt(x, y)[0]); } return; }
+    if (Math.hypot(finger.x - finger.ax, finger.y - finger.ay) < TOT) return;
+    // Der Stoss geht, wohin der Pfeil zeigt. Nur wer mit ruhigem Finger zielt, dem rollt er beim Abheben ein wenig weg: Da gilt das Mittel der letzten 60 ms.
+    const l = finger.spur.at(-1), neu = finger.spur.filter((p, i, a) => i === a.length - 1 || a[i + 1].ms > ms - 60), ruht = neu.every((p) => Math.hypot(p.dx - l.dx, p.dy - l.dy) < 7); let dx = l.dx * 0.01, dy = l.dy * 0.01;
+    // Jeder Ort zählt so viel, wie lange der Finger dort war.
+    if (ruht) neu.forEach((p, i) => { const k = (neu[i + 1]?.ms ?? ms) - Math.max(p.ms, ms - 60); dx += p.dx * k; dy += p.dy * k; });
+    const w = winkelVon(dx, dy); verlange(() => w);
+  }
+  function mausZug(x, y) { maus.da = true; maus.x = x; maus.y = y; maus.ms = performance.now(); }
+  function mausKlick(x, y) { mausZug(x, y); maus.klick = [x, y]; maus.stoesst = true; verlange(() => zuPunkt(maus.klick ? maus.klick[0] : maus.x, maus.klick ? maus.klick[1] : maus.y)[0]); }
   host.addEventListener("pointerdown", (event) => {
-    if (event.target.closest("button, a, input") || event.button > 0 || !canvas) return;
-    if (state.phase === "bereit") { if (!shell.live) { losGehts(); fingerAn(event.pointerId, ...ortIm(event)); } return; }
-    if (state.phase !== "spiel" || state.endet) return; fingerAn(event.pointerId, ...ortIm(event));
+    if (event.target.closest("button, a, input") || event.button > 0 || !canvas) return; const ort = ortIm(event), mitMaus = event.pointerType === "mouse", los = state.phase === "bereit";
+    if (los) { if (shell.live) return; losGehts(); } if (state.phase !== "spiel" || state.endet) return;
+    if (mitMaus) { if (los) mausZug(...ort); else mausKlick(...ort); return; }
+    maus.da = false; if (finger.id === null) { fingerAn(event.pointerId, ...ort, los); return; }
+    const w = zielt(); if (w !== null && finger.id !== event.pointerId) { finger.zweiter = true; verlange(() => zielt() ?? w); }
   });
-  window.addEventListener("pointermove", (event) => fingerZug(event.pointerId, ...ortIm(event)));
+  window.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "mouse") { if (state.phase === "spiel" && !state.endet) mausZug(...ortIm(event)); return; }
+    if (finger.id !== event.pointerId) return; const l = event.getCoalescedEvents?.() || []; for (const e of l.length ? l : [event]) fingerZug(event.pointerId, ...ortIm(e));
+  });
   window.addEventListener("pointerup", (event) => fingerAus(event.pointerId));
-  window.addEventListener("pointercancel", (event) => fingerAus(event.pointerId));
+  window.addEventListener("pointercancel", (event) => fingerAus(event.pointerId, false));
   window.addEventListener("blur", () => allesLos());
   host.addEventListener("contextmenu", (event) => { if (!event.target.closest("a, input")) event.preventDefault(); });
   const imFeld = () => { const tag = document.activeElement?.tagName; return tag === "INPUT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A"; };
-  // Pfeile oder WASD; zwei zugleich gehen schräg.
   const TASTE = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
   document.addEventListener("keydown", (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey || imFeld()) return; const r = TASTE[event.code], los = event.code === "Space" || event.code === "Enter"; if (!r && !los) return;
-    if (state.phase === "bereit" && !shell.live) { event.preventDefault(); if (event.repeat) return; losGehts(); } else if (state.phase !== "spiel") return;
-    event.preventDefault(); if (event.repeat || !r) return; tasten.add(event.code);
-    let x = 0, y = 0; for (const t of tasten) { x += TASTE[t][0]; y += TASTE[t][1]; } if (!x && !y) [x, y] = r; stosse(richtung(clamp(x, -1, 1), clamp(y, -1, 1)));
+    const neu = state.phase === "bereit" && !shell.live; if (neu) { event.preventDefault(); if (event.repeat) return; losGehts(); } else if (state.phase !== "spiel") return;
+    event.preventDefault(); if (event.repeat) return; if (r) tasten.add(event.code); else if (!neu) { maus.stoesst = false; const w = zielt() ?? state.S.ich.w; verlange(() => zielt() ?? w); }
   });
   document.addEventListener("keyup", (event) => tasten.delete(event.code));
+
+  // ---------------------------------------------------------------------------
+  // Die Hand und ihre Aufzeichnung
+  // ---------------------------------------------------------------------------
+  // Die Hand, wie sie gerade ist, in ganzen Zahlen: Sie gilt für die nächsten zwei Schritte und steht so in der Aufzeichnung.
+  // a: Richtung + 1, b: wie schnell (0: niemand lenkt, dann bleibt a stehen), c: ein Stoss – kern.schritt
+  const hand = { a: 0, b: 0, c: 0 };
+  function handLesen() {
+    const S = state.S, alt = hand.a, ms = performance.now(); let w = null, b = 0, tx = 0, ty = 0; hand.c = 0;
+    for (const t of tasten) { tx += TASTE[t][0]; ty += TASTE[t][1]; } tx = clamp(tx, -1, 1); ty = clamp(ty, -1, 1);
+    if (tx || ty) {
+      // Von einer Taste zur nächsten läuft sie einen kleinen Bogen; kehrt man um, geht es sofort zurück.
+      const ziel = winkelVon(tx, ty), ab = dreh.w === null || ms - dreh.ms > 250 ? 9 : kern.dreh(ziel, dreh.w); dreh.w = Math.abs(ab) > 2.2 ? ziel : dreh.w + clamp(ab, -0.4, 0.4); dreh.ms = ms; w = dreh.w; b = 1; if (!maus.stoesst && ms - maus.ms > 1500) maus.da = false;
+    } else if (finger.id !== null) { w = zielt(); b = (Math.hypot(finger.x - finger.ax, finger.y - finger.ay) - LAUF) / (VOLL - LAUF); }
+    else if (maus.da) {
+      // Nach dem Klick läuft sie dem Zeiger erst wieder nach, wenn er sich bewegt oder der Stoss vorbei ist.
+      if (maus.klick && !wunsch && (S.seit >= 30 || Math.hypot(maus.x - maus.klick[0], maus.y - maus.klick[1]) > 14)) maus.klick = null;
+      if (!maus.klick) { const [z, d] = zuPunkt(maus.x, maus.y); if (d > 0.1) { w = z; b = (d - 0.06) / 0.8; } }
+    }
+    // Ein Zittern um eine einzige Stufe (ein gutes halbes Grad) macht nur die Aufzeichnung länger.
+    b = w === null ? 0 : clamp(b, 0, 1) * K.STARK; if (w === null || Math.abs(b - hand.b) > 0.65) hand.b = Math.round(b);
+    if (w !== null) { const a = 1 + richtung(w, K.LENK), d = Math.abs(a - alt); if (!alt || (d > 1 && d < K.LENK - 1)) hand.a = a; }
+  }
+  // Vor jedem Schritt: Ist ein Stoss verlangt, und kann sie schon?
+  function stossHolen(i) { if (!wunsch) return; const S = state.S; if (S.tick > wunsch.bis) { wunsch = null; maus.klick = null; return; } if (S.sperre > 0 || hand.c) return; hand.c = 1 + richtung(wunsch.w()) + (i ? K.RICHT : 0); wunsch = null; }
+  const probe = { a: 0, b: 0, c: 0 };
+  // Aufgezeichnet wird am Ende der zwei Schritte: c mal 2, dazu 1, wenn hier Schluss war.
+  function meldeHand(aus) { probe.a = hand.a; probe.b = hand.b; probe.c = hand.c * 2 + (aus ? 1 : 0); gegner?.takt(state.punkte, probe); }
 
   // ---------------------------------------------------------------------------
   // Der Takt
@@ -1029,18 +1144,19 @@
   function spielTakt(dt) {
     const S = state.S; state.rest = Math.min(state.rest + dt * HZ, 12);
     while (state.rest >= 1 && !S.aus) {
-      state.rest -= 1; if (state.autopilot) for (const e of kern.pilot(S, state.autopilot)) if (kern.tu(S, e.art, e.p)) { meldeZug(e.art, e.p); nachSchritt(S); }
-      if (!S.aus) kern.schritt(S); nachSchritt(S); state.ms = S.tick * K.TAKT_MS; if (!S.aus) wunschTakt();
+      state.rest -= 1; const i = S.tick % K.EIN; if (i === 0) { if (state.autopilot) Object.assign(hand, kern.pilot(S, state.autopilot)); else handLesen(); } if (!state.autopilot) stossHolen(i);
+      kern.schritt(S, hand); nachSchritt(S);
+      if (S.aus || S.tick % K.EIN === 0) { state.ms = Math.ceil(S.tick / K.EIN) * K.EIN * K.TAKT_MS; meldeHand(S.aus); }
     }
     if (S.aus) state.rest = 0;
   }
   // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
   // laufe schon. Drei geprüfte Läufe, still vorgespult: Zu sehen ist er erst auf dem zweiten Kampfplatz.
-  const DEMO_SAATEN = [28, 39, 37], DEMO_S = 35, demoDa = (S) => S.gegend >= 1 && S.pause <= 0;
+  const DEMO_SAATEN = [61, 16, 50], DEMO_S = 35, demoDa = (S) => S.gegend >= 1 && S.pause <= 0;
   let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
-  function demoSchritt(D) { for (const e of kern.pilot(D.S, D.P)) kern.tu(D.S, e.art, e.p); kern.schritt(D.S); }
+  function demoSchritt(D) { if (D.S.tick % K.EIN === 0) Object.assign(D.H, kern.pilot(D.S, D.P)); kern.schritt(D.S, D.H); }
   function demoNeu() {
-    demoNr = (demoNr + 1) % DEMO_SAATEN.length; const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))), D = { S, P: kern.pilotNeu({ guete: "perfekt", saat }), rest: 0, bis: 0 };
+    demoNr = (demoNr + 1) % DEMO_SAATEN.length; const saat = DEMO_SAATEN[demoNr], S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(saat * 7919))), D = { S, P: kern.pilotNeu({ guete: "perfekt", saat }), rest: 0, bis: 0, H: { a: 0, b: 0, c: 0 } };
     for (let n = 0; n < 6000 && !S.aus && !demoDa(S); n += 1) demoSchritt(D);
     S.ereignis.length = 0; D.bis = S.tick + DEMO_S * 1000 / K.TAKT_MS; state.demo = D; anfang(S);
   }
@@ -1054,6 +1170,8 @@
     state.zeit += dt;
     if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt);
     else if (state.phase === "spiel" && !state.endet) { if (state.halt > 0) state.halt -= dt; else spielTakt(dt); }
+    // Nach dem Ende läuft die Uhr der Aufzeichnung weiter: So sieht man das Unglück beim Zuschauen so lange wie damals.
+    else if (state.phase === "spiel") { state.ms += dt * 1000; meldeHand(true); }
     const S = lauf(); if (S && !S.aus && !(state.halt > 0)) haltungTakt(S, dt); rausTakt(dt); teileTakt(dt); if (state.tafel) state.tafel.t += dt; if (state.wechsel && (state.wechsel.t += dt / 0.8) >= 1) state.wechsel = null; if (!state.demo) kulissenTakt(state.S);
   }
   function loop(now) { frame = window.requestAnimationFrame(loop); const dt = clamp((now - last) / 1000, 0, 0.1); last = now; messen(); takt(dt); zeichnen(); }
@@ -1063,30 +1181,26 @@
   // ---------------------------------------------------------------------------
   // Lautlos und ohne Bild nachrechnen (Spulen, verspätete Züge)
   function stummBis(f) { state.stumm = true; f(); state.stumm = false; anfang(state.S); state.punkte = state.S.punkte; shell.setCount(state.punkte); }
-  // Aus derselben Saat und denselben Handlungen entsteht Schritt für Schritt derselbe Lauf.
-  let zugListe = [], zugNaechster = 0, zugAnker = -1, zugErwartet = 0, gesehenBis = -Infinity;
-  function zugAuspacken(z) {
-    const nr = Math.floor(z.c / 8), art = z.c - nr * 8, a = z.a % STELLE, va = Math.floor(z.a / STELLE), l = [];
-    if (nr > zugErwartet && va) l.push({ nr: nr - 1, art: va % 8, a: a - Math.floor(va / 8), p: Math.floor(z.b / P24), t: z.t }); if (nr >= zugErwartet) { l.push({ nr, art, a, p: z.b % P24, t: z.t }); zugErwartet = nr + 1; } return l;
+  // Der Lauf entsteht Schritt für Schritt neu: aus der Saat und der Hand, die in der Aufzeichnung steht.
+  function zuschauSchritt(auf) {
+    const S = state.S, i = S.tick % K.EIN, P = K.EIN * K.TAKT_MS;
+    if (i === 0) { const o = auf.ort(Math.min((S.tick / K.EIN + 1) * P, auf.dauer)); if (o) { hand.a = Math.round(Number(o.a) || 0); hand.b = Math.round(Number(o.b) || 0); const c = Math.round(Number(o.c) || 0); hand.c = Math.floor(c / 2); hand.aus = c % 2 === 1; } }
+    kern.schritt(S, hand);
+    // Damals war hier Schluss, auch wenn es hier noch weiterginge (eine sehr lange Aufzeichnung ist dünner, oder die Zeit war um).
+    if (!S.aus && i === K.EIN - 1 && hand.aus) kern.ende(S, "zeit");
+    nachSchritt(S);
   }
-  function zuegeAnwenden() { const S = state.S; while (zugNaechster < zugListe.length && zugListe[zugNaechster].a <= S.tick) { const e = zugListe[zugNaechster]; zugNaechster += 1; if (e.art) { kern.tu(S, e.art, e.p); nachSchritt(S); } } }
-  function zuschauSchritt() { zuegeAnwenden(); if (!state.S.aus) kern.schritt(state.S); nachSchritt(state.S); }
   function zuschauenTakt() {
-    if (!zuschauer?.seit) return; const jetztMs = zuschauer.jetzt(); let spaet = false;
-    for (const z of zuschauer.seit(gesehenBis, Infinity)) { gesehenBis = z.t; for (const e of zugAuspacken(z)) { zugListe.push(e); if (e.a < state.S.tick) spaet = true; } }
-    // Kam ein Zug zu spät, wird der Lauf von vorn nachgerechnet.
-    if (spaet) stummBis(() => { zugListe.sort((x, y) => x.nr - y.nr); const bis = state.S.tick; state.S = kern.neuerLauf(state.S.W); state.endet = 0; zugNaechster = 0; while (state.S.tick < bis && !state.S.aus) zuschauSchritt(); });
-    while (zugAnker + 1 < zugListe.length && zugListe[zugAnker + 1].t <= jetztMs) zugAnker += 1;
-    // Live gut eine Sekunde hinterher: Ging ein Zug verloren, bringt ihn erst der nächste mit.
-    const anker = zugListe[zugAnker], verzug = zuschauer.live ? 66 : 2, genau = (anker ? anker.a + (jetztMs - anker.t) * (HZ / 1000) : jetztMs * (HZ / 1000)) - verzug, ziel = Math.floor(genau);
-    if (ziel - state.S.tick > 200) stummBis(() => { for (let n = 0; n < 60000 && state.S.tick < ziel - 60 && !state.S.aus; n += 1) zuschauSchritt(); });
-    for (let n = 0; n < 200 && state.S.tick < ziel && !state.S.aus; n += 1) zuschauSchritt();
-    state.rest = clamp(genau - ziel, 0, 1); if (zuschauer.weiter?.() === false && state.S.aus) kulissenAus();
+    const auf = zuschauer?.lauf; if (!auf?.ort) { zuschauer?.weiter(); return; }
+    const t = Math.min(zuschauer.zeit(), auf.dauer) / K.TAKT_MS, ziel = Math.floor(t + 1e-6);
+    if (ziel - state.S.tick > 200) stummBis(() => { for (let n = 0; n < 60000 && state.S.tick < ziel - 60 && !state.S.aus; n += 1) zuschauSchritt(auf); });
+    for (let n = 0; n < 200 && state.S.tick < ziel && !state.S.aus; n += 1) zuschauSchritt(auf);
+    state.rest = clamp(t - ziel, 0, 1); if (zuschauer.weiter() === false && state.S.aus) kulissenAus();
   }
   function zuschauenStarten() {
-    if (!zuschauer?.lauf || !zuschauer.seit) return;
+    if (!zuschauer?.lauf) return;
     startRun(); state.demo = null; state.phase = "zuschauen"; state.neuling = false; anfang(state.S); shell.setPhase("play");
-    gesehenBis = -Infinity; zugListe = []; zugNaechster = 0; zugAnker = -1; zugErwartet = 0; zuschauer.los?.(); kulissenAn(); zuschauenTakt();
+    zuschauer.los?.(); kulissenAn(); zuschauenTakt();
   }
 
   // ---------------------------------------------------------------------------
@@ -1094,29 +1208,34 @@
   // ---------------------------------------------------------------------------
   function losGehts() {
     if (state.phase !== "bereit") return; state.phase = "spiel"; state.demo = null; state.rest = 0; state.zeit = 0; anfang(state.S);
-    shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); kids()?.vibrate?.(8);
+    shell.setPhase("play"); gegner?.los(); kulissenAn(); kids()?.vibrate?.(8);
   }
   function startRun() {
     clearStep(); stopLoop(); kulissenAus(); shell.closeOverlay(); zufall.neu(); shell.setPhase("intro"); state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
-    Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, ms: 0, halt: 0, ruck: 0, jubel: 0, tafel: null, gezeigt: new Set(), wechsel: null, zugNr: 0, zugVor: null, stumm: false });
+    Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, ms: 0, halt: 0, ruck: 0, jubel: 0, tafel: null, gezeigt: new Set(), wechsel: null, stumm: false }); hand.a = hand.b = hand.c = 0; hand.aus = false;
     state.neuling = (Number(store.read()?.runs) || 0) < NEULING; if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {}); allesLos(); shell.setCount(0); gegner?.runde(); shell.clear();
-    promptEl = shell.el("p", "cm-prompt rku-prompt", PROMPT); shell.play.append(promptEl, buildPlatz()); view.cssW = 0; messen(); anfang(state.S);
+    promptEl = shell.el("p", "cm-prompt rku-prompt", prompt()); shell.play.append(promptEl, buildPlatz()); view.cssW = 0; messen(); anfang(state.S);
     last = performance.now(); frame = window.requestAnimationFrame(loop);
   }
   function zaehleHoch(ziel) {
     const zahlEl = host.querySelector(".cm-result-score"); if (!zahlEl) return; if (ruhig() || ziel <= 1) { zahlEl.textContent = String(ziel); return; } const dauer = Math.min(900, 200 + ziel * 4), start = performance.now(); zahlEl.textContent = "0";
     const weiter = (now) => { if (!zahlEl.isConnected) return; const k = Math.min(1, (now - start) / dauer); zahlEl.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) window.requestAnimationFrame(weiter); }; window.requestAnimationFrame(weiter);
   }
-  // Der Satz vor dem Start: die ganze Regel.
-  const PROMPT = "Wisch und stoss die anderen aus dem Ring. Scharrt eine, greift sie gleich an – dann stoss ihr entgegen!";
+  // Der Satz vor dem Start: die ganze Regel, mit dem Handgriff dieses Geräts.
+  const beruehrt = window.matchMedia?.("(pointer: coarse)");
+  const prompt = () => `${beruehrt?.matches ? "Ziehen lenkt, Loslassen stösst zu." : "Sie folgt dem Zeiger, ein Klick stösst zu."} Wirf alle aus dem Ring! Scharrt eine, greift sie gleich an: Stoss ihr entgegen!`;
   // Woran es lag: derselbe Grund, den man im Bild sieht.
   const GRUND = { zeit: "", rutsch: "Ins Leere gestossen und hinausgerutscht", prall: "An gesenkten Hörnern abgeprallt", kante: "Die Kante ist weggebrochen", kuh0: "Von der Jungen hinausgestossen", kuh1: "Von einer Eringerin hinausgestossen", kuh2: "Von der Schweren hinausgestossen", kuh3: "Von der Schlauen hinausgestossen", kuh4: "Von den Zwillingen hinausgestossen", kuh5: "Von der Sturen hinausgestossen", kuh6: "Von der Königin hinausgestossen" };
   function finish() {
     if (state.phase === "zuschauen" || state.phase === "ende") return; clearStep(); stopLoop(); kulissenAus();
     // Im Live-Modus endet die Runde auch, wenn die Zeit des Abends um ist.
-    if (state.phase === "spiel" && !state.S.aus) { kern.tu(state.S, TU.SCHLUSS, 0); meldeZug(TU.SCHLUSS); state.S.ereignis.length = 0; state.grund = "zeit"; state.dauer = state.S.tick * K.TAKT_MS / 1000; }
+    if (state.phase === "spiel") {
+      if (!state.S.aus) { kern.ende(state.S, "zeit"); state.S.ereignis.length = 0; state.grund = "zeit"; state.dauer = state.S.tick * K.TAKT_MS / 1000; state.ms = Math.ceil(state.S.tick / K.EIN) * K.EIN * K.TAKT_MS; meldeHand(true); }
+      // Die Aufzeichnung reicht bis zur Tafel, auch wenn das Gerät am Schluss stockte.
+      state.ms = Math.max(state.ms, (state.dauer + endeDauer(state.grund)) * 1000); meldeHand(true);
+    }
     state.phase = "ende"; allesLos(); const S = state.S, punkte = S.punkte; state.punkte = punkte;
-    const geist = aufnahme?.ende(gegner?.ende(punkte) || null) || null;
+    const geist = gegner?.ende(punkte) || null;
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
     shell.showResult({
       label: "Punkte", points: punkte,
@@ -1136,8 +1255,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "cowFight", fassung: "z1", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "cowFight", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "cowFight", fassung: "h1", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "cowFight", host, art: "tempo", fassung: "h1", zufall, uhr: () => state.ms }) || null;
   startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });
@@ -1147,7 +1266,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappRingkuh = {
-    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, zuBild, zuWelt, anfang, schluss, RAUS, UMWELT, welt, maleKuh, richtung,
+    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, maus, mausZug, mausKlick, zielt, hand, zuBild, zuWelt, anfang, schluss, RAUS, UMWELT, welt, maleKuh, richtung,
     bereit: () => Boolean(g && view.cssW > 0),
     // Der eingebaute Pilot spielt ({ guete, saat }) oder die Hände (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },

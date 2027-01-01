@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-01-11";
+export const FASSUNG = "2027-01-01-12";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -827,7 +827,7 @@ export const SPIELE = [
   {
     seite: "ringkuh", spiel: "cowFight", page: "ringkuh", js: "ringkuh.js",
     titel: "Ringkuh", buehne: { id: "rku-stage", klasse: "cm-stage rku-stage" },
-    text: "Ringkuh: Kuhkampf im Wallis, und du bist die Kuh – ein Wisch, und du rammst mit gesenkten Hörnern los. Stoss die anderen aus dem Ring, bevor sie dich hinausstossen. Wer scharrt, greift gleich an. Alle fünf Kämpfe kommt die Königin.",
+    text: "Ringkuh: Kuhkampf im Wallis, und du bist die Kuh – du läufst frei durch den Ring, zielst und rammst mit gesenkten Hörnern. Stoss die anderen hinaus, bevor sie dich hinausstossen. Wer scharrt, greift gleich an. Alle fünf Kämpfe kommt die Königin.",
     baut: "die Arena in den Walliser Alpen, die Eringerkühe mit ihren Glocken und das Publikum rundherum",
   },
   {
@@ -863,7 +863,7 @@ export const SPIELE = [
   {
     seite: "laserpunkt", spiel: "laserCat", page: "laserpunkt", js: "laserpunkt.js",
     titel: "Laserpunkt", buehne: { id: "lsp-stage", klasse: "cm-stage lsp-stage" },
-    text: "Laserpunkt: Dein Finger ist der rote Punkt, und die Katze jagt ihn – lass los, und sie springt genau dorthin und räumt ab, was auf dem Weg steht. Ein Sprung macht einmal Lärm, egal wie viel dabei herunterfällt. Wird es zu laut, wacht jemand auf.",
+    text: "Laserpunkt: Dein Finger ist der rote Punkt, und die Katze jagt ihn – lass los, und sie springt genau dorthin und fegt alles weg. Jeder Sprung kostet einen Laserpunkt. Hohe Schränke kippen, was fällt, reisst mit, und wer den besten Weg sieht, räumt ein ganzes Zimmer mit zwei oder drei Punkten leer.",
     baut: "die Wohnung bei Nacht, die Regale voller Vasen und die Katze, die dem Punkt nachjagt",
   },
   {
