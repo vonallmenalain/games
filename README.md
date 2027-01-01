@@ -12313,7 +12313,41 @@ nicht, ist die Runde aus, und das Foto füllt das Bild, zeigt ihn und nennt ihn:
 
 ### Kofferraum (Januar 2027)
 
-**Kofferraum** (`kofferraum.js`, `carTrunk`) PLATZHALTER
+**Kofferraum** (`kofferraum.js`, `carTrunk`) ist Ferienbeginn auf einem Parkplatz
+vor dem Bahnübergang: Ein Auto nach dem andern setzt rückwärts heran, das Gepäck
+liegt davor und muss hinein. Ziehen legt ein Stück in die nächsten freien Felder
+(sein Schatten zeigt, wohin), antippen dreht es, im Auto wie draussen; ein zweiter
+Finger dreht, was man gerade trägt. Am Computer drehen auch die rechte Maustaste,
+das Mausrad und R, die Leertaste macht den Deckel zu. Was nicht passt, geht an
+seinen Platz zurück.
+
+- **Es geht immer genau auf.** Das Gepäck entsteht rückwärts: `zerlegen` teilt den
+  Kofferraum in Stücke aus 1 bis 8 Feldern, höchstens zwei davon ganz klein.
+- **Der Deckel:** Randvoll geht er von selbst zu. Ab halb voll hängt ein
+  Anhänger «ZU» daran, dann darf man ihn antippen und verzichten.
+- **Punkte:** randvoll die Zahl der Felder mal die Tafel des Platzwarts, ×2 bis
+  ×9. Jeder randvolle hebt sie um eins, jeder andere halbiert die Serie. Nicht
+  voll zählt n³ / alle², also fast nichts. Das Nummernschild zeigt laufend, was es
+  jetzt gäbe.
+- **Die Schlange ist die Uhr.** Auf der Strasse haben sechs Autos Platz, das
+  siebte steht auf dem Gleis, und der Zug kommt. Am Anfang stellt sich alle
+  7 Sekunden eines hinten an, nach zwei Minuten alle 3,7, nach vier alle 1,8 (`PAUSE`).
+- **Abwechslung:** zwölf Autos mit verschieden geschnittenen Kofferräumen
+  (Radkästen, Ersatzrad, Trennwand, schlafende Katze), die ersten neun gesetzt;
+  der Dackel springt nach 5,5 Sekunden wieder heraus, und manchmal bringt ein
+  Kind noch etwas nach. Alle drei Autos wechselt die Jahreszeit und mit ihr das
+  Gepäck (`DING`): Sommer, Herbst, Winter, Frühling, Mitternacht.
+- **Lernkurve** (Median des Piloten): Neuling 55 s und 120 Punkte, geübt 74 s und
+  310, Könner 113 s und 1500, fast perfekt knapp 4 Minuten und 8200. Blinde
+  Muster kommen auf weniger als die Hälfte des Neulings.
+- **Bild:** Alles ist im Canvas gezeichnet und wird einmal vorgemalt: das Gepäck
+  (`MAL`, in Feldern gerechnet, das Licht kommt auch gedreht von oben links), die
+  Autos von hinten (`heckBild`, `deckelBild`) und von der Seite (`seitenBild`),
+  die fünf Landschaften (`landMalen`). Was ruht, liegt samt Schatten als ein Bild
+  da (`ruheBild`). Hochkant liegt das Gepäck unter dem Auto, quer links und
+  rechts; `auslegen` nimmt den grössten Massstab, bei dem nichts übereinanderliegt.
+- **Aufzeichnung:** Züge LEGEN, DREHEN, NEHMEN und ZU. Was noch in der Hand ist,
+  steht nicht darin.
 
 ### Stosszeit (Januar 2027)
 

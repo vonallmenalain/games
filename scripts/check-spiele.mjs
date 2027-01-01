@@ -39680,7 +39680,7 @@ try {
       ["schneeballschlacht", "LernappSchneeballschlacht", 14, "st.S.platz === 0 && st.S.punkte === 0"],
       ["gruppenfoto", "LernappGruppenfoto", 20, "st.S.nr === 1"],
       ["hochwasser", "LernappHochwasser", 12, "true"],
-      ["kofferraum", "LernappKofferraum", 12, "true"],
+      ["kofferraum", "LernappKofferraum", 30, "st.S.nr === 1 && st.S.auto.drin === 0 && st.S.warten === 2"],
       ["stosszeit", "LernappStosszeit", 50, "st.S.n === 4"],
       ["wunderkerzen", "LernappWunderkerzen", 45, "true"], ["zapping", "LernappZapping", 25, "!st.tag"],
     ];
@@ -40131,15 +40131,100 @@ try {
   // Hochwasser: Ende.
 
   // --- 4g139. Kofferraum ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Ziehen legt das Gepäck in den Kofferraum, antippen dreht es; randvoll geht
+  // der Deckel von selbst zu, ab halb voll auf Wunsch. Geprüft: dass es immer
+  // aufgeht, die Regeln einzeln am Kern (Blech, Trennwand, Deckel, Punkte,
+  // Serie, Schlange, Dackel, Nachzügler, Gleis), dass auf jedem Bildschirm
+  // jedes Stück zu sehen und zu greifen ist, und die Hand: Finger, zweiter
+  // Finger, Maus und Tasten.
   {
-    await kernSpiel({
+    const { kern, rein } = await kernSpiel({
       pfad: "kofferraum", name: "Kofferraum", id: "carTrunk", global: "LernappKofferraum", vor: "kfr", art: "z", fassung: "z1",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
-      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => [] }, blindAnteil: 1,
+      kurve: { neuling: [35, 75], geuebt: [55, 100], koenner: [85, 160] },
+      // Ohne Plan: gar nichts, sofort zu, immer das erste Ding, oder irgendeines irgendwohin
+      blind: {
+        nichts: () => () => [], sofortZu: () => () => [{ art: 4, p: 0 }],
+        dasErste: (nr, kern) => { let w = 30; return (S) => { w -= 1; if (w > 0) return []; w = 60; if (kern.halbVoll(S)) return [{ art: 4, p: 0 }]; const { stuecke, art } = S.auto; for (let i = 0; i < stuecke.length; i += 1) if (!stuecke[i].drin && !stuecke[i].ab) for (let y = 0; y < art.h; y += 1) for (let x = 0; x < art.w; x += 1) if (kern.gehtRein(S, i, x, y)) return [{ art: 1, p: i + 16 * x + 256 * y }]; return []; }; },
+        irgendwie: (nr, kern) => { const z = kern.wuerfel(nr * 31); let w = 30; return (S) => { w -= 1; if (w > 0) return []; w = 75; const { stuecke, art } = S.auto, frei = stuecke.map((q, i) => i).filter((i) => !stuecke[i].drin && !stuecke[i].ab), wo = []; for (const i of frei) for (let y = 0; y < art.h; y += 1) for (let x = 0; x < art.w; x += 1) if (kern.gehtRein(S, i, x, y)) wo.push(i + 16 * x + 256 * y); if (wo.length) return [{ art: 1, p: wo[Math.floor(z() * wo.length)] }]; return kern.halbVoll(S) ? [{ art: 4, p: 0 }] : frei.length ? [{ art: 2, p: frei[0] }] : []; }; },
+      }, blindAnteil: 0.55, laeufe: 25,
     });
+    const { K, TU, F, FORM, AUTO, A } = kern, neu = (nr = 3) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 7919 + 13))); S.naechstes = 1e9; return S; };
+    const lauf = (S, n) => { const l = []; for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S); l.push(...S.ereignis); S.ereignis.length = 0; } return l; };
+    // Genau dieses Auto mit genau diesem Gepäck: [Form, Drehung]
+    const auto = (S, name, sachen) => { const a = AUTO[A[name]]; S.auto = { a: A[name], art: a, karte: kern.karteZu(a), stuecke: sachen.map(([f, r = 0, ab = 0]) => ({ f: F[f], r, drin: false, x: 0, y: 0, lr: r, lx: 0, ly: 0, ab, sitzt: 0, bild: 1 })), drin: 0, farbe: 1, ferien: 0, seit: 0 }; S.ereignis.length = 0; return S; };
+    const legen = (S, i, x, y) => kern.tu(S, TU.LEGEN, i + 16 * x + 256 * y);
+    // Es geht immer genau auf: 20 Welten, je 30 Autos.
+    { let falsch = 0, viele = 0, autos = new Set(), einser = 0, alle = 0, gleich = 0, vor = -1; for (let nr = 1; nr <= 20; nr += 1) { const S = neu(nr); for (let k = 0; k < 30; k += 1) { const A0 = S.auto, K0 = kern.karteZu(A0.art); let n = 0; for (const q of A0.stuecke) { if (!kern.passt(A0.art, K0, q.f, q.lr, q.lx, q.ly)) falsch += 1; for (const [u, v] of FORM[q.f][q.lr].z) { K0[(q.ly + v) * A0.art.w + q.lx + u] = 1; n += 1; } alle += 1; if (q.f === F.E1) einser += 1; } if (n !== A0.art.zellen || K0.includes(0)) falsch += 1; viele = Math.max(viele, A0.stuecke.length); autos.add(A0.art.n); if (k > 9 && A0.a === vor) gleich += 1; vor = A0.a; kern.vorfahren(S); } }
+      pruefe(falsch === 0 && viele <= 9 && autos.size === AUTO.length && einser / alle < 0.2 && gleich < 12, `Kofferraum: Das Gepäck geht nicht immer genau auf, oder die Autos gleichen sich: ${JSON.stringify({ falsch, viele, autos: autos.size, einser: einser / alle, gleich })}`); }
+    // Sanft: die ersten Autos sind klein und nichts liegt verdreht. Später drängt es.
+    { const S = neu(5), n1 = S.auto.stuecke.length, gerade = S.auto.stuecke.every((q) => q.r === q.lr); const p = [0, 30, 60, 100, 160, 240].map(kern.pauseZu); pruefe(n1 === 3 && gerade && S.auto.art.zellen === 9 && p.every((x, i) => !i || x < p[i - 1]) && p[0] >= 400 && p[5] >= 60, `Kofferraum: Der Anfang ist nicht sanft, oder die Schlange wächst nicht immer schneller: ${JSON.stringify({ n1, gerade, p })}`); }
+    // Blech, Rand, belegt, Trennwand: dort geht nichts hinein.
+    { const S = auto(neu(), "oldtimer", [["I2"], ["I2"], ["E1"]]), a = [legen(S, 0, 0, 0), legen(S, 0, 4, 1), legen(S, 0, 1, 0), legen(S, 1, 2, 0), legen(S, 1, 3, 0), legen(S, 1, 0, 1)], W = auto(neu(), "camper", [["I2"]]), b = [legen(W, 0, 2, 0), legen(W, 0, 3, 0)];
+      pruefe(JSON.stringify([a, b]) === "[[false,false,true,false,false,true],[false,true]]" && S.auto.drin === 4, `Kofferraum: Ein Stück liegt auf Blech, im anderen oder durch die Trennwand: ${JSON.stringify([a, b])}`); }
+    // Unter halb voll geht der Deckel nicht zu; dann zählt es wenig, randvoll das Vielfache. Die Serie steigt und halbiert sich.
+    { const S = auto(neu(), "klein", [["I3"], ["I3"], ["I3"]]), w = []; legen(S, 0, 0, 0); w.push(kern.tu(S, TU.ZU, 0)); legen(S, 1, 0, 1); w.push(kern.wert(S)); legen(S, 2, 0, 2); w.push(S.punkte, S.voll, S.serie, S.nr, S.warten); auto(S, "klein", [["I3"], ["I3"], ["I3"]]); for (let i = 0; i < 3; i += 1) legen(S, i, 0, i); w.push(S.punkte); auto(S, "klein", [["I3"], ["I3"], ["I3"]]); legen(S, 0, 0, 0); legen(S, 1, 0, 1); w.push(kern.tu(S, TU.ZU, 0), S.punkte, S.serie, S.weg, S.voll, S.liegen, S.teile.voll + S.teile.halb);
+      pruefe(JSON.stringify(w) === "[false,2,18,1,1,2,1,45,true,47,1,3,2,1,47]", `Kofferraum: Deckel, Punkte oder Serie stimmen nicht: ${JSON.stringify(w)}`); }
+    // Wieder heraus, und gedreht wird draussen wie drinnen.
+    { const S = auto(neu(), "kombi", [["I3"], ["L4"], ["E1"]]), w = [legen(S, 0, 0, 1), kern.tu(S, TU.DREHEN, 0), S.auto.stuecke[0].drin, S.auto.stuecke[0].r, S.auto.drin, kern.tu(S, TU.NEHMEN, 0), S.auto.drin, kern.tu(S, TU.NEHMEN, 0), kern.tu(S, TU.DREHEN, 1), S.auto.stuecke[1].r]; for (let i = 0; i < 3; i += 1) kern.tu(S, TU.DREHEN, 1); w.push(S.auto.stuecke[1].r, S.auto.karte.reduce((a, b) => a + b, 0));
+      pruefe(JSON.stringify(w) === "[true,true,true,1,3,true,0,false,true,1,0,0]", `Kofferraum: Herausnehmen oder Drehen stimmt nicht: ${JSON.stringify(w)}`);
+      const E = auto(neu(), "winzling", [["I3"], ["I2"], ["E1"]]); legen(E, 0, 0, 0); legen(E, 1, 0, 1); const ok = kern.tu(E, TU.DREHEN, 0); pruefe(ok && !E.auto.stuecke[0].drin && E.auto.stuecke[0].r === 1 && E.auto.drin === 2, `Kofferraum: Was gedreht keinen Platz hat, liegt danach nicht draussen: ${JSON.stringify([ok, E.auto.drin])}`); }
+    // Der Dackel springt nach einer Weile wieder hinaus; den Nachzügler kann man erst nehmen, wenn er da ist.
+    { const S = auto(neu(), "stadt", [["HUND"], ["R6"], ["I3", 0, K.NACH]]); legen(S, 0, 0, 0); const frueh = legen(S, 2, 0, 1), a = lauf(S, K.HUND - 2).map((e) => e.art), drin = S.auto.stuecke[0].drin, b = lauf(S, 3).map((e) => e.art), spaet = legen(S, 2, 0, 1); pruefe(!frueh && a.join() === "liegt,nach" && drin && b.join() === "hund" && !S.auto.stuecke[0].drin && spaet, `Kofferraum: Dackel oder Nachzügler stimmen nicht: ${JSON.stringify([frueh, a, drin, b, spaet])}`); }
+    // Die Schlange: sechs haben Platz, das siebte steht auf dem Gleis, und genau dieses nennt die Tafel.
+    { const gruende = new Set(); let ok = true; for (let nr = 1; nr <= 30; nr += 1) { const S = neu(nr); S.naechstes = 1; S.nr += nr; kern.artZu(S, S.nr); S.warten = K.PLATZ - 1; const art = AUTO[kern.artZu(S, S.nr + K.PLATZ + 1).a].n, l = lauf(S, 1).map((e) => e.art); ok &&= l.join() === "hinten" && !S.aus && S.warten === K.PLATZ; S.naechstes = 1; lauf(S, 1); ok &&= S.aus && S.grund === art && S.warten === K.PLATZ + 1; gruende.add(S.grund); } pruefe(ok && gruende.size >= 8, `Kofferraum: Das Ende kommt nicht beim siebten Wartenden, oder es ist immer dasselbe Auto: ${[...gruende].join(", ")}`); }
+    // Auch der beste Pilot kommt ans Ende, und die Teile geben die Punkte.
+    { const P = kern.pilotNeu({ guete: "perfekt", saat: 4 }), S = rein(3, (s) => kern.pilot(s, P)); pruefe(S.aus && S.tick / 60 < 300 && S.teile.voll + S.teile.halb === S.punkte && S.nr > 40, `Kofferraum: Auch der beste Pilot kommt nie ans Ende, oder die Teile geben nicht die Punkte: ${JSON.stringify([S.tick, S.punkte, S.teile])}`); }
+
+    // Auf jedem Bildschirm: das Auto unter der Leiste, alles Gepäck ganz im Bild, keines auf dem anderen, jedes gross genug.
+    {
+      const { kontext, seite } = await neueSeite({ width: 390, height: 664 }); await seite.goto(`${BASIS}/kofferraum`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappKofferraum?.bereit?.(), null, { timeout: 30000 });
+      for (const [width, height, mind] of [[390, 664, 31], [320, 568, 25], [844, 390, 27], [1440, 900, 54], [768, 1024, 54]]) {
+        await seite.setViewportSize({ width, height }); await seite.waitForTimeout(120);
+        const m = await seite.evaluate(() => {
+          const G = window.LernappKofferraum, { kern } = G, v = G.view, m = { zelle: 1e9, rand: 1e9, leiste: 1e9, unten: 1e9, quer: 0, autos: 0 }; G.messen();
+          for (let nr = 1; nr <= 5; nr += 1) { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 7919 + 13))); for (let k = 0; k < 24; k += 1) { const O = G.stelle(S.auto.art), l = G.auslegen(O, S.auto.stuecke), c = O.c * l.gs; m.autos += 1; m.zelle = Math.min(m.zelle, c); m.leiste = Math.min(m.leiste, O.ty - 2.1 * O.c - v.frei); m.unten = Math.min(m.unten, v.cssH - O.ty - (O.h + 0.9) * O.c);
+            const q = S.auto.stuecke.map((s, i) => { const F0 = kern.FORM[s.f][s.r]; return [l.heim[i].x - F0.w * c / 2, l.heim[i].y - F0.h * c / 2, F0.w * c, F0.h * c]; }); for (const [x, y, b, h] of q) m.rand = Math.min(m.rand, x, y - G.L.y0, v.cssW - x - b, v.cssH - y - h);
+            for (let i = 0; i < q.length; i += 1) for (let j = 0; j < i; j += 1) if (q[i][0] < q[j][0] + q[j][2] && q[j][0] < q[i][0] + q[i][2] && q[i][1] < q[j][1] + q[j][3] && q[j][1] < q[i][1] + q[i][3]) m.quer += 1; kern.vorfahren(S); } } return m;
+        });
+        pruefe(m.zelle >= mind && m.rand >= 0 && m.leiste >= 0 && m.unten >= 0 && m.quer === 0, `Kofferraum: Auf ${width} × ${height} ist etwas zu klein, verdeckt oder nicht im Bild: ${JSON.stringify(m)}`);
+      }
+      await kontext.close();
+    }
+
+    // Die Hand auf dem Handy: ziehen, antippen, zurücklegen, zweiter Finger, Deckel
+    const bereit = async (viewport) => { const { kontext, seite } = await neueSeite(viewport); await seite.goto(`${BASIS}/kofferraum`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappKofferraum?.bereit?.(), null, { timeout: 30000 }); await seite.evaluate(() => { window.LernappKofferraum.halte(3); document.querySelector(".cm-bar-left .cm-icon-again").click(); });
+      const stand = () => seite.evaluate(() => { const G = window.LernappKofferraum, { S } = G.state, r = document.querySelector(".kfr-canvas").getBoundingClientRect(), O = G.B.O; return { phase: G.state.phase, nr: S.nr, punkte: S.punkte, weg: S.weg, drin: S.auto.drin, c: O.c, deckel: [r.left + O.tx + O.w * O.c / 2, r.top + O.ty - 1.4 * O.c], st: S.auto.stuecke.map((q, i) => { const F0 = G.kern.FORM[q.f][q.r], n = F0.z.reduce((a, b) => (Math.hypot(b[0] + 0.5 - F0.w / 2, b[1] + 0.5 - F0.h / 2) < Math.hypot(a[0] + 0.5 - F0.w / 2, a[1] + 0.5 - F0.h / 2) ? b : a)), g = q.drin ? 1 : G.B.gs, ziel = G.kern.FORM[q.f][q.lr]; return { r: q.r, drin: q.drin, x: r.left + G.B.st[i].x + (n[0] + 0.5 - F0.w / 2) * O.c * g, y: r.top + G.B.st[i].y + (n[1] + 0.5 - F0.h / 2) * O.c * g, mx: r.left + G.B.st[i].x, h: F0.h * O.c, zx: r.left + O.tx + (q.lx + ziel.w / 2) * O.c, zy: r.top + O.ty + (q.ly + ziel.h / 2) * O.c }; }) }; });
+      // Kein neues Auto hinten, solange geprüft wird, und dieses Auto jetzt
+      const nimm = async (k) => { await seite.evaluate((n) => { const G = window.LernappKofferraum, { S } = G.state; S.naechstes = 1e8; while (S.nr < n) G.kern.vorfahren(S); S.ereignis.length = 0; G.autoNeu(S, true); }, k); await seite.waitForTimeout(250); }; return { kontext, seite, stand, nimm }; };
+    {
+      const { kontext, seite, stand, nimm } = await bereit({ width: 320, height: 568 }), cdp = await kontext.newCDPSession(seite), finger = (type, ...p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p.map(([x, y], id) => ({ x, y, id })) }), ruhe = (ms = 260) => seite.waitForTimeout(ms);
+      const tippen = async (x, y) => { await finger("touchStart", [x, y]); await finger("touchEnd"); await ruhe(); };
+      // Zum Ziel: Das Stück schwebt über dem Finger, also liegt der Finger darunter.
+      const ziehen = async (q, zx, zy, los = true) => { const y1 = zy + q.h / 2 + 32, x1 = zx + (q.x - q.mx); await finger("touchStart", [q.x, q.y]); for (let i = 1; i <= 6; i += 1) await finger("touchMove", [q.x + (x1 - q.x) * i / 6, q.y + (y1 - q.y) * i / 6]); await ruhe(60); if (los) { await finger("touchEnd"); await ruhe(); } return [x1, y1]; };
+      // Der erste Tipp beginnt nur, auch wenn er ein Stück trifft.
+      const q0 = (await stand()).st[0]; await tippen(q0.x, q0.y); const a = await stand(); await nimm(3);
+      const b = await stand(); await ziehen(b.st[0], b.st[0].mx + 2, 300 + 140); const c = await stand(); pruefe(a.phase === "spiel" && a.st[0].r === q0.r && a.drin === 0 && c.drin === 0 && Math.abs(c.st[0].x - b.st[0].x) < 3, `Kofferraum: Der erste Tipp dreht schon, oder was danebenliegt, geht nicht an seinen Platz zurück: ${JSON.stringify([a.phase, a.st[0].r, c.drin])}`);
+      const gerade = async () => { for (let n = 0; n < 24; n += 1) { const s = await stand(), i = await seite.evaluate(() => { const G = window.LernappKofferraum; return G.state.S.auto.stuecke.findIndex((q) => !q.drin && !G.kern.gleich(q.f, q.r, q.lr)); }); if (i < 0) return n; await tippen(s.st[i].x, s.st[i].y); } return 99; }, mal = await gerade(), d = await stand(); await ziehen(d.st[1], d.st[1].zx, d.st[1].zy); const e = await stand();
+      pruefe(mal > 0 && mal < 13 && e.drin > 0 && e.st[1].drin && Math.hypot(e.st[1].mx - e.st[1].zx) < 3, `Kofferraum: Antippen dreht nicht, oder Ziehen legt es nicht dorthin, wo sein Schatten war: ${JSON.stringify({ mal, drin: e.drin, st: e.st[1] })}`);
+      // Aus dem Kofferraum wieder heraus, und der zweite Finger dreht es unterwegs.
+      const [x1, y1] = await ziehen(e.st[1], 160, 440, false), f = await stand(); await finger("touchStart", [x1, y1], [60, 300]); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [{ x: 60, y: 300, id: 1 }] }); await ruhe(80); const g1 = await stand(); await finger("touchEnd"); await ruhe(); const h = await stand();
+      pruefe(f.drin === 0 && !f.st[1].drin && g1.st[1].r === (e.st[1].r + 1) % 4 && h.drin === 0, `Kofferraum: Herausnehmen oder der zweite Finger geht nicht: ${JSON.stringify([f.drin, e.st[1].r, g1.st[1].r, h.drin])}`);
+      // Der Deckel: leer bleibt er offen, ab halb voll geht er zu. Und das nächste Auto lässt sich sofort beladen.
+      await tippen(...h.deckel); const zu0 = await stand(); await gerade(); for (let i = 0; i < 4 && (await stand()).drin < 6; i += 1) { const s = await stand(); if (!s.st[i].drin) await ziehen(s.st[i], s.st[i].zx, s.st[i].zy); } const voll = await stand(); await finger("touchStart", voll.deckel); await finger("touchEnd"); const zu1 = await stand();
+      pruefe(zu0.weg === 0 && voll.drin >= 6 && voll.drin < 12 && zu1.weg === 1 && zu1.punkte > 0 && zu1.nr === 4, `Kofferraum: Der Deckel geht halb leer zu oder halb voll nicht: ${JSON.stringify([zu0.weg, voll.drin, zu1.weg, zu1.punkte, zu1.nr])}`);
+      await ruhe(40); await nimm(4); await gerade(); const s = await stand(); await ziehen(s.st[0], s.st[0].zx, s.st[0].zy); const t = await stand(); pruefe(t.weg === 2 && t.nr === 5, `Kofferraum: Randvoll schliesst der Deckel nicht von selbst: ${JSON.stringify([s.st.length, t.weg, t.nr])}`);
+      await kontext.close();
+    }
+    // Am Computer: Maus, rechte Taste, Rad, R und die Leertaste
+    {
+      const { kontext, seite, stand, nimm } = await bereit({ width: 1280, height: 720 }); await seite.keyboard.press("Space"); await nimm(3); const a = await stand(), i = a.st.findIndex((q) => !q.drin); await seite.mouse.move(a.st[i].x, a.st[i].y); const r = [a.st[i].r], lies = async () => r.push((await stand()).st[i].r);
+      await seite.mouse.click(a.st[i].x, a.st[i].y); await lies(); await seite.mouse.click(a.st[i].x, a.st[i].y, { button: "right" }); await lies(); await seite.mouse.wheel(0, 120); await seite.waitForTimeout(200); await lies(); await seite.keyboard.press("KeyR"); await lies();
+      pruefe(a.phase === "spiel" && r.slice(1).every((x, k) => x === (r[k] + 1) % 4), `Kofferraum: Klick, rechte Taste, Rad und R drehen nicht je einmal: ${r.join(", ")}`);
+      for (let k = 0; k < 4; k += 1) { let s = await stand(); if (s.nr !== 3 || s.drin >= 6) break; for (let n = 0; n < 4; n += 1) { const ok = await seite.evaluate((j) => { const G = window.LernappKofferraum, q = G.state.S.auto.stuecke[j]; return G.kern.gleich(q.f, q.r, q.lr); }, k); if (ok) break; s = await stand(); await seite.mouse.move(s.st[k].x, s.st[k].y); await seite.keyboard.press("KeyR"); await seite.waitForTimeout(200); } s = await stand(); const q = s.st[k]; await seite.mouse.move(q.x, q.y); await seite.mouse.down(); await seite.mouse.move(q.x + 40, q.y - 30, { steps: 3 }); await seite.mouse.move(q.zx + (q.x - q.mx) / 1, q.zy + (q.y - (q.y)) , { steps: 5 }); await seite.waitForTimeout(40); await seite.mouse.up(); await seite.waitForTimeout(200); }
+      const b = await stand(); await seite.keyboard.press("Space"); const c = await stand(); pruefe(b.drin >= 6 && c.weg === 1 && c.punkte > 0, `Kofferraum: Mit der Maus gelegt und mit der Leertaste geschlossen geht nicht: ${JSON.stringify([b.drin, c.weg, c.punkte])}`);
+      await kontext.close();
+    }
   }
   // Kofferraum: Ende.
 

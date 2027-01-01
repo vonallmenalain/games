@@ -893,8 +893,8 @@ export const SPIELE = [
   {
     seite: "kofferraum", spiel: "carTrunk", page: "kofferraum", js: "kofferraum.js",
     titel: "Kofferraum", buehne: { id: "kfr-stage", klasse: "cm-stage kfr-stage" },
-    text: "Kofferraum: Ferienbeginn, und alles muss ins Auto – schieb das Gepäck hinein, dreh es, bis es passt, und Deckel zu. Halb leer geht es schnell, randvoll gibt es viel mehr Punkte. Aber die nächsten Autos warten schon, und die Schlange darf nicht zu lang werden.",
-    baut: "den Parkplatz vor den Ferien, die Autos mit offenem Kofferraum und das ganze Gepäck",
+    text: "Kofferraum: Ferienbeginn, und alles muss ins Auto – zieh das Gepäck hinein, dreh es, bis es passt, und Deckel zu. Halb voll geht es schnell, randvoll gibt es viel mehr Punkte. Aber hinten stellen sich immer mehr Autos an, und die Schlange darf nicht bis aufs Gleis reichen.",
+    baut: "den Parkplatz vor dem Bahnübergang, die Autos mit offenem Kofferraum und das ganze Gepäck",
   },
   {
     seite: "stosszeit", spiel: "liftRush", page: "stosszeit", js: "stosszeit.js",
