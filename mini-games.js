@@ -554,7 +554,8 @@
     // Loch: Ein Loch im Boden, das mit jedem Bissen wächst, von der Milchkanne bis zum Wolkenkratzer, so
     // lange die Erde bebt; jeder Bissen verlängert das Beben (three.js, eigene Bilder, Modelle und Klänge in loch/).
     sinkhole: 9,
-    // Rundlauf: PLATZHALTER tableRun
+    // Rundlauf: je Schlag 1 (hoch) bis 4 (flach), mal die Hitze des Ballwechsels, genau getroffen doppelt; je Hinauswurf 10,
+    // an jedem Ort 5 mehr; allein am Tisch 5, 10, 15 … Nur wenige kommen über 3000.
     tableRun: 9,
     // Laserpunkt: PLATZHALTER laserCat
     laserCat: 9,

@@ -39898,15 +39898,90 @@ try {
   }
 
   // --- 4g133. Rundlauf ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Sechs rennen um den Tisch. An jedem Ende steht man an, und steht drüben niemand, kommt der eigene Ball zu einem
+  // selbst. Drücken holt aus, Loslassen schlägt: kurz flach, lang hoch. Geprüft: Lernkurve und blinde Muster, die Regeln
+  // am Kern (Punkte, zu früh, zu lang, Hechtsprung, zu zweit, allein, Kerze), echte Finger, Maus und Tasten, und ob auf
+  // kleinen Bildschirmen Tisch, Ball und die eigene Figur ganz im Bild sind.
   {
+    const quelle = readFileSync(path.join(WURZEL, "rundlauf.js"), "utf8"), kern = new Function(`${quelle.slice(quelle.indexOf("// KERN-ANFANG"), quelle.indexOf("// KERN-ENDE"))}; return kern;`)(), { K, TU, HZ } = kern;
+    // Schlagen, sobald der Ball da ist (davor: so viele Sekunden zu früh), mit fester Haltezeit
+    const immer = (halten, davor = 0) => () => (S) => { const B = S.ball; if (S.holt) return B && B.an === 0 && B.t >= B.T - davor ? [{ art: TU.SCHLAG, p: 0 }] : []; return B && B.an === 0 && !B.kerze && S.sperre <= 0 && B.t >= B.T - davor - halten ? [{ art: TU.HOLEN, p: 0 }] : []; };
+    const takt = (n, h) => () => (S) => (S.tick % n === 0 ? [{ art: TU.HOLEN, p: 0 }] : S.tick % n === h ? [{ art: TU.SCHLAG, p: 0 }] : []);
     await kernSpiel({
       pfad: "rundlauf", name: "Rundlauf", id: "tableRun", global: "LernappRundlauf", vor: "rdl", art: "z", fassung: "z1",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      kurve: { neuling: [16, 42], geuebt: [35, 75], koenner: [65, 130], perfekt: [110, 260] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => [] }, blindAnteil: 1,
+      blind: { nichts: () => () => [], hämmern: takt(8, 3), halbeSekunde: takt(30, 5), dreiviertelSekunde: takt(45, 6), jedeSekunde: takt(60, 6), langeHalten: takt(70, 26) }, blindAnteil: 0.6,
     });
+
+    // Ein Lauf mit eigener Hand; stopp(S, e) hält an (e: was eben geschah)
+    const spiele = (nr, steuer, stopp = () => false, n = 20000) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr))), alles = []; for (let i = 0; i < n && !S.aus; i += 1) { for (const e of steuer(S) || []) kern.tu(S, e.art, e.p); if (!S.aus) kern.schritt(S); alles.push(...S.ereignis); const halt = S.ereignis.some((e) => stopp(S, e)); S.ereignis.length = 0; if (halt) break; } return { S, alles }; };
+    const mein = (r) => r.alles.filter((e) => e.art === "klack" && e.id === 0), nach = (S, e) => e.art === "punkte";
+    // Kurz ist flach und gibt mehr als hoch; genau getroffen zählt doppelt; der hohe Ball ist länger unterwegs.
+    const flach = [1, 2, 3, 4].map((nr) => spiele(nr, immer(0.06)(), nach)), hoch = [1, 2, 3, 4].map((nr) => spiele(nr, immer(0.42)(), nach)), schief = [1, 2, 3, 4].map((nr) => spiele(nr, immer(0.06, 0.1)(), nach));
+    pruefe(flach.every((r, i) => mein(r)[0]?.h < 0.05 && mein(hoch[i])[0]?.h > 0.75 && r.S.punkte >= 2 * hoch[i].S.punkte && hoch[i].S.ball.T > r.S.ball.T * 1.4),
+      `Rundlauf: Kurz getippt fliegt nicht flach und schnell, oder hoch gibt gleich viele Punkte: ${JSON.stringify(flach.map((r, i) => [mein(r)[0]?.h, r.S.punkte, r.S.ball?.T, mein(hoch[i])[0]?.h, hoch[i].S.punkte, hoch[i].S.ball?.T]))}`);
+    pruefe(flach.every((r, i) => mein(r)[0].sauber && !mein(schief[i])[0].sauber && r.S.punkte === 2 * schief[i].S.punkte), `Rundlauf: Genau getroffen zählt nicht doppelt: ${JSON.stringify(flach.map((r, i) => [r.S.punkte, schief[i].S.punkte]))}`);
+    // Viel zu früh geht ins Leere und kostet noch nichts; zu lange ausgeholt ist es aus, und wer nichts tut, verschläft.
+    const frueh = spiele(1, (() => { let n = 0; const gut = immer(0.06)(); return (S) => { n += 1; return n === 20 ? [{ art: TU.HOLEN, p: 0 }] : n === 24 ? [{ art: TU.SCHLAG, p: 0 }] : n > 24 ? gut(S) : []; }; })(), nach);
+    const lang = spiele(1, (S) => (S.ball?.an === 0 && !S.holt ? [{ art: TU.HOLEN, p: 0 }] : [])), nichts = spiele(1, () => []);
+    pruefe(frueh.alles.some((e) => e.art === "luft") && frueh.S.punkte > 0 && lang.S.grund === "lang" && nichts.S.grund === "nichts", `Rundlauf: Zu früh, zu lang oder gar nicht geschlagen hat nicht die richtige Folge: ${JSON.stringify([frueh.S.punkte, lang.S.grund, nichts.S.grund])}`);
+    // Zu zweit kommt jeder zweite Ball von einem selbst, allein jeder; der Gewinn wächst um fünf, und eine Kerze bringt fünf Neue an einen andern Ort.
+    const wege = { selbst: 0, falsch: 0, kerzen: 0, solo: [], orte: 0 };
+    for (let nr = 1; nr <= 12; nr += 1) {
+      const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 7919 + 13))), P = kern.pilotNeu({ guete: "perfekt", saat: nr + 1 });
+      while (!S.aus && S.tick < 9000) {
+        for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); if (!S.aus) kern.schritt(S);
+        for (const e of S.ereignis) {
+          if (e.art === "klack" && S.ball && !S.ball.kerze && !S.ball.netz) { const erster = S.Q[S.ball.zu][0]; if (S.ball.an !== (S.Q[S.ball.zu].length ? erster : e.id)) wege.falsch += 1; if (e.id === 0 && S.ball.an === 0) wege.selbst += 1; }
+          if (e.art === "punkte" && e.solo && !e.kerze) wege.solo.push(e.n / (5 * e.solo * (e.sauber ? 2 : 1)));
+          if (e.art === "ort") { wege.kerzen += 1; if (S.L.length !== 6 || S.bank.length || S.ort !== e.ort) wege.falsch += 1; }
+        }
+        S.ereignis.length = 0;
+      }
+      wege.orte = Math.max(wege.orte, S.ort);
+    }
+    pruefe(wege.falsch === 0 && wege.selbst > 50 && wege.kerzen >= 12 && wege.orte >= 3 && wege.solo.length > 30 && wege.solo.every((x) => x === 1), `Rundlauf: Der Ball kommt nicht zum Nächsten in der Reihe, allein stimmen die Punkte nicht, oder die Kerze führt nicht weiter: ${JSON.stringify({ ...wege, solo: wege.solo.length, daneben: wege.solo.filter((x) => x !== 1).slice(0, 5) })}`);
+    // Jemand fliegt auch ohne Zutun hinaus, und flache Bälle werfen mehr hinaus als hohe.
+    const wuerfe = (halten) => { let n = 0, s = 0; for (let nr = 1; nr <= 30; nr += 1) { const r = spiele(nr * 31, immer(halten)(), (S) => S.allein); n += r.S.raus; s += r.S.schlaege; } return n / Math.max(1, s); };
+    const je = [wuerfe(0.06), wuerfe(0.42)]; pruefe(je[0] > je[1] * 1.5, `Rundlauf: Flache Bälle werfen nicht mehr Leute hinaus als hohe: ${JSON.stringify(je)}`);
+
+    // Echte Finger, Maus und Tasten: Drücken holt sofort aus, Loslassen schlägt.
+    const { kontext, seite } = await neueSeite({ width: 390, height: 664 }, { handy: true });
+    await seite.goto(`${BASIS}/rundlauf`, { waitUntil: "load" });
+    await seite.waitForFunction(() => window.LernappRundlauf?.bereit?.(), null, { timeout: 30000 });
+    const start = await seite.evaluate(() => { const G = window.LernappRundlauf, D = G.state.demo, p = document.querySelector(".rdl-prompt").getBoundingClientRect(); return { demo: Boolean(D && D.S.ort > 0 && !D.S.aus), satz: [Math.round(p.top), Math.round(p.bottom)], hoehe: innerHeight, oben: Math.round(G.view.oben) }; });
+    pruefe(start.demo && start.satz[0] > start.oben && start.satz[1] <= start.hoehe, `Rundlauf: Vor dem Start ist keine laufende Runde zu sehen, oder der Satz steht nicht ganz im Bild: ${JSON.stringify(start)}`);
+    const eingaben = await seite.evaluate(() => {
+      const G = window.LernappRundlauf, st = G.state, feld = document.querySelector(".rdl-canvas"), aus = {}; G.stopLoop();
+      const zeige = (art, typ) => (typ === "pointerdown" ? feld : window).dispatchEvent(new PointerEvent(typ, { pointerId: 3, pointerType: art, button: 0, clientX: 190, clientY: 400, bubbles: true }));
+      const taste = (typ) => document.dispatchEvent(new KeyboardEvent(typ, { key: " ", code: "Space", bubbles: true, cancelable: true }));
+      const neu = () => { G.halte(4); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); document.activeElement?.blur?.(); };
+      for (const art of ["touch", "mouse", "taste"]) {
+        const ab = () => (art === "taste" ? taste("keydown") : zeige(art, "pointerdown")), auf = () => (art === "taste" ? taste("keyup") : zeige(art, "pointerup"));
+        neu(); ab(); const los = st.phase, gleich = st.S.holt; auf(); const S = st.S; let n = 0; while (!S.aus && n < 900 && !(S.ball && S.ball.an === 0 && S.ball.t >= S.ball.T - 0.1)) { G.takt(1 / 60); n += 1; }
+        ab(); const holt = S.holt; for (let i = 0; i < 6; i += 1) G.takt(1 / 60); const vorher = st.punkte; auf(); const nachher = S.holt; G.takt(1 / 60); aus[art] = [los, gleich, holt, nachher, vorher, S.punkte > 0, st.punkte === S.punkte];
+      }
+      // Wird der Finger weggenommen (Anruf, Wischen), wird nicht geschlagen.
+      neu(); zeige("touch", "pointerdown"); zeige("touch", "pointercancel"); G.takt(1 / 60); aus.weg = [st.S.holt, st.S.versuch ?? 0];
+      return aus;
+    });
+    pruefe(["touch", "mouse", "taste"].every((a) => JSON.stringify(eingaben[a]) === '["spiel",true,true,false,0,true,true]') && eingaben.weg[0] === false, `Rundlauf: Finger, Maus oder Leertaste holen nicht sofort aus oder schlagen nicht beim Loslassen: ${JSON.stringify(eingaben)}`);
+    // Tisch, eigene Figur und Ball sind immer ganz zu sehen, auf jedem Bildschirm und überall auf dem Weg.
+    const sicht = [];
+    for (const [width, height] of [[390, 664], [320, 568], [844, 390], [1440, 900]]) {
+      await seite.setViewportSize({ width, height }); await seite.waitForTimeout(80);
+      sicht.push(await seite.evaluate(() => {
+        const G = window.LernappRundlauf, K = G.K; G.messen(); const v = G.view, B = document.querySelector(".rdl-canvas").getBoundingClientRect(), r = { b: v.cssW, raus: 0, klein: 99, figur: 0, tisch: 0 };
+        for (const x of [-K.BREIT, K.BREIT]) for (const y of [-K.LANG, K.LANG]) { const [px, py] = G.zuBild(x, y, K.TISCH); if (!(px >= 4 && px <= B.width - 4 && py >= v.oben && py <= B.height - 4)) r.tisch += 1; }
+        for (const seite of [0, 1]) for (let w = 0; w <= 1; w += 0.05) { const o = G.wegOrt(seite, w), X = o.x, Y = o.y, [kx, ky] = G.zuBild(X, Y, 1.25), [, fy] = G.zuBild(X, Y, 0); r.klein = Math.min(r.klein, Math.round(fy - ky)); if (!(kx >= 8 && kx <= B.width - 8 && fy <= B.height && ky >= 0)) r.raus += 1; }
+        for (const y of [-K.LANG - 0.2, K.LANG + 0.2]) { const [, py] = G.zuBild(0, y, 1.35); if (!(py >= v.oben * 0.6)) r.figur += 1; }
+        return r;
+      }));
+    }
+    pruefe(sicht.every((r) => r.raus === 0 && r.tisch === 0 && r.figur === 0 && r.klein >= 38), `Rundlauf: Auf einem Bildschirm sind Tisch, Ball oder die eigene Figur nicht ganz zu sehen oder zu klein: ${JSON.stringify(sicht)}`);
+    await kontext.close();
   }
   // Rundlauf: Ende.
 

@@ -5044,7 +5044,8 @@ h2 {
   backdrop-filter: blur(10px) saturate(1.3);
   text-shadow: none;
 }
-.rdl-stage .rdl-prompt { top: calc(var(--cm-oben) + 8px); }
+/* Der Satz steht unten: Oben schlagen die anderen auf. */
+.rdl-stage .rdl-prompt { top: auto; bottom: calc(10px + var(--safe-bottom, 0px)); }
 .rdl-stage:not([data-phase="intro"]) .rdl-prompt { opacity: 0; }
 .rdl-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
 .rdl-feld { width: 100%; background: #1f3a36; }

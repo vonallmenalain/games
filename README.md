@@ -12214,7 +12214,40 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
 
 ### Rundlauf (Januar 2027)
 
-**Rundlauf** (`rundlauf.js`, `tableRun`) PLATZHALTER
+**Rundlauf** (`rundlauf.js`, `tableRun`) ist der Pingpong-Rundlauf vom Pausenplatz:
+Sechs rennen um den Tisch, jeder schlägt einmal und rennt ans andere Ende. Die
+eigene Figur ist die rote, sonst trägt niemand Rot.
+
+- **Steuerung:** Drücken holt aus, Loslassen schlägt (Finger, Maus, Leertaste;
+  wo man drückt, ist gleich). Kurz getippt fliegt der Ball flach und schnell,
+  länger gehalten hoch. Gerannt wird von selbst, immer gleich schnell. Zu früh
+  geschlagen geht ins Leere und darf wiederholt werden; wer noch unterwegs ist
+  und rechtzeitig loslässt, trifft im Hechtsprung.
+- **Die eine Regel, aus der alles folgt:** An jedem Ende steht man an. Steht
+  drüben niemand mehr, kommt der eigene Ball zu einem selbst. Zu zweit ist das
+  jeder zweite Schlag, allein jeder – dann reicht ein flacher Ball nicht mehr zum
+  Hinüberrennen. Von sechs Kindern bis zum Spiel gegen sich selbst braucht es
+  darum keine weitere Regel.
+- **Punkte:** je Schlag 1 (ganz hoch) bis 4 (flach), mal die Hitze des
+  Ballwechsels, genau getroffen doppelt; je Hinauswurf 10, an jedem Ort 5 mehr;
+  allein 5, 10, 15 … Die Tafel zeigt die drei Teile einzeln.
+- **Kerze:** Wer allein ganz lange ausholt, schlägt den Ball in die Wolken. Er
+  kommt an einem andern Ort herunter, bei den nächsten fünf: Pausenplatz, Badi
+  (Pfützen bremsen den Ball), Dorffest (Wind, man sieht ihn an den Lampions),
+  Turnhalle, Pausenplatz bei Flutlicht (das Licht fällt manchmal aus),
+  Altersheim. Danach von vorn, schneller. Allein weiterzuspielen gibt mehr Punkte, wird aber
+  mit jedem Ball schneller.
+- **Die andern** schlagen verschieden: normal, als Schmetterer (flach und hart),
+  mit Anschnitt (der Ball bleibt nach dem Aufsprung liegen) oder gemächlich hoch.
+  Wer hoch schlagen will, geht sichtbar tief in die Knie.
+- **Der Kern** rechnet 60 Schritte in der Sekunde und hält nie an. Das kurze
+  Kleben des Balls am Schläger beim Treffer gibt es nur im Bild (`ballLage`),
+  sonst liefe beim Zuschauen etwas anderes als beim Spielen.
+- **Das Bild** ist von Hand gezeichnet: eine eigene Lochkamera (`pw`, `pk`),
+  hochkant der Länge nach, quer von der Seite; Figuren aus Gelenken mit Haltungen
+  (`haltungSpiel`, `haltungEnde`, `haltungAb`). Die Orte sind vorgemalt
+  (`bildVon`), bewegt wird nur, was sich bewegt.
+- **Startbilder:** `node scripts/filme-aufnehmen.mjs --standbild rundlauf`.
 
 ### Laserpunkt (Januar 2027)
 
