@@ -40731,9 +40731,10 @@ try {
       // Gemessen am grossen Bildschirm: Auf dem kleinsten ist ein Kind 20 Bildpunkte hoch, da misst man vor allem Linien.
       await seite.setViewportSize({ width: 1440, height: 900 }); await seite.waitForFunction(() => window.LernappStosszeit.view.s > 80, null, { timeout: 10000 }); await seite.waitForTimeout(300);
       const comic = await seite.evaluate(() => {
-        const { BILD, DING, FIGUR, LOOKS, KLEID, figur, lookVon } = window.LernappStosszeit.bogen, raus = [], rgb = KLEID.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))), A = BILD.get("leute"), T = BILD.get("teile");
+        const { BILD, DING, FIGUR, LOOKS, KLEID, SPRITE, figur, lookVon } = window.LernappStosszeit.bogen, raus = [], rgb = KLEID.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))), A = BILD.get("leute"), T = BILD.get("teile");
         for (const [name, [x, y, w, h]] of Object.entries(DING)) if (x < 0 || y < 0 || x + w > T.naturalWidth || y + h > T.naturalHeight) raus.push(name);
         FIGUR.forEach((F, L) => { if (F.length !== 72) raus.push(`Figur ${L}: ${F.length}`); for (let i = 0; i < 72; i += 6) if (F[i] + F[i + 2] > A.naturalWidth || F[i + 1] + F[i + 3] > A.naturalHeight || Math.abs(F[i + 5] - F[i + 3]) > 12 || F[i + 4] < F[i + 2] * 0.2 || F[i + 4] > F[i + 2] * 0.8) raus.push(`Figur ${L}/${i / 6}`); });
+        SPRITE.clear(); // nichts mehr in der Grösse des Bildschirms davor
         const falsch = [], blass = []; for (const L of LOOKS) {
           const rot = []; for (let pose = 0; pose < 5; pose += 1) { const c = figur(L, 0, pose).c, d = c.getContext("2d").getImageData(0, 0, c.width, Math.round(c.height * 0.45)).data; let n = 0, alle = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { alle += 1; if (d[i] > 120 && d[i + 1] < d[i] * 0.5 && d[i + 2] < d[i] * 0.5) n += 1; } rot.push(n / alle); }
           if (Math.min(rot[3], rot[4]) < Math.max(rot[0], rot[1], rot[2]) + 0.1) blass.push([L.nr, ...rot.map((x) => Math.round(x * 100))]);

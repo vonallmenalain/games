@@ -550,7 +550,7 @@
   // Nur die Teile auflegen, die nicht hinter dem Haus liegen, Bildpunkt auf Bildpunkt
   const auflegen = (c, teile, ab = 0) => { const d = view.dpr; for (const [x, y, w, h] of teile) { const o = Math.max(y, ab), u = y + h - o; if (w > 0 && u > 0) g.drawImage(c, x, o, w, u, x / d, o / d, w / d, u / d); } };
   function wolkenMalen() {
-    const z = mwuerfel(3), e = clamp(view.cssW / 7, 50, 130) * 2.2; wolken = [0, 1, 2, 3].map((i) => ({ name: `wolke${i}`, w: e * (0.6 + z() * 0.45), x: z(), y: 0.03 + 0.3 * ((i * 0.37) % 1), v: 3 + z() * 4 }));
+    const z = mwuerfel(3), e = clamp(Math.min(view.cssW / 7, view.cssH / 7.5), 50, 130) * 2.2; wolken = [0, 1, 2, 3].map((i) => ({ name: `wolke${i}`, w: e * (0.6 + z() * 0.45), x: z(), y: 0.03 + 0.3 * ((i * 0.37) % 1), v: 3 + z() * 4 }));
     sterne = Array.from({ length: 60 }, () => [z(), z() * 0.75, 0.5 + z() * 0.9, z() * 6]);
   }
   // teile: die Rechtecke (in Bildpunkten), in denen man nach draussen sieht
