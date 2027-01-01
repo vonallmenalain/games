@@ -5072,10 +5072,10 @@ h2 {
   backdrop-filter: blur(10px) saturate(1.3);
   text-shadow: none;
 }
-/* Der Satz steht nie vor dem Traum: hochkant oben im Zimmer, quer im Flur
-   daneben (planen() in laserpunkt.js gibt den Ort). */
+/* Der Satz steht nie vor den Laserpunkten im Vorrat: hochkant oben im Zimmer,
+   quer im Zimmer daneben (satzOrt() in laserpunkt.js gibt den Ort). */
 .lsp-stage .lsp-prompt { top: var(--lsp-satz-y, 200px); left: var(--lsp-satz-x, 50%); width: max-content; max-width: min(44ch, var(--lsp-satz-b, calc(100% - 24px))); }
-/* Hochkant stehen die Gegner über dem Bett, nicht vor den Schafen. */
+/* Hochkant stehen die Gegner im Dach, über den Laserpunkten. */
 @media (max-width: 900px) and (orientation: portrait) {
   .lsp-stage .gs-leiste { top: calc(var(--safe-top) + 64px); }
   .lsp-stage .gs-leiste:not([data-drei]) { justify-content: flex-start; }
