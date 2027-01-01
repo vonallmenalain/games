@@ -556,7 +556,8 @@
     sinkhole: 9,
     // Rundlauf: PLATZHALTER tableRun
     tableRun: 9,
-    // Laserpunkt: PLATZHALTER laserCat
+    // Laserpunkt: Der Finger führt den roten Punkt, beim Loslassen springt die Katze hin und fegt alles vom Regal, was
+    // auf der Linie steht. Ein Sprung macht einmal Lärm, egal wie viel fällt; nebenan laufen die Schafe aus dem Traum.
     laserCat: 9,
     // Kreisel: PLATZHALTER roundabout
     roundabout: 9,

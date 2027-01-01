@@ -1496,7 +1496,31 @@
     "rundlauf.ende": { s: "rdl-ende" },
     // === Rundlauf: Klangplätze – Ende ===
     // === Laserpunkt: Klangplätze – Anfang ===
+    "laserpunkt.porzellan": { s: "lsp-porzellan" },
+    "laserpunkt.glas": { s: "lsp-glas" },
+    "laserpunkt.ton": { s: "lsp-ton" },
+    "laserpunkt.holz": { s: "lsp-holz" },
+    "laserpunkt.blech": { s: "lsp-blech" },
+    "laserpunkt.papier": { s: "lsp-papier" },
+    "laserpunkt.gummi": { s: "lsp-gummi" },
+    "laserpunkt.farbe": { s: "lsp-farbe" },
+    "laserpunkt.leuchter": { s: "lsp-leuchter" },
+    "laserpunkt.sprung": { s: "lsp-sprung" },
+    "laserpunkt.landung": { s: "lsp-landung" },
+    "laserpunkt.krallen": { s: "lsp-krallen" },
+    "laserpunkt.miau": { s: "lsp-miau" },
+    "laserpunkt.schnattern": { s: "lsp-schnattern" },
+    "laserpunkt.schnarchen": { s: "lsp-schnarchen" },
+    "laserpunkt.murmeln": { s: "lsp-murmeln" },
+    "laserpunkt.schaf": { s: "lsp-schaf" },
+    "laserpunkt.tuch": { s: "lsp-tuch" },
+    "laserpunkt.kugel": { s: "lsp-kugel" },
+    "laserpunkt.bellen": { s: "lsp-bellen" },
+    "laserpunkt.wecker": { s: "lsp-wecker" },
+    "laserpunkt.klirr": { s: "lsp-klirr" },
+    "laserpunkt.zimmer": { s: "lsp-zimmer" },
     "laserpunkt.ende": { s: "lsp-ende" },
+    "laserpunkt.nacht": { s: "a-grillen", schleife: true },
     // === Laserpunkt: Klangplätze – Ende ===
     // === Kreisel: Klangplätze – Anfang ===
     "kreisel.ende": { s: "ksl-ende" },
@@ -3470,7 +3494,30 @@
     "rdl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
     // === Rundlauf: erzeugte Klänge – Ende ===
     // === Laserpunkt: erzeugte Klänge – Anfang ===
-    "lsp-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    "lsp-porzellan": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); ton(190 * h, t, { f2: 88, gleit: 0.05, a: 0.001, r: 0.09, laut: 0.5 }); rausch(t, { dauer: 0.07, f: 2300 * h, f2: 1100, q: 0.7, a: 0.0008, r: 0.06, laut: 0.55 }); [620, 985, 1490, 2170].forEach((f, i) => ton(f * h, t + 0.004, { a: 0.0008, r: 0.13 - i * 0.022, laut: 0.16 - i * 0.03 })); let s = t + 0.05; for (let i = 0; i < 7; i += 1) { const f = (980 + Math.random() * 1500) * h; ton(f, s, { a: 0.0008, r: 0.045, laut: 0.11 * (1 - i * 0.1) }); rausch(s, { dauer: 0.016, f: f * 1.2, q: 1.6, a: 0.0006, r: 0.014, laut: 0.2 * (1 - i * 0.1) }); s += 0.022 + Math.random() * 0.045; } },
+    "lsp-glas": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); ton(230 * h, t, { f2: 110, gleit: 0.04, a: 0.001, r: 0.07, laut: 0.4 }); rausch(t, { dauer: 0.06, f: 3000 * h, f2: 1700, q: 0.8, a: 0.0008, r: 0.05, laut: 0.45 }); [840, 1330, 2090, 2870].forEach((f, i) => ton(f * h, t + 0.003, { a: 0.0008, r: 0.2 - i * 0.035, laut: 0.14 - i * 0.03 })); let s = t + 0.04; for (let i = 0; i < 9; i += 1) { const f = (1350 + Math.random() * 1700) * h; ton(f, s, { a: 0.0008, r: 0.07, laut: 0.09 * (1 - i * 0.08) }); s += 0.016 + Math.random() * 0.04; } },
+    "lsp-ton": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.94 + Math.random() * 0.12); ton(150 * h, t, { f2: 68, gleit: 0.07, a: 0.001, r: 0.14, laut: 0.6 }); rausch(t, { dauer: 0.11, typ: "lowpass", f: 1500 * h, f2: 420, a: 0.001, r: 0.1, laut: 0.6 }); [310, 475, 720].forEach((f, i) => ton(f * h, t + 0.003, { typ: "triangle", a: 0.0008, r: 0.07 - i * 0.015, laut: 0.24 - i * 0.05 })); let s = t + 0.06; for (let i = 0; i < 5; i += 1) { ton((430 + Math.random() * 520) * h, s, { typ: "triangle", a: 0.0008, r: 0.035, laut: 0.18 * (1 - i * 0.14) }); rausch(s, { dauer: 0.022, f: 1100 * h, q: 1, a: 0.0006, r: 0.02, laut: 0.2 }); s += 0.03 + Math.random() * 0.05; } },
+    "lsp-holz": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); [[0, 1, 1], [0.13, 1.16, 0.55], [0.21, 0.94, 0.3]].forEach(([d, k, l]) => { ton(178 * h * k, t + d, { f2: 120 * h * k, gleit: 0.04, a: 0.001, r: 0.09, laut: 0.55 * l }); ton(412 * h * k, t + d, { typ: "triangle", a: 0.0008, r: 0.045, laut: 0.28 * l }); rausch(t + d, { dauer: 0.03, f: 900 * h * k, q: 1, a: 0.0006, r: 0.026, laut: 0.42 * l }); }); },
+    "lsp-blech": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); [[0, 1], [0.17, 0.55], [0.28, 0.32], [0.35, 0.18]].forEach(([d, l], n) => { [262, 431, 688, 1040, 1530].forEach((f, i) => ton(f * h * (1 + n * 0.03), t + d, { a: 0.0008, r: 0.34 * (0.5 + l * 0.5) - i * 0.045, laut: (0.24 - i * 0.04) * l })); ton(140 * h, t + d, { f2: 90, gleit: 0.03, a: 0.001, r: 0.06, laut: 0.35 * l }); rausch(t + d, { dauer: 0.03, f: 1900 * h, q: 0.8, a: 0.0006, r: 0.026, laut: 0.35 * l }); }); },
+    "lsp-papier": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.94 + Math.random() * 0.12); [0, 0.075, 0.16].forEach((d, i) => { ton((118 - i * 9) * h, t + d, { f2: 58, gleit: 0.06, a: 0.0015, r: 0.1, laut: 0.55 - i * 0.14 }); rausch(t + d, { dauer: 0.06, typ: "lowpass", f: 1300 * h, f2: 420, a: 0.001, r: 0.055, laut: 0.45 - i * 0.1 }); }); rausch(t + 0.16, { dauer: 0.16, f: 1500, f2: 850, q: 0.9, a: 0.02, r: 0.12, laut: 0.14 }); },
+    "lsp-gummi": (t, o) => { const h = Number(o?.hoehe) || 1; ton(150 * h, t, { f2: 92, gleit: 0.05, a: 0.001, r: 0.07, laut: 0.34 }); [[0.01, 1, 1], [0.2, 1.12, 0.6], [0.34, 1.2, 0.3]].forEach(([d, k, l]) => { ton(430 * h * k, t + d, { typ: "triangle", f2: 690 * h * k, gleit: 0.045, a: 0.006, h: 0.03, r: 0.05, laut: 0.34 * l }); ton(436 * h * k, t + d, { typ: "sawtooth", f2: 700 * h * k, gleit: 0.045, a: 0.006, h: 0.02, r: 0.05, laut: 0.16 * l, tief: 1500 }); }); },
+    "lsp-farbe": (t, o) => { const h = Number(o?.hoehe) || 1; ton(210 * h, t, { f2: 72, gleit: 0.09, a: 0.002, r: 0.12, laut: 0.55 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 1700, f2: 260, a: 0.002, r: 0.17, laut: 0.55 }); [0.07, 0.12, 0.19].forEach((d, i) => ton((260 + i * 90) * h, t + d, { f2: (470 + i * 120) * h, gleit: 0.03, a: 0.002, r: 0.035, laut: 0.2 })); },
+    "lsp-leuchter": (t, o) => { const h = (Number(o?.hoehe) || 1) * 0.94; ton(96, t, { f2: 44, gleit: 0.14, a: 0.001, r: 0.3, laut: 0.7 }); rausch(t, { dauer: 0.22, f: 1700, f2: 700, q: 0.5, a: 0.001, r: 0.2, laut: 0.6 }); [208, 331, 497, 742].forEach((f, i) => ton(f * h, t, { a: 0.001, r: 0.7 - i * 0.12, laut: 0.18 - i * 0.03 })); let s = t + 0.02; for (let i = 0; i < 20; i += 1) { const f = (900 + Math.random() * 2000) * h; ton(f, s, { a: 0.0008, r: 0.09, laut: 0.1 * (1 - i * 0.035) }); if (i % 3 === 0) rausch(s, { dauer: 0.02, f, q: 1.4, a: 0.0006, r: 0.018, laut: 0.2 }); s += 0.012 + Math.random() * 0.05; } },
+    "lsp-sprung": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.05, typ: "lowpass", f: 900, f2: 380, a: 0.001, r: 0.045, laut: 0.35 }); ton(120 * h, t, { f2: 190 * h, gleit: 0.05, a: 0.002, r: 0.06, laut: 0.3 }); rausch(t, { dauer: 0.2, f: 420 * h, f2: 1500 * h, q: 1.1, a: 0.03, r: 0.13, laut: 0.42 }); },
+    "lsp-landung": (t) => { const h = 0.94 + Math.random() * 0.12; [[0, 1], [0.045, 0.7]].forEach(([d, l]) => { ton(132 * h, t + d, { f2: 74, gleit: 0.045, a: 0.0015, r: 0.07, laut: 0.5 * l }); rausch(t + d, { dauer: 0.045, typ: "lowpass", f: 760 * h, f2: 300, a: 0.001, r: 0.04, laut: 0.36 * l }); }); },
+    "lsp-krallen": (t) => { const h = 0.93 + Math.random() * 0.14; ton(150 * h, t, { f2: 92, gleit: 0.04, a: 0.001, r: 0.05, laut: 0.34 }); for (let i = 0; i < 9; i += 1) rausch(t + i * 0.011, { dauer: 0.012, f: (1900 - i * 90) * h, q: 1.5, a: 0.0006, r: 0.011, laut: 0.4 * (1 - i * 0.08) }); },
+    "lsp-miau": (t) => { const k = 0.95 + Math.random() * 0.1; [[1, "sawtooth", 0.3, 1500], [2, "triangle", 0.16, 2400], [3.01, "sine", 0.05, null]].forEach(([m, typ, laut, tief]) => { ton(430 * k * m, t, { typ, f2: 745 * k * m, gleit: 0.1, a: 0.02, h: 0.07, r: 0.06, laut, tief }); ton(745 * k * m, t + 0.11, { typ, f2: 390 * k * m, gleit: 0.3, a: 0.025, h: 0.1, r: 0.22, laut: laut * 0.9, tief: tief && tief * 0.8 }); }); rausch(t, { dauer: 0.16, f: 1700, f2: 900, q: 1, a: 0.01, r: 0.12, laut: 0.12 }); },
+    "lsp-schnattern": (t, o) => { const h = Number(o?.hoehe) || 1; let s = t; for (let i = 0; i < 6; i += 1) { ton((350 + (i % 2) * 46) * h, s, { typ: "sawtooth", f2: 265 * h, gleit: 0.03, a: 0.002, r: 0.032, laut: 0.3, tief: 1300 }); rausch(s, { dauer: 0.016, f: 1450 * h, q: 1.6, a: 0.0008, r: 0.014, laut: 0.2 }); s += 0.052 - i * 0.002; } },
+    "lsp-schnarchen": (t) => { const k = 0.94 + Math.random() * 0.12; for (let i = 0; i < 22; i += 1) { const l = Math.min(1, i / 9) * (i > 17 ? 0.55 : 1); rausch(t + i * 0.035, { dauer: 0.034, f: (210 + i * 9) * k, q: 2.2, a: 0.004, r: 0.026, laut: 0.55 * l }); ton((58 + i * 0.7) * k, t + i * 0.035, { typ: "sawtooth", a: 0.004, r: 0.028, laut: 0.24 * l, tief: 420 }); } rausch(t + 1.05, { dauer: 0.75, f: 620 * k, f2: 380, q: 1.6, a: 0.14, r: 0.5, laut: 0.2 }); },
+    "lsp-murmeln": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); [[0, 122, 106, 0.11, 620], [0.17, 134, 116, 0.08, 820], [0.3, 118, 92, 0.2, 520]].forEach(([d, f, f2, l, tief]) => { ton(f * h, t + d, { typ: "sawtooth", f2: f2 * h, gleit: l, a: 0.02, h: l * 0.5, r: 0.08, laut: 0.42, tief }); ton(f * 2 * h, t + d, { typ: "triangle", f2: f2 * 2 * h, gleit: l, a: 0.02, h: l * 0.5, r: 0.07, laut: 0.12 }); }); },
+    "lsp-schaf": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 8; i += 1) ton((262 - i * 5) * h, t + i * 0.038, { typ: "sawtooth", a: 0.006, h: 0.012, r: 0.022, laut: 0.34 * (1 - i * 0.07), tief: 1250 }); ton(520 * h, t, { typ: "triangle", f2: 450 * h, gleit: 0.3, a: 0.02, h: 0.14, r: 0.14, laut: 0.1, vib: 26 }); [0.2, 0.28, 0.36, 0.44].forEach((d, i) => ton(150, t + d, { f2: 90, gleit: 0.03, a: 0.001, r: 0.04, laut: 0.24 - i * 0.05 })); },
+    "lsp-tuch": (t) => { rausch(t, { dauer: 0.34, f: 560, f2: 2100, q: 0.9, a: 0.03, r: 0.14, laut: 0.55 }); rausch(t + 0.2, { dauer: 0.16, typ: "lowpass", f: 900, f2: 300, a: 0.01, r: 0.13, laut: 0.45 }); ton(96, t + 0.24, { f2: 62, gleit: 0.08, a: 0.004, r: 0.1, laut: 0.26 }); },
+    "lsp-kugel": (t) => { for (let i = 0; i < 13; i += 1) { ton(150 + (i % 3) * 14, t + i * 0.036, { f2: 108, gleit: 0.02, a: 0.002, r: 0.034, laut: 0.3 * Math.min(1, 0.4 + i * 0.1) }); rausch(t + i * 0.036, { dauer: 0.03, f: 420 + (i % 2) * 90, q: 1.4, a: 0.003, r: 0.024, laut: 0.24 }); } },
+    "lsp-bellen": (t) => { [[0, 1], [0.24, 0.94], [0.62, 1.05], [0.84, 0.96]].forEach(([d, k], i) => { ton(205 * k, t + d, { typ: "sawtooth", f2: 345 * k, gleit: 0.03, a: 0.004, h: 0.02, r: 0.05, laut: 0.5, tief: 1300 }); ton(345 * k, t + d + 0.035, { typ: "sawtooth", f2: 150 * k, gleit: 0.08, a: 0.004, h: 0.02, r: 0.08, laut: 0.5, tief: 1050 }); rausch(t + d, { dauer: 0.1, f: 900, f2: 500, q: 0.9, a: 0.003, r: 0.08, laut: 0.34 }); if (i % 2 === 0) ton(92, t + d, { f2: 60, gleit: 0.08, a: 0.003, r: 0.1, laut: 0.3 }); }); },
+    "lsp-wecker": (t) => { for (let i = 0; i < 30; i += 1) { const s = t + i * 0.043, l = i > 24 ? (30 - i) / 6 : 1, k = i % 2 ? 1.06 : 1; [[587, 0.16], [893, 0.11], [1410, 0.05], [2050, 0.02]].forEach(([f, a]) => ton(f * k, s, { a: 0.0008, r: 0.1, laut: a * l })); rausch(s, { dauer: 0.01, f: 1900, q: 1.6, a: 0.0006, r: 0.009, laut: 0.16 * l }); } for (let i = 0; i < 9; i += 1) ton(140, t + i * 0.15, { f2: 96, gleit: 0.02, a: 0.001, r: 0.04, laut: 0.24 }); },
+    "lsp-klirr": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.96 + Math.random() * 0.08); [[0, 1], [0.034, 0.6], [0.06, 0.35]].forEach(([d, l]) => { ton(1020 * h, t + d, { a: 0.0008, r: 0.045, laut: 0.2 * l }); ton(1630 * h, t + d, { a: 0.0008, r: 0.03, laut: 0.1 * l }); ton(330 * h, t + d, { typ: "triangle", a: 0.0008, r: 0.025, laut: 0.14 * l }); }); },
+    "lsp-zimmer": (t) => { rausch(t, { dauer: 0.5, f: 380, f2: 900, q: 0.9, a: 0.16, r: 0.3, laut: 0.3 }); [0.08, 0.2, 0.32, 0.43, 0.54].forEach((d, i) => { ton(118 + i * 9, t + d, { f2: 72, gleit: 0.04, a: 0.0015, r: 0.06, laut: 0.4 }); rausch(t + d, { dauer: 0.035, typ: "lowpass", f: 700, f2: 320, a: 0.001, r: 0.03, laut: 0.24 }); }); [[0.56, 196], [0.68, 294]].forEach(([d, f]) => { ton(f, t + d, { a: 0.003, r: 0.42, laut: 0.16 }); ton(f * 2.01, t + d, { a: 0.002, r: 0.2, laut: 0.06 }); }); },
+    "lsp-ende": (t) => { rausch(t, { dauer: 0.018, f: 1500, q: 1.4, a: 0.0006, r: 0.016, laut: 0.5 }); ton(240, t, { f2: 150, gleit: 0.02, a: 0.0008, r: 0.035, laut: 0.4 }); [0.3, 0.46].forEach((d) => { ton(84, t + d, { f2: 50, gleit: 0.08, a: 0.002, r: 0.13, laut: 0.55 }); rausch(t + d, { dauer: 0.06, typ: "lowpass", f: 500, f2: 200, a: 0.002, r: 0.05, laut: 0.3 }); }); [[1, "sawtooth", 0.4, 820], [2, "triangle", 0.14, null]].forEach(([m, typ, laut, tief]) => { ton(142 * m, t + 0.72, { typ, f2: 232 * m, gleit: 0.14, a: 0.03, h: 0.1, r: 0.06, laut, tief }); ton(232 * m, t + 0.87, { typ, f2: 104 * m, gleit: 0.5, a: 0.03, h: 0.26, r: 0.3, laut, tief }); }); },
     // === Laserpunkt: erzeugte Klänge – Ende ===
     // === Kreisel: erzeugte Klänge – Anfang ===
     "ksl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
@@ -3666,7 +3713,10 @@
     "rdl-ende": 3,
     // Rundlauf: Pegel – Ende
     // Laserpunkt: Pegel – Anfang
-    "lsp-ende": 3,
+    "lsp-porzellan": 2.3, "lsp-glas": 2.8, "lsp-ton": -0.6, "lsp-holz": 1.7, "lsp-blech": 1.7, "lsp-papier": 0.9,
+    "lsp-gummi": -1.2, "lsp-farbe": 0.5, "lsp-leuchter": -3.1, "lsp-sprung": 2.9, "lsp-landung": -2, "lsp-krallen": 2.9,
+    "lsp-miau": -1.9, "lsp-schnattern": 3.3, "lsp-schnarchen": 2.7, "lsp-murmeln": -7.3, "lsp-schaf": -0.4, "lsp-tuch": 2.4,
+    "lsp-kugel": 5.6, "lsp-bellen": -4.1, "lsp-wecker": 5.1, "lsp-klirr": -1.8, "lsp-zimmer": 4, "lsp-ende": -4,
     // Laserpunkt: Pegel – Ende
     // Kreisel: Pegel – Anfang
     "ksl-ende": 3,

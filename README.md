@@ -12218,7 +12218,53 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
 
 ### Laserpunkt (Januar 2027)
 
-**Laserpunkt** (`laserpunkt.js`, `laserCat`) PLATZHALTER
+**Laserpunkt** (`laserpunkt.js`, `laserCat`) zeigt ein aufgeschnittenes Haus bei
+Nacht: unten ein Zimmer voller Vasen, nebenan jemand, der schläft und Schafe
+träumt. Der Finger ist der rote Punkt eines Laserzeigers. Die Katze schaut ihm
+nach, duckt sich, wackelt mit dem Hintern – und beim Loslassen springt sie in
+einer geraden Linie hin und fegt alles herunter, was darauf steht. Ein Sprung
+macht einmal Lärm, egal ob eine Tasse zerspringt oder sieben: Gesucht ist die
+eine Linie, die das ganze Regal leerräumt. Ist das Zimmer leer, geht es in
+einem Satz ins nächste. Am Computer führt die Maus den Punkt, und ein Klick
+springt sofort; Pfeile führen ihn auch, Leertaste oder Eingabe springt.
+
+- **Punkte:** Das erste Ding eines Sprungs zählt 1, das zweite 2, das dritte 3 …
+  Sieben auf einmal geben also 28, sieben einzeln 7.
+- **Der Lärm** ist kein Balken, sondern die Schafherde im Traum: Jeder laute
+  Sprung vertreibt ein Schaf, jedes neue Zimmer bringt so viele, wie es Sprünge
+  braucht (`par`), am Anfang zwei mehr, später genau so viele, zuletzt weniger.
+  Wird die Herde klein, dreht sich der Mensch um, murmelt, schiebt die
+  Schlafmaske hoch. Ist sie fort, geht das Licht an, und er steht im Pyjama da,
+  während die Katze sich die Pfote leckt.
+- **Warten lohnt sich nicht:** Die Katze wird unruhig und springt nach 5,6 (am
+  Anfang) bis 2,4 Sekunden von selbst – auf den Punkt, wenn dort etwas zu holen
+  ist, sonst aufs nächste beste Ding. Ein Sprung ins Leere ist still, hält die
+  Ungeduld aber nicht auf. An der Tapete krallt sie sich fest, sie kann also von
+  überall abspringen; so bereitet man die gute Linie vor.
+- **Was die Rechnung ändert:** das Tischtuch (an einem Zipfel kommt der ganze
+  Tisch), der schlafende Hund (berührt: aus), der Globus (rollt das Regal leer),
+  der Staubsauger (sie fährt darauf mit), der Kronleuchter (reisst mit, was
+  darunter steht), der Kaktus (hält den Sprung auf, und sie schreit) und der
+  Wecker (berührt: aus). Jedes Zimmer bringt etwas Neues, ab dem neunten alles
+  gemischt (`KARTEN`, `SPAET`: sechs Reihen zu sieben Plätzen, oft gespiegelt).
+- **Lösbar** ist jedes Zimmer: `decken` sucht beim Bauen die wenigsten Linien,
+  die alles treffen und nichts Gefährliches streifen; das ist `par`.
+- **Loslassen** zählt den Ort von 70 ms davor, wenn der Finger schon stand: Beim
+  Abheben rollt die Kuppe sonst weg. Jedes Loslassen wird einzeln gemerkt, auch
+  während die Katze noch fliegt (höchstens zwei).
+- **Was der Punkt gerade träfe,** zittert und klirrt leise (`zielt`). Eine Linie
+  gibt es absichtlich nicht.
+- **Aufzeichnung:** Hand mit a, b (Ort des Punkts mal 50) und c (1, solange er zu
+  sehen ist, plus zweimal die Zahl der Sprünge modulo 4).
+- **Lernkurve** (Median des Piloten): Neuling 38 s und 63 Punkte, geübt 74 s und
+  174, Könner 82 s und 317, fast fehlerlos 87 s und 467. Irgendwohin tippen,
+  im Zickzack oder über Kreuz springen trägt höchstens 30 Punkte weit, Reihe für
+  Reihe hin und her fegen 47 – bis der Hund im Weg liegt.
+- **Bild:** Zimmer, Möbel und die rund dreissig Dinge (`DINGE`) sind gezeichnet,
+  keine Bilder. Was zerspringt, wird aus seinem eigenen Bild in Stücke
+  geschnitten (`stuecke`); Scherben, Kratzer und Farbe bleiben im Zimmerbild
+  liegen (`bleibt`). Das nächste Zimmer malt das Spiel, solange im jetzigen Ruhe
+  ist.
 
 ### Kreisel (Januar 2027)
 
