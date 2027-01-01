@@ -9910,7 +9910,7 @@ body.adm-dash-offen { overflow: hidden; }
 .adm-wahl.ist-verwaist { border-style: dashed; }
 .adm-wahl.ist-verwaist .adm-wahl-feld { padding-left: 12px; }
 
-/* Die Tiers: TTop, die fünf für das Neue, Tier 1 bis 5, EDIT und DEL, je mit
+/* Die Tiers: TTop, Weekly Challenge, die fünf für das Neue, Tier 1 bis 5, EDIT und DEL, je mit
    Titel, und neben jedem Spiel die Wahl. */
 .adm-tiers { display: flex; flex-direction: column; gap: 4px; }
 /* Mit T1 bis T5, EDIT und DEL in der Zeile braucht ein Spiel mehr Breite,

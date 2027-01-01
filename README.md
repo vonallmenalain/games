@@ -13712,7 +13712,7 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
   drei, legt der Adminbereich sie beim Öffnen an, mit einem Vorschlag
   (`wochenVorschlag`): keines der Spiele aus den vier Wochen davor und
   danach, ein neues Spiel (SEIT in mini-games.js, zwei Wochen), dann die
-  Favoriten aus TTop, Tier Neu Fertig und Tier 1 – und jeder Bereich zuerst einmal. Spiele in Tier Neu,
+  Favoriten aus TTop, Tier Weekly Challenge, Tier Neu Fertig und Tier 1 – und jeder Bereich zuerst einmal. Spiele in Tier Neu,
   Tier Neu Testen, EDIT oder DEL kommen dabei nie vor, auch nicht als neues Spiel. So gibt es keine
   Woche ohne Wochencup, solange hier alle paar Wochen jemand vorbeischaut.
 - **Gesperrt ab der ersten Runde**: Hat jemand in einer Woche gespielt,
@@ -13752,7 +13752,7 @@ es sie gibt. Einer nur mit Link ginge sonst mit dem Tab verloren.
 
 **Anlegen.** Ein Name, das Programm (Spiele in ihrer Reihenfolge, je 1–5
 Runden und 0–2 Übungsrunden) und die Einstellungen. In der Wahl der Spiele
-stehen sie in Gruppen nach Tier (TTop zuoberst, dann das Neue und Tier 1, die Einteilung aus dem
+stehen sie in Gruppen nach Tier (TTop zuoberst, dann Weekly Challenge, das Neue und Tier 1, die Einteilung aus dem
 Adminbereich) und in jeder Gruppe nach dem Alphabet:
 
 | Einstellung | Auswahl |
@@ -16278,6 +16278,7 @@ steht eine Wahl zum Umteilen:
 | Gruppe | Wahl | gespeichert | was darin ist |
 |---|---|---|---|
 | Tier Top | TTop | 8 | das höchste |
+| Tier Weekly Challenge | TWeekly | 14 | für die Weekly Challenge, gleich unter Top |
 | Tier Neu | TNeu | 9 | gerade dazugekommen – jedes neue Spiel beginnt hier (`TIERS_VORGABE`) |
 | Tier Neu Testen | TTesten | 11 | wird getestet |
 | Tier Neu Fertig | TFertig | 10 | neu und fertig getestet |
@@ -16288,18 +16289,19 @@ steht eine Wahl zum Umteilen:
 | DEL | DEL | 7 | wird vielleicht gelöscht |
 
 (Tier Neu gibt es seit dem 22. Dezember 2026, Tier Neu Testen, Neu EDIT und
-Neu DEL seit dem 31. Dezember 2026.) Wer ein Spiel umteilt, speichert die
+Neu DEL seit dem 31. Dezember 2026, Tier Weekly Challenge seit dem 1. Januar
+2027.) Wer ein Spiel umteilt, speichert die
 Einteilung sofort (`config/miniGames`, Feld `tiers`, `cloud.js`
-`setzeTiers`; die Regeln lassen 1 bis 13 zu). TTop ist 8 und nicht 0, weil
+`setzeTiers`; die Regeln lassen 1 bis 14 zu). TTop ist 8 und nicht 0, weil
 eine 0 im Adminbereich «kein Tier» oder «alle Tiers» heisst, und was
 dazukam, bekam die nächste freie Zahl – so blieb alles Eingeteilte, wo es
 war. Geordnet wird darum nach der Liste `TIERS` in `mini-games.js`
-(`[8, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7]`, `tierRang`), nie nach der
+(`[8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7]`, `tierRang`), nie nach der
 Zahl.
 
-TTop, Tier Neu, Neu Testen, Neu Fertig und Tier 1 sind die Favoriten: Auf der
-Startseite blättert die Uhr durch sie. Der Wochencup schlägt TTop, Neu Fertig
-und Tier 1 zuerst vor – und was in Tier Neu, Neu Testen oder einem der vier
+TTop, Weekly Challenge, Tier Neu, Neu Testen, Neu Fertig und Tier 1 sind die
+Favoriten: Auf der Startseite blättert die Uhr durch sie. Der Wochencup schlägt
+TTop, Weekly Challenge, Neu Fertig und Tier 1 in dieser Reihenfolge zuerst vor – und was in Tier Neu, Neu Testen oder einem der vier
 Fächer EDIT und DEL steht, nie von selbst (`wochenVorschlag`,
 `TIERS_FERTIG`); von Hand lässt es sich dort trotzdem wählen. Sonst sind
 EDIT und DEL gewöhnliche Gruppen: im Filter, im Turnierformular (mit Knopf),
