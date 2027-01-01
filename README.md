@@ -12255,7 +12255,7 @@ beides zugleich: Dann schaut man nur für einen Wurf hervor.
   dem Platz; `stufe` macht daraus, wie viele da sind, wie viele miteinander
   werfen, wie lange die Ruhe dazwischen dauert und wie schnell sie schleichen.
 - **Lernkurve** (Median des Piloten): Neuling 40 s und 200 Punkte, geübt 70 s und
-  420, Könner 110 s und 950, fast fehlerlos knapp vier Minuten und 2400. Blind
+  420, Könner 110 s und 950, fast fehlerlos gut drei Minuten und 1900. Blind
   tippen, nur ducken oder im Takt auf und ab bringt fast nichts.
 - **Aufzeichnung:** Züge DUCKEN, AUF und WURF; p ist beim Wurf der Ort im Feld
   (zweimal 12 Bit, `packe`). Das Feld ist auf jedem Bildschirm dasselbe; quer

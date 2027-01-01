@@ -91,16 +91,18 @@
     // ---- Wie schwer es ist: druck steigt mit jedem Platz und, solange er
     // nicht geräumt ist, auch mit der Zeit.
     const sollTreffer = (i) => Math.min(10 + 3 * i, 26);
-    const druck = (S) => S.platz * (1.9 + 0.32 * S.platz) + Math.max(0, S.tick - 9000) / 500 + clamp((S.tick - S.platzAb) / 1500, 0, 2.5) * 1.2;
+    // Nach gut zwei Minuten wird es jede Sekunde enger, damit keine Runde endlos geht.
+    const spaet = (S) => { const x = Math.max(0, S.tick - 7800) / 600; return x * 1.6 + x * x * 0.3; };
+    const druck = (S) => S.platz * (1.9 + 0.32 * S.platz) + spaet(S) + clamp((S.tick - S.platzAb) / 1500, 0, 2.5) * 1.2;
     const stufe = (d) => ({
       werfer: d < 0.16 ? 1 : d < 0.45 ? 2 : Math.min(7, 3 + Math.floor(d * 0.62)),
-      pause: 30 + 180 / (1 + d * 0.45),       // Ruhe zwischen zwei Angriffen
+      pause: Math.max(8, 30 + 180 / (1 + d * 0.45) - Math.max(0, d - 30) * 0.4),       // Ruhe zwischen zwei Angriffen
       salve: Math.min(7, 1 + d * 0.72),       // so viele werfen höchstens miteinander
       holt: 22 + 30 / (1 + d * 0.35),         // Ausholen
-      flug: Math.max(18, 30 + 56 / (1 + d * 0.3) - Math.max(0, d - 30) * 0.5),          // so lange fliegt ein Ball
+      flug: Math.max(13, 30 + 56 / (1 + d * 0.3) - Math.max(0, d - 30) * 0.5),          // so lange fliegt ein Ball
       schau: 20 + 50 / (1 + d * 0.5), nach: 22 + 30 / (1 + d * 0.4), weg: 20 + 50 / (1 + d * 0.5),
       renner: d < 0.45 ? 0 : d < 2.4 ? 1 : d < 6 ? 2 : 3,
-      weg3: Math.max(0.7, 2.2 + 3.7 / (1 + d * 0.26) - Math.max(0, d - 30) * 0.06),         // so viele Sekunden geduckt braucht einer bis an die Mauer
+      weg3: Math.max(0.3, 2.2 + 3.7 / (1 + d * 0.26) - Math.max(0, d - 30) * 0.06),         // so viele Sekunden geduckt braucht einer bis an die Mauer
       rennerPause: 110 + 290 / (1 + d * 0.5),
     });
 
