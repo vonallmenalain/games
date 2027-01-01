@@ -1605,6 +1605,7 @@
     "gruppenfoto.lachen": { s: "gfo-lachen" },
     "gruppenfoto.ort": { s: "gfo-ort" },
     "gruppenfoto.weg": { s: "gfo-weg" },
+    "gruppenfoto.hmpf": { s: "gfo-hmpf" },
     "gruppenfoto.baby": { s: "gfo-baby" },
     "gruppenfoto.tuba": { s: "gfo-tuba" },
     "gruppenfoto.vogel": { s: "gfo-vogel" },
@@ -3799,6 +3800,8 @@
     "gfo-ort": (t) => { [[196, 0.16], [147, 0.42]].forEach(([f, s]) => { ton(f, t + s, { a: 0.003, r: 0.9, laut: 0.3 }); ton(f * 2.01, t + s, { a: 0.002, r: 0.5, laut: 0.12 }); ton(f * 2.99, t + s, { a: 0.002, r: 0.24, laut: 0.06 }); }); },
     // Jemand hat genug: die Luft geht hinaus.
     "gfo-weg": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.13, f: 560 * h, f2: 330 * h, q: 0.9, a: 0.02, r: 0.09, laut: 0.34 }); ton(190 * h, t, { f2: 142 * h, gleit: 0.1, a: 0.012, r: 0.08, laut: 0.16 }); },
+    // «Hmpf!» – angetippt, obwohl er schon schaute: Der Ton fällt, statt zu steigen, und die Luft geht durch die Nase.
+    "gfo-hmpf": (t, o) => { const h = Number(o?.hoehe) || 1; ton(186 * h, t, { typ: "sawtooth", f2: 104 * h, gleit: 0.13, a: 0.008, h: 0.06, r: 0.09, laut: 0.32, tief: 640 * Math.sqrt(h) }); ton(372 * h, t, { f2: 208 * h, gleit: 0.13, a: 0.008, h: 0.05, r: 0.08, laut: 0.14 }); rausch(t + 0.1, { dauer: 0.13, f: 720 * h, f2: 380 * h, q: 0.9, a: 0.012, r: 0.09, laut: 0.3 }); },
     "gfo-baby": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.26].forEach((s, i) => { ton((395 - i * 25) * h, t + s, { typ: "sawtooth", f2: (330 - i * 20) * h, gleit: 0.18, a: 0.02, h: 0.1, r: 0.09, laut: 0.24, tief: 1250, vib: 9 }); rausch(t + s, { dauer: 0.16, f: 1000, q: 1.2, a: 0.02, r: 0.08, laut: 0.1 }); }); },
     // Einer bläst wieder in sein Instrument.
     "gfo-tuba": (t, o) => { const h = Number(o?.hoehe) || 1; ton(87 * h, t, { typ: "sawtooth", a: 0.03, h: 0.09, r: 0.1, laut: 0.34, tief: 520 * h }); ton(87 * h, t, { a: 0.02, h: 0.09, r: 0.12, laut: 0.36 }); },
@@ -4153,7 +4156,7 @@
     "sbs-jubel": 8,
     // Schneeballschlacht: Pegel – Ende
     // Gruppenfoto: Pegel – Anfang
-    "gfo-he": -2.8, "gfo-wuff": -2.6, "gfo-klick": -1.4, "gfo-punkte": -1, "gfo-lachen": 6.8, "gfo-ort": -1, "gfo-weg": 3.6, "gfo-baby": -1, "gfo-tuba": -10.4, "gfo-vogel": 1.2, "gfo-schaf": -4.4, "gfo-kellner": 4.6,
+    "gfo-he": -2.8, "gfo-wuff": -2.6, "gfo-klick": -1.4, "gfo-punkte": -1, "gfo-lachen": 6.8, "gfo-ort": -1, "gfo-weg": 3.6, "gfo-hmpf": -5.5, "gfo-baby": -1, "gfo-tuba": -10.4, "gfo-vogel": 1.2, "gfo-schaf": -4.4, "gfo-kellner": 4.6,
     "gfo-glas": 5, "gfo-rakete": -3, "gfo-knall": -6.4, "gfo-haa": -0.4, "gfo-hatschi": -5.2, "gfo-grollen": 0.4, "gfo-schirme": 1.2, "gfo-ende": -9.4,
     // Gruppenfoto: Pegel – Ende
     // Hochwasser: Pegel – Anfang
