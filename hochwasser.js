@@ -4,7 +4,8 @@
  * Der Bergbach schwillt an, und der Finger schüttet Dämme auf. Das Wasser
  * fliesst wirklich: Es staut sich, sucht die Lücke, läuft über und reisst eine
  * Bresche. Auf die Mühlräder geleitet gibt es Punkte, und je mehr Räder
- * zugleich drehen, desto mehr zählt jede Umdrehung. Kein Damm hält ewig: Er
+ * zugleich drehen, desto mehr zählt jede Umdrehung. Wer den Finger liegen
+ * lässt, macht den Damm breiter, höher und fest. Ewig hält trotzdem keiner: Er
  * saugt sich voll und zerfällt. Aus ist es, wenn das erste Haus vollläuft.
  *
  * Alle knapp dreissig Sekunden geht es ein Stück talabwärts: Alpwiese, Dorf
@@ -55,8 +56,12 @@
       // Wasser: Gefälle je Zeile, Schub, Reibung, höchstes Tempo (Zellen je Teilschritt), Versickern
       GEFAELLE: 0.07, SCHUB: 0.055, REIB: 0.02, REIB2: 0.0035, VMAX: 0.235, SICKERN: 0.00012, TEILE: 2,
       // Damm: Krone über der Wiese, Halbmesser, Vorrat an Erde, was je Sekunde nachkommt
-      KRONE: 0.8, DAMM_R: 2.5, DAMM_K: 1.15, ERDE: 130, NACH: 18,
-      BORD: 0.45, EIMER: 0.12, TUER: 0.08, DAUER: 27, GLEIT: 2.6, SCHWALL: 15,
+      KRONE: 0.85, DAMM_R: 2.5, DAMM_K: 1.15, ERDE: 200, NACH: 40,
+      // Nachdruck: Ruht die Hand oder zieht sie langsamer als RUHIG (Zellen je Schritt), wird der Damm breiter; nach DRUCK_S
+      // Sekunden ist er am breitesten. Was liegt, stampft sie fest: nach STAMPF_S Sekunden unter der Hand ganz, und fester
+      // heisst auch höher
+      DRUCK_S: 0.7, RUHIG: 0.16, BREITER: 3.2, HOEHER: 0.45, STAMPF_S: 0.6,
+      BORD: 0.45, EIMER: 0.2, TUER: 0.08, DAUER: 27, GLEIT: 2.6, SCHWALL: 15,
     };
 
     // -----------------------------------------------------------------------
@@ -150,7 +155,7 @@
     // Eine Zeile des Tals in den Ring legen
     function zeileAnlegen(S, y) {
       const k = Math.floor(y / L), q = bodenVon(S.W, k), a = (y - k * L) * B, o = (y & RM) * B;
-      for (let x = 0; x < B; x += 1) { const i = o + x; S.b[i] = S.g[i] = q[a + x]; S.e[i] = S.n[i] = S.d[i] = S.u[i] = S.v[i] = S.fu[i] = S.fv[i] = S.fest[i] = 0; }
+      for (let x = 0; x < B; x += 1) { const i = o + x; S.b[i] = S.g[i] = q[a + x]; S.e[i] = S.n[i] = S.dicht[i] = S.d[i] = S.u[i] = S.v[i] = S.fu[i] = S.fv[i] = S.fest[i] = 0; }
       S.nz[y & RM] = 0;
       for (const D of S.dinge) for (const [cx, cy] of D.platz) if (cy === y) { const i = o + cx; S.fest[i] = 1; S.g[i] = S.b[i] = D.art === "haus" ? 2.5 : 1.2; }
     }
@@ -167,9 +172,9 @@
       const f = () => new Float64Array(B * RI);
       const S = {
         W, z: wuerfel(W.saat ^ 0x5bd1e995), tick: 0, punkte: 0, aus: false, grund: "", ereignis: [],
-        // b Boden, e Erde darauf, g beides, d Wasser, u und v Tempo nach rechts und nach unten, n wie durchnässt die Erde ist
-        b: f(), e: f(), g: f(), d: f(), u: f(), v: f(), fu: f(), fv: f(), n: f(), fest: new Uint8Array(B * RI), nz: new Uint8Array(RI),
-        k: 0, t: 0, cam: 0, pcam: 0, gleit: 0, y0: -MO, y1: -MO + N, erde: K.ERDE, dinge: [], quellen: [], staemme: [], naechster: 0, hx: 0, hy: 0, hc: 0, geschuettet: 0, zu: 0, gab: 0, dreht: 0, umdrehungen: 0, je: [0, 0, 0, 0], opfer: null,
+        // b Boden, e Erde darauf, g beides, d Wasser, u und v Tempo nach rechts und nach unten, n wie durchnässt die Erde ist, dicht wie festgestampft
+        b: f(), e: f(), g: f(), d: f(), u: f(), v: f(), fu: f(), fv: f(), n: f(), dicht: f(), fest: new Uint8Array(B * RI), nz: new Uint8Array(RI),
+        k: 0, t: 0, cam: 0, pcam: 0, gleit: 0, y0: -MO, y1: -MO + N, erde: K.ERDE, dinge: [], quellen: [], staemme: [], naechster: 0, hx: 0, hy: 0, hc: 0, druck: 0, geschuettet: 0, zu: 0, gab: 0, dreht: 0, umdrehungen: 0, je: [0, 0, 0, 0], opfer: null,
       };
       dingeAnlegen(S, 0); dingeAnlegen(S, 1); for (let y = S.y0; y < S.y1; y += 1) zeileAnlegen(S, y);
       for (let n = 0; n < 700; n += 1) { zufluss(S); wasser(S); }
@@ -209,23 +214,25 @@
       }
     }
 
-    // Die Hand schüttet: ein Wall von Ort zu Ort, sofort und ohne Lücke. Wie viel Erde wirklich fiel, kommt zurück.
+    // Die Hand schüttet: ein Wall von Ort zu Ort, sofort und ohne Lücke. Je mehr Nachdruck, desto breiter; je länger die
+    // Hand darauf liegt, desto fester und höher. Wie viel Erde wirklich fiel, kommt zurück.
     function schuetten(S, x0, y0, x1, y1) {
-      const lang = laenge(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(lang / 0.5)), R = K.DAMM_R; let gab = 0;
+      const lang = laenge(x1 - x0, y1 - y0), n = Math.max(1, Math.ceil(lang / 0.5)), D = S.druck, R = K.DAMM_R + K.BREITER * D, kern0 = K.DAMM_K + K.BREITER * 0.85 * D, stampf = DT / K.STAMPF_S / n; let gab = 0;
       for (let p = 1; p <= n; p += 1) {
         const px = lerp(x0, x1, p / n), py = lerp(y0, y1, p / n), a = Math.max(S.y0, Math.floor(py - R)), b = Math.min(S.y1 - 1, Math.ceil(py + R)), l = Math.max(0, Math.floor(px - R)), r = Math.min(B - 1, Math.ceil(px + R));
         for (let lage = 0, teil = 1; lage < 2; lage += 1) {
           let braucht = 0;
-          for (let y = a; y <= b; y += 1) { const o = (y & RM) * B; for (let x = l; x <= r; x += 1) { const i = o + x; if (S.fest[i]) continue; const e = laenge(x + 0.5 - px, y + 0.5 - py); if (e >= R) continue; const f = 1 - weich((e - K.DAMM_K) / (R - K.DAMM_K)), soll = Math.max(0.3, K.KRONE - S.b[i]) * f, mehr = soll - S.e[i];
-            if (lage === 0) braucht += (mehr > 0 ? mehr : 0) + S.n[i] * 0.3 * f; else { if (mehr > 0) { S.n[i] *= S.e[i] / (S.e[i] + mehr * teil); S.e[i] += mehr * teil; S.g[i] = S.b[i] + S.e[i]; } S.n[i] -= S.n[i] * f * teil; } } }
-          if (lage === 0) { if (braucht < 1e-6) break; teil = Math.min(1, S.erde / braucht); if (teil <= 0) break; const q = braucht * teil; S.erde -= q; gab += q; }
+          for (let y = a; y <= b; y += 1) { const o = (y & RM) * B; for (let x = l; x <= r; x += 1) { const i = o + x; if (S.fest[i]) continue; const e = laenge(x + 0.5 - px, y + 0.5 - py); if (e >= R) continue; const f = 1 - weich((e - kern0) / (R - kern0)), soll = Math.max(0.3, K.KRONE + K.HOEHER * S.dicht[i] - S.b[i]) * f, mehr = soll - S.e[i];
+            if (lage === 0) braucht += (mehr > 0 ? mehr : 0) + S.n[i] * 0.3 * f; else { if (mehr > 0) { const alt = S.e[i] / (S.e[i] + mehr * teil); S.n[i] *= alt; S.e[i] += mehr * teil; S.g[i] = S.b[i] + S.e[i]; } S.n[i] -= S.n[i] * f * teil; if (S.e[i] > 0.1) S.dicht[i] = Math.min(1, S.dicht[i] + stampf * teil); } } }
+          if (lage === 0) { teil = braucht > 1e-6 ? Math.min(1, S.erde / braucht) : 1; if (teil <= 0) break; const q = braucht * teil; S.erde -= q; gab += q; }
         }
       }
       return gab;
     }
-    // Das Wasser nagt: Erde saugt sich voll, von aussen nach innen, und zerfällt; was überläuft, reisst mit.
+    // Das Wasser nagt: Erde saugt sich voll, von aussen nach innen, und zerfällt; was überläuft, reisst mit. Festgestampfte
+    // hält etwa doppelt so lange.
     function nagen(S) {
-      const { e, n, d, g, b, u, v } = S, dt = DT * 6, tempo = 0.42 * (1 + S.k * 0.09);
+      const { e, n, d, g, b, u, v, dicht } = S, dt = DT * 6, tempo = 0.36 * (1 + S.k * 0.09);
       for (let y = S.y0 + 1; y < S.y1 - 1; y += 1) {
         const o = (y & RM) * B, a = ((y - 1) & RM) * B, c = ((y + 1) & RM) * B;
         for (let x = 1; x < B - 1; x += 1) {
@@ -233,12 +240,13 @@
           let q = d[i] > 0.03 ? 0.5 + d[i] : 0;
           for (const j of [i - 1, i + 1, a + x, c + x]) { const w = d[j] > 0.04 && e[j] < 0.25 ? 0.45 + d[j] : n[j] > 0.55 ? n[j] * 0.85 : 0; if (w > q) q = w; }
           if (q > 1.4) q = 1.4; const fest = 0.75 + 0.5 * ortZufall(x, y, 9);
-          n[i] = Math.min(1.3, n[i] + (0.012 + tempo * q * fest) * dt * 0.6);
-          const fluss = (Math.abs(u[i]) + Math.abs(v[i])) * d[i]; let w = fluss * 9; if (n[i] >= 1) w += 0.35 * fest; if (w > 0) { const E2 = Math.max(0, E - w * dt); e[i] = E2 < 0.02 ? 0 : E2; if (e[i] === 0) n[i] = 0; g[i] = b[i] + e[i]; }
+          const zaeh = 1 - 0.5 * dicht[i]; n[i] = Math.min(1.3, n[i] + (0.012 + tempo * q * fest) * dt * 0.6 * zaeh);
+          const fluss = (Math.abs(u[i]) + Math.abs(v[i])) * d[i]; let w = fluss * 9; if (n[i] >= 1) w += 0.35 * fest; if (w > 0) { const E2 = Math.max(0, E - w * zaeh * dt); e[i] = E2 < 0.02 ? 0 : E2; if (e[i] === 0) n[i] = dicht[i] = 0; g[i] = b[i] + e[i]; }
         }
       }
     }
-    // Baumstämme treiben mit dem Wasser. Der erste Damm, den einer rammt, bricht dort auf; dann ist er nur noch Treibholz.
+    // Baumstämme treiben mit dem Wasser. Der erste Damm, den einer rammt, bricht dort auf, ein
+    // festgestampfter nur halb; dann ist er nur noch Treibholz.
     function stammTakt(S) {
       const [, , nS] = plan(S.k); if (S.gleit === 0 && S.naechster < nS && S.t > 6 + S.naechster * 6.5) { S.naechster += 1; const y = S.k * L - 7, x = bachX(abschnitt(S.W, S.k - 1), y); S.staemme.push({ x, y, px: x, py: y, vx: 0, vy: 6, w: S.z() * 0.8 - 0.4, pw: 0, ganz: 1, still: 0 }); S.ereignis.push({ art: "stamm", x, y }); }
       for (let n = S.staemme.length - 1; n >= 0; n -= 1) {
@@ -246,7 +254,7 @@
         if (tief > 0.1) { T.vx += (S.u[i] * f - T.vx) * 2.2 * DT; T.vy += (S.v[i] * f - T.vy) * 2.2 * DT; T.still = 0; } else { T.vx *= 0.9; T.vy *= 0.9; T.still += DT; }
         const v = laenge(T.vx, T.vy), nx = v > 0.01 ? T.vx / v : 0, ny = v > 0.01 ? T.vy / v : 1, X = Math.floor(T.x + nx * 2), Y = Math.floor(T.y + ny * 2), a = X >= 0 && X < B && Y >= S.y0 && Y < S.y1 ? (Y & RM) * B + X : -1;
         if (a >= 0 && S.e[a] > 0.3 && T.ganz) {
-          T.ganz = 0; let weg = 0; for (let y = Y - 3; y <= Y + 3; y += 1) { if (y < S.y0 || y >= S.y1) continue; for (let x = Math.max(0, X - 3); x <= Math.min(B - 1, X + 3); x += 1) { const j = (y & RM) * B + x, r = laenge(x - X, y - Y), h = r < 2.2 ? 0 : r < 3.2 ? 0.55 : 1; weg += S.e[j] * (1 - h); S.e[j] *= h; if (!S.e[j]) S.n[j] = 0; S.g[j] = S.b[j] + S.e[j]; } }
+          T.ganz = 0; let weg = 0; for (let y = Y - 3; y <= Y + 3; y += 1) { if (y < S.y0 || y >= S.y1) continue; for (let x = Math.max(0, X - 3); x <= Math.min(B - 1, X + 3); x += 1) { const j = (y & RM) * B + x, r = laenge(x - X, y - Y), h0 = r < 2.2 ? 0 : r < 3.2 ? 0.55 : 1, h = h0 + (1 - h0) * 0.55 * S.dicht[j]; weg += S.e[j] * (1 - h); S.e[j] *= h; if (h0 < 1) S.dicht[j] *= 0.4; if (S.e[j] < 0.02) S.e[j] = S.n[j] = S.dicht[j] = 0; S.g[j] = S.b[j] + S.e[j]; } }
           S.ereignis.push({ art: "ramme", x: T.x, y: T.y, weg }); T.vx *= 0.3; T.vy *= 0.3;
         } else if (a < 0 || S.g[a] > S.g[i] + tief + 0.15) { T.vx *= 0.6; T.vy = T.vy * 0.6 + (S.d[i] > 0.1 ? 0.3 : 0); }
         T.x = clamp(T.x + T.vx * DT, 1, B - 1); T.y += T.vy * DT; T.w += (T.vx * 0.05 - T.w * 0.3) * DT * 2;
@@ -288,7 +296,10 @@
       } else if (S.t >= K.DAUER) { S.k += 1; S.t = 0; S.naechster = 0; S.gleit = K.GLEIT; dingeAnlegen(S, S.k + 1); S.ereignis.push({ art: "stueck", k: S.k }); }
       // Die Hand
       S.erde = Math.min(K.ERDE, S.erde + K.NACH * DT);
-      if (H.c & 1) { const x = H.a / K.TEIL, y = H.b / K.TEIL + S.cam; if (!S.hc) { S.hx = x; S.hy = y; } S.gab = schuetten(S, S.hx, S.hy, x, y); S.geschuettet += S.gab; S.hx = x; S.hy = y; S.hc = 1; } else { S.hc = 0; S.gab = 0; }
+      if (H.c & 1) { const x = H.a / K.TEIL, y = H.b / K.TEIL + S.cam; if (!S.hc) { S.hx = x; S.hy = y; S.druck = 0; }
+        // Ohne Erde wird nichts breiter: Der Rest soll erst die Mitte füllen.
+        S.druck = clamp(S.druck + DT / K.DRUCK_S * (S.erde > 12 ? 1 - laenge(x - S.hx, y - S.hy) / K.RUHIG : -2), 0, 1);
+        S.gab = schuetten(S, S.hx, S.hy, x, y); S.geschuettet += S.gab; S.hx = x; S.hy = y; S.hc = 1; } else { S.hc = 0; S.gab = 0; S.druck = 0; }
       for (let i = 0; i < K.TEILE; i += 1) { zufluss(S); wasser(S); }
       if (S.tick % 6 === 0) nagen(S);
       quellenTakt(S); stammTakt(S); dingeTakt(S);
@@ -299,14 +310,15 @@
 
     // Der eingebaute Pilot: für Vorführung und Prüfung, und mit Verzug und zittriger Hand als nachgebildeter Mensch.
     // verzug: Schritte zwischen Entschluss und Griff, fehler: Zellen daneben, auffrischen: ab wann er einen nassen Damm
-    // erneuert, merkt: wie voll ein Haus läuft, bis er es sieht, raeder: wie viele Räder er zugleich will, vorsicht: wie früh er Häuser schützt, irrt: falscher Entschluss
+    // erneuert, merkt: wie voll ein Haus läuft, bis er es sieht, raeder: wie viele Räder er zugleich will, vorsicht: wie früh er Häuser schützt,
+    // irrt: falscher Entschluss, druck: wie viele Sekunden er mitten im Strich drückt, damit der Damm wächst und fest wird
     const GUETE = {
-      neuling: { verzug: 66, fehler: 3, auffrischen: 1.25, raeder: 2, vorsicht: 0, irrt: 0.3, tempo: 20, merkt: 0.4, reserve: 0.15, mut: 200 },
-      geuebt: { verzug: 34, fehler: 1.5, auffrischen: 1.02, raeder: 2, vorsicht: 0.6, irrt: 0.14, tempo: 30, merkt: 0.2, reserve: 0.3, mut: 95 },
-      koenner: { verzug: 24, fehler: 1.1, auffrischen: 0.9, raeder: 3, vorsicht: 0.8, irrt: 0.08, tempo: 38, merkt: 0.1, reserve: 0.4, mut: 85 },
-      perfekt: { verzug: 8, fehler: 0.25, auffrischen: 0.85, raeder: 3, vorsicht: 1, irrt: 0, tempo: 60, merkt: 0, reserve: 0.42, mut: 80 },
+      neuling: { verzug: 66, fehler: 3, auffrischen: 1.25, raeder: 2, vorsicht: 0, irrt: 0.3, tempo: 20, merkt: 0.4, reserve: 0.15, mut: 200, druck: 0 },
+      geuebt: { verzug: 34, fehler: 1.5, auffrischen: 1.02, raeder: 2, vorsicht: 0.6, irrt: 0.14, tempo: 30, merkt: 0.2, reserve: 0.3, mut: 95, druck: 0.35 },
+      koenner: { verzug: 24, fehler: 1.1, auffrischen: 0.9, raeder: 3, vorsicht: 0.8, irrt: 0.08, tempo: 38, merkt: 0.1, reserve: 0.4, mut: 85, druck: 0.6 },
+      perfekt: { verzug: 8, fehler: 0.25, auffrischen: 0.85, raeder: 3, vorsicht: 1, irrt: 0, tempo: 60, merkt: 0, reserve: 0.42, mut: 80, druck: 0.4 },
     };
-    function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 30, strich: null, H: { a: 96, b: 150, c: 0 }, x: 24, y: 38 }; }
+    function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 30, ruht: 0, strich: null, H: { a: 96, b: 150, c: 0 }, x: 24, y: 38 }; }
     // Wie gut ein Damm zwischen zwei Orten steht: [kleinste Höhe über dem Wiesenboden, grösste Nässe]
     function dammStand(S, q) {
       let h = 9, nass = 0; for (let p = 0; p <= 8; p += 1) { const x = lerp(q[0], q[2], p / 8), y = lerp(q[1], q[3], p / 8); let best = -9, n = 1.3; for (let a = -1; a <= 1; a += 1) for (let c = -1; c <= 1; c += 1) { const yy = Math.floor(y) + a; if (yy < S.y0 || yy >= S.y1) continue; const i = (yy & RM) * B + clamp(Math.floor(x) + c, 0, B - 1); if (S.g[i] > best) { best = S.g[i]; n = S.n[i]; } } h = Math.min(h, best); nass = Math.max(nass, n); } return [h, nass];
@@ -321,13 +333,14 @@
     function pilot(S, P) {
       const H = P.H, T = P.strich;
       if (T) {
+        if (P.ruht > 0) { P.ruht -= 2; return H; }
         const weit = P.tempo * DT * 2; let rest = weit;
-        while (rest > 0 && P.strich) { const z = T.weg[T.i], dx = z[0] - P.x, dy = z[1] - P.y, l = laenge(dx, dy); if (l <= rest) { P.x = z[0]; P.y = z[1]; rest -= l; T.i += 1; if (T.i === 1) { H.c = 1; break; } if (T.i >= T.weg.length) P.strich = null; } else { P.x += dx / l * rest; P.y += dy / l * rest; rest = 0; } }
+        while (rest > 0 && P.strich) { const z = T.weg[T.i], dx = z[0] - P.x, dy = z[1] - P.y, l = laenge(dx, dy); if (l <= rest) { P.x = z[0]; P.y = z[1]; rest -= l; T.i += 1; if (T.i === 1) { H.c = 1; break; } if (T.i === T.mitte) { P.ruht = Math.round(P.druck * HZ); if (P.ruht) break; } if (T.i >= T.weg.length) P.strich = null; } else { P.x += dx / l * rest; P.y += dy / l * rest; rest = 0; } }
         if (!P.strich) P.warte = Math.round(P.verzug * (0.7 + P.z() * 0.6));
         H.a = clamp(Math.round(P.x * K.TEIL), 0, B * K.TEIL); H.b = Math.round((P.y - S.cam) * K.TEIL); return H;
       }
       H.c = 0; if (P.warte > 0) { P.warte -= 2; return H; }
-      let best = null, wert = 0; const q = menge(S), da = S.dinge.filter((D) => D.k === S.k), frisch = (st, hoch) => st[0] > hoch && st[1] < P.auffrischen;
+      let best = null, wert = 0, haus = false; const q = menge(S), da = S.dinge.filter((D) => D.k === S.k), frisch = (st, hoch) => st[0] > hoch && st[1] < P.auffrischen;
       let drehen = 0; for (const D of da) if (D.art === "rad") { D.pst = dammStand(S, D.quer); if (frisch(D.pst, 0.35)) drehen += 1; }
       for (const D of da) {
         let w = 0, weg = null;
@@ -343,10 +356,10 @@
           // Steht ein Rad gleich darüber, läuft dessen Wasser von oben her auf das Haus zu.
           if (w < 4 && P.vorsicht > 0.5 && da.some((R) => R.art === "rad" && R.s === D.s && R.y < D.y && D.y - R.y < 25 && R.fluss > 8) && !frisch(dammStand(S, D.ober), 0.25)) { w = 4.2; weg = D.ober; }
         } else if (D.art === "rad") { if (frisch(D.pst, 0.35) || (drehen >= P.raeder && D.pst[0] < 0.35)) continue; w = D.pst[0] > 0.35 ? 4.5 : 4 - D.nr * 0.1; weg = D.quer; if (S.t > K.DAUER - 5) w = 0; if (q > P.mut && da.some((U) => U.art === "haus" && U.y > D.y - 6 && U.y < D.y + 26)) w = 0; }
-        if (P.z() < P.irrt) w *= 0.2; if (w > wert) { wert = w; best = weg; }
+        if (P.z() < P.irrt) w *= 0.2; if (w > wert) { wert = w; best = weg; haus = D.art === "haus"; }
       }
       if (best && S.erde > K.ERDE * (wert > 6.5 ? 0.15 : P.reserve)) {
-        const f = () => (P.z() + P.z() - 1) * P.fehler, um = P.z() < 0.5, [x0, y0, x1, y1] = best, a = [x0 + f(), y0 + f()], b = [x1 + f(), y1 + f()]; P.strich = { i: 0, weg: best.length > 4 ? best.map(([x, y]) => [x + f() * 0.6, y + f() * 0.6]) : um ? [b, a] : [a, b] };
+        const f = () => (P.z() + P.z() - 1) * P.fehler, um = P.z() < 0.5, [x0, y0, x1, y1] = best, a = [x0 + f(), y0 + f()], b = [x1 + f(), y1 + f()]; const weg = best.length > 4 ? best.map(([x, y]) => [x + f() * 0.6, y + f() * 0.6]) : um ? [b, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], a] : [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b]; P.strich = { i: 0, weg, mitte: haus ? Math.ceil(weg.length / 2) : 0 };
       } else P.warte = 6;
       return H;
     }
@@ -415,7 +428,7 @@
   // Der Bach schwillt hörbar an; die Erde prasselt, solange der Finger schüttet; vor einem Schwall grollt es vom Berg.
   function kulissenTakt(S) {
     if (!kulissen.length || !S) return; const q = clamp((kern.menge(S) - 25) / 90, 0, 1), still = state.endet ? 0.4 : 1, sw = S.k > 0 && S.t > K.SCHWALL - 1.5 && S.t < K.SCHWALL + 5 ? 1 : 0;
-    luft.gab += ((S.hc && !S.aus ? clamp(S.gab / 2.2, 0, 1) : 0) - luft.gab) * 0.3; luft.bach?.setze?.(0.15 + q * 0.85); luft.bach?.laut?.((0.22 + q * 0.3) * still); luft.regen?.laut?.(bildwert.regen * 0.3 * still);
+    luft.gab += ((S.hc && !S.aus ? clamp(Math.max(S.gab / 2.2, S.erde > 1 ? S.druck * 0.3 : 0), 0, 1) : 0) - luft.gab) * 0.3; luft.bach?.setze?.(0.15 + q * 0.85); luft.bach?.laut?.((0.22 + q * 0.3) * still); luft.regen?.laut?.(bildwert.regen * 0.3 * still);
     luft.erde?.setze?.(0.3 + luft.gab * 0.5); luft.erde?.laut?.(luft.gab * 0.55); luft.grollen?.laut?.(sw * 0.35 * still);
   }
   const zittern = (m) => { if (state.phase === "spiel" && !state.stumm) kids()?.vibrate?.(m); };
@@ -708,7 +721,11 @@
     const stamm = (q, a, b) => { oval(q, (a + b) / 2 + 0.2, 0.45, (b - a) / 2 + 0.3, 0.5, "rgba(10,30,40,.3)"); kasten(q, a, -0.62, b - a, 1.2, "#5d3d28"); kasten(q, a, -0.62, b - a, 0.5, "#8a5e3c"); kasten(q, a, -0.5, b - a, 0.14, "#a97c52"); for (let i = a + 0.5; i < b; i += 0.9) kasten(q, i, -0.05, 0.5, 0.1, "rgba(30,14,8,.5)"); oval(q, b, 0, 0.32, 0.6, "#d9ae78"); oval(q, b, 0, 0.18, 0.36, "#b98652"); oval(q, a, 0, 0.3, 0.6, "#5d3d28"); };
     ding("stamm", 9, 3, 1.5, (q) => { linie(q, [[-1, -0.4], [-1.6, -1.2]], 0.3, "#6e4a30"); stamm(q, -3.5, 3.5); linie(q, [[1.3, 0.3], [2, 1.1]], 0.3, "#6e4a30"); }); ding("stuecke", 9, 4, 2, (q) => { q.save(); q.rotate(0.3); stamm(q, -3.4, -0.5); vieleck(q, [[-0.6, -0.6], [0.3, -0.3], [-0.3, 0], [0.4, 0.3], [-0.6, 0.6]], "#d9ae78"); q.restore(); q.save(); q.rotate(-0.25); stamm(q, 0.9, 3.5); q.restore(); });
     ding("stein0", 2, 2, 1, (q) => { oval(q, 0.1, 0.2, 0.62, 0.44, "rgba(24,16,12,.4)"); oval(q, 0, 0, 0.56, 0.42, "#8d877c"); oval(q, -0.12, -0.12, 0.34, 0.2, "#b9b3a6"); }); ding("stein1", 2, 2, 1, (q) => { oval(q, 0.08, 0.16, 0.44, 0.34, "rgba(24,16,12,.4)"); oval(q, 0, 0, 0.4, 0.32, "#a08a70"); oval(q, -0.1, -0.1, 0.22, 0.14, "#c9b294"); }); ding("zweig", 2.4, 2, 1, (q) => { linie(q, [[-0.8, 0.2], [0.1, -0.05], [0.9, -0.3]], 0.16, "#5b3c24"); linie(q, [[0.1, -0.05], [0.5, 0.3]], 0.1, "#5b3c24"); });
-    ding("sack", 2.4, 2, 1, (q) => { oval(q, 0.1, 0.22, 0.86, 0.46, "rgba(24,16,12,.4)"); oval(q, 0, 0, 0.82, 0.46, "#a58a5e"); oval(q, -0.1, -0.1, 0.62, 0.28, "#d3ba8a"); linie(q, [[0.72, -0.16], [0.92, -0.3]], 0.12, "#8d744c"); });
+    // Sandsäcke, zugebunden mal links, mal rechts, trocken und durchnässt
+    for (const [name, s, rand, mitte, licht] of [["sack0", 1, "#6f5836", "#b89a68", "#dcc595"], ["sack1", -1, "#67553a", "#a99069", "#cdb991"], ["sacknass0", 1, "#3f3122", "#7d6646", "#9a8159"], ["sacknass1", -1, "#3a2e22", "#725e44", "#8f7856"]]) ding(name, 2.8, 2, 1, (q) => {
+      oval(q, 0.1, 0.26, 1.16, 0.6, "rgba(24,16,12,.42)"); q.rotate(s * 0.07); oval(q, 0, 0, 1.14, 0.62, rand); oval(q, 0, -0.03, 1.04, 0.53, mitte); oval(q, -0.14, -0.16, 0.74, 0.27, licht);
+      linie(q, [[s * 0.7, -0.36], [s * 0.62, 0.02], [s * 0.72, 0.38]], 0.11, rand); linie(q, [[s * 1, -0.1], [s * 1.24, -0.3]], 0.16, rand); linie(q, [[-s * 0.5, 0.3], [-s * 0.2, 0.36]], 0.07, rand);
+    });
     baggerMalen(); leuteMalen();
   }
   function baggerMalen() {
@@ -788,10 +805,19 @@
     for (let k = S.k - 1; k <= S.k + 1; k += 1) { const A = kern.abschnitt(S.W, k), y = k * L - 6.5; if (y > view.cam - view.vor - 9 && y < view.cam + view.nach + 9) da(kern.bachX(kern.abschnitt(S.W, k - 1), y), y, view.quer ? 7 : 1.6, (x, b) => setz(view.quer ? "bruecke2" : "bruecke", x, b + (view.quer ? 7 : 0.8) * view.s)); if (k >= 0 && k >= S.k - 1) da(24 - A.dreh * 16.2, k * L + 69, 1.5, (x, b) => maleBagger(S, k, A.dreh, x, b)); }
     l.sort((a, b) => a[0] - b[0]); for (const [, x, y, mal] of l) mal(x, y);
   }
-  // Steine und Zweige im Damm, scharf über dem weichen Erdbild
+  // Was scharf über dem weichen Erdbild liegt: Steine und Zweige im losen Damm, Sandsäcke im festgestampften. Einen Sack
+  // nach dem anderen sieht man dazukommen, solange die Hand liegen bleibt; durchnässte werden dunkel, bevor es bricht.
   function maleSteine(S) {
     const ya = Math.max(S.y0, Math.floor(view.cam - view.vor)), yb = Math.min(S.y1, Math.ceil(view.cam + view.nach));
-    for (let y = ya; y < yb; y += 1) { const o = (y & RM) * B; for (let x = 0; x < B; x += 1) { const e = S.e[o + x]; if (e < 0.45 || S.d[o + x] > 0.18) continue; const q = kern.ortZufall(x, y, 21); if (q > 0.5) continue; const gr = Math.min(1, e * 0.8) * (0.8 + q * 0.7) * (S.b[o + x] + e > 0.55 ? 1 : 0.75), [a, b] = zuBild(x + 0.5 + (q * 7 % 1 - 0.5) * 0.7, y + 0.5 + (q * 13 % 1 - 0.5) * 0.7); setz(q < 0.07 ? "sack" : q < 0.12 ? "zweig" : q < 0.3 ? "stein0" : "stein1", a, b, gr); } }
+    for (let y = ya; y < yb; y += 1) {
+      const o = (y & RM) * B; for (let x = 0; x < B; x += 1) {
+        const i = o + x, e = S.e[i]; if (e < 0.45 || S.d[i] > 0.18) continue; const q = kern.ortZufall(x, y, 21), fest = (S.dicht[i] - 0.18 - q * 0.5) * 7;
+        // Zwei Zellen je Sack, jede Reihe versetzt wie gemauert; im Querformat liegt das Tal gedreht
+        const reihe = view.quer ? x : y, platz = view.quer ? y : x;
+        if (fest > 0) { if ((platz + reihe) & 1) continue; const [a, b] = zuBild(x + 0.5, y + 0.5); setz((S.n[i] > 0.6 ? "sacknass" : "sack") + (q * 97 & 1), a + (q - 0.5) * 0.3 * view.s, b - Math.min(0.5, (S.b[i] + e) * 0.25) * view.s, Math.min(1, 0.5 + fest * 0.5) * (0.94 + q * 0.12)); continue; }
+        if (q > 0.5) continue; const gr = Math.min(1, e * 0.8) * (0.8 + q * 0.7) * (S.b[i] + e > 0.55 ? 1 : 0.75), [a, b] = zuBild(x + 0.5 + (q * 7 % 1 - 0.5) * 0.7, y + 0.5 + (q * 13 % 1 - 0.5) * 0.7); setz(q < 0.07 ? "zweig" : q < 0.28 ? "stein0" : "stein1", a, b, gr);
+      }
+    }
   }
   // Strömung: helle Striche, die mit dem Wasser treiben. So sieht man, wohin es will und wie schnell.
   const STR = []; for (let i = 0; i < 190; i += 1) STR.push({ x: 0, y: -999, t: 0, l: 0 });
@@ -864,7 +890,8 @@
   function maleVorn(S) {
     const s = view.s; if (bildwert.schildT < 2.4 && !state.endet) { const t = bildwert.schildT, a = Math.min(1, t * 4, (2.4 - t) * 3); g.globalAlpha = a; g.textAlign = "center"; g.textBaseline = "middle"; const gr = clamp(view.cssW * 0.07, 24, 40); g.font = `800 ${gr}px ${schriftArt()}`; g.lineJoin = "round"; g.lineWidth = gr * 0.2; g.strokeStyle = "rgba(18,28,38,.6)"; const y = bildwert.schildY + gr * 0.9; g.strokeText(bildwert.schild, view.cssW / 2, y); g.fillStyle = "#fff8e8"; g.fillText(bildwert.schild, view.cssW / 2, y); g.globalAlpha = 1; }
     if (schaufel.an) { const [x, y] = zuBild(schaufel.x, schaufel.y + view.cam); g.save(); g.translate(x, y); g.rotate(0.5); linie(g, [[0, -0.6 * s], [0, -4 * s]], 0.5 * s, "#8a5a36"); g.beginPath(); g.moveTo(-0.9 * s, -1.2 * s); g.lineTo(0.9 * s, -1.2 * s); g.quadraticCurveTo(0.9 * s, 0.5 * s, 0, 0.9 * s); g.quadraticCurveTo(-0.9 * s, 0.5 * s, -0.9 * s, -1.2 * s); g.fillStyle = "#c9d2d8"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "#3a4650"; g.stroke(); g.restore(); }
-    if (bildwert.hinweis > 0 && state.phase === "spiel") { const D = S.dinge.find((q) => q.art === "rad" && q.k === S.k); if (D) { const t = (state.zeit % 1.9) / 1.3, k = weich(clamp(t, 0, 1)), q = D.quer, [x, y] = zuBild(lerp(q[0], q[2], k), lerp(q[1], q[3], k)), [a, b] = zuBild(q[0], q[1]), al = Math.min(1, bildwert.hinweis * 2) * (t > 1.1 ? Math.max(0, 1 - (t - 1.1) * 3) : 1); g.globalAlpha = al * 0.55; g.lineCap = "round"; linie(g, [[a, b], [x, y]], 3.4 * s, "#c89058"); g.globalAlpha = al; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.fillStyle = "rgba(255,255,255,.55)"; g.fill(); g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.95)"; g.stroke(); g.globalAlpha = 1; } }
+    // Bis zur Mitte, dort liegen bleiben (der Damm wird breit), dann ans andere Ufer
+    if (bildwert.hinweis > 0 && state.phase === "spiel") { const D = S.dinge.find((q) => q.art === "rad" && q.k === S.k); if (D) { const t = state.zeit % 2.9, k = weich(t / 0.55) * 0.5 + weich((t - 1.45) / 0.55) * 0.5, br = weich((t - 0.5) / 0.9), q = D.quer, [x, y] = zuBild(lerp(q[0], q[2], k), lerp(q[1], q[3], k)), [a, b] = zuBild(q[0], q[1]), [mx, my] = zuBild((q[0] + q[2]) / 2, (q[1] + q[3]) / 2), al = Math.min(1, bildwert.hinweis * 2) * clamp(1 - (t - 2.3) * 2.5, 0, 1); g.globalAlpha = al * 0.55; g.lineCap = "round"; g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.lineWidth = 3.4 * s; g.strokeStyle = "#c89058"; g.stroke(); if (br > 0) { g.globalAlpha = al * 0.6; kreis(g, mx, my, (1.7 + 2.5 * br) * s, "#c89058"); } g.globalAlpha = al; g.beginPath(); g.arc(x, y, 15, 0, TAU); g.fillStyle = "rgba(255,255,255,.55)"; g.fill(); g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.95)"; g.stroke(); g.globalAlpha = 1; } }
   }
   // Was sich im Bild von selbst bewegt
   function bildTakt(S, dt) {
@@ -913,7 +940,7 @@
   }
   // Was die Hand gerade tut, sieht man an ihr: Erdbrocken fallen; ist der Haufen leer, staubt es nur noch.
   function handBild(S) {
-    if (!S.hc || state.stumm || S.tick % 2) return; if (S.gab > 0.05) { for (let i = 0; i < 2; i += 1) teil(S.hx + zufallig(-2, 2), S.hy + zufallig(-2, 2), zufallig(-3, 3), -zufallig(1, 4), 0.45, 0.3, i ? "#b9834f" : "#7c5230", { fall: 18, tiefer: 0.6, eckig: true, w: Math.random() * 3 }); zittern(4); }
+    if (!S.hc || state.stumm || S.tick % 2) return; if (S.gab > 0.05) { const w = 2 + S.druck * K.BREITER; for (let i = 0; i < 2; i += 1) teil(S.hx + zufallig(-w, w), S.hy + zufallig(-w, w), zufallig(-3, 3), -zufallig(1, 4), 0.45, 0.3, i ? "#b9834f" : "#7c5230", { fall: 18, tiefer: 0.6, eckig: true, w: Math.random() * 3 }); zittern(4); }
     else if (S.erde < 1) { teil(S.hx, S.hy, zufallig(-2, 2), -1, 0.4, 0.35, "rgba(214,190,150,.6)"); ton("hochwasser.leer", { laut: 0.4 }, 340); }
   }
   // Wo oben Platz ist: unter der Leiste und den Schaltern für die Gegner
@@ -1056,7 +1083,7 @@
     const weiter = (now) => { if (!zahlEl.isConnected) return; const k = Math.min(1, (now - start) / dauer); zahlEl.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) window.requestAnimationFrame(weiter); }; window.requestAnimationFrame(weiter);
   }
   // Der Satz vor dem Start: die ganze Regel.
-  const PROMPT = "Zieh Dämme in den Bach: Leite das Wasser auf die Mühlräder, aber ja nicht in die Häuser!";
+  const PROMPT = "Zieh Dämme in den Bach, Halten macht sie stark: Wasser auf die Mühlräder, nicht in die Häuser!";
   // Woran es lag: derselbe Grund, den man im Bild sieht.
   const GRUND = {
     zeit: "", kaeserei: "Das Wasser stand in der Käserei", alphuette: "Die Alphütte lief voll", baeckerei: "Das Wasser stand in der Bäckerei", schule: "Das Schulhaus stand unter Wasser", post: "Die Post ging den Bach hinunter",
@@ -1092,8 +1119,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "floodDam", fassung: "h1", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "floodDam", host, art: "tempo", fassung: "h1", zufall, uhr: () => state.ms }) || null;
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "floodDam", fassung: "h2", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "floodDam", host, art: "tempo", fassung: "h2", zufall, uhr: () => state.ms }) || null;
   startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });

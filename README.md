@@ -12446,6 +12446,14 @@ Wasser fliesst wirklich: Es staut sich, sucht die Lücke, läuft über und reiss
 eine Bresche. Auf ein Mühlrad geleitet gibt jede Umdrehung Punkte – mal die Zahl
 der Räder, die gerade zugleich drehen; die Säge zählt doppelt, das Kraftwerk
 dreifach. Im Bach saugt sich jeder Damm voll und bricht nach gut zehn Sekunden.
+
+Wie stark ein Damm wird, entscheidet die Hand: Ein schneller Strich gibt einen
+schmalen Wall, mit dem man genau lenkt. Bleibt der Finger liegen, wird der Damm
+in knapp einer Sekunde breit genug für den ganzen Bach, dazu höher und fest. Ein
+fester Damm hält etwa doppelt so lange, und ein Baumstamm reisst ihn nur halb
+auf. Man sieht es an den Sandsäcken, die einer nach dem anderen dazukommen, und
+daran, dass sie dunkel werden, bevor er bricht.
+
 Die Erde kommt von dem Haufen neben dem Bagger, und der ist begrenzt: Wer für
 drei Räder staut, hat vielleicht keine mehr für das Haus daneben. Steht das
 Wasser an einer Tür, läuft das Haus voll; die Leute schöpfen, steigen mit dem
