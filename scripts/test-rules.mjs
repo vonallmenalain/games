@@ -211,7 +211,8 @@ await darfNicht("Admin schmuggelt ein Feld in die Liste", () => admin().doc(LIST
 await darfNicht("Admin setzt etwas, das keine Liste ist", () => admin().doc(LISTE).set(spieleListe({ spiele: "alle" })));
 await darf("Admin setzt die Liste", () => admin().doc(LISTE).set(spieleListe()));
 await darf("Admin macht die Liste leer", () => admin().doc(LISTE).set(spieleListe({ spiele: [] })));
-// Die Tiers: je Spiel, das es gibt, 1 bis 5 – dazu 6 (EDIT) und 7 (DEL).
+// Die Zahl je Spiel (mini-games.js, TIERS): 1 bis 5 und 8 sind das Tier, die
+// anderen heissen «ohne Tier» und sagen den Stand.
 await darf("Admin teilt die Spiele in Tiers ein", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 1, fishPond: 3, leafFlow: 2 } })));
 // Die Vorgaben des Wochencups: wie viele Spiele eine Woche hat, 1 bis 10.
 await darf("Admin gibt dem Wochencup fünf Spiele vor", () => admin().doc(LISTE).set(spieleListe({ wochencup: { anzahl: 5 } })));
@@ -222,23 +223,50 @@ await darfNicht("Admin schmuggelt ein Feld in die Vorgaben des Wochencups", () =
 await darfNicht("Gast setzt die Vorgaben des Wochencups", () => gast().doc(LISTE).set(spieleListe({ wochencup: { anzahl: 3 } })));
 await darf("Admin teilt Spiele in Tier 4 und 5 ein", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 4, fishPond: 5, leafFlow: 2 } })));
 await darfNicht("Admin teilt ein erfundenes Spiel ein", () => admin().doc(LISTE).set(spieleListe({ tiers: { schachweltmeister: 1 } })));
-await darf("Admin legt Spiele in EDIT und DEL (6 und 7)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 6, fishPond: 7, leafFlow: 1 } })));
-// TTop, das höchste Tier vor Tier 1, ist 8 (seit Dezember 2026).
-await darf("Admin legt Spiele in TTop (8)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 8, fishPond: 8, leafFlow: 1 } })));
-// Tier Neu, die neuen Spiele im Test zwischen TTop und Tier 1, ist 9.
-await darf("Admin legt Spiele in Tier Neu (9)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 9, fishPond: 8, leafFlow: 1 } })));
-// Tier Neu Fertig, die fertig getesteten zwischen Tier Neu und Tier 1, ist 10.
-await darf("Admin legt Spiele in Tier Neu Fertig (10)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 10, fishPond: 9, leafFlow: 1 } })));
-// Tier Neu Testen, Tier Neu EDIT und Tier Neu DEL sind 11, 12 und 13 (seit
+await darf("Admin legt Spiele auf 6 und 7 (Überarbeiten und Löschen?, von früher)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 6, fishPond: 7, leafFlow: 1 } })));
+// Top, das höchste Tier vor Tier 1, ist 8 (seit Dezember 2026).
+await darf("Admin legt Spiele in Top (8)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 8, fishPond: 8, leafFlow: 1 } })));
+// Neu, noch ohne Tier, ist 9.
+await darf("Admin legt Spiele auf 9 (Neu)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 9, fishPond: 8, leafFlow: 1 } })));
+// Fertig, noch ohne Tier, ist 10.
+await darf("Admin legt Spiele auf 10 (Fertig)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 10, fishPond: 9, leafFlow: 1 } })));
+// Testen, Überarbeiten und Löschen?, ohne Tier, sind 11, 12 und 13 (seit
 // dem 31. Dezember 2026).
-await darf("Admin legt Spiele in Tier Neu Testen, EDIT und DEL (11, 12, 13)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 11, fishPond: 12, leafFlow: 13 } })));
-// Tier Weekly Challenge, gleich unter TTop, ist 14 (seit dem 1. Januar 2027).
+await darf("Admin legt Spiele auf 11, 12 und 13 (Testen, Überarbeiten, Löschen?)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 11, fishPond: 12, leafFlow: 13 } })));
+// 14 hiess am 1. Januar 2027 «Weekly Challenge» und liest sich wie 10.
 // Danach ist Schluss.
-await darf("Admin legt Spiele in Tier Weekly Challenge (14)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 14, fishPond: 8, leafFlow: 1 } })));
+await darf("Admin legt Spiele auf 14 (von früher)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 14, fishPond: 8, leafFlow: 1 } })));
 await darfNicht("Admin setzt ein Tier 15", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 15 } })));
 await darfNicht("Admin setzt ein Tier 0", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 0 } })));
 await darfNicht("Admin setzt ein Tier als Text", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: "1" } })));
 await darfNicht("Gast teilt die Spiele ein", () => gast().doc(LISTE).set(spieleListe({ tiers: { towerStack: 1 } })));
+// Der Stand je Spiel, neben dem Tier (seit dem 1. Januar 2027): was noch zu
+// tun ist. Ein freiwilliges Feld – und nur diese fünf Wörter.
+await darf("Admin setzt Tier und Stand zusammen", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 1, fishPond: 9, leafFlow: 11, skiSlalom: 12, planetHop: 13 }, stand: { towerStack: "fertig", fishPond: "neu", leafFlow: "testen", skiSlalom: "arbeit", planetHop: "weg" } })));
+await darf("Admin setzt danach nur einen Stand", () => admin().doc(LISTE).set({ stand: { towerStack: "arbeit" }, updatedAtMs: 7 }, { merge: true }));
+await darfNicht("Admin erfindet einen Stand", () => admin().doc(LISTE).set(spieleListe({ stand: { towerStack: "super" } })));
+await darfNicht("Admin setzt den Stand als Zahl", () => admin().doc(LISTE).set(spieleListe({ stand: { towerStack: 1 } })));
+await darfNicht("Admin setzt den Stand als Text statt je Spiel", () => admin().doc(LISTE).set(spieleListe({ stand: "fertig" })));
+await darfNicht("Gast setzt einen Stand", () => gast().doc(LISTE).set(spieleListe({ stand: { towerStack: "weg" } })));
+// Die Notizen des Admins zu den Spielen (config/miniNotizen): nur für ihn,
+// auch zum Lesen – config/miniGames liest dagegen jede Startseite.
+{
+  const NOTIZEN = "config/miniNotizen";
+  const notizen = (aenderung = {}) => ({ notizen: { towerStack: "Steuerung zu schwammig" }, updatedAtMs: 1, ...aenderung });
+  await darf("Admin schreibt eine Notiz zu einem Spiel", () => admin().doc(NOTIZEN).set(notizen(), { merge: true }));
+  await darf("Admin liest seine Notizen", () => admin().doc(NOTIZEN).get());
+  await darf("Admin schreibt Notizen zu allen Spielen, und eine dazu", async () => {
+    await admin().doc(NOTIZEN).set(notizen({ notizen: Object.fromEntries(Array.from({ length: 240 }, (_, i) => [`spiel${i}`, "x".repeat(200)])) }));
+    await admin().doc(NOTIZEN).set(notizen(), { merge: true });
+  });
+  await darfNicht("Gast liest die Notizen", () => gast().doc(NOTIZEN).get());
+  await darfNicht("Ein angemeldeter Fremder liest die Notizen", () => fremder().doc(NOTIZEN).get());
+  await darfNicht("Der Admin mit unbestätigter Adresse liest die Notizen", () => adminOhneVerifikation().doc(NOTIZEN).get());
+  await darfNicht("Gast schreibt eine Notiz", () => gast().doc(NOTIZEN).set(notizen()));
+  await darfNicht("Ein angemeldeter Fremder schreibt eine Notiz", () => fremder().doc(NOTIZEN).set(notizen()));
+  await darfNicht("Admin schmuggelt ein Feld in die Notizen", () => admin().doc(NOTIZEN).set(notizen({ heimlich: true })));
+  await darfNicht("Admin schreibt die Notizen als Text", () => admin().doc(NOTIZEN).set(notizen({ notizen: "alles gut" })));
+}
 // Der Stempel: wann der Admin zuletzt gelöscht oder zusammengeführt hat
 // (cloud.js, setzeListenStand). Ein neues, freiwilliges Feld – was vorher
 // geschrieben wurde, bleibt gültig.
@@ -251,9 +279,10 @@ await darfNicht("Gast setzt den Stempel für die Listen", () => gast().doc(LISTE
 // 51. Spiel scheiterte dort jedes Speichern, auch nur ein Haken.
 const ALLE_SPIELE = [...(rules.match(/function miniSpiele\(\) \{\s*let namen = ([\s\S]*?);/)?.[1] || "").matchAll(/"([^"]*)"/g)].map((m) => m[1]).join("").split(",").filter(Boolean);
 if (ALLE_SPIELE.length <= 50) befunde.push(`Es gibt nur ${ALLE_SPIELE.length} Spiele – der Fall «mehr als 50» prüft so nichts.`);
-await darf(`Admin hakt alle ${ALLE_SPIELE.length} Spiele an und teilt jedes in ein Tier ein`, () => admin().doc(LISTE).set(spieleListe({
+await darf(`Admin hakt alle ${ALLE_SPIELE.length} Spiele an und gibt jedem Tier und Stand`, () => admin().doc(LISTE).set(spieleListe({
   spiele: ALLE_SPIELE,
   tiers: Object.fromEntries(ALLE_SPIELE.map((id, i) => [id, (i % 14) + 1])),
+  stand: Object.fromEntries(ALLE_SPIELE.map((id, i) => [id, ["neu", "testen", "arbeit", "fertig", "weg"][i % 5]])),
 })));
 await darf(`Admin ändert danach ein Tier, mit allen ${ALLE_SPIELE.length} im selben Dokument`, () => admin().doc(LISTE).set({ tiers: { [ALLE_SPIELE[0]]: 2 }, updatedAtMs: 5 }, { merge: true }));
 // Die Spiele zu zweit auf der Startseite (zweiSpieler): nur solche, die es

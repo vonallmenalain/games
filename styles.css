@@ -8569,8 +8569,10 @@ h2 {
    rechtsbündig, der gefährliche Knopf rot.
    =========================================================================== */
 
+/* Breit genug für die Liste der Spiele mit allen Spalten; das Formular eines
+   Turniers bleibt schmaler (.ist-formular). */
 .adm-seite {
-  max-width: 1100px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: clamp(16px, 4vw, 40px) clamp(14px, 4vw, 28px) 64px;
   display: flex;
@@ -8688,8 +8690,6 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-form > .adm-knopf { flex: 0 0 auto; }
 
 .adm-meldung { margin: 0; min-height: 1.2em; font-size: 0.92rem; color: var(--ar-leise); }
-/* Im Bereich «Spiele» nimmt die Meldung erst Platz, wenn sie etwas sagt. */
-#adm-spiele .adm-meldung:empty { display: none; }
 .adm-meldung.ist-fehler { color: #ff9a94; font-weight: 700; }
 .adm-meldung.ist-gut { color: var(--ar-gruen); font-weight: 700; }
 
@@ -9527,14 +9527,13 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 /* Der Filter: Tier als Schalterreihe, daneben welche Spiele. */
 .adm-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .adm-filter-tiers { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
-/* Die Tiers sind vierzehn Schalter und brechen um: eine abgerundete Fläche,
+/* Die Tiers sind acht Schalter und brechen um: eine abgerundete Fläche,
    keine Pille – am Handy wäre sie ein Ei. */
 .adm-filter > .adm-filter-tiers { border-radius: 20px; }
 .adm-chip { padding: 5px 12px; font-size: 0.8rem; background: transparent; color: #d4d0e2; }
 .adm-chip:hover { background: rgba(255, 255, 255, 0.14); }
 .adm-chip[aria-pressed="true"] { background: var(--ar-text); color: var(--ar-grund); }
 .adm-filter-wahl { flex: 0 1 260px; padding: 7px 12px; font-size: 0.9rem; }
-.adm-ordnung { flex-basis: 200px; }
 .adm-suche { flex: 1 1 180px; max-width: 280px; padding: 7px 12px; font-size: 0.9rem; }
 .adm-filter-weg { font-size: 0.85rem; }
 .adm-summe { margin: 0; }
@@ -9613,8 +9612,6 @@ th[aria-sort="descending"] .adm-sortier::after { content: "↓"; opacity: 1; }
 .adm-person:hover { text-decoration: underline; text-underline-offset: 3px; }
 .adm-person:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
 .adm-person { font-weight: 800; color: var(--ar-text); }
-.adm-an { color: var(--ar-gruen); font-weight: 800; white-space: nowrap; }
-.adm-aus { color: #8d889e; }
 .adm-tabelle .adm-tier-marke { font-size: 0.72rem; }
 .adm-platz-wrap { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
 .adm-platz {
@@ -9710,7 +9707,7 @@ body.adm-dash-offen { overflow: hidden; }
 .adm-dash-klapp-inhalt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 /* Sechs Zahlen auf einer Zeile, solange Platz ist. */
 .adm-dash-zahlen { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
-.adm-dash-zahlen > div.ist-datum strong { font-size: clamp(1.05rem, 2.6vw, 1.3rem); line-height: 1.5; }
+.adm-dash-zahlen > div.ist-datum strong { font-size: clamp(1rem, 2.6vw, 1.15rem); line-height: 1.7; white-space: nowrap; }
 /* Das erste Mal je Spiel erst auf einem breiten Bildschirm – sonst rollte die
    Tabelle der Auswertung schon am Laptop. */
 @media (max-width: 1320px) {
@@ -9870,14 +9867,6 @@ body.adm-dash-offen { overflow: hidden; }
    Wochencup). */
 .adm-wahl-texte { min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.25; }
 
-/* Im Bereich «Spiele» ist nur das Kästchen der Haken – mit etwas Rand, damit
-   es sich gut treffen lässt. Das übrige Feld öffnet das Fenster des Spiels. */
-.adm-wahl-haken.nur-haken {
-  flex: 0 0 auto;
-  padding: 10px 4px 10px 12px;
-  align-self: stretch;
-}
-.adm-wahl:has(.adm-wahl-feld) { cursor: pointer; }
 .adm-wahl-feld {
   appearance: none;
   flex: 1 1 auto;
@@ -9910,12 +9899,8 @@ body.adm-dash-offen { overflow: hidden; }
 .adm-wahl.ist-verwaist { border-style: dashed; }
 .adm-wahl.ist-verwaist .adm-wahl-feld { padding-left: 12px; }
 
-/* Die Tiers: TTop, Weekly Challenge, die fünf für das Neue, Tier 1 bis 5, EDIT und DEL, je mit
-   Titel, und neben jedem Spiel die Wahl. */
-.adm-tiers { display: flex; flex-direction: column; gap: 4px; }
-/* Mit T1 bis T5, EDIT und DEL in der Zeile braucht ein Spiel mehr Breite,
-   sonst steht von «Brückenbauer» nur noch «Brücken…» da. */
-.adm-tiers .adm-auswahl { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+/* Die Spiele beim Wählen nach Tier, je mit Titel (Turnierformular,
+   Wochencup). */
 .adm-tier-titel {
   display: flex;
   align-items: baseline;
@@ -9935,7 +9920,6 @@ body.adm-dash-offen { overflow: hidden; }
   letter-spacing: 0.02em;
 }
 .adm-tier-zahl { font-size: 0.82rem; font-weight: 700; color: #8d889e; }
-.adm-tier-leer { margin: 0; padding: 6px 2px; color: #8d889e; }
 .adm-tier-wahl {
   flex: 0 0 auto;
   font: inherit;
@@ -9950,7 +9934,7 @@ body.adm-dash-offen { overflow: hidden; }
 }
 .adm-tier-wahl:focus-visible { outline: none; border-color: var(--ar-koralle); }
 
-/* «2 Spieler»: unter den Tiers die Spiele zu zweit (Viererreihe) – eine
+/* «2 Spieler»: unter den anderen die Spiele zu zweit (Viererreihe) – eine
    Zeile wie die anderen, mit «ohne Bestenliste» darunter. */
 .adm-zwei { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
 .adm-zwei-titel {
@@ -9983,6 +9967,215 @@ body.adm-dash-offen { overflow: hidden; }
 }
 .adm-zwei-text { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .adm-zwei .adm-auswahl { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); }
+
+/* --- Der Bereich «Spiele» (admin.js, baueSpiele) ---------------------------- */
+/* Oben Suche und Darstellung – die Suche bleibt beim Scrollen stehen –,
+   darunter fertige Ansichten, Filter und die Spiele. Damit sie stehen bleibt,
+   rollt der Bereich nicht selbst (.adm-block). */
+#adm-spiele { overflow: visible; }
+/* Die Farben des Stands, überall dieselben. */
+#adm-spiele, .adm-sp-angaben { --sp-neu: #ffd45e; --sp-testen: #86bbff; --sp-arbeit: #ffa468; --sp-fertig: #5ad893; --sp-weg: #a7a3b5; }
+.adm-sp-kopf {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 0;
+  background: var(--ar-flaeche);
+}
+.adm-sp-suche { flex: 1 1 260px; min-height: 48px; padding: 8px 16px; font-size: 1.05rem; background: var(--ar-grund); }
+.adm-sp-suche::placeholder { color: var(--ar-leise); }
+.adm-sp-arten { display: flex; gap: 2px; padding: 3px; border-radius: 14px; background: var(--ar-grund); border: 2px solid rgba(255, 255, 255, 0.09); }
+.adm-sp-art { padding: 6px 14px; min-height: 38px; border-radius: 10px; background: transparent; color: #d4d0e2; }
+.adm-sp-art:hover { background: var(--ar-flaeche-hoch); }
+.adm-sp-art[aria-pressed="true"], .adm-sp-art[aria-pressed="true"]:hover { background: var(--ar-text); color: var(--ar-grund); }
+
+.adm-sp-ansichten { display: flex; flex-wrap: wrap; gap: 8px; }
+.adm-sp-ansicht { gap: 8px; padding: 7px 14px; min-height: 40px; font-size: 0.9rem; background: var(--ar-grund); color: var(--ar-text); border-color: rgba(255, 255, 255, 0.11); }
+.adm-sp-ansicht:hover { background: var(--ar-flaeche-hoch); }
+.adm-sp-ansicht-zahl { font-weight: 700; color: var(--ar-leise); font-variant-numeric: tabular-nums; }
+.adm-sp-ansicht[aria-pressed="true"], .adm-sp-ansicht[aria-pressed="true"]:hover { background: var(--ar-text); border-color: var(--ar-text); color: var(--ar-grund); }
+.adm-sp-ansicht[aria-pressed="true"] .adm-sp-ansicht-zahl { color: #55515f; }
+
+.adm-sp-filter { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.11); }
+.adm-sp-filter-feld { display: grid; gap: 4px; min-width: 0; font-size: 0.8rem; font-weight: 700; color: var(--ar-leise); }
+.adm-sp-wahl { width: 100%; min-width: 0; min-height: 40px; padding: 6px 8px; font-size: 0.92rem; color: var(--ar-text); background-color: var(--ar-grund); text-overflow: ellipsis; }
+.adm-sp-wahl.ist-gesetzt { border-color: var(--ar-koralle); }
+.adm-sp-mehr { display: none; }
+
+.adm-sp-summe { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; min-height: 36px; }
+.adm-sp-summe-zahl { color: var(--ar-text); }
+.adm-sp-alle { display: none; font-size: 0.85rem; }
+.adm-sp-inhalt { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+/* Ein Bild, ein Name – in jeder Darstellung dasselbe. */
+.adm-sp-bild { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 7px; background: var(--ar-flaeche-hoch); }
+.adm-sp-texte { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.adm-sp-name { font-weight: 800; line-height: 1.25; color: var(--ar-text); overflow-wrap: anywhere; }
+.adm-sp-punkt::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; background: var(--sp-farbe); }
+#adm-spiele [data-stand="neu"] { --sp-farbe: var(--sp-neu); }
+#adm-spiele [data-stand="testen"] { --sp-farbe: var(--sp-testen); }
+#adm-spiele [data-stand="arbeit"] { --sp-farbe: var(--sp-arbeit); }
+#adm-spiele [data-stand="fertig"] { --sp-farbe: var(--sp-fertig); }
+#adm-spiele [data-stand="weg"] { --sp-farbe: var(--sp-weg); }
+
+/* Eine Gruppe: ihr Name ist der Knopf zum Zuklappen. */
+.adm-sp-gruppe { width: 100%; justify-content: flex-start; gap: 10px; padding: 14px 4px 8px; border: 0; border-radius: 6px; background: none; font-size: 1.05rem; font-weight: 900; color: var(--ar-text); }
+.adm-sp-gruppe:active { transform: none; }
+.adm-sp-gruppe::before { content: ""; flex: 0 0 auto; width: 8px; height: 8px; margin-top: -4px; border: solid var(--ar-leise); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.adm-sp-gruppe[aria-expanded="false"]::before { margin-top: 0; transform: rotate(-45deg); }
+.adm-sp-gruppe-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.adm-sp-gruppe-zahl { font-size: 0.9rem; font-weight: 700; color: var(--ar-leise); }
+
+/* Liste */
+.adm-sp-tabelle { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.adm-sp-tabelle th { padding: 0; text-align: left; white-space: nowrap; border-bottom: 1px solid rgba(255, 255, 255, 0.11); }
+.adm-sp-tabelle .zahl { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.adm-sp-sortier { appearance: none; width: 100%; padding: 8px; border: 0; background: none; font: inherit; font-size: 0.8rem; font-weight: 800; color: var(--ar-leise); text-align: inherit; cursor: pointer; }
+.adm-sp-sortier:hover, .adm-sp-tabelle th[aria-sort] .adm-sp-sortier { color: var(--ar-text); }
+.adm-sp-sortier:focus-visible { outline: 2px solid #fff; outline-offset: -2px; border-radius: 6px; }
+.adm-sp-tabelle th[aria-sort="ascending"] .adm-sp-sortier::after { content: " ↑"; }
+.adm-sp-tabelle th[aria-sort="descending"] .adm-sp-sortier::after { content: " ↓"; }
+.adm-sp-zeile td { padding: 6px 8px; vertical-align: middle; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.adm-sp-zeile:hover { background: rgba(255, 255, 255, 0.03); }
+.adm-sp-zeile.ist-gewaehlt { background: rgba(254, 121, 113, 0.13); }
+.adm-sp-gruppe-zeile th { border-bottom-color: rgba(255, 255, 255, 0.2); }
+.adm-sp-tabelle input[type="checkbox"] { display: block; width: 20px; height: 20px; margin: 0; accent-color: var(--ar-koralle); cursor: pointer; }
+.adm-sp-tabelle .adm-sp-zelle-wahl { width: 34px; padding-left: 4px; }
+.adm-sp-tabelle .adm-sp-zelle-spielen { width: 42px; padding-right: 0; }
+.adm-sp-zelle-spielen .adm-spielen-knopf { width: 36px; height: 36px; min-height: 36px; }
+.adm-sp-spiel { appearance: none; display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.adm-sp-spiel:hover .adm-sp-name { text-decoration: underline; text-underline-offset: 3px; }
+.adm-sp-spiel:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 7px; }
+.adm-sp-notiz, .adm-sp-fakten { font-size: 0.8rem; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-sp-notiz { max-width: 300px; color: var(--ar-gold); }
+.adm-sp-notiz:empty { display: none; }
+.adm-sp-fakten { display: none; color: var(--ar-leise); }
+.adm-sp-tier, .adm-sp-stand { min-height: 36px; width: 100%; }
+.adm-sp-zelle-tier { width: 96px; }
+.adm-sp-zelle-stand { width: 142px; }
+.adm-sp-tier.ist-ohne { color: var(--ar-leise); }
+#adm-spiele .adm-sp-stand { color: var(--sp-farbe); }
+.adm-sp-stand option { color: var(--ar-text); }
+.adm-sp-weit.ist-nie { color: #8d889e; }
+.adm-sp-tabelle .adm-sp-cup { min-width: 112px; max-width: 160px; }
+
+/* Bilder */
+.adm-sp-bilder { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px 14px; }
+.adm-sp-kachel { appearance: none; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.adm-sp-kachel .adm-sp-bild { margin-bottom: 6px; border-radius: 12px; }
+.adm-sp-kachel:hover .adm-sp-bild { outline: 2px solid rgba(255, 255, 255, 0.5); outline-offset: 2px; }
+.adm-sp-kachel:focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 12px; }
+.adm-sp-kachel small { font-size: 0.84rem; color: #d4d0e2; }
+.adm-sp-kachel .adm-sp-kachel-rest { color: var(--ar-leise); }
+
+/* Tafel */
+.adm-sp-tafel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(218px, 1fr); gap: 10px; overflow-x: auto; padding-bottom: 10px; scroll-snap-type: x proximity; }
+.adm-sp-tafel:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 14px; }
+.adm-sp-spalte { display: flex; flex-direction: column; min-width: 0; max-height: 74vh; scroll-snap-align: start; border: 2px solid transparent; border-radius: 14px; background: var(--ar-grund); }
+.adm-sp-spalte.ist-ziel { border-color: var(--ar-koralle); }
+.adm-sp-spalte-kopf { display: flex; justify-content: space-between; gap: 8px; margin: 0; padding: 12px 14px 10px; font-size: 1rem; font-weight: 900; color: var(--ar-text); }
+.adm-sp-spalte-zahl { font-weight: 700; color: var(--ar-leise); }
+.adm-sp-spalte-liste { flex: 1 1 auto; min-height: 70px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px 8px 10px; }
+.adm-sp-karte { flex: 0 0 auto; display: grid; grid-template-columns: 62px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 54px; padding: 6px; border-radius: 10px; background: var(--ar-flaeche-hoch); cursor: grab; }
+.adm-sp-karte:hover { outline: 2px solid rgba(255, 255, 255, 0.4); outline-offset: -2px; }
+.adm-sp-karte:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.adm-sp-karte .adm-sp-name { font-size: 0.92rem; hyphens: auto; }
+.adm-sp-karte-unter { font-size: 0.8rem; color: var(--ar-leise); overflow-wrap: anywhere; }
+.adm-sp-karte-unter.ist-notiz { color: var(--ar-gold); }
+
+/* Einstufen */
+.adm-sp-stufe { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: center; gap: clamp(18px, 3.5vw, 44px); padding: 10px 0 16px; }
+.adm-sp-stufe > .adm-sp-bild { border-radius: 18px; }
+.adm-sp-stufe-text { min-width: 0; }
+.adm-sp-stufe-name { margin: 2px 0 8px; font-size: clamp(1.5rem, 3vw, 2.1rem); line-height: 1.12; font-weight: 900; color: var(--ar-text); overflow-wrap: anywhere; }
+.adm-sp-stufe-name:focus { outline: none; }
+.adm-sp-stufe-zahlen { margin: 0; color: #d4d0e2; line-height: 1.5; }
+.adm-sp-balken { height: 6px; margin-bottom: 12px; border-radius: 3px; overflow: hidden; background: var(--ar-flaeche-hoch); }
+.adm-sp-balken i { display: block; height: 100%; background: var(--ar-koralle); }
+.adm-sp-noten { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 18px 0 12px; }
+.adm-sp-note { min-height: 62px; padding: 4px; border-radius: 14px; border-color: rgba(255, 255, 255, 0.14); background: var(--ar-grund); font-size: 1.25rem; font-weight: 900; }
+.adm-sp-note:hover { background: var(--ar-koralle); border-color: var(--ar-koralle); color: #1c0b0a; }
+
+/* Im Fenster eines Spiels: dieselben Angaben als Knöpfe, daneben Bild und
+   Notiz (spielAngaben). */
+.adm-sp-angaben { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px 24px; }
+.adm-sp-angaben-wahl { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.adm-sp-segment { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.adm-sp-seg { min-height: 40px; padding: 6px 12px; border-radius: 12px; background: var(--ar-flaeche-hoch); }
+.adm-sp-seg:hover { background: rgba(255, 255, 255, 0.16); }
+.adm-sp-seg[aria-pressed="true"], .adm-sp-seg[aria-pressed="true"]:hover { background: var(--ar-text); color: var(--ar-grund); }
+.adm-sp-haken { display: inline-flex; align-items: center; align-self: flex-start; gap: 10px; min-height: 40px; font-weight: 800; color: var(--ar-text); cursor: pointer; }
+.adm-sp-haken input { width: 20px; height: 20px; margin: 0; accent-color: var(--ar-koralle); cursor: pointer; }
+.adm-sp-cup-zeile { margin: 0; }
+.adm-sp-angaben-notiz { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.adm-sp-angaben-notiz .adm-sp-bild { border-radius: 12px; }
+.adm-sp-notiz-feld { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.adm-sp-notiz-feld .adm-feld { flex: 0 0 auto; width: 100%; resize: vertical; }
+.adm-sp-notiz-feld .adm-klein { margin: 0; }
+.adm-sp-notiz-wort { font-size: 0.95rem; font-weight: 900; color: var(--ar-text); }
+
+/* Unten am Bildschirm: die Leiste für die ausgewählten Spiele und was eben
+   geändert wurde, mit «Rückgängig». Auch über dem Fenster eines Spiels. */
+.adm-sp-unten { position: fixed; inset: auto 0 0; z-index: 950; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+.adm-sp-unten > * { pointer-events: auto; }
+.adm-sp-sammel, .adm-sp-meldung { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; max-width: 100%; box-sizing: border-box; padding: 9px 16px; border-radius: 14px; background: #34313f; box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55); color: var(--ar-text); font-size: 0.93rem; }
+.adm-sp-sammel .adm-sp-wahl { width: auto; }
+.adm-sp-sammel-zahl { font-variant-numeric: tabular-nums; }
+.adm-sp-meldung { min-height: 44px; }
+.adm-sp-meldung.ist-fehler { background: #5a2325; }
+.adm-sp-meldung-text { min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.adm-sp-meldung-stand { color: var(--ar-leise); font-size: 0.82rem; }
+.adm-sp-meldung-stand:empty { display: none; }
+.adm-sp-zurueck { padding: 4px 0; color: #ffa49e; }
+
+/* Zu schmal für alle Spalten: je Spiel eine Zeile aus Bild, Tier und Stand,
+   die Zahlen klein unter dem Namen. */
+@media (max-width: 1180px) {
+  .adm-sp-filter { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .adm-sp-tabelle thead, .adm-sp-weit { display: none; }
+  .adm-sp-tabelle, .adm-sp-tabelle tbody { display: block; }
+  .adm-sp-gruppe-zeile { display: block; }
+  .adm-sp-gruppe-zeile th { display: block; }
+  .adm-sp-zeile { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 142px 36px; align-items: center; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  .adm-sp-zeile td { width: auto; padding: 0; border: 0; }
+  .adm-sp-zeile .adm-sp-weit { display: none; }
+  .adm-sp-fakten { display: block; }
+  .adm-sp-notiz { max-width: none; }
+  .adm-sp-alle { display: inline-flex; }
+}
+@media (max-width: 900px) {
+  .adm-sp-stufe { align-items: start; }
+  .adm-sp-noten { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .adm-sp-angaben { grid-template-columns: minmax(0, 1fr); }
+  .adm-sp-angaben-notiz .adm-sp-bild { display: none; }
+}
+@media (max-width: 640px) {
+  .adm-sp-arten { flex: 1 1 100%; }
+  .adm-sp-art { flex: 1 1 0; padding: 6px 4px; }
+  /* Die Ansichten in einer Reihe zum Wischen: neun Knöpfe untereinander
+     schöben die Spiele vom Bildschirm. */
+  .adm-sp-ansichten { flex-wrap: nowrap; overflow-x: auto; margin: 0 -14px; padding: 2px 14px 6px; }
+  .adm-sp-ansicht { flex: 0 0 auto; }
+  .adm-sp-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-sp-filter:not(.ist-offen) .ist-mehr { display: none; }
+  .adm-sp-mehr { display: inline-flex; }
+  .adm-sp-wahl, .adm-sp-tier, .adm-sp-stand { min-height: 42px; font-size: 1rem; }
+  .adm-sp-zeile { grid-template-columns: 24px 88px minmax(0, 1fr) 36px; gap: 6px 8px; }
+  .adm-sp-zeile .adm-sp-tier, .adm-sp-zeile .adm-sp-stand { padding-left: 8px; padding-right: 4px; }
+  .adm-sp-zelle-name { grid-column: 2 / -1; }
+  .adm-sp-zelle-tier { grid-column: 2; }
+  .adm-sp-zelle-stand { grid-column: 3; }
+  .adm-sp-zelle-spielen { grid-column: 4; }
+  .adm-sp-bilder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-sp-stufe { grid-template-columns: minmax(0, 1fr); }
+  .adm-sp-sammel { justify-content: center; }
+  .adm-sp-sammel .adm-sp-wahl { flex: 1 1 40%; }
+}
 
 /* ▶ – ein Spiel spielen. Klein und rund, damit der Haken die Zeile bleibt. */
 .adm-spielen-knopf {
@@ -10387,6 +10580,7 @@ p.tn-verdeckt:not(.mini-hinweis) {
 .adm-seite.ist-formular .adm-turniere .adm-klapp-inhalt > :not(.adm-turnier-formwirt) { display: none; }
 .adm-seite.ist-formular .adm-turniere { padding: 0; border: 0; background: none; overflow: visible; }
 .adm-seite.ist-formular .adm-turnier-form { margin: 0; }
+.adm-seite.ist-formular { max-width: 1100px; }
 
 /* --- Live: die Runde im Spiel (live-spiel.js) ------------------------------- */
 /* Statt der Gegner-Schalter: alle, die gerade mitspielen, mit ihren Punkten –

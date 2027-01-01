@@ -1391,15 +1391,15 @@
     const programmBox = el("div", "lv-programm-form");
     const zeilen = el("div", "lv-zeilen");
 
-    // Die Spiele zur Wahl: in Gruppen nach Tier, wie im Adminbereich – die
-    // Favoriten (TTop, Weekly Challenge und das Neue) oben –, und in jedem Tier nach dem Alphabet. In der
+    // Die Spiele zur Wahl: in Gruppen nach Tier, wie im Adminbereich – Top
+    // zuoberst, ohne Tier zuletzt –, und in jedem nach dem Alphabet. In der
     // Reihenfolge der Liste (mini-games.js, SPIELE), in der die Spiele
     // dazugekommen sind, war unter fünfzig keines zu finden. Bis die
     // Einteilung des Admins da ist (cloud.js, tiers), gilt die Vorgabe.
     let einteilung = null;
     const spielOptionen = (wahl, wert) => {
-      const tierVon = (id) => mini()?.tierVon?.(id, einteilung) ?? 3;
-      const gruppen = (mini()?.TIERS || [8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7])
+      const tierVon = (id) => mini()?.tierStufe?.(id, einteilung) ?? 3;
+      const gruppen = (mini()?.TIER_STUFEN || [8, 1, 2, 3, 4, 5, 0])
         .map((n) => [n, alleSpiele().filter((id) => tierVon(id) === n).sort((a, b) => titel(a).localeCompare(titel(b), "de"))])
         .filter(([, ids]) => ids.length);
       wahl.replaceChildren(...gruppen.map(([n, ids]) => {

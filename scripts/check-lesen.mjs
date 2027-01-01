@@ -511,7 +511,7 @@ if (process.env.DEBUG_LESEN) console.log((await admin.seite.evaluate(() => docum
 const umbenannt = await messe(admin, "Admin: einen Eintrag umbenennen", async () => {
   await admin.seite.evaluate(() => { const k = document.querySelector("#adm-spiele .adm-klapp-knopf"); if (k?.getAttribute("aria-expanded") !== "true") k?.click(); });
   await admin.seite.waitForTimeout(400);
-  await admin.seite.locator(`#adm-spiele .adm-wahl[data-spiel="${SPIEL}"] .adm-wahl-feld`).first().click({ timeout: 5000 }).catch((f) => befunde.push(`Admin: Das Spiel liess sich nicht öffnen: ${f.message.split("\n")[0]}`));
+  await admin.seite.locator(`#adm-spiele .adm-sp-zeile[data-spiel="${SPIEL}"] [data-rolle="feld"]`).first().click({ timeout: 5000 }).catch((f) => befunde.push(`Admin: Das Spiel liess sich nicht öffnen: ${f.message.split("\n")[0]}`));
   await admin.seite.waitForSelector(".adm-bestenliste button", { timeout: 8000 }).catch(() => {});
   await admin.seite.locator(".adm-bestenliste button", { hasText: "Namen ändern" }).first().click({ timeout: 5000 }).catch(() => {});
   await admin.seite.waitForTimeout(1500);

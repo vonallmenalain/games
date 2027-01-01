@@ -479,6 +479,8 @@ for (const id of inRegeln) {
   const grenzen = [
     ["config/miniGames: spiele", grenze(block("istSpieleListe"), /d\.spiele\.size\(\) <= (\d+)/), SPIELE.length],
     ["config/miniGames: tiers", grenze(block("istSpieleListe"), /d\.tiers\.size\(\) <= (\d+)/), SPIELE.length],
+    ["config/miniGames: stand", grenze(block("istSpieleListe"), /d\.stand\.size\(\) <= (\d+)/), SPIELE.length],
+    ["config/miniNotizen: notizen", grenze(block("istNotizen"), /d\.notizen\.size\(\) <= (\d+)/), SPIELE.length],
     ["config/miniGames: zweiSpieler", grenze(block("istSpieleListe"), /d\.zweiSpieler\.size\(\) <= (\d+)/), zweiZahl],
     ["Turnier: spiele", grenze(block("istTurnier"), /d\.spiele\.size\(\) <= (\d+)/), SPIELE.length],
     ["Turnier: zweiSpieler", grenze(block("istTurnier"), /d\.get\("zweiSpieler", \[\]\)\.size\(\) <= (\d+)/), zweiZahl],
@@ -809,36 +811,57 @@ pruefe("Turniere ohne Replays: Regel, Formular, Turnierseite und Spiel kennen oh
   && /ohneReplay: !replay\.checked/.test(lies("admin.js")) && /ohneReplay: d\.ohneReplay === true/.test(lies("cloud.js"))
   && /ansehbar: !t\.ohneReplay/.test(lies("turnier.js")) && /if \(ansehbar && !ansehen\.has\(spiel\)\)/.test(miniJs)
   && /t\.ohneReplay \|\|/.test(lies("geist.js")));
-// Die Tiers: eine Vorgabe in mini-games.js, gespeichert in config/miniGames
-// (die Regeln lassen je Spiel 1 bis 5 zu, dazu 8 für TTop, 14 für Weekly Challenge, 9 für Tier Neu,
-// 11 für Neu Testen, 10 für Neu Fertig, 12 für Neu EDIT, 13 für Neu DEL, 6
-// für EDIT und 7 für DEL), eingeteilt und gruppiert im Adminbereich. Tier
-// Neu, Neu Testen und alles in EDIT oder DEL schlägt der Wochencup nie von
-// selbst vor.
-pruefe("Tiers: Vorgabe, Speicher, Regel und Adminbereich passen zusammen",
-  /const TIERS_VORGABE = \{/.test(miniJs) && /async function setzeTiers\(/.test(lies("cloud.js"))
-  && /d\.tiers\.values\(\)\.hasOnly\(\[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14\]\)/.test(regeln)
-  && /const TIERS = \[8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7\];/.test(miniJs) && /const TIER_ZAHLEN = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14\];/.test(lies("cloud.js"))
-  && /8: "Tier Top", 14: "Tier Weekly Challenge", 9: "Tier Neu", 11: "Tier Neu Testen", 10: "Tier Neu Fertig", 12: "Tier Neu EDIT", 13: "Tier Neu DEL", 6: "EDIT", 7: "DEL",/.test(miniJs)
-  && /const TIER_KURZ = \{ 8: "TTop", 14: "TWeekly", 9: "TNeu", 11: "TTesten", 10: "TFertig", 12: "Neu EDIT", 13: "Neu DEL" \};/.test(miniJs)
-  && /tierName, tierKurz, tierRang,/.test(miniJs)
-  && /function nachTier\(/.test(lies("admin.js")) && /tierKnopf/.test(lies("admin.js"))
-  && /for \(const tier of TIERS_FERTIG\(\)\)/.test(lies("admin.js")));
-// TTop (8), Weekly Challenge (14) und die fünf Tiers der neuen Spiele (9, 11, 10, 12, 13) stehen vor
-// Tier 1, obwohl ihre Zahlen grösser sind: Alles, was Tiers ordnet, nimmt die Reihenfolge der Liste (TIERS,
-// tierRang) – keine Stelle sortiert nach der Zahl. Die Ersatzlisten (falls
-// mini-games.js fehlt) stimmen mit der Liste überein.
+// Tier und Stand: drei Angaben je Spiel statt vierzehn Tiers (mini-games.js,
+// TIERS). Gespeichert ist weiter eine Zahl – hier wird sie so gelesen und
+// geschrieben, wie es die App tut: Der Ausschnitt läuft wirklich.
 {
   const adminJs = lies("admin.js");
-  const liveJs = lies("live.js");
-  pruefe("Tiers: TTop steht zuoberst, dann Weekly Challenge, die neuen Spiele, dann Tier 1 – die Reihenfolge ist die der Liste, nicht der Zahl",
-    /const TIER_LISTE = \(\) => mini\(\)\?\.TIERS \|\| \[8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7\];/.test(adminJs)
-    && /const TIERS_FERTIG = \(\) => mini\(\)\?\.TIERS_FERTIG \|\| \[8, 14, 10, 1, 2, 3, 4, 5\];/.test(adminJs)
-    && /mini\(\)\?\.TIERS \|\| \[8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7\]/.test(liveJs)
-    && /const TIERS_FAVORITEN = \[8, 14, 9, 11, 10, 1\];/.test(miniJs) && /const NICHT_FERTIG = \[9, 11, 12, 13, 6, 7\];/.test(miniJs)
-    && /favoriten: reihenfolge\.filter\(\(s\) => TIERS_FAVORITEN\.includes\(tierVon\(s, einteilung\)\)\)/.test(miniJs)
-    && /wert: \(z\) => \(z\.tier \? tierRang\(z\.tier\) : 99\)/.test(adminJs)
-    && !/z\.tier \|\| 9\b/.test(adminJs));
+  const cloudJs = lies("cloud.js");
+  const ausschnitt = miniJs.slice(miniJs.indexOf("  const TIERS = ["), miniJs.indexOf("  // Die Spiele, deren beste Läufe sich anschauen lassen"));
+  const vorgabe = miniJs.match(/const TIERS_VORGABE = \{[\s\S]*?\n  \};/)?.[0] || "";
+  const t = new Function(`${vorgabe}\n${ausschnitt}
+    return { TIERS, TIERS_VORGABE, TIERS_FAVORITEN, TIER_STUFEN, STAENDE, STAND_NAMEN, STAND_DER_ZAHL, tierName, tierRang, tierZahl, tierStufe, standVon };`)();
+  const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const liste = (werte) => JSON.stringify(werte).replace(/,/g, ", ");
+  const zahlen = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
+  pruefe("Tiers: Vorgabe, Speicher und Regel kennen dieselben Zahlen",
+    gleich([...t.TIERS].sort((a, b) => a - b), zahlen) && Object.values(t.TIERS_VORGABE).every((n) => zahlen.includes(n))
+    && cloudJs.includes(`const TIER_ZAHLEN = ${liste(zahlen)};`) && regeln.includes(`d.tiers.values().hasOnly(${liste(zahlen)})`)
+    && zahlen.every((n) => t.TIER_STUFEN.includes(n) !== (n in t.STAND_DER_ZAHL)));
+  pruefe("Stand: mini-games.js, cloud.js und die Regeln kennen dieselben fünf, je mit Namen",
+    gleich(t.STAENDE, ["neu", "testen", "arbeit", "fertig", "weg"]) && gleich(Object.keys(t.STAND_NAMEN), t.STAENDE)
+    && cloudJs.includes(`const STAENDE = ${liste(t.STAENDE)};`) && regeln.includes(`d.stand.values().hasOnly(${liste(t.STAENDE)})`));
+  // Was geschrieben wird, liest sich genauso wieder – für jedes Paar.
+  const paare = t.TIER_STUFEN.flatMap((stufe) => t.STAENDE.map((stand) => [stufe, stand]));
+  const schief = paare.filter(([stufe, stand]) => {
+    const einteilung = { x: t.tierZahl(stufe, stand) };
+    return t.tierStufe("x", einteilung) !== stufe || t.standVon("x", einteilung, { x: stand }) !== stand || !t.TIERS.includes(einteilung.x);
+  });
+  pruefe(`Tier und Stand kommen so zurück, wie sie gespeichert wurden (${paare.length} Paare${schief.length ? `, falsch: ${JSON.stringify(schief)}` : ""})`,
+    paare.length === 35 && !schief.length);
+  // Was bis Ende 2026 eingeteilt war, hat ohne Umzug seinen Platz.
+  const frueher = { 8: [8, "fertig"], 1: [1, "fertig"], 2: [2, "fertig"], 3: [3, "fertig"], 4: [4, "fertig"], 5: [5, "fertig"],
+    14: [0, "fertig"], 10: [0, "fertig"], 9: [0, "neu"], 11: [0, "testen"], 12: [0, "arbeit"], 6: [0, "arbeit"], 13: [0, "weg"], 7: [0, "weg"] };
+  pruefe("Die vierzehn Tiers von früher lesen sich ohne Umzug als Tier und Stand",
+    zahlen.every((n) => gleich([t.tierStufe("x", { x: n }), t.standVon("x", { x: n }, {})], frueher[n])));
+  // Die Reihenfolge ist überall die der Liste, nie die der Zahl: Top ist eine 8.
+  pruefe("Tiers: Top steht zuoberst, dann Tier 1 bis 5, ohne Tier zuletzt – auch in den Ersatzlisten",
+    gleich(t.TIER_STUFEN.map(t.tierName), ["Tier Top", "Tier 1", "Tier 2", "Tier 3", "Tier 4", "Tier 5", "Ohne Tier"])
+    && gleich(t.TIER_STUFEN.map(t.tierRang), [0, 1, 2, 3, 4, 5, 6])
+    && /const TIER_LISTE = \(\) => mini\(\)\?\.TIER_STUFEN \|\| \[8, 1, 2, 3, 4, 5, 0\];/.test(adminJs)
+    && /mini\(\)\?\.TIER_STUFEN \|\| \[8, 1, 2, 3, 4, 5, 0\]/.test(lies("live.js"))
+    && /wert: \(z\) => \(z\.tier \? tierRang\(z\.tier\) : 99\)/.test(adminJs));
+  pruefe("Die Startseite ordnet: Top, ohne Tier, Tier 1 bis 5, dann was zu überarbeiten oder zu löschen ist",
+    gleich(t.TIERS, [8, 14, 9, 11, 10, 1, 2, 3, 4, 5, 12, 6, 13, 7]) && gleich(t.TIERS_FAVORITEN, [8, 14, 9, 11, 10, 1])
+    && /favoriten: reihenfolge\.filter\(\(s\) => TIERS_FAVORITEN\.includes\(tierVon\(s, einteilung\)\)\)/.test(miniJs));
+  pruefe("Der Wochencup schlägt von selbst nur vor, was fertig ist, und zuerst, was noch nie dabei war",
+    /const moeglich = offen\.filter\(\(s\) => standVon\(s, einteilung, staende\) === "fertig"\);/.test(adminJs)
+    && /const toepfe = \[\s*\.\.\.VORSCHLAG_TIERS\.map\(\(n\) => frei\.filter\(\(s\) => stufe\(s\) === n && !dabei\.has\(s\)\)\),/.test(adminJs));
+  // Die Notizen gehen niemanden etwas an: nicht in das Dokument, das jede
+  // Startseite liest, und nur der Admin darf sie lesen.
+  pruefe("Die Notizen zu den Spielen liegen für sich, und nur der Admin liest sie",
+    /match \/config\/miniNotizen \{\s*allow read: if istAdmin\(\);\s*allow write: if istAdmin\(\) && istNotizen\(\);/.test(regeln)
+    && !/notizen/i.test(regeln.match(/function istSpieleListe[\s\S]*?\n    \}/)?.[0] || "") && /doc\("config\/miniNotizen"\)/.test(cloudJs));
 }
 // Die Aktivität klappt auf und zu wie die Bereiche darunter – zuerst zu.
 pruefe("Adminbereich: Die Aktivität ist ein Bereich zum Aufklappen",
@@ -2237,11 +2260,11 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     /"zweiSpieler"/.test(regeln.match(/function istSpieleListe[\s\S]*?hasOnly\(\[[^\]]*\]\)/)?.[0] || "")
     && /d\.zweiSpieler\.hasOnly\(zweiSpielerSpiele\(\)\)/.test(regeln));
   const adminVr = lies("admin.js");
-  pruefe("Der Adminbereich hat unter den Tiers «Eigene Spiele» und «2 Spieler» – bei den Spielen (Startseite) und im Turnierformular, für jedes Spiel ohne Bestenliste",
-    /function zweiZeile\(/.test(adminVr) && /bereich\.inhalt\.append\(filter\.leiste, summe, meldung, gitter, knoepfe, zwei\);/.test(adminVr)
+  pruefe("Der Adminbereich hat unter den Spielen «Eigene Spiele» und «2 Spieler» – bei den Spielen (Startseite) und im Turnierformular, für jedes Spiel ohne Bestenliste",
+    /function zweiZeile\(/.test(adminVr) && /bereich\.inhalt\.append\(kopf, ansichtLeiste, filter, mehr, summe, inhalt, zwei\);/.test(adminVr)
     && /spieleGruppe\.append\(zweiTitel\(/.test(adminVr) && (adminVr.match(/ohneListe\(zweiSpieler\(\), "2 Spieler", "zu zweit"\);/g) || []).length === 2
     && (adminVr.match(/ohneListe\(eigeneSpiele\(\), "Eigene Spiele", "selbst erfunden"\);/g) || []).length === 2
-    && /setzeZweiSpieler\(\[\.\.\.stand\.zweiOffen\]/.test(adminVr) && /zweiSpieler: zweiGewaehlt\(\),/.test(adminVr));
+    && /bild: \(\) => \[\.\.\.stand\.zweiOffen\],[\s\S]{0,120}?setzeZweiSpieler\(b, /.test(adminVr) && /zweiSpieler: zweiGewaehlt\(\),/.test(adminVr));
   pruefe("Der Adminbereich zeigt die Spiele zu viert für sich, unter denen zu zweit («4 Spieler») – und keines doppelt",
     (adminVr.match(/ohneListe\(vierSpieler\(\), "4 Spieler", "zu viert an zwei Tablets"\);/g) || []).length === 2
     && /const zweiSpieler = \(\) => [^;]*\.filter\(\(s\) => !s\.vier\)/.test(adminVr) && /const vierSpieler = \(\) => [^;]*\.filter\(\(s\) => s\.vier\)/.test(adminVr));

@@ -196,7 +196,25 @@ const ATTRAPPE = `
       return liste;
     },
     tiers: async () => window.__miniTiers ?? null,
-    setzeTiers: async (einteilung) => { window.__miniTiers = { ...einteilung }; return window.__miniTiers; },
+    // Der Stand je Spiel (config/miniGames, stand) und die Notizen des Admins
+    // (config/miniNotizen). Wie cloud.js: eine leere Notiz ist keine, und was
+    // die Datenbank ablehnt, wirft.
+    staende: async () => window.__miniStaende ?? {},
+    setzeTiers: async (einteilung, offen = null, jeSpiel = null) => {
+      if (window.__miniSpeichernScheitert) throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
+      window.__miniTiersGespeichert = (window.__miniTiersGespeichert || 0) + 1;
+      window.__miniTiers = { ...einteilung };
+      if (jeSpiel) window.__miniStaende = { ...window.__miniStaende, ...jeSpiel };
+      return window.__miniTiers;
+    },
+    NOTIZ_MAX: 1000,
+    spielNotizen: async () => window.__miniNotizen ?? {},
+    setzeSpielNotizen: async (neue) => {
+      if (window.__miniSpeichernScheitert) throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
+      const alle = { ...window.__miniNotizen, ...neue };
+      window.__miniNotizen = Object.fromEntries(Object.entries(alle).filter(([, text]) => String(text || "").trim()));
+      return window.__miniNotizen;
+    },
     // Der Stempel des Adminbereichs, wann zuletzt geloescht wurde (cloud.js).
     listenStand: () => Number(localStorage.getItem("mini.wolke.stempel")) || 0,
     setzeListenStand: async () => { const ms = Date.now(); localStorage.setItem("mini.wolke.stempel", String(ms)); return ms; },
@@ -936,6 +954,11 @@ async function bereichAuf(seite, id) {
   await schalter.waitFor({ timeout: 8000 });
   if (await schalter.getAttribute("aria-expanded") !== "true") await schalter.click();
 }
+
+// Die Zeile eines Spiels in der Liste des Bereichs «Spiele», und sein Fenster:
+// ein Tipp auf den Namen.
+const spielZeile = (seite, name) => seite.locator("#adm-spiele .adm-sp-zeile", { has: seite.locator(`.adm-sp-name:text-is("${name}")`) });
+const spielOeffnen = (seite, name) => spielZeile(seite, name).locator('[data-rolle="feld"]').click();
 
 // ---------------------------------------------------------------------------
 // Spiele mit einem Kern (KERN-ANFANG bis KERN-ENDE im Skript)
@@ -1746,8 +1769,8 @@ try {
   // Ein Bildschirm, ohne Scrollen: oben der Film, die Leiste mit Name,
   // Rangliste und Play, unten alle Spiele. Die Ranglisten stehen nicht da –
   // ein Tipp auf den Knopf öffnet sie, den Pokal oben die Gesamtwertung.
-  // Turmbau steht in TTop: So beginnt die Startseite mit ihm, danach kommen
-  // die Spiele in Tier Neu, dann Tier 1.
+  // Turmbau steht in Tier Top: So beginnt die Startseite mit ihm, danach
+  // kommen die neuen Spiele, dann Tier 1.
   for (const [breit, hoch] of [[420, 820], [1280, 720]]) {
     const wo = `${breit} × ${hoch}`;
     const { kontext, seite } = await neueSeite({ width: breit, height: hoch });
@@ -1865,7 +1888,7 @@ try {
   }
 
   // --- 3b. Die Bühne: das Bild, der Wechsel, das Wischen ------------------------
-  // Oben steht zuerst der erste Favorit (Turmbau, hier in TTop), als Bild aus bilder/ – auf
+  // Oben steht zuerst der erste Favorit (Turmbau, hier in Tier Top), als Bild aus bilder/ – auf
   // dem Handy hochkant aufgenommen, quer daneben die Leiste. Ein Tipp auf
   // eine Kachel holt ein anderes Spiel nach oben, ein Wisch über das Bild das
   // nächste oder das vorige – ohne das Spiel zu starten; ein Tipp aufs Bild
@@ -2881,9 +2904,11 @@ try {
     const karte = admin.locator(".adm-woche.ist-laeuft");
     await karte.locator("button", { hasText: "Spiele ändern" }).click();
     const auswahl = await karte.locator(".adm-woche-editor .adm-wahl").evaluateAll((zeilen) => zeilen.map((z) => [z.dataset.spiel, z.querySelector(".adm-wahl-zahl")?.textContent || ""]));
-    pruefe(auswahl.length === SPIELE.length && JSON.stringify(auswahl.filter(([, u]) => u).map(([id]) => id).sort()) === JSON.stringify([...zu].sort())
-      && auswahl.every(([, u]) => !u || u === "nicht freigeschaltet"),
-      `${wo}: «Spiele ändern» zeigt nicht alle Spiele, die gesperrten mit Hinweis: ${auswahl.length} von ${SPIELE.length}, ${JSON.stringify(auswahl.filter(([, u]) => u))}`);
+    // Dazu der Stand, wenn ein Spiel nicht fertig ist: «Neu» – beides mit «·».
+    const nichtFertig = await admin.evaluate(() => Object.keys(window.LernappMini.TIERS_VORGABE).filter((id) => window.LernappMini.standVon(id) !== "fertig"));
+    const hinweisSoll = (id) => [zu.includes(id) ? "nicht freigeschaltet" : "", nichtFertig.includes(id) ? "Neu" : ""].filter(Boolean).join(" · ");
+    pruefe(auswahl.length === SPIELE.length && nichtFertig.length > 0 && auswahl.every(([id, u]) => u === hinweisSoll(id)),
+      `${wo}: «Spiele ändern» zeigt nicht alle Spiele, die gesperrten und die neuen mit Hinweis: ${auswahl.length} von ${SPIELE.length}, ${JSON.stringify(auswahl.filter(([id, u]) => u !== hinweisSoll(id)))}`);
     await karte.locator('.adm-woche-editor .adm-wahl[data-spiel="potteryWheel"] .adm-wahl-haken').click();
     await karte.locator(".adm-woche-editor button", { hasText: "Speichern" }).click();
     await admin.waitForTimeout(400);
@@ -2979,7 +3004,7 @@ try {
     const spielFenster = async () => {
       await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
       await bereichAuf(seite, "spiele");
-      await seite.locator("#adm-spiele .adm-wahl", { hasText: "Ohne Bremsen" }).locator(".adm-wahl-feld").click();
+      await spielOeffnen(seite, "Ohne Bremsen");
       await fenster.waitFor({ timeout: 4000 });
       await fenster.locator(".adm-dash-turnier").waitFor({ timeout: 4000 }).catch(() => {});
     };
@@ -3089,7 +3114,7 @@ try {
     const zeileVon = async (name) => {
       await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
       await bereichAuf(seite, "spiele");
-      await seite.locator("#adm-spiele .adm-wahl", { hasText: name }).locator(".adm-wahl-feld").first().click();
+      await spielOeffnen(seite, name);
       await fenster.locator(".adm-dash-turnier").waitFor({ timeout: 4000 }).catch(() => {});
       return (await fenster.locator(".adm-dash-turnier").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim()).join(" | ");
     };
@@ -41247,119 +41272,29 @@ try {
       };
     });
 
-    // Die Tiers: in der Vorgabe die neuesten in Tier Neu; TTop, Weekly
-    // Challenge, die anderen vier für das Neue, Tier 4 und 5, EDIT und DEL noch leer. Neben jedem
-    // Spiel steht die Wahl. Wer eines umteilt, speichert es – und das nächste
-    // Turnier sieht es so.
+    // Die Spiele in der Liste: in der Vorgabe die neuesten ohne Tier, Stand
+    // «Neu». Wer eines umteilt, speichert es – und das nächste Turnier sieht
+    // es so. (Alles Weitere zum Bereich steht unter 4j0.)
     await bereichAuf(seite, "spiele");
-    const auswahlText = await seite.locator("#adm-spiele").innerText();
-    pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
-      `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
-    const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Weekly Challenge 0 Spiele", "Tier Neu 49 Spiele", "Tier Neu Testen 0 Spiele", "Tier Neu Fertig 0 Spiele", "Tier Neu EDIT 0 Spiele", "Tier Neu DEL 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
-      && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
-      && await seite.locator(".adm-tiers .adm-tier-leer").count() === 10
-      && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TWeekly", "TNeu", "TTesten", "TFertig", "Neu EDIT", "Neu DEL", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
-      `Die Spiele stehen nicht nach Tier eingeteilt: ${JSON.stringify(await tierZahlen())}`);
-    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Fischteich"]').selectOption("1");
+    const vorgabeDa = await seite.$$eval("#adm-spiele .adm-sp-zeile", (z) => z.map((x) => [x.querySelector('[data-rolle="tier"]').value, x.querySelector('[data-rolle="stand"]').value].join(" ")));
+    const wieOft = (was) => vorgabeDa.filter((x) => x === was).length;
+    pruefe(vorgabeDa.length === SPIELE.length && wieOft("0 neu") === 49 && wieOft("1 fertig") === 83 && wieOft("2 fertig") === 4 && wieOft("3 fertig") === 5
+      && (await seite.locator("#adm-spiele .adm-block-zahl").innerText()).startsWith(`${SPIELE.length} Spiele · `),
+      `Die Vorgabe steht nicht als Tier und Stand in der Liste: ${JSON.stringify([...new Set(vorgabeDa)].map((x) => [x, wieOft(x)]))}`);
+    await spielZeile(seite, "Fischteich").locator('[data-rolle="tier"]').selectOption("1");
     await seite.waitForFunction(() => window.__miniTiers?.fishPond === 1, null, { timeout: 4000 }).catch(() => {});
-    const umgeteilt = await seite.evaluate(() => ({ tiers: window.__miniTiers, titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].map((t) => t.textContent) }));
-    pruefe(umgeteilt.tiers?.fishPond === 1 && umgeteilt.tiers?.towerStack === 1 && umgeteilt.tiers?.leafFlow === 2 && /84/.test(umgeteilt.titel[7] || ""),
-      `Das Umteilen in ein Tier wird nicht gespeichert oder nicht gezeigt: ${JSON.stringify(umgeteilt)}`);
-    // TTop, das höchste Tier: gespeichert als 8, steht aber zuoberst – vor
-    // Tier 1, im Bereich «Spiele», in der Wahl neben jedem Spiel und unter
-    // den Favoriten der Startseite. Danach wieder zurück nach Tier 1.
-    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("8");
-    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 8, null, { timeout: 4000 }).catch(() => {});
-    const imTop = await seite.evaluate(() => {
-      const M = window.LernappMini;
-      const gitter = document.querySelector(".adm-tiers");
-      const ersteGruppe = gitter?.querySelector(".adm-tier-titel")?.nextElementSibling;
-      return {
-        gespeichert: window.__miniTiers?.towerStack,
-        titel: [...document.querySelectorAll(".adm-tiers .adm-tier-titel")].slice(0, 8).map((t) => t.textContent.replace(/\s+/g, " ").trim()),
-        drin: [...(ersteGruppe?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
-        wert: document.querySelector('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]')?.value,
-        chips: [...document.querySelectorAll("#adm-spiele .adm-chip[data-tier]")].map((b) => b.textContent).slice(0, 9),
-        weekly: [M.tierName(14), M.tierKurz(14), M.tierRang(14), M.tierVon("towerStack", { towerStack: 14 })],
-        neuRest: [11, 12, 13].map((n) => [M.tierName(n), M.tierKurz(n), M.tierRang(n), M.tierVon("towerStack", { towerStack: n })]),
-        namen: [M.tierName(8), M.tierKurz(8), M.tierRang(8), M.tierRang(1), M.tierRang(7), M.tierVon("towerStack", { towerStack: 8 })],
-        neu: [M.tierName(9), M.tierKurz(9), M.tierRang(9), M.tierVon("towerStack", { towerStack: 9 }), M.tierVon("pianoHoist")],
-        neuFertig: [M.tierName(10), M.tierKurz(10), M.tierRang(10), M.tierVon("towerStack", { towerStack: 10 })],
-        favoriten: M.TIERS_FAVORITEN,
-        fertig: M.TIERS_FERTIG,
-      };
-    });
-    pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Weekly Challenge\s*0 Spiele$/.test(imTop.titel[1]) && /^Tier Neu\s*49 Spiele$/.test(imTop.titel[2]) && /^Tier Neu Testen\s*0 Spiele$/.test(imTop.titel[3]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[4]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[7])
-      && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
-      && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Weekly Challenge", "Tier Neu", "Tier Neu Testen", "Tier Neu Fertig", "Tier Neu EDIT", "Tier Neu DEL", "Tier 1"])
-      && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 7, 13, 8])
-      && JSON.stringify(imTop.weekly) === JSON.stringify(["Tier Weekly Challenge", "TWeekly", 1, 14])
-      && JSON.stringify(imTop.neu) === JSON.stringify(["Tier Neu", "TNeu", 2, 9, 9])
-      && JSON.stringify(imTop.neuFertig) === JSON.stringify(["Tier Neu Fertig", "TFertig", 4, 10])
-      && JSON.stringify(imTop.neuRest) === JSON.stringify([["Tier Neu Testen", "TTesten", 3, 11], ["Tier Neu EDIT", "Neu EDIT", 5, 12], ["Tier Neu DEL", "Neu DEL", 6, 13]])
-      && JSON.stringify(imTop.favoriten) === JSON.stringify([8, 14, 9, 11, 10, 1]) && JSON.stringify(imTop.fertig) === JSON.stringify([8, 14, 10, 1, 2, 3, 4, 5]),
-      `TTop steht nicht als höchstes Tier zuoberst, oder wird nicht als 8 gespeichert: ${JSON.stringify(imTop)}`);
-    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
-    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 1, null, { timeout: 4000 }).catch(() => {});
+    const umgeteilt = await seite.evaluate(() => window.__miniTiers);
+    pruefe(umgeteilt?.fishPond === 1 && umgeteilt?.towerStack === 1 && umgeteilt?.leafFlow === 2 && umgeteilt?.pianoHoist === 9,
+      `Das Umteilen in ein Tier wird nicht gespeichert: ${JSON.stringify([umgeteilt?.fishPond, umgeteilt?.towerStack, umgeteilt?.leafFlow, umgeteilt?.pianoHoist])}`);
 
-    // Tier Weekly Challenge: gespeichert als 14, gezeigt gleich unter TTop.
-    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("14");
-    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 14, null, { timeout: 4000 }).catch(() => {});
-    const imWeekly = await seite.evaluate(() => {
-      const koepfe = [...document.querySelectorAll(".adm-tiers .adm-tier-titel")];
-      return {
-        gespeichert: window.__miniTiers?.towerStack,
-        titel: koepfe.slice(0, 3).map((t) => t.textContent.replace(/\s+/g, " ").trim()),
-        drin: [...(koepfe[1]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
-      };
-    });
-    pruefe(imWeekly.gespeichert === 14 && /^Tier Top\s*0 Spiele$/.test(imWeekly.titel[0]) && /^Tier Weekly Challenge\s*1 Spiel$/.test(imWeekly.titel[1]) && /^Tier Neu\s*49 Spiele$/.test(imWeekly.titel[2])
-      && JSON.stringify(imWeekly.drin) === JSON.stringify(["Tier von Turmbau"]),
-      `Tier Weekly Challenge nimmt kein Spiel auf, oder steht nicht gleich unter TTop: ${JSON.stringify(imWeekly)}`);
-
-    // Tier Neu, die neuen Spiele: gespeichert als 9, gezeigt gleich nach
-    // Weekly Challenge. Dann der Weg eines neuen Spiels: Testen (11), Fertig (10), EDIT
-    // (12), DEL (13), jedes in seiner Gruppe vor Tier 1 – und wieder zurück.
-    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("9");
-    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 9, null, { timeout: 4000 }).catch(() => {});
-    const imNeu = await seite.evaluate(() => {
-      const kopf = [...document.querySelectorAll(".adm-tiers .adm-tier-titel")][2];
-      return {
-        gespeichert: window.__miniTiers?.towerStack, neueste: window.__miniTiers?.pianoHoist,
-        titel: kopf?.textContent.replace(/\s+/g, " ").trim(),
-        drin: [...(kopf?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
-      };
-    });
-    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*50 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 50 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
-      `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
-    for (const [i, [tier, name]] of [[11, "Tier Neu Testen"], [10, "Tier Neu Fertig"], [12, "Tier Neu EDIT"], [13, "Tier Neu DEL"]].entries()) {
-      await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption(String(tier));
-      await seite.waitForFunction((n) => window.__miniTiers?.towerStack === n, tier, { timeout: 4000 }).catch(() => {});
-      const imTier = await seite.evaluate((stelle) => {
-        const koepfe = [...document.querySelectorAll(".adm-tiers .adm-tier-titel")];
-        return {
-          gespeichert: window.__miniTiers?.towerStack,
-          titel: [2, stelle, 7].map((n) => koepfe[n]?.textContent.replace(/\s+/g, " ").trim()),
-          drin: [...(koepfe[stelle]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
-        };
-      }, i + 3);
-      pruefe(imTier.gespeichert === tier && /^Tier Neu\s*49 Spiele$/.test(imTier.titel[0]) && imTier.titel[1].replace(/\s+/g, "") === `${name}1 Spiel`.replace(/\s+/g, "") && /^Tier 1\s*83 Spiele$/.test(imTier.titel[2])
-        && JSON.stringify(imTier.drin) === JSON.stringify(["Tier von Turmbau"]),
-        `${name} nimmt kein Spiel auf, oder steht nicht an seinem Platz zwischen Tier Neu und Tier 1: ${JSON.stringify(imTier)}`);
-    }
-    await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption("1");
-    await seite.waitForFunction(() => window.__miniTiers?.towerStack === 1, null, { timeout: 4000 }).catch(() => {});
-
-    // Unter den Tiers: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
+    // Unter den Spielen: «2 Spieler» mit Viererreihe, ohne Bestenliste. Der
     // Haken stellt sie auf die Startseite (zweiSpieler) und nimmt sie wieder
     // weg, ▶ probiert sie über dem Adminbereich aus – und der Weg zurück
     // schliesst das Fenster, auch nach einem Klick in Viererreihe.
     const zweiZeile = seite.locator("#adm-spiele .adm-zwei .adm-zwei-wahl", { hasText: "Viererreihe" });
     pruefe(await zweiZeile.count() === 1 && await seite.locator("#adm-spiele .adm-zwei-titel", { hasText: "2 Spieler" }).count() === 1
-      && await seite.locator(".adm-tiers .adm-zwei-wahl").count() === 0,
-      "Unter den Tiers fehlt der Bereich «2 Spieler» mit Viererreihe.");
+      && await seite.locator("#adm-spiele .adm-sp-inhalt .adm-zwei-wahl").count() === 0,
+      "Unter den Spielen fehlt der Bereich «2 Spieler» mit Viererreihe.");
     await zweiZeile.locator('input[type="checkbox"]').check();
     await seite.waitForFunction(() => (window.__miniZwei || []).includes("viererreihe"), null, { timeout: 4000 }).catch(() => {});
     pruefe((await seite.evaluate(() => window.__miniZwei || [])).includes("viererreihe") && await seite.evaluate(() => window.__miniOffen === undefined),
@@ -41620,15 +41555,15 @@ try {
     // Haken daneben sich bewegt – auf der Startseite wäre das sofort
     // gespeichert.
     const auswahl = seite.locator("#adm-spiele");
-    pruefe(await auswahl.locator(".adm-wahl .adm-spielen-knopf").count() === SPIELE.length,
+    pruefe(await auswahl.locator(".adm-sp-zeile .adm-spielen-knopf").count() === SPIELE.length,
       `In der Spielauswahl hat nicht jedes Spiel einen Knopf zum Spielen (${await auswahl.locator(".adm-spielen-knopf").count()} von ${SPIELE.length}).`);
-    const turmZeile = auswahl.locator(".adm-wahl", { hasText: "Turmbau" });
-    const vorSpiel = await turmZeile.locator('input[type="checkbox"]').isChecked();
+    const turmZeile = spielZeile(seite, "Turmbau");
+    const vorSpiel = await turmZeile.locator('[data-rolle="haken"]').isChecked();
     await turmZeile.locator(".adm-spielen-knopf").click();
     await seite.waitForSelector(".adm-spiel iframe", { timeout: 4000 });
     pruefe(await seite.getAttribute(".adm-spiel iframe", "src") === "/turmbau?von=admin",
       `Der Knopf ▶ öffnet ${await seite.getAttribute(".adm-spiel iframe", "src")} statt /turmbau?von=admin.`);
-    pruefe(await turmZeile.locator('input[type="checkbox"]').isChecked() === vorSpiel && await seite.evaluate(() => window.__miniOffen === undefined),
+    pruefe(await turmZeile.locator('[data-rolle="haken"]').isChecked() === vorSpiel && await seite.evaluate(() => window.__miniOffen === undefined),
       "Der Knopf zum Spielen hat den Haken umgelegt.");
     // Nicht von selbst ins Vollbild – aber über das ganze Browserfenster.
     const fuellt = await seite.evaluate(() => {
@@ -41665,13 +41600,15 @@ try {
     // Ein Haken, den die Datenbank ablehnt, springt zurück – und die Meldung,
     // warum, bleibt stehen (früher baute sich die Seite neu, und sie war weg).
     // Der nächste Haken, der durchgeht, ist gespeichert.
-    const turmHaken = turmZeile.locator('input[type="checkbox"]');
+    // (Breit genug, dass die Startseite eine eigene Spalte hat.)
+    await seite.setViewportSize({ width: 1300, height: 1000 });
+    const turmHaken = turmZeile.locator('[data-rolle="haken"]');
     const turmVorher = await turmHaken.isChecked();
     await seite.evaluate(() => { window.__miniSpeichernScheitert = true; });
     await turmHaken.click();
-    await seite.waitForFunction(() => /Nicht gespeichert/.test(document.querySelector(".adm-seite .adm-meldung.ist-fehler")?.textContent || ""), null, { timeout: 4000 }).catch(() => {});
+    await seite.waitForFunction(() => /Nicht gespeichert/.test(document.querySelector(".adm-sp-meldung.ist-fehler")?.textContent || ""), null, { timeout: 4000 }).catch(() => {});
     const abgelehnt = await seite.evaluate(() => ({
-      meldung: document.querySelector(".adm-seite .adm-meldung.ist-fehler")?.textContent || "",
+      meldung: document.querySelector(".adm-sp-meldung.ist-fehler .adm-sp-meldung-text")?.textContent || "",
       offen: window.__miniOffen,
     }));
     pruefe(await turmHaken.isChecked() === turmVorher && /Nicht gespeichert/.test(abgelehnt.meldung) && abgelehnt.offen === undefined,
@@ -41682,6 +41619,7 @@ try {
     const gespeichert = await seite.evaluate(() => window.__miniOffen);
     pruefe(Array.isArray(gespeichert) && gespeichert.includes("towerStack") === !turmVorher && await turmHaken.isChecked() === !turmVorher,
       `Nach einem abgelehnten Haken lässt sich nicht mehr speichern: ${JSON.stringify(gespeichert)}`);
+    await seite.setViewportSize({ width: 1100, height: 1000 });
 
     // Ein Turnier, in dem wartet, wer vorne liegt: unbegrenzt für alle
     // anderen – zusammenzählen geht deshalb nicht.
@@ -41735,46 +41673,43 @@ try {
     await seite.evaluate(() => {
       window.__miniGeister.set("fishPond_mini_vorherdagewesen", { game: "fishPond", spieler: "mini_vorherdagewesen", name: "Grosi", punkte: 12, level: "t1", bahn: "" });
     });
-    // Die Spiele: ein Feld je Spiel, nach Tier gruppiert, nach Tier, nach
-    // dem, was auf der Startseite steht, oder nach einem Turnier zu filtern –
-    // und anders zu ordnen. Der Filter gilt überall.
+    // Die Spiele: eine Zeile je Spiel, nach Tier oder nach einem Turnier zu
+    // filtern und anders zu ordnen. Nur das Turnier gilt auch bei den
+    // Spielern. Breit genug, dass die Startseite eine eigene Spalte hat.
     await bereichAuf(seite, "spiele");
-    const felder = "#adm-spiele .adm-wahl";
-    const feldNamen = () => seite.$$eval(`${felder} .adm-wahl-name`, (z) => z.map((s) => s.textContent.trim()));
-    pruefe(await seite.locator(felder).count() === SPIELE.length, `In den Spielen stehen ${await seite.locator(felder).count()} Felder statt ${SPIELE.length}.`);
-    await seite.locator('#adm-spiele .adm-chip[data-tier="2"]').click();
-    const nurZwei = await seite.$$eval(`${felder} .adm-tier-wahl`, (z) => z.map((w) => w.value));
-    pruefe(nurZwei.length > 0 && nurZwei.every((t) => t === "2") && await seite.locator("#adm-spiele .adm-tier-titel").count() === 1,
-      `Der Filter «Tier 2» zeigt: ${nurZwei.join(", ")}`);
-    pruefe(await seite.locator('#adm-spieler .adm-chip[data-tier="2"][aria-pressed="true"]').count() === 1, "Der Filter gilt bei den Spielern nicht mit.");
-    pruefe(/gezeigten anhaken/.test(await seite.locator("#adm-spiele .adm-kopf-aktionen").innerText()), "Mit Filter sagt «Alle anhaken» nicht, dass es nur die gezeigten sind.");
-    await seite.locator("#adm-spiele .adm-chip", { hasText: "Alle Tiers" }).click();
-    await seite.locator("#adm-spiele .adm-filter-wahl:not(.adm-ordnung)").selectOption(`t:${HERBST}`);
+    await seite.setViewportSize({ width: 1300, height: 1000 });
+    const felder = "#adm-spiele .adm-sp-zeile";
+    const stelle = (was, wert) => seite.locator(`#adm-spiele [data-filter="${was}"]`).selectOption(wert);
+    const feldNamen = () => seite.$$eval(`${felder} .adm-sp-name`, (z) => z.map((x) => x.textContent.trim()));
+    pruefe(await seite.locator(felder).count() === SPIELE.length, `In den Spielen stehen ${await seite.locator(felder).count()} Zeilen statt ${SPIELE.length}.`);
+    await stelle("tier", "2");
+    const nurZwei = await seite.$$eval(`${felder} [data-rolle="tier"]`, (z) => z.map((w) => w.value));
+    pruefe(nurZwei.length > 0 && nurZwei.every((t) => t === "2"), `Der Filter «Tier 2» zeigt: ${nurZwei.join(", ")}`);
+    await stelle("tier", "");
+    await stelle("turnier", `t:${HERBST}`);
     const imHerbst = await feldNamen();
     pruefe(imHerbst.length === 3 && ["Turmbau", "Fischteich", "Wo hält der Zug?"].every((t) => imHerbst.includes(t)),
       `Der Filter «Im Turnier: Herbstcup» zeigt: ${imHerbst.join(", ")}`);
+    pruefe(await seite.locator("#adm-spieler .adm-filter-wahl").first().inputValue() === `t:${HERBST}`, "Das Turnier im Filter gilt bei den Spielern nicht mit.");
     await seite.locator("#adm-spiele .adm-filter-weg").click();
     pruefe(await seite.locator(felder).count() === SPIELE.length, "«Filter aufheben» zeigt nicht wieder alle Spiele.");
-    // Ordnen: nach Spielern – die meisten zuerst, ohne Gruppen der Tiers.
-    await seite.locator("#adm-spiele .adm-ordnung").selectOption("spieler");
-    const nachSpielern = await seite.$$eval(`${felder} .adm-wahl-zahl`, (z) => z.map((t) => Number((/(\d+) Spieler/.exec(t.textContent) || [0, 0])[1])));
-    pruefe(nachSpielern[0] >= 1 && nachSpielern.every((n, i) => i === 0 || nachSpielern[i - 1] >= n) && await seite.locator("#adm-spiele .adm-tier-titel").count() === 0,
-      `Nach Spielern geordnet steht: ${nachSpielern.join(", ")}`);
-    await seite.locator("#adm-spiele .adm-ordnung").selectOption("runden");
-    const nachRunden = await seite.$$eval(`${felder} .adm-wahl-zahl`, (z) => z.map((t) => Number((/^(\d+) Runden?/.exec(t.textContent) || [0, -1])[1])));
+    // Ordnen: die meisten Runden zuerst.
+    await stelle("sort", "runden-");
+    const nachRunden = await seite.$$eval(`${felder} .adm-sp-fakten`, (z) => z.map((t) => Number((/^([\d’]+) Runden?/.exec(t.textContent) || [0, "-1"])[1].replace(/’/g, ""))));
     pruefe(nachRunden[0] >= 1 && nachRunden.every((n, i) => i === 0 || nachRunden[i - 1] >= n),
-      `«Meiste Runden» ordnet die Spiele nicht nach Runden: ${nachRunden.join(", ")}`);
-    await seite.locator("#adm-spiele .adm-ordnung").selectOption("tier");
+      `«Meistgespielt» ordnet die Spiele nicht nach Runden: ${nachRunden.join(", ")}`);
+    await stelle("sort", "seit-");
 
-    // Nur das Kästchen ist der Haken: Ein Tipp auf das Feld legt nichts um,
+    // Nur das Kästchen ist der Haken: Ein Tipp auf den Namen legt nichts um,
     // sondern öffnet das Fenster des Spiels.
-    const teichFeld = seite.locator(felder, { hasText: "Fischteich" });
-    const teichVorher = await teichFeld.locator('input[type="checkbox"]').isChecked();
+    const teichFeld = spielZeile(seite, "Fischteich");
+    const teichHaken = teichFeld.locator('[data-rolle="haken"]');
+    const teichVorher = await teichHaken.isChecked();
     const offenVorher = await seite.evaluate(() => JSON.stringify(window.__miniOffen ?? null));
-    await teichFeld.locator(".adm-wahl-feld").click();
+    await teichFeld.locator('[data-rolle="feld"]').click();
     await seite.waitForSelector(".adm-dash.adm-dash-spiel", { timeout: 4000 });
-    pruefe(await teichFeld.locator('input[type="checkbox"]').isChecked() === teichVorher && await seite.evaluate(() => JSON.stringify(window.__miniOffen ?? null)) === offenVorher,
-      "Ein Tipp auf das Feld des Spiels hat den Haken umgelegt.");
+    pruefe(await teichHaken.isChecked() === teichVorher && await seite.evaluate(() => JSON.stringify(window.__miniOffen ?? null)) === offenVorher,
+      "Ein Tipp auf den Namen des Spiels hat den Haken umgelegt.");
     const teich = seite.locator(".adm-dash.adm-dash-spiel");
     const fenster = await teich.evaluate((k) => ({
       titel: k.querySelector(".adm-dash-titel")?.textContent || "",
@@ -41784,7 +41719,7 @@ try {
       zeilen: k.querySelectorAll(".adm-bestenliste tbody tr:not(.adm-leer)").length,
       knoepfe: [...k.querySelectorAll("button")].map((b) => b.textContent.trim()),
     }));
-    pruefe(fenster.titel === "Fischteich" && fenster.zahlen === 5 && fenster.zeilen >= 1
+    pruefe(fenster.titel === "Fischteich" && fenster.zahlen === 6 && fenster.zeilen >= 1
       && ["Platz", "Name", "Runden", "Spielzeit", "Zuletzt"].every((t) => fenster.kopf.includes(t)) && fenster.sortierbar === 6
       && ["Namen ändern", "Löschen", "Bestenliste leeren", "▶ Spielen", "Schliessen"].every((t) => fenster.knoepfe.includes(t)),
       `Das Fenster des Fischteichs zeigt nicht Zahlen, sortierbare Bestenliste und alle Knöpfe: ${JSON.stringify(fenster)}`);
@@ -41800,16 +41735,17 @@ try {
     // Esc schliesst, der Haken ist geblieben; das Kästchen selbst legt um.
     await seite.keyboard.press("Escape");
     pruefe(await seite.locator(".adm-dash").count() === 0, "Esc schliesst das Fenster des Spiels nicht.");
-    await teichFeld.locator('input[type="checkbox"]').click();
+    await teichHaken.click();
     await seite.waitForFunction((war) => (window.__miniOffen || []).includes("fishPond") !== war, teichVorher, { timeout: 4000 }).catch(() => {});
     pruefe(await seite.locator(".adm-dash").count() === 0 && (await seite.evaluate(() => window.__miniOffen || [])).includes("fishPond") !== teichVorher,
       "Das Kästchen legt den Haken nicht um, oder es öffnet auch das Fenster.");
-    await teichFeld.locator('input[type="checkbox"]').click();
+    await teichHaken.click();
     await seite.waitForFunction((war) => (window.__miniOffen || []).includes("fishPond") === war, teichVorher, { timeout: 4000 }).catch(() => {});
+    await seite.setViewportSize({ width: 1100, height: 1000 });
 
     // Kopfkino hat eine Testrunde: «▶ Alle Aufgaben» im Fenster des Spiels
     // öffnet sie im selben Fenster wie ▶ Spielen – jede Aufgabe einmal.
-    await seite.locator(felder, { hasText: "Kopfkino" }).locator(".adm-wahl-feld").click();
+    await spielOeffnen(seite, "Kopfkino");
     await seite.waitForSelector(".adm-dash.adm-dash-spiel", { timeout: 4000 });
     const alleKnopf = seite.locator(".adm-dash.adm-dash-spiel button", { hasText: "▶ Alle Aufgaben" });
     const alleDa = await alleKnopf.count();
@@ -41832,7 +41768,7 @@ try {
 
     // Eine ganze Bestenliste leeren – im Fenster des Spiels. Danach steht
     // es wieder da, leer.
-    await teichFeld.locator(".adm-wahl-feld").click();
+    await teichFeld.locator('[data-rolle="feld"]').click();
     await seite.waitForSelector(".adm-dash.adm-dash-spiel", { timeout: 4000 });
     pruefe(await teich.locator("button", { hasText: "Bestenliste leeren" }).count() === 1, "Beim Fischteich fehlt «Bestenliste leeren».");
     await teich.locator("button", { hasText: "Bestenliste leeren" }).click();
@@ -42095,20 +42031,20 @@ try {
       `Über der Liste steht nicht, dass nur der Herbstcup zählt: ${await seite.locator(`${liste} .adm-summe`).innerText()}`);
     // Auch die Spiele zählen nur im Turnier: Turmbau mit zwei Spielern und
     // drei Versuchen, Fischteich (geleert) gar nicht.
-    const imHerbstGezaehlt = await seite.$$eval("#adm-spiele .adm-wahl", (z) => Object.fromEntries(z.map((f) => [f.querySelector(".adm-wahl-name")?.textContent.trim(), f.querySelector(".adm-wahl-zahl")?.textContent.trim()])));
-    pruefe(imHerbstGezaehlt.Turmbau === "2 Spieler · 3 Runden" && imHerbstGezaehlt.Fischteich === "im Turnier noch nicht gespielt",
+    const imHerbstGezaehlt = await seite.$$eval("#adm-spiele .adm-sp-zeile", (z) => Object.fromEntries(z.map((f) => [f.querySelector(".adm-sp-name")?.textContent.trim(), f.querySelector(".adm-sp-fakten")?.textContent.split(" · ")[0]])));
+    pruefe(imHerbstGezaehlt.Turmbau === "3 Runden" && imHerbstGezaehlt.Fischteich === "0 Runden",
       `Die Spiele zählen mit dem Herbstcup im Filter nicht nur, was im Turnier gespielt wurde: ${JSON.stringify(imHerbstGezaehlt)}`);
     // Das Fenster eines Spiels zeigt dann die Bestenliste im Turnier – je
     // Eintrag nur zum Ansehen: «Löschen» träfe den Eintrag in der App. Die
     // ganze Liste im Turnier leert «Hier leeren».
     await bereichAuf(seite, "spiele");
-    await seite.locator("#adm-spiele .adm-wahl", { hasText: "Turmbau" }).locator(".adm-wahl-feld").click();
+    await spielOeffnen(seite, "Turmbau");
     await seite.waitForSelector(".adm-dash.adm-dash-spiel", { timeout: 4000 });
     await seite.locator(".adm-dash .adm-dash-turnier").waitFor({ timeout: 4000 }).catch(() => {});
     const turmImHerbst = await seite.evaluate(() => ({
       kopf: document.querySelector(".adm-dash .adm-dash-kopf")?.innerText.replace(/\s+/g, " ") || "",
       namen: [...document.querySelectorAll(".adm-dash .adm-bestenliste tbody .adm-person")].map((b) => b.textContent),
-      knoepfe: [...document.querySelectorAll(".adm-dash button")].map((b) => b.textContent).filter((t) => /Löschen|leeren|Namen ändern/.test(t)),
+      knoepfe: [...document.querySelectorAll(".adm-dash button")].map((b) => b.textContent).filter((t) => /Löschen$|leeren|Namen ändern/.test(t)),
     }));
     pruefe(/im Turnier «Herbstcup»/.test(turmImHerbst.kopf) && JSON.stringify(turmImHerbst.namen.sort()) === JSON.stringify(["Grossmami", "Leo"]) && JSON.stringify(turmImHerbst.knoepfe) === JSON.stringify(["Hier leeren"]),
       `Das Fenster von Turmbau mit dem Herbstcup im Filter: ${JSON.stringify(turmImHerbst)}`);
@@ -42436,6 +42372,288 @@ try {
     await seite.waitForSelector(".adm-anmeldung", { timeout: 4000 }).catch(() => {});
     pruefe(await seite.evaluate(() => localStorage.getItem("mini.admin")) === null, "Nach dem Abmelden bleibt das Merkzeichen für den Admin-Knopf stehen.");
     pruefe(fehlerHier.length === 0, `Der Adminbereich mit Turnieren hat sich beschwert – ${fehlerHier.join(" / ")}`);
+    await kontext.close();
+  }
+
+  // --- 4j0. Die Spiele verwalten ----------------------------------------------------
+  // Seit Januar 2027: Suche, fertige Ansichten, Filter, Sortieren, Gruppieren,
+  // vier Darstellungen (admin.js, baueSpiele). Und drei Angaben je Spiel
+  // statt vierzehn Tiers – Tier, Stand, Wochencup (mini-games.js, TIERS).
+  // Alles speichert von selbst und lässt sich zurücknehmen.
+  {
+    const wo = "Adminbereich, Spiele";
+    // Die laufende Woche und die vier danach stehen schon: Sonst legte der
+    // Adminbereich sie selbst an, mit Spielen nach dem Zufall.
+    const w = wocheIn(Date.now());
+    const wochen = [0, 1, 2, 3, 4].map((k) => {
+      const x = wocheIn((w.startMs + w.endeMs) / 2 + k * 7 * TAG);
+      return { ...turnierVorlage(x.id), name: `Wochencup KW ${x.kw}`, spiele: [k ? "planetHop" : "leafFlow"], startMs: x.startMs, endeMs: x.endeMs,
+        versuche: 0, wertung: "punkte", sichtbar: "link", woche: true };
+    });
+    const { kontext, seite } = await wochenAdmin({ turniere: wochen, eintraege: [] }, { viewport: { width: 1300, height: 900 } });
+    const fehlerHier = [];
+    seite.on("pageerror", (fehler) => fehlerHier.push(String(fehler.message || fehler)));
+    // Turmbau ist Tier 1 und am meisten gespielt, Fischteich steht wie früher
+    // in «Neu DEL» (13), Blätter im Strom in «Weekly Challenge» (14).
+    await seite.addInitScript(() => {
+      window.__miniTiers = { towerStack: 1, fishPond: 13, leafFlow: 14 };
+      window.__miniOffen = ["towerStack", "leafFlow", "planetHop"];
+      window.__miniNotizen = { planetHop: "Sprung zu kurz" };
+    });
+    await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await bereichAuf(seite, "spiele");
+    await seite.waitForFunction(() => document.querySelector('.adm-sp-ansicht[data-ansicht="bereit"] .adm-sp-ansicht-zahl')?.textContent !== "…", null, { timeout: 6000 }).catch(() => {});
+    const zeile = (id) => seite.locator(`#adm-spiele .adm-sp-zeile[data-spiel="${id}"]`);
+    const reihe = () => seite.$$eval("#adm-spiele .adm-sp-zeile", (z) => z.map((x) => x.dataset.spiel));
+    const zahl = async (ansicht) => Number(await seite.locator(`.adm-sp-ansicht[data-ansicht="${ansicht}"] .adm-sp-ansicht-zahl`).innerText());
+    const meldung = () => seite.locator(".adm-sp-meldung").evaluate((m) => (m.hidden ? "" : m.querySelector(".adm-sp-meldung-text").textContent));
+    const filtere = (was, wert) => seite.locator(`#adm-spiele [data-filter="${was}"]`).selectOption(wert);
+    const art = (welche) => seite.locator(`.adm-sp-art[data-art="${welche}"]`).click();
+    const lager = (id) => seite.evaluate((s) => [window.__miniTiers?.[s] ?? null, window.__miniStaende?.[s] ?? null], id);
+    const wartet = (id, tier, stand) => seite.waitForFunction(([s, t, st]) => window.__miniTiers?.[s] === t && (window.__miniStaende?.[s] ?? null) === st, [id, tier, stand], { timeout: 4000 }).catch(() => {});
+    const gewaehlt = (id) => zeile(id).evaluate((z) => [z.querySelector('[data-rolle="tier"]').value, z.querySelector('[data-rolle="stand"]').value]);
+
+    // Zuerst alle, das neueste zuoberst, je mit Tier und Stand aus der Zahl
+    // von früher.
+    const M = await seite.evaluate(() => ({ seit: window.LernappMini.SEIT, vorgabe: window.LernappMini.TIERS_VORGABE }));
+    const alle = await reihe();
+    pruefe(alle.length === SPIELE.length && alle.every((id, i) => !i || (M.seit[alle[i - 1]] || "") >= (M.seit[id] || "")),
+      `${wo}: Zuerst stehen nicht alle Spiele da, das neueste zuoberst: ${alle.length}, ${alle.slice(0, 5).join(", ")}`);
+    pruefe(JSON.stringify([await gewaehlt("towerStack"), await gewaehlt("fishPond"), await gewaehlt("leafFlow")]) === JSON.stringify([["1", "fertig"], ["0", "weg"], ["0", "fertig"]]),
+      `${wo}: Die Tiers von früher zeigen nicht Tier und Stand: ${JSON.stringify([await gewaehlt("towerStack"), await gewaehlt("fishPond"), await gewaehlt("leafFlow")])}`);
+    const wocheText = await zeile("leafFlow").locator(".adm-sp-cup").innerText();
+    pruefe(wocheText === `KW ${w.kw} läuft` && await zeile("towerStack").locator(".adm-sp-cup").innerText() === "nie",
+      `${wo}: Wann ein Spiel im Wochencup war, steht nicht von selbst da: «${wocheText}»`);
+
+    // Tier und Stand stehen für sich: Das eine zu ändern lässt das andere.
+    await zeile("towerStack").locator('[data-rolle="stand"]').selectOption("arbeit");
+    await wartet("towerStack", 1, "arbeit");
+    const nurStand = await lager("towerStack");
+    await zeile("towerStack").locator('[data-rolle="tier"]').selectOption("8");
+    await wartet("towerStack", 8, "arbeit");
+    const undTier = await lager("towerStack");
+    await zeile("towerStack").locator('[data-rolle="tier"]').selectOption("0");
+    await wartet("towerStack", 12, "arbeit");
+    const ohneTier = await lager("towerStack");
+    pruefe(JSON.stringify([nurStand, undTier, ohneTier]) === JSON.stringify([[1, "arbeit"], [8, "arbeit"], [12, "arbeit"]]) && /^Turmbau: ohne Tier\./.test(await meldung()),
+      `${wo}: Tier und Stand werden nicht getrennt gespeichert: ${JSON.stringify([nurStand, undTier, ohneTier])}, «${await meldung()}»`);
+    // Dreimal zurück, zuletzt mit Ctrl+Z: wie am Anfang.
+    await seite.locator(".adm-sp-zurueck").click();
+    await seite.locator(".adm-sp-zurueck").click();
+    await seite.keyboard.press("Control+z");
+    await wartet("towerStack", 1, "fertig");
+    pruefe(JSON.stringify(await lager("towerStack")) === JSON.stringify([1, "fertig"]) && JSON.stringify(await gewaehlt("towerStack")) === JSON.stringify(["1", "fertig"]) && /^Rückgängig gemacht/.test(await meldung()),
+      `${wo}: Dreimal «Rückgängig» stellt nicht den Anfang her: ${JSON.stringify(await lager("towerStack"))}, «${await meldung()}»`);
+
+    // Die Suche: sofort beim Tippen, ohne Umlaute, auch in der Notiz. «/»
+    // springt hinein, Enter öffnet den ersten Treffer. Und sie bleibt beim
+    // Scrollen stehen.
+    await seite.evaluate(() => document.activeElement?.blur());
+    await seite.keyboard.press("/");
+    await seite.keyboard.type("toepfer");
+    const ohneUmlaut = await reihe();
+    await seite.locator(".adm-sp-suche").fill("SPRUNG ZU");
+    const inNotiz = await reihe();
+    await seite.keyboard.press("Enter");
+    await seite.waitForSelector(".adm-dash.adm-dash-spiel", { timeout: 4000 }).catch(() => {});
+    const offen = await seite.locator(".adm-dash .adm-dash-titel").innerText().catch(() => "");
+    await seite.keyboard.press("Escape");
+    pruefe(JSON.stringify(ohneUmlaut) === JSON.stringify(["potteryWheel"]) && JSON.stringify(inNotiz) === JSON.stringify(["planetHop"]) && offen === await seite.evaluate(() => window.LernappHighscore.spiel("planetHop").titel),
+      `${wo}: Die Suche findet nicht ohne Umlaut, nicht in der Notiz, oder Enter öffnet nicht den Treffer: ${JSON.stringify({ ohneUmlaut, inNotiz, offen })}`);
+    await seite.locator(".adm-sp-suche").fill("xyzxyz");
+    const leer = await seite.locator("#adm-spiele .adm-sp-inhalt").innerText();
+    await seite.locator("#adm-spiele .adm-filter-weg").click();
+    pruefe(/Kein Spiel passt dazu/.test(leer) && (await reihe()).length === SPIELE.length && await seite.locator(".adm-sp-suche").inputValue() === "",
+      `${wo}: Ohne Treffer steht kein Satz, oder «Filter aufheben» leert die Suche nicht: «${leer}»`);
+
+    // Mitten in der Liste ein Tier geändert: Die Seite bleibt, wo sie ist, und
+    // der Fokus auch – mit der Tastatur geht es gleich weiter.
+    await seite.evaluate(() => window.scrollTo({ top: 3000, behavior: "instant" }));
+    const mitten = await seite.evaluate(() => {
+      const wahl = [...document.querySelectorAll('.adm-sp-zeile [data-rolle="tier"]')].find((x) => x.getBoundingClientRect().top > 300);
+      wahl.focus({ preventScroll: true });
+      const vorher = window.scrollY;
+      wahl.value = wahl.value === "4" ? "5" : "4";
+      wahl.dispatchEvent(new Event("change", { bubbles: true }));
+      return { vorher, nachher: window.scrollY, fokus: document.activeElement === wahl, suche: Math.round(document.querySelector(".adm-sp-kopf").getBoundingClientRect().top) };
+    });
+    pruefe(mitten.vorher > 1500 && mitten.nachher === mitten.vorher && mitten.fokus && mitten.suche === 0,
+      `${wo}: Nach einer Änderung mitten in der Liste springt die Seite, der Fokus geht verloren, oder die Suche klebt nicht oben: ${JSON.stringify(mitten)}`);
+    await seite.keyboard.press("Control+z");
+    await seite.locator(".adm-sp-zurueck").click({ timeout: 3000 }).catch(() => {});
+
+    // Die Ansichten: jede zeigt so viele, wie auf ihrem Knopf steht.
+    const falsch = [];
+    for (const id of await seite.$$eval(".adm-sp-ansicht", (b) => b.map((x) => x.dataset.ansicht))) {
+      await seite.locator(`.adm-sp-ansicht[data-ansicht="${id}"]`).click();
+      if (await zahl(id) !== (await reihe()).length) falsch.push(`${id}: ${await zahl(id)} / ${(await reihe()).length}`);
+    }
+    pruefe(!falsch.length, `${wo}: Eine Ansicht zeigt nicht, was auf ihrem Knopf steht: ${falsch.join(", ")}`);
+    await seite.locator('.adm-sp-ansicht[data-ansicht="weg"]').click();
+    const zuLoeschen = await reihe();
+    await seite.locator('.adm-sp-ansicht[data-ansicht="bereit"]').click();
+    const bereit = await reihe();
+    pruefe(JSON.stringify(zuLoeschen) === JSON.stringify(["fishPond"]) && bereit.includes("towerStack") && !bereit.includes("leafFlow") && !bereit.includes("fishPond"),
+      `${wo}: «Löschen?» zeigt ${zuLoeschen.join(", ")}; «Bereit für den Wochencup» nimmt, was schon dabei ist oder nicht fertig: ${bereit.length}`);
+    await seite.locator("#adm-spiele .adm-filter-weg").click();
+
+    // Filter zusammen, und Sortieren über die Auswahl und die Überschrift.
+    await filtere("start", "1");
+    await filtere("cup", "plan");
+    const beide = (await reihe()).sort();
+    await seite.locator("#adm-spiele .adm-filter-weg").click();
+    await filtere("sort", "runden-");
+    const meiste = (await reihe())[0];
+    await seite.locator('.adm-sp-sortier[data-sort="name"]').click();
+    const nachName = await seite.$$eval("#adm-spiele .adm-sp-zeile .adm-sp-name", (z) => z.map((x) => x.textContent));
+    await seite.locator('.adm-sp-sortier[data-sort="name"]').click();
+    const zurueckName = await seite.$$eval("#adm-spiele .adm-sp-zeile .adm-sp-name", (z) => z.map((x) => x.textContent));
+    pruefe(JSON.stringify(beide) === JSON.stringify(["leafFlow", "planetHop"]) && meiste === "towerStack"
+      && nachName.every((n, i) => !i || nachName[i - 1].localeCompare(n, "de") <= 0) && JSON.stringify([...zurueckName].reverse()) === JSON.stringify(nachName)
+      && await seite.locator('.adm-sp-tabelle th[aria-sort="descending"]').count() === 1,
+      `${wo}: Filter zusammen oder Sortieren stimmt nicht: ${JSON.stringify({ beide, meiste, nachName: nachName.slice(0, 3), zurueckName: zurueckName.slice(0, 3) })}`);
+    await filtere("sort", "seit-");
+
+    // Gruppieren: je Gruppe ein Kopf mit ihrer Zahl, und sie klappt zu.
+    await filtere("gruppe", "tier");
+    const gruppen = await seite.$$eval(".adm-sp-gruppe", (b) => b.map((x) => [x.firstChild.textContent, Number(x.lastChild.textContent)]));
+    await seite.locator(".adm-sp-gruppe").first().click();
+    const zugeklappt = (await reihe()).length;
+    await seite.locator(".adm-sp-gruppe").first().click();
+    pruefe(JSON.stringify(gruppen.map(([n]) => n)) === JSON.stringify(["Tier 1", "Tier 2", "Tier 3", "Ohne Tier"]) && gruppen.reduce((n, [, x]) => n + x, 0) === SPIELE.length
+      && zugeklappt === SPIELE.length - gruppen[0][1] && (await reihe()).length === SPIELE.length,
+      `${wo}: Nach Tier gruppiert steht: ${JSON.stringify(gruppen)}, zugeklappt ${zugeklappt}`);
+    await filtere("gruppe", "");
+
+    // Mehrere auf einmal: Kästchen, Leiste unten, eine Meldung – und gespeichert
+    // wird einmal, nicht je Spiel. Zurück geht es ebenso auf einmal.
+    await filtere("stand", "neu");
+    const neue = await reihe();
+    await seite.evaluate(() => { window.__miniTiersGespeichert = 0; });
+    for (const id of neue.slice(0, 3)) await zeile(id).locator('[data-rolle="wahl"]').check();
+    const leiste = await seite.locator(".adm-sp-sammel").innerText();
+    await seite.locator(".adm-sp-sammel select").nth(1).selectOption("fertig");
+    await seite.waitForFunction((id) => window.__miniTiers?.[id] === 10, neue[0], { timeout: 4000 }).catch(() => {});
+    const dreiNeu = [await Promise.all(neue.slice(0, 3).map(lager)), (await reihe()).length, await seite.evaluate(() => window.__miniTiersGespeichert), await meldung(), await seite.locator(".adm-sp-sammel").isVisible()];
+    await seite.keyboard.press("Control+z");
+    await seite.waitForFunction((id) => window.__miniTiers?.[id] === 9, neue[0], { timeout: 4000 }).catch(() => {});
+    pruefe(/^3 ausgewählt/.test(leiste) && JSON.stringify(dreiNeu.slice(0, 3)) === JSON.stringify([[[10, "fertig"], [10, "fertig"], [10, "fertig"]], neue.length - 3, 1])
+      && /^3 Spiele: Stand «Fertig»\./.test(dreiNeu[3]) && dreiNeu[4] === false && (await reihe()).length === neue.length,
+      `${wo}: Drei Spiele auf einmal ändern und zurück geht nicht: «${leiste}», ${JSON.stringify(dreiNeu)}, danach ${(await reihe()).length} von ${neue.length}`);
+    const ohneRegelListe = await klassenOhneRegel(seite);
+
+    // Bilder: dieselbe Auswahl als Kacheln; ein Tipp öffnet das Fenster.
+    await art("bilder");
+    const kacheln = await seite.locator("#adm-spiele .adm-sp-kachel").count();
+    const ohneRegelBilder = await klassenOhneRegel(seite);
+    await seite.locator("#adm-spiele .adm-filter-weg").click();
+
+    // Die Tafel: je Stand eine Spalte; hinüberziehen ändert ihn. Mit «Spalten:
+    // Nach Tier» dasselbe mit dem Tier. (mini-games.js fängt das Ziehen sonst
+    // auf jeder Seite ab.)
+    await art("tafel");
+    const spalte = (wert) => seite.locator(`.adm-sp-spalte[data-wert="${wert}"]`);
+    const spalten = () => seite.$$eval(".adm-sp-spalte", (s) => Object.fromEntries(s.map((x) => [x.dataset.wert, Number(x.querySelector(".adm-sp-spalte-zahl").textContent)])));
+    const vorZiehen = await spalten();
+    await spalte("weg").locator('.adm-sp-karte[data-spiel="fishPond"]').dragTo(spalte("testen").locator(".adm-sp-spalte-kopf"));
+    await wartet("fishPond", 11, "testen");
+    const nachZiehen = await spalten();
+    const gezogen = await lager("fishPond");
+    await filtere("gruppe", "tier");
+    await spalte("0").locator(".adm-sp-karte").first().dragTo(spalte("8").locator(".adm-sp-spalte-kopf"));
+    await seite.waitForFunction(() => Object.values(window.__miniTiers || {}).includes(8), null, { timeout: 4000 }).catch(() => {});
+    const nachTier = await spalten();
+    pruefe(kacheln === neue.length && Object.keys(vorZiehen).join() === "neu,testen,arbeit,fertig,weg" && vorZiehen.weg === 1 && nachZiehen.weg === 0 && nachZiehen.testen === vorZiehen.testen + 1
+      && JSON.stringify(gezogen) === JSON.stringify([11, "testen"]) && Object.keys(nachTier).sort().join() === "0,1,2,3,4,5,8" && nachTier["8"] === 1,
+      `${wo}: Auf der Tafel ändert Ziehen nicht Stand und Tier: ${JSON.stringify({ kacheln, vorZiehen, nachZiehen, gezogen, nachTier })}`);
+    const ohneRegelTafel = await klassenOhneRegel(seite);
+    await seite.keyboard.press("Control+z");
+    await filtere("gruppe", "stand");
+
+    // Einstufen: ein fertiges Spiel ohne Tier nach dem andern – Blätter im
+    // Strom ist das einzige. Die Taste 2 gibt Tier 2, danach ist man durch.
+    await seite.waitForFunction(() => !Object.values(window.__miniTiers || {}).includes(8), null, { timeout: 4000 }).catch(() => {});
+    await art("stufen");
+    const dran = await seite.locator(".adm-sp-stufe").getAttribute("data-spiel").catch(() => "");
+    const ohneRegelStufen = await klassenOhneRegel(seite);
+    await seite.keyboard.press(" ");
+    const uebersprungen = await seite.locator("#adm-spiele .adm-sp-inhalt").innerText();
+    await seite.locator("#adm-spiele .adm-sp-inhalt button", { hasText: "Übersprungene zeigen" }).click({ timeout: 3000 }).catch(() => {});
+    await seite.keyboard.press("2");
+    await wartet("leafFlow", 2, "fertig");
+    pruefe(dran === "leafFlow" && /ein übersprungenes Spiel/i.test(uebersprungen) && JSON.stringify(await lager("leafFlow")) === JSON.stringify([2, "fertig"])
+      && /haben alle fertigen Spiele ein Tier/.test(await seite.locator("#adm-spiele .adm-sp-inhalt").innerText()),
+      `${wo}: Einstufen mit der Tastatur geht nicht: ${JSON.stringify({ dran, uebersprungen, lager: await lager("leafFlow") })}`);
+    await art("liste");
+
+    // Das Fenster: dieselben Angaben als Knöpfe, dazu die Notiz. Sie ist beim
+    // Schliessen gespeichert, steht in der Liste, und leer ist sie weg.
+    await zeile("towerStack").locator('[data-rolle="feld"]').click();
+    const fenster = seite.locator(".adm-dash.adm-dash-spiel");
+    await fenster.locator('.adm-sp-seg[data-tier="3"]').click();
+    await fenster.locator('.adm-sp-seg[data-stand="testen"]').click();
+    await fenster.locator('[data-rolle="haken"]').uncheck();
+    await fenster.locator("textarea").fill("Kran schwingt zu stark");
+    const gedrueckt = await fenster.locator('.adm-sp-seg[aria-pressed="true"]').allInnerTexts();
+    const ohneRegelFenster = await klassenOhneRegel(seite);
+    await seite.keyboard.press("Escape");
+    await seite.waitForFunction(() => window.__miniNotizen?.towerStack && !window.__miniOffen.includes("towerStack"), null, { timeout: 4000 }).catch(() => {});
+    const ausFenster = await seite.evaluate(() => [window.__miniTiers.towerStack, window.__miniStaende.towerStack, window.__miniOffen.includes("towerStack"), window.__miniNotizen.towerStack]);
+    const inListe = await zeile("towerStack").locator(".adm-sp-notiz").innerText();
+    await zeile("towerStack").locator('[data-rolle="feld"]').click();
+    await fenster.locator("textarea").fill("");
+    await seite.keyboard.press("Escape");
+    await seite.waitForFunction(() => !("towerStack" in (window.__miniNotizen || {})), null, { timeout: 4000 }).catch(() => {});
+    pruefe(JSON.stringify(gedrueckt) === JSON.stringify(["Tier 3", "Testen"]) && JSON.stringify(ausFenster) === JSON.stringify([3, "testen", false, "Kran schwingt zu stark"]) && inListe === "Kran schwingt zu stark"
+      && await seite.evaluate(() => !("towerStack" in window.__miniNotizen) && window.__miniNotizen.planetHop === "Sprung zu kurz"),
+      `${wo}: Das Fenster speichert nicht Tier, Stand, Startseite und Notiz: ${JSON.stringify({ gedrueckt, ausFenster, inListe })}`);
+
+    // Lehnt die Datenbank ab, steht wieder da, was gespeichert ist, und die
+    // Meldung sagt es. Die geschriebene Notiz bleibt im Feld.
+    await seite.evaluate(() => { window.__miniSpeichernScheitert = true; });
+    await zeile("towerStack").locator('[data-rolle="tier"]').selectOption("5");
+    await seite.waitForSelector(".adm-sp-meldung.ist-fehler", { timeout: 4000 }).catch(() => {});
+    const nichtGespeichert = [await gewaehlt("towerStack"), await meldung(), await seite.locator(".adm-sp-zurueck").isVisible()];
+    await zeile("towerStack").locator('[data-rolle="feld"]').click();
+    await fenster.locator("textarea").fill("Nicht verlieren");
+    await fenster.locator("h3").first().click();
+    await fenster.locator(".adm-dash-titel").click().catch(() => {});
+    await seite.evaluate(() => document.activeElement?.blur());
+    await seite.waitForTimeout(150);
+    const nochDa = await fenster.locator("textarea").inputValue();
+    await seite.evaluate(() => { window.__miniSpeichernScheitert = false; });
+    await seite.keyboard.press("Escape");
+    await seite.waitForFunction(() => window.__miniNotizen?.towerStack === "Nicht verlieren", null, { timeout: 4000 }).catch(() => {});
+    pruefe(JSON.stringify(nichtGespeichert[0]) === JSON.stringify(["3", "testen"]) && /^Nicht gespeichert/.test(nichtGespeichert[1]) && !nichtGespeichert[2]
+      && nochDa === "Nicht verlieren" && await seite.evaluate(() => window.__miniNotizen.towerStack) === "Nicht verlieren",
+      `${wo}: Lehnt die Datenbank ab, stimmt die Anzeige nicht, oder die Notiz ist verloren: ${JSON.stringify({ nichtGespeichert, nochDa })}`);
+    pruefe(![ohneRegelListe, ohneRegelBilder, ohneRegelTafel, ohneRegelStufen, ohneRegelFenster].flat().length,
+      `${wo}: Klassen ohne Regel – ${[...new Set([ohneRegelListe, ohneRegelBilder, ohneRegelTafel, ohneRegelStufen, ohneRegelFenster].flat())].join(", ")}`);
+
+    // Nichts ragt hinaus – vom kleinen Handy bis zum breiten Bildschirm. Am
+    // Handy stehen zuerst nur Sortieren und Gruppieren, «Mehr Filter» zeigt den
+    // Rest.
+    const breiten = [];
+    for (const breite of [320, 390, 760, 1024, 1181, 1300]) {
+      await seite.setViewportSize({ width: breite, height: 800 });
+      for (const welche of ["liste", "bilder", "tafel", "stufen"]) {
+        await art(welche);
+        const zuBreit = await seite.evaluate(() => {
+          const rand = document.querySelector("#adm-spiele").getBoundingClientRect().right;
+          const raus = [...document.querySelectorAll("#adm-spiele .adm-sp-zeile, #adm-spiele .adm-sp-zeile > *, #adm-spiele .adm-sp-kachel, #adm-spiele .adm-sp-filter-feld, #adm-spiele .adm-sp-art, #adm-spiele .adm-sp-stufe *")]
+            .filter((e) => e.getClientRects().length && e.getBoundingClientRect().right > rand + 1);
+          return document.documentElement.scrollWidth > window.innerWidth || raus.length ? `${document.documentElement.scrollWidth}, ${raus.slice(0, 2).map((e) => e.className).join(" ")}` : "";
+        });
+        if (zuBreit) breiten.push(`${breite} ${welche}: ${zuBreit}`);
+      }
+    }
+    await art("liste");
+    await seite.setViewportSize({ width: 390, height: 800 });
+    const felderDa = () => seite.$$eval("#adm-spiele .adm-sp-filter-feld", (f) => f.filter((x) => x.getClientRects().length).length);
+    const zuerst = await felderDa();
+    await seite.locator(".adm-sp-mehr").click();
+    pruefe(!breiten.length && zuerst === 2 && await felderDa() === 7, `${wo}: Auf einem Bildschirm ragt etwas hinaus, oder «Mehr Filter» fehlt: ${breiten.join(" | ")}, Felder ${zuerst} / ${await felderDa()}`);
+    pruefe(!fehlerHier.length, `${wo}: Fehler – ${fehlerHier.join(" | ")}`);
     await kontext.close();
   }
 
@@ -43468,7 +43686,7 @@ try {
     await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
     await seite.waitForSelector(".adm-seite > .adm-klapp", { timeout: 8000 });
     await bereichAuf(seite, "spiele");
-    await seite.locator("#adm-spiele .adm-wahl", { hasText: "Turmbau" }).locator(".adm-wahl-feld").click();
+    await spielOeffnen(seite, "Turmbau");
     const turm = seite.locator(".adm-dash.adm-dash-spiel");
     await turm.locator(".adm-ansehen").first().waitFor({ timeout: 4000 }).catch(() => {});
     const liste = await turm.evaluate((k) => ({
