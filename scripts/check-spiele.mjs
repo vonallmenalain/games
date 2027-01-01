@@ -40728,7 +40728,7 @@ try {
       pruefe(weg.join() === "1,3,3,2,0" || weg.join() === "1,3,3,1,0", `Stosszeit: Pfeile oder Mausrad: ${weg.join()}`);
       // Die Zeichnungen: Alles liegt im Bogen, jede Figur steht auf ihren Füssen, und ihr Kleid hat die Farbe des
       // Ziels (gemessen an dem, was wirklich gemalt wird). Rot im Gesicht ist sie nur, wenn es eilt – und dann deutlich.
-      // Gemessen am grossen Bildschirm: Auf dem kleinsten ist ein Kind 20 Bildpunkte hoch, da zählt man vor allem Linien.
+      // Gemessen am grossen Bildschirm: Auf dem kleinsten ist ein Kind 20 Bildpunkte hoch, da misst man vor allem Linien.
       await seite.setViewportSize({ width: 1440, height: 900 }); await seite.waitForFunction(() => window.LernappStosszeit.view.s > 80, null, { timeout: 10000 }); await seite.waitForTimeout(300);
       const comic = await seite.evaluate(() => {
         const { BILD, DING, FIGUR, LOOKS, KLEID, figur, lookVon } = window.LernappStosszeit.bogen, raus = [], rgb = KLEID.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))), A = BILD.get("leute"), T = BILD.get("teile");
@@ -40737,8 +40737,10 @@ try {
         const falsch = [], blass = []; for (const L of LOOKS) {
           const rot = []; for (let pose = 0; pose < 5; pose += 1) { const c = figur(L, 0, pose).c, d = c.getContext("2d").getImageData(0, 0, c.width, Math.round(c.height * 0.45)).data; let n = 0, alle = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { alle += 1; if (d[i] > 120 && d[i + 1] < d[i] * 0.5 && d[i + 2] < d[i] * 0.5) n += 1; } rot.push(n / alle); }
           if (Math.min(rot[3], rot[4]) < Math.max(rot[0], rot[1], rot[2]) + 0.1) blass.push([L.nr, ...rot.map((x) => Math.round(x * 100))]);
-          // Die Brust: Welche der acht Farben kommt am meisten vor? Gezählt wird nur, was einer Farbe klar nahe ist (helle Linien eines Musters also nicht).
-          for (let f = 0; f < 8; f += 1) { const q = figur(L, f, 0), c = q.c, b = Math.max(4, Math.round(c.height * 0.16)), d = c.getContext("2d").getImageData(Math.round(q.x - b / 2), Math.round(c.height * 0.5), b, Math.round(c.height * 0.14)).data, n = KLEID.map(() => 0); for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 200) continue; let best = -1, weit = 60; rgb.forEach((r, k) => { const a = Math.abs(r[0] - d[i]) + Math.abs(r[1] - d[i + 1]) + Math.abs(r[2] - d[i + 2]); if (a < weit) { weit = a; best = k; } }); if (best >= 0) n[best] += 1; } const viel = Math.max(...n); if (viel < 30 || n.some((x, k) => k === f ? x !== viel : x * 2 > viel)) falsch.push(`${L.nr}/${f}→${n}`); }
+          // Das Kleid ist, was sich mit der Farbe ändert. Sein Mittelwert, samt Muster und Schatten, muss der eigenen Farbe klar näher sein als jeder der sieben anderen.
+          const bild = KLEID.map((_, f) => { const c = figur(L, f, 0).c; return c.getContext("2d").getImageData(0, 0, c.width, c.height).data; }), summe = KLEID.map(() => [0, 0, 0]); let n = 0;
+          for (let i = 0; i < bild[0].length; i += 4) { if (bild[0][i + 3] < 250) continue; let weit = 0; for (let k = 0; k < 3; k += 1) { const w = bild.map((d) => d[i + k]); weit = Math.max(weit, Math.max(...w) - Math.min(...w)); } if (weit < 120) continue; n += 1; bild.forEach((d, f) => { for (let k = 0; k < 3; k += 1) summe[f][k] += d[i + k]; }); }
+          summe.forEach((z, f) => { const weg = rgb.map((r) => r.reduce((a, v, k) => a + Math.abs(v - z[k] / n), 0)), fremd = Math.min(...weg.filter((_, k) => k !== f)); if (n < 60 || !(weg[f] < fremd * 0.85)) falsch.push(`${L.nr}/${f}: ${n}, ${Math.round(weg[f])} statt ${Math.round(fremd)}`); });
         }
         // Acht Leute, die nacheinander kommen, sehen alle verschieden aus.
         let doppelt = 0; for (let nr = 1; nr < 40; nr += 1) for (let k = 1; k < 5; k += 1) if (lookVon({ art: "normal", nr, wer: nr * 7 }).nr === lookVon({ art: "normal", nr: nr + k, wer: nr * 11 + k }).nr) doppelt += 1;
