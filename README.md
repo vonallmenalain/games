@@ -12242,7 +12242,68 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
 
 ### Stosszeit (Januar 2027)
 
-**Stosszeit** (`stosszeit.js`, `liftRush`) PLATZHALTER
+**Stosszeit** (`stosszeit.js`, `liftRush`) ist ein Hochhaus im Schnitt, und
+der Lift hängt am Finger: Wo er aufliegt, dorthin fährt die Kabine, praktisch
+ohne Verzug (`TEMPO`: 13 Stockwerke je Sekunde). Nahe an einem Stock rastet
+sie ein, nach einem Augenblick gehen die Türen auf, und alles Weitere geschieht
+von selbst: zuerst steigt aus, wer da ist, dann ein, wer wartet. Am Computer
+geht es auch mit gedrückter Maus, mit dem Mausrad oder mit den Pfeilen.
+
+Wohin jemand will, sieht man an seiner **Farbe**: Wer Rot trägt, will in den
+roten Stock. Jede Farbe hat dazu ein eigenes Muster, das auch auf der Tapete
+ist, und die acht sind so gewählt, dass man sie mit jeder Farbenschwäche
+auseinanderhält (`FARBE`). Zahlen oder Symbole braucht es keine.
+
+**Punkte** gibt jeder, der ankommt – und wer zusammen aussteigt, zählt mehr:
+
+    der Erste 1, der Zweite 3, der Dritte 5, dann 7, 9, 11
+    sechs auf einmal   36 (volle Kabine)
+    sechs einzeln       6
+    Velo, Liebespaar und Putzwagen zählen und brauchen zwei Plätze, ein Klavier drei
+    Chefin und Pizza    +5, aber nur halb so viel Geduld
+
+Darum ist die Frage bei jedem Halt: gleich abliefern, oder noch einen Stock
+weiter, wo zwei weitere Blaue stehen? Aus ist es, wenn **jemand zu lange
+wartet**: Er nimmt schimpfend die Treppe, und die Tafel sagt, wer es war («Eine
+Köchin nahm die Treppe»). Man sieht es kommen: Zuerst schaut einer auf die
+Uhr, dann wippt er, stemmt die Arme in die Seite, wird rot und hämmert auf den
+Knopf, und das hört man auch.
+
+Das **Haus wächst** von vier auf acht Stöcke (`BAU`: nach 12, 25, 40 und 56 s);
+ein Kran hebt das Dach und schiebt den neuen Stock darunter. Liegt dabei der
+Finger auf, bleibt der Lift, wo er ist. Ein **Tag** dauert 92 s und hat seine
+Muster (`ZEITEN`, `anlass`): morgens von der Halle hinauf, mittags alle in die
+Kantine, am Feierabend hinunter, am Abend in die Dachbar. Wer das merkt, wartet
+schon am richtigen Ort. Besondere Leute kommen der Reihe nach dazu, jeder zuerst
+allein (`ARTEN`): Velo (20 s), Chefin (33 s), Schulklasse (45 s), Liebespaar
+(66 s), Pizza (70 s), Putzwagen (78 s), Klavier (96 s).
+
+Dass es zu schaffen bleibt, dafür sorgen zwei Dinge: Solange die Tür vor jemandem
+offen steht und er Platz hat, geht ihm die Geduld nicht aus. Und die Geduld
+rechnet mit, wie viele andere Stöcke vorher dran sind (`HALT`). Blind hinauf-
+und hinunterfahren wie ein Paternoster lohnt sich nicht: Wer zusammen will,
+steigt zusammen ein, aber zwischen zwei Farben zögern die Leute («Nach Ihnen»,
+`LUFT`), also steht ein Lift, der überall alle mitnimmt, vor allem herum.
+
+Gemessen mit dem eingebauten Piloten (Median von 41 Runden):
+
+    ohne Eingabe                20 s      0 Punkte
+    Paternoster                 27 s     48 bis 55
+    Neuling                     42 s    114
+    geübt                       68 s    304
+    Könner                      92 s    514
+    perfekt                    127 s    844
+
+Gezeichnet ist alles von Hand auf Canvas 2D: 24 verschiedene Leute, acht
+Zimmer, in denen jemand arbeitet, turnt oder tanzt, und quer die Stadt mit Tram
+und Autos. Was stillsteht, liegt als fertiges Bild bereit (`stockBild`,
+`hintergrund`); nachts wird es einmal je Stock beleuchtet (`beleuchtet`). Ein
+Bild braucht so bei 390 × 844 mit doppelter Auflösung 5,6 ms, ganz auf dem
+Prozessor gerechnet. Auch die Klänge sind alle gerechnet (`klang.js`).
+
+Aufgezeichnet wird in Fassung `h1`: je zwei Schritte die Höhe des Fingers in
+hundertstel Stockwerken und ob er aufliegt. Prüfblock 4g140 prüft jede Regel
+am Kern und den echten Finger auf vier Bildschirmen.
 
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 

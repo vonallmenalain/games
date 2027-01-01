@@ -1514,7 +1514,29 @@
     "kofferraum.ende": { s: "kfr-ende" },
     // === Kofferraum: Klangplätze – Ende ===
     // === Stosszeit: Klangplätze – Anfang ===
+    // Ein Hochhaus von innen: der Gong im Lift, Türen, Schritte und viele Leute.
+    "stosszeit.auf": { s: "stz-auf" },
+    "stosszeit.zu": { s: "stz-zu" },
+    "stosszeit.rein": { s: "stz-rein" },
+    "stosszeit.raus": { s: "stz-raus" },
+    "stosszeit.bonus": { s: "stz-bonus" },
+    "stosszeit.klopfen": { s: "stz-klopfen" },
+    "stosszeit.kran": { s: "stz-kran" },
+    "stosszeit.stock": { s: "stz-stock" },
+    "stosszeit.velo": { s: "stz-velo" },
+    "stosszeit.chefin": { s: "stz-chefin" },
+    "stosszeit.kinder": { s: "stz-kinder" },
+    "stosszeit.putz": { s: "stz-putz" },
+    "stosszeit.pizza": { s: "stz-pizza" },
+    "stosszeit.klavier": { s: "stz-klavier" },
+    "stosszeit.rempler": { s: "stz-rempler" },
+    "stosszeit.tuer": { s: "stz-tuer" },
+    "stosszeit.stampfen": { s: "stz-stampfen" },
+    "stosszeit.poltern": { s: "stz-poltern" },
     "stosszeit.ende": { s: "stz-ende" },
+    "stosszeit.seil": { s: "a-summen", schleife: true },
+    "stosszeit.leute": { s: "a-publikum", schleife: true },
+    "stosszeit.nacht": { s: "a-grillen", schleife: true },
     // === Stosszeit: Klangplätze – Ende ===
   };
 
@@ -3488,7 +3510,39 @@
     "kfr-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
     // === Kofferraum: erzeugte Klänge – Ende ===
     // === Stosszeit: erzeugte Klänge – Anfang ===
-    "stz-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Die Türen gleiten auf, darunter ein weicher, tiefer Gong.
+    "stz-auf": (t) => { rausch(t, { dauer: 0.15, f: 420, f2: 760, q: 0.9, a: 0.03, r: 0.1, laut: 0.28 }); ton(196, t + 0.02, { typ: "sine", a: 0.006, r: 0.55, laut: 0.24 }); ton(294, t + 0.02, { typ: "sine", a: 0.006, r: 0.3, laut: 0.08 }); },
+    "stz-zu": (t) => { rausch(t, { dauer: 0.06, f: 620, f2: 260, q: 0.8, a: 0.004, r: 0.05, laut: 0.3 }); ton(92, t + 0.03, { f2: 58, gleit: 0.05, a: 0.002, r: 0.09, laut: 0.4 }); },
+    // Ein Schritt über die Schwelle: Sohle und ein wenig Blech.
+    "stz-rein": (t, o) => { const h = Number(o?.hoehe) || 1; ton(118 * h, t, { f2: 70 * h, gleit: 0.04, a: 0.002, r: 0.07, laut: 0.42 }); rausch(t, { dauer: 0.02, typ: "lowpass", f: 900 * h, f2: 320, a: 0.001, r: 0.035, laut: 0.3 }); },
+    // Einer ist da: ein Holzstab, warm und kurz. Mit jedem, der folgt, eine Stufe höher.
+    "stz-raus": (t, o) => { const h = Number(o?.hoehe) || 1; ton(174.6 * h, t, { typ: "sine", a: 0.002, r: 0.34, laut: 0.5 }); ton(349.2 * h, t, { typ: "triangle", a: 0.001, r: 0.1, laut: 0.14 }); ton(698 * h, t, { typ: "sine", a: 0.001, r: 0.04, laut: 0.06 }); rausch(t, { dauer: 0.012, typ: "lowpass", f: 1400, a: 0.001, r: 0.02, laut: 0.22 }); },
+    // Trinkgeld: zwei Münzen auf Holz, tief.
+    "stz-bonus": (t) => { [[0, 220], [0.09, 330], [0.18, 440]].forEach(([d, f]) => { ton(f, t + d, { typ: "triangle", a: 0.002, r: 0.28, tief: 1300, laut: 0.26 }); rausch(t + d, { dauer: 0.014, f: 1500, q: 2, a: 0.001, r: 0.02, laut: 0.16 }); }); },
+    // Jemand klopft auf den Liftknopf.
+    "stz-klopfen": (t, o) => { const h = Number(o?.hoehe) || 1; for (const d of [0, 0.13]) { ton(168 * h, t + d, { typ: "triangle", f2: 104 * h, gleit: 0.04, a: 0.001, r: 0.06, tief: 900, laut: 0.5 }); rausch(t + d, { dauer: 0.015, typ: "lowpass", f: 1100 * h, a: 0.001, r: 0.03, laut: 0.4 }); } },
+    // Der Kran: eine Winde, die anzieht.
+    "stz-kran": (t) => { ton(58, t, { typ: "sawtooth", f2: 84, gleit: 1.1, a: 0.16, h: 0.9, r: 0.5, tief: 340, vib: 7, laut: 0.34 }); for (let i = 0; i < 12; i += 1) rausch(t + 0.15 + i * 0.11, { dauer: 0.018, f: 520, q: 2.4, a: 0.001, r: 0.03, laut: 0.22 }); },
+    // Der Stock sitzt: ein schwerer Schlag, und es rieselt.
+    "stz-stock": (t) => { ton(86, t, { f2: 38, gleit: 0.16, a: 0.002, r: 0.36, laut: 0.75 }); rausch(t, { dauer: 0.1, typ: "lowpass", f: 620, f2: 150, a: 0.001, r: 0.16, laut: 0.6 }); rausch(t + 0.12, { dauer: 0.45, f: 900, f2: 520, q: 0.5, a: 0.03, r: 0.34, laut: 0.12 }); },
+    // Der Freilauf eines Velos
+    "stz-velo": (t) => { for (let i = 0; i < 11; i += 1) rausch(t + i * (0.03 + i * 0.0028), { dauer: 0.006, f: 1150, q: 3, a: 0.001, r: 0.012, laut: 0.42 - i * 0.022 }); },
+    // Absätze auf Stein: Die Chefin kommt.
+    "stz-chefin": (t) => { for (let i = 0; i < 4; i += 1) { ton(232 - (i % 2) * 24, t + i * 0.16, { typ: "triangle", f2: 128, gleit: 0.03, a: 0.001, r: 0.06, tief: 1500, laut: 0.4 }); rausch(t + i * 0.16, { dauer: 0.01, f: 1500, q: 1.4, a: 0.001, r: 0.02, laut: 0.32 }); } },
+    // Viele kleine Schuhe
+    "stz-kinder": (t) => { for (let i = 0; i < 13; i += 1) { const d = i * 0.062 + (i % 3) * 0.014; ton(138 + (i * 29) % 62, t + d, { f2: 88, gleit: 0.03, a: 0.002, r: 0.05, laut: 0.24 }); rausch(t + d, { dauer: 0.012, typ: "lowpass", f: 1000, a: 0.001, r: 0.025, laut: 0.24 }); } },
+    "stz-putz": (t) => { rausch(t, { dauer: 0.5, typ: "lowpass", f: 360, f2: 260, a: 0.06, r: 0.2, laut: 0.5 }); for (const d of [0.1, 0.27, 0.43]) ton(150, t + d, { typ: "triangle", f2: 190, gleit: 0.08, a: 0.02, r: 0.08, tief: 700, laut: 0.16 }); rausch(t + 0.52, { dauer: 0.04, f: 540, q: 1.6, a: 0.002, r: 0.08, laut: 0.3 }); },
+    // Ein Töffli hält vor dem Haus.
+    "stz-pizza": (t) => { ton(104, t, { typ: "sawtooth", f2: 62, gleit: 0.45, a: 0.03, h: 0.26, r: 0.14, tief: 620, vib: 24, laut: 0.34 }); rausch(t + 0.44, { dauer: 0.04, typ: "lowpass", f: 480, a: 0.002, r: 0.08, laut: 0.4 }); },
+    // Ein Klavier auf Rollen: Die tiefen Saiten brummen mit.
+    "stz-klavier": (t) => { rausch(t, { dauer: 0.7, typ: "lowpass", f: 240, f2: 180, a: 0.08, r: 0.3, laut: 0.5 }); [[65.4, 0.02], [98, 0.05], [155.6, 0.3], [185, 0.33]].forEach(([f, d]) => { ton(f, t + d, { typ: "triangle", a: 0.004, r: 0.8, tief: 620, laut: 0.24 }); }); },
+    "stz-rempler": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.05, typ: "lowpass", f: 520 * h, f2: 200, a: 0.002, r: 0.07, laut: 0.45 }); ton(196 * h, t + 0.02, { typ: "triangle", f2: 128 * h, gleit: 0.14, a: 0.012, r: 0.15, tief: 760, laut: 0.34 }); },
+    "stz-tuer": (t) => { ton(98, t, { f2: 46, gleit: 0.08, a: 0.001, r: 0.2, laut: 0.7 }); rausch(t, { dauer: 0.05, typ: "lowpass", f: 900, f2: 220, a: 0.001, r: 0.12, laut: 0.6 }); rausch(t + 0.07, { dauer: 0.03, f: 760, q: 2, a: 0.001, r: 0.06, laut: 0.2 }); },
+    "stz-stampfen": (t, o) => { const h = Number(o?.hoehe) || 1; ton(104 * h, t, { f2: 52 * h, gleit: 0.05, a: 0.001, r: 0.11, laut: 0.55 }); rausch(t, { dauer: 0.025, typ: "lowpass", f: 620 * h, a: 0.001, r: 0.05, laut: 0.4 }); },
+    // Was Räder oder Saiten hat, poltert Stufe um Stufe hinunter.
+    "stz-poltern": (t, o) => { const h = Number(o?.hoehe) || 1; ton(82 * h, t, { f2: 44, gleit: 0.06, a: 0.001, r: 0.14, laut: 0.6 }); rausch(t, { dauer: 0.04, f: 480 * h, q: 0.8, a: 0.001, r: 0.07, laut: 0.45 }); ton(147 * h, t + 0.02, { typ: "triangle", a: 0.003, r: 0.24, tief: 760, laut: 0.14 }); ton(208 * h, t + 0.03, { typ: "triangle", a: 0.003, r: 0.2, tief: 760, laut: 0.1 }); },
+    // Jetzt reicht es: ein Schnauben und ein Knurren, das sich überschlägt.
+    "stz-ende": (t) => { rausch(t, { dauer: 0.16, typ: "lowpass", f: 700, f2: 300, a: 0.01, r: 0.1, laut: 0.45 }); ton(132, t + 0.12, { typ: "sawtooth", f2: 205, gleit: 0.14, a: 0.02, h: 0.1, r: 0.06, tief: 720, vib: 26, laut: 0.4 }); ton(205, t + 0.34, { typ: "sawtooth", f2: 108, gleit: 0.3, a: 0.015, h: 0.14, r: 0.18, tief: 680, vib: 22, laut: 0.42 }); },
     // === Stosszeit: erzeugte Klänge – Ende ===
   };
 
@@ -3684,7 +3738,9 @@
     "kfr-ende": 3,
     // Kofferraum: Pegel – Ende
     // Stosszeit: Pegel – Anfang
-    "stz-ende": 3,
+    // Was dauernd vorkommt (Türen, Schritte), liegt tiefer als der Rest.
+    "stz-auf": -2, "stz-zu": -6, "stz-rein": -4, "stz-raus": -1.5, "stz-bonus": 2, "stz-klopfen": -2, "stz-kran": -7, "stz-stock": -3, "stz-velo": 17, "stz-chefin": 0,
+    "stz-kinder": 3, "stz-putz": 4, "stz-pizza": -7, "stz-klavier": 0, "stz-rempler": 3, "stz-tuer": -4, "stz-stampfen": -2, "stz-poltern": -1, "stz-ende": -2.5,
     // Stosszeit: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };

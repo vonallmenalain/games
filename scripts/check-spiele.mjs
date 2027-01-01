@@ -39681,7 +39681,7 @@ try {
       ["gruppenfoto", "LernappGruppenfoto", 12, "true"],
       ["hochwasser", "LernappHochwasser", 12, "true"],
       ["kofferraum", "LernappKofferraum", 12, "true"],
-      ["stosszeit", "LernappStosszeit", 12, "true"],
+      ["stosszeit", "LernappStosszeit", 50, "st.S.n === 4"],
       ["wunderkerzen", "LernappWunderkerzen", 45, "true"], ["zapping", "LernappZapping", 25, "!st.tag"],
     ];
     // Der Lauf, der gerade vorgeführt wird, und seine Schritte je Sekunde
@@ -39989,15 +39989,119 @@ try {
   // Kofferraum: Ende.
 
   // --- 4g140. Stosszeit ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Mit dem Finger den Lift durchs Hochhaus ziehen: Die Farbe der Leute ist der
+  // Stock, in den sie wollen. Steigen mehrere zusammen aus, zählt jeder zwei
+  // mehr als der vor ihm (1, 3, 5 …). Das Haus wächst von vier auf acht Stöcke,
+  // und wem die Geduld ausgeht, der nimmt die Treppe: Dann ist es aus. Geprüft
+  // wird das Gemeinsame, dann jede Regel einzeln am Kern, dann der echte
+  // Finger, das Mausrad und die Pfeile auf vier Bildschirmen.
   {
-    await kernSpiel({
-      pfad: "stosszeit", name: "Stosszeit", id: "liftRush", global: "LernappStosszeit", vor: "stz", art: "h", fassung: "h1",
-      // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+    // Hinauf und hinunter und überall gleich lang halten, ohne hinzusehen
+    const pater = (halt) => (nr, k) => { let f = 0, r = 1, bis = 0; return (S) => { if (S.halt === f && !bis) bis = S.tick + Math.round(halt * k.HZ); if (bis && S.tick >= bis) { bis = 0; if (f + r >= S.n || f + r < 0) r = -r; f += r; } return { a: f * 100, b: 0, c: 1 }; }; };
+    const { kern, rein, tabelle } = await kernSpiel({
+      pfad: "stosszeit", name: "Stosszeit", id: "liftRush", global: "LernappStosszeit", vor: "stz", art: "h", fassung: "h1", steigt: 1.3,
+      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 42, 68, 92 und 127
+      kurve: { neuling: [28, 54], geuebt: [48, 88], koenner: [66, 120], perfekt: [88, 190] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+      blind: {
+        nichts: () => () => ({ a: 0, b: 0, c: 0 }), paterKurz: pater(0.5), paterMittel: pater(0.8), paterLang: pater(1.2),
+        zufall: (nr, k) => { const z = k.wuerfel(nr + 99); let f = 0, bis = 0; return (S) => { if (S.tick >= bis) { f = Math.floor(z() * S.n); bis = S.tick + Math.round((0.5 + z() * 0.8) * k.HZ); } return { a: f * 100, b: 0, c: 1 }; }; },
+        halle: (nr, k) => { let f = 0, n = 0, bis = k.HZ; return (S) => { if (S.tick >= bis) { n += 1; f = n % 2 ? 1 + ((n >> 1) % (S.n - 1)) : 0; bis = S.tick + k.HZ; } return { a: f * 100, b: 0, c: 1 }; }; },
+      }, blindAnteil: 0.65,
     });
+    const { K, ARTEN, HZ } = kern;
+    // Ein leeres Haus, in das niemand nachkommt
+    const leer = (n = 4, t = 0) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))); for (const l of S.stock) l.length = 0; S.ereignis.length = 0; S.n = n; S.tick = Math.round(t * HZ / 2) * 2; S.naechste = S.welle = 1e9; S.bald = []; return S; };
+    const stell = (S, art, von, nach) => { const p = kern.kommt(S, art, von, nach); if (p) p.da = p.seit = S.tick; return p; };
+    // Den Lift an einen Ort ziehen und dort lassen, so viele Sekunden. Zurück kommt, was geschah.
+    const fahr = (S, a, s, c = 1) => { const e = [], H = { a: Math.round(a * 100), b: 0, c }; for (let i = 0; i < s * HZ && !S.aus; i += 1) { kern.schritt(S, H); for (const x of S.ereignis) e.push({ ...x, tick: S.tick }); S.ereignis.length = 0; } return e; };
+    const art = (e, a) => e.filter((x) => x.art === a);
+
+    // Zusammen zählt mehr: sechs miteinander 36, je drei zweimal 9. Zuerst steigt aus, wer da ist, dann ein, wer wartet –
+    // und nur, wer wirklich hierher wollte. Ein Velo zählt als zwei, ein Klavier als drei, Chefin und Pizza geben fünf obendrauf.
+    {
+      const sechs = leer(); for (let i = 0; i < 6; i += 1) stell(sechs, "normal", 0, 3); fahr(sechs, 0, 2); const eA = art(fahr(sechs, 3, 2), "raus");
+      const drei = leer(); for (let r = 0; r < 2; r += 1) { for (let i = 0; i < 3; i += 1) stell(drei, "normal", 0, 3); fahr(drei, 0, 1.5); fahr(drei, 3, 1.5); }
+      const S = leer(); stell(S, "normal", 0, 2); stell(S, "normal", 0, 1); fahr(S, 0, 1.5); stell(S, "normal", 1, 0); const eB = fahr(S, 1, 1.5), folge = eB.filter((x) => x.art === "raus" || x.art === "rein").map((x) => `${x.art}${x.p.nach}`).join(" ");
+      const viel = (...a) => { const S = leer(); for (const x of a) stell(S, x, 0, 2); fahr(S, 0, 2); fahr(S, 2, 2); return S.punkte; }, werte = [viel("normal"), viel("normal", "normal"), viel("velo"), viel("klavier"), viel("chefin"), viel("pizza", "normal"), viel("velo", "klavier")];
+      pruefe(sechs.punkte === 36 && eA.map((x) => x.gibt).join() === "1,3,5,7,9,11" && drei.punkte === 18 && folge === "raus1 rein0" && S.punkte === 1 && S.kabine.length === 2 && werte.join() === "1,4,4,9,6,9,25", `Stosszeit: Die Punkte oder das Umsteigen: ${JSON.stringify({ sechs: [sechs.punkte, eA.map((x) => x.gibt)], drei: drei.punkte, folge, rest: [S.punkte, S.kabine.length], werte })}`);
+    }
+    // Sechs haben Platz, ein Velo braucht zwei Plätze: Wer nicht mehr hineinpasst, bleibt stehen; wer schmal ist, kommt daneben noch mit.
+    {
+      const S = leer(); for (let i = 0; i < 5; i += 1) stell(S, "normal", 0, 3); stell(S, "velo", 0, 2); fahr(S, 0, 3); const voll = [S.platz, S.stock[0].length]; stell(S, "normal", 0, 3); fahr(S, 0, 1); pruefe(voll.join() === "5,1" && S.platz === 6 && S.stock[0].length === 1 && S.stock[0][0].art === "velo", `Stosszeit: Die Kabine fasst nicht sechs: ${JSON.stringify({ voll, platz: S.platz, wartet: S.stock[0].map((p) => p.art) })}`);
+    }
+    // Der Lift ist sofort dort, wo der Finger ist, rastet nahe am Stock ein und öffnet nur dort. Lässt man los, geht er zum nächsten Stock.
+    {
+      const S = leer(8); let n = 0; while (S.y !== 7 && n < 999) { fahr(S, 7, 1 / HZ); n += 1; } const ort = (a, c = 1) => { const S = leer(8); S.y = S.py = 3; const e = fahr(S, a, 0.7, c); return [Math.round(S.y * 100) / 100, S.halt, art(e, "auf").length]; };
+      const orte = [ort(3.25), ort(2.75), ort(3.5), ort(3.45, 0), ort(3.55, 0), ort(-4), ort(99)];
+      pruefe(n / HZ < 0.6 && JSON.stringify(orte) === JSON.stringify([[3, 3, 1], [3, 3, 1], [3.5, -1, 0], [3, 3, 1], [4, 4, 1], [0, 0, 1], [7, 7, 1]]), `Stosszeit: Der Lift folgt dem Finger nicht: ${JSON.stringify({ sek: n / HZ, orte })}`);
+    }
+    // Wem die Geduld ausgeht, der nimmt die Treppe, und der Grund nennt Art und Stock. Solange die Tür vor ihm offen steht und er Platz
+    // hat, geht niemand; und je mehr Stöcke zugleich dringend sind, desto länger warten die Leute. So bleibt es immer zu schaffen.
+    {
+      const S = leer(); const p = stell(S, "normal", 2, 0), g = p.geduld / HZ; fahr(S, 0, 60); const sek = (S.tick - p.seit) / HZ;
+      const T = leer(); for (let i = 0; i < 4; i += 1) { const q = stell(T, "normal", 1, i === 3 ? 0 : 2); q.geduld = Math.round(0.9 * HZ); } T.y = T.py = 1; fahr(T, 1, 4);
+      const V = leer(8, 400); for (let f = 0; f < 8; f += 1) stell(V, "pizza", f, (f + 3) % 8); const letzte = V.stock[7][0].geduld / HZ;
+      pruefe(S.aus && S.grund === "normal-2" && S.ende.f === 2 && S.ende.p === p && Math.abs(sek - g) < 0.05 && g > 12 && !T.aus && T.kabine.length === 4 && letzte > 8, `Stosszeit: Die Geduld: ${JSON.stringify({ grund: S.grund, sek, g, offen: [T.aus, T.kabine.length], letzte })}`);
+    }
+    // Es wird stetig enger und hört nie auf; das Haus wächst bis acht.
+    {
+      const T = Array.from({ length: 61 }, (_, i) => i * 5), g = T.map(kern.geduldBei), e = T.map(kern.pauseBei), nie = (l) => l.every((x, i) => !i || x < l[i - 1]);
+      pruefe(nie(g) && nie(e) && g[0] > 15 && g[12] < 11 && g[60] < 5 && K.BAU.length === K.STOECKE - K.START && e[0] / e[24] > 2, `Stosszeit: Es wird nicht stetig enger: ${JSON.stringify({ g: g.filter((_, i) => i % 6 === 0), e: e.filter((_, i) => i % 6 === 0) })}`);
+    }
+    // Wer jeden sofort bringt, statt zu sammeln, holt viel weniger, als wer wartet, bis es sich lohnt.
+    {
+      const taxi = []; for (let nr = 1; nr <= 15; nr += 1) { const P = kern.pilotNeu({ guete: "koenner", saat: nr }); let ziel = 0; const S = rein(nr, (S) => { if (S.tick % 12 === 0) { if (S.kabine.length) ziel = S.kabine[0].nach; else { let eng = 1e9; for (let f = 0; f < S.n; f += 1) for (const p of S.stock[f]) if (p.seit + p.geduld < eng) { eng = p.seit + p.geduld; ziel = f; } } } return { a: ziel * 100, b: 0, c: 1 }; }); taxi.push(S.punkte); if (!P) break; }
+      const m = taxi.sort((a, b) => a - b)[7]; pruefe(m < tabelle.koenner.punkte * 0.45, `Stosszeit: Jeden einzeln zu fahren lohnt sich zu sehr: ${JSON.stringify({ taxi: m, koenner: tabelle.koenner.punkte })}`);
+    }
+    // Ganze Läufe: Alle Arten kommen vor, jede neue zuerst allein; niemand will in den eigenen Stock oder in einen, den es nicht gibt; keiner
+    // wartet weniger als drei Sekunden; die Rechnung auf der Tafel stimmt; und jeder, der einsteigt, kommt dort an, wohin er wollte.
+    {
+      const da = new Set(), falsch = [], erste = {}, gruende = new Set(); let leute = 0, meiste = 0;
+      for (let nr = 1; nr <= 12; nr += 1) {
+        const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 101))), P = kern.pilotNeu({ guete: nr % 3 ? "perfekt" : "geuebt", saat: nr }), H = { a: 0, b: 0, c: 0 }; let summe = 0, n = S.n;
+        while (!S.aus && S.tick < 15000) {
+          if (S.tick % 2 === 0) Object.assign(H, kern.pilot(S, P)); kern.schritt(S, H); if (S.platz > K.PLAETZE || S.platz !== S.kabine.reduce((a, p) => a + p.platz, 0) || S.n < n) falsch.push([nr, S.tick, "Platz"]); n = S.n;
+          for (const e of S.ereignis) {
+            if (e.art === "kommt") { const a = e.p.art; da.add(a); if (a !== "normal") erste[a] = Math.min(erste[a] ?? 1e9, S.tick / HZ); if (e.p.von === e.p.nach || e.p.von >= S.n || e.p.nach >= S.n || e.p.nach < 0 || e.p.geduld < 1.6 * HZ) falsch.push([nr, S.tick, a, e.p.von, e.p.nach, e.p.geduld]); }
+            if (e.art === "raus") { summe += e.gibt; leute += 1; meiste = Math.max(meiste, e.reihe); if (e.p.nach !== e.f || S.halt !== e.f) falsch.push([nr, S.tick, "falscher Stock"]); }
+          }
+          S.ereignis.length = 0;
+        }
+        gruende.add(S.grund.split("-")[1]); if (summe !== S.punkte || S.zahl.leute + S.zahl.zusammen + S.zahl.bonus !== S.punkte) falsch.push([nr, "Rechnung", summe, S.punkte, S.zahl]);
+      }
+      const zeiten = Object.values(erste).sort((a, b) => a - b);
+      pruefe(!falsch.length && Object.keys(ARTEN).every((a) => da.has(a)) && leute > 1200 && meiste === 6 && gruende.size >= 3 && zeiten[0] >= 20 && zeiten.every((t, i) => !i || t > zeiten[i - 1] + 1), `Stosszeit: In ganzen Läufen stimmt etwas nicht: ${JSON.stringify({ falsch: falsch.slice(0, 5), da: [...da], leute, meiste, gruende: [...gruende], erste })}`);
+    }
+    // Der echte Finger auf vier Bildschirmen: Der erste Tipp beginnt nur, auch wenn er weit weg vom Lift liegt; gezogen ist der Lift unter dem Finger.
+    // Das ganze Haus hat Platz, jeder Stock ist gross genug zum Treffen; wächst das Haus, während der Finger aufliegt, bleibt der Lift auf seinem Stock.
+    {
+      const { kontext, seite } = await neueSeite({ width: 390, height: 664 }), stand = [];
+      await seite.goto(`${BASIS}/stosszeit`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappStosszeit?.bereit?.(), null, { timeout: 30000 });
+      for (const [width, height] of [[390, 664], [320, 568], [844, 390], [1440, 900]]) {
+        await seite.setViewportSize({ width, height }); await seite.evaluate(() => { window.LernappStosszeit.halte(5); document.querySelector(".cm-bar-left .cm-icon-again")?.click(); }); await seite.waitForTimeout(250);
+        await seite.mouse.move(width / 2, height * 0.45); await seite.mouse.down(); await seite.waitForTimeout(120);
+        const los = await seite.evaluate(() => { const G = window.LernappStosszeit, r = document.querySelector(".stz-canvas").getBoundingClientRect(); return { phase: G.state.phase, y: G.state.S.y, hoch: [0, 1, 2, 3].map((f) => G.zuBild(0, f + 0.45)[1] + r.top), oben: G.zuBild(0, G.state.S.n)[1], s: G.view.s, leiste: G.view.oben }; });
+        // So viel, wie der Lift braucht, um beide in der Halle mitzunehmen, dann ins erste Ziel
+        await seite.waitForFunction(() => window.LernappStosszeit.state.S.kabine.length >= 2, null, { timeout: 4000 }).catch(() => {});
+        const t0 = await seite.evaluate(() => window.LernappStosszeit.state.S.tick); await seite.mouse.move(width / 2, los.hoch[2], { steps: 4 }); await seite.waitForFunction(() => window.LernappStosszeit.state.S.halt === 2, null, { timeout: 2500 }).catch(() => {});
+        const o = await seite.evaluate((t0) => { const S = window.LernappStosszeit.state.S; return { halt: S.halt, sek: Math.round((S.tick - t0) * window.LernappStosszeit.kern.DT * 100) / 100 }; }, t0);
+        await seite.waitForFunction(() => window.LernappStosszeit.state.punkte >= 1, null, { timeout: 2500 }).catch(() => {});
+        // Der Kran kommt: gleicher Finger, grösseres Haus
+        const wuchs = await seite.evaluate(() => { const G = window.LernappStosszeit, st = G.state; G.stopLoop(); let schief = 0; for (let i = 0; i < 60 * 14 && !st.endet && st.S.n < 5; i += 1) { G.takt(1 / 60); if (st.S.halt !== 2) schief += 1; } for (let i = 0; i < 90 && !st.endet; i += 1) { G.takt(1 / 60); if (st.S.halt !== 2) schief += 1; } G.zeichnen(); return { n: st.S.n, schief, oben: G.zuBild(0, st.S.n)[1] >= G.view.oben - 2 }; });
+        await seite.mouse.up(); const acht = await seite.evaluate(() => { const G = window.LernappStosszeit, S = G.state.S; S.n = 8; for (let i = 0; i < 200; i += 1) { if (S.aus) break; G.takt(1 / 60); } return { s: Math.round(G.view.s), passt: G.zuBild(0, 8)[1] >= G.view.oben - 2 && G.zuBild(0, 0)[1] <= G.view.cssH }; });
+        stand.push({ width, phase: los.phase, y: los.y, s: Math.round(los.s), ...o, punkte: await seite.evaluate(() => window.LernappStosszeit.state.punkte), wuchs, acht });
+      }
+      pruefe(stand.every((q) => q.phase === "spiel" && q.y === 0 && q.s >= 50 && q.halt === 2 && q.sek < 0.45 && q.punkte >= 1 && q.wuchs.n >= 5 && q.wuchs.schief === 0 && q.wuchs.oben && q.acht.s >= 33 && q.acht.passt), `Stosszeit: Der Finger zieht den Lift nicht, oder das Haus hat nicht Platz: ${JSON.stringify(stand)}`);
+      // Pfeile und Mausrad: je Tipp und je Raste ein Stock, und nie über das Dach oder unter die Halle.
+      await seite.evaluate(() => { window.LernappStosszeit.halte(5); document.querySelector(".cm-bar-left .cm-icon-again")?.click(); }); await seite.waitForTimeout(200); await seite.evaluate(() => document.activeElement?.blur()); await seite.mouse.move(300, 500); await seite.keyboard.press("Space"); const wo = async () => { await seite.waitForTimeout(450); return seite.evaluate(() => window.LernappStosszeit.state.S.halt); }, weg = [];
+      await seite.keyboard.press("ArrowUp"); weg.push(await wo()); await seite.keyboard.press("ArrowUp"); await seite.keyboard.press("ArrowUp"); weg.push(await wo()); await seite.keyboard.press("ArrowUp"); weg.push(await wo()); await seite.mouse.wheel(0, 100); weg.push(await wo()); await seite.keyboard.press("ArrowDown"); await seite.keyboard.press("ArrowDown"); await seite.keyboard.press("ArrowDown"); weg.push(await wo());
+      pruefe(weg.join() === "1,3,3,2,0" || weg.join() === "1,3,3,1,0", `Stosszeit: Pfeile oder Mausrad: ${weg.join()}`);
+      // Jeder Grund ist ein kleiner ganzer Satz, für jede Art und jeden Stock.
+      const saetze = await seite.evaluate(() => { const G = window.LernappStosszeit, l = new Set(); for (const a of Object.keys(G.kern.ARTEN)) for (let f = 0; f < 8; f += 1) for (const wer of [0, 1, 2, 3, 4, 5]) l.add(G.grundText({ ende: { f, p: { art: a, wer, nr: 1 } } })); return [...l]; });
+      pruefe(saetze.length >= 60 && saetze.every((x) => /^(Ein|Eine|Der|Die|Das) \S.* nahm (\S+ .*)?die Treppe$/.test(x) && x.length <= 51 && !/undefined|ß/.test(x)), `Stosszeit: Ein Grund ist kein ganzer Satz: ${JSON.stringify(saetze)}`);
+      await kontext.close();
+    }
   }
   // Stosszeit: Ende.
 
