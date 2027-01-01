@@ -15529,7 +15529,9 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   Tipp auf sie macht gleich einen Ring.
 * **Bauernhof** (`reitplatz-bauernhof.js`) neben dem Einhornstall: Mit der
   Spirale holt man Eier (in den Korb) und Milch von jeder Kuh (`A.melken`), die
-  drei Baby-Einhörnchen trinken sie. Ab und zu schlüpft ein Küken.
+  drei Baby-Einhörnchen trinken sie: Samira (blau), Anja (violett) und Samandra
+  (türkis mit Weiss, schimmernd). Beim Antippen sagt jedes, wie es heisst. Ab und
+  zu schlüpft ein Küken.
 * **Tore, Ninja, Sternenglanz** (`reitplatz-tore.js`): Der Knopf mit dem Stern
   macht aus dem Einhorn ein gewöhnliches Pferd und zurück (`h.pferd`). Malvina
   wird zum Ninja (`h.ninja`) und trägt den Sack vom Bösewichthaus zum netten

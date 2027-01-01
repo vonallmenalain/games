@@ -6,8 +6,9 @@
                   Bleibt ein Ei lange liegen, schlüpft ein Küken.
      Kühe         Spirale neben einer Kuh: Sie gibt Milch, und die Kanne
                   schwebt gleich mit.
-     Baby-Einhörnchen  hüpfen herum, kommen zu Besuch und trinken die
-                  Milch. In der Nacht schlafen sie.
+     Fohlen       Die drei Baby-Einhörnchen Samira, Anja und Samandra hüpfen
+                  herum, kommen zu Besuch und trinken die Milch. In der Nacht
+                  schlafen sie.
 
    Ei und Kanne sind gewöhnliche Dinge zum Aufheben (reitplatz-land.js):
    Man darf sie auch in die Krippe im Stall legen oder einfach abstellen.
@@ -96,15 +97,25 @@
   };
 
   /* ---------------------------------------------------------------- *
-   *  Drei Baby-Einhörnchen
+   *  Drei Baby-Einhörnchen: Samira (blau), Anja (violett) und
+   *  Samandra (türkis mit Weiss, sie schimmert)
    * ---------------------------------------------------------------- */
+  const FOHLEN = [
+    { name: "farm-samira", trinkt: "farm-samiramilch" },
+    { name: "farm-anja", trinkt: "farm-anjamilch" },
+    { name: "farm-samandra", trinkt: "farm-samandramilch", schimmer: ["#7ff0ea", "#c9fffb", "#ffffff"] },
+  ];
   const HEIM = [[330, 1780], [430, 1740], [250, 1830]];
   function baby(i) {
     const [x, y] = HEIM[i];
     const s = { x, y, h: 104, r: 30, baby: i + 1, dir: 1, dirS: 1, hub: 0, vh: 0, wart: rnd(0, 2), satt: 0, lieb: 0, trinkt: 0, kommt: 0, quetsch: 0 };
     s.hops = (v = 240) => { if (s.hub > 1 || s.vh > 0) return; s.vh = v; };
     s.freut = () => { s.lieb = 2.2; s.hops(380); klang("wieher", { laut: 0.6, hoehe: 1.5 }); herzen(s.x, s.y, 120, 6); };
+    // Antippen: Es sagt jedes Mal, wie es heisst – nur nicht bei jedem Tipp von vorn
+    s.heisst = () => { st().merk[`fohlen${i}`] = 1; if (W.zeit < (s.rede || 0)) return; s.rede = W.zeit + 5; sprich(FOHLEN[i].name); };
     s.tick = (dt) => {
+      const f = FOHLEN[i].schimmer;
+      if (f && Math.random() < dt * (W.nacht ? 3 : 7)) P.wurf({ x: s.x + rnd(-44, 44), y: s.y + 3, z: s.hub + rnd(8, W.nacht ? 60 : 104), vz: rnd(6, 26), form: "~funke", f: wahl(f), s: rnd(13, 27), sEnd: 2, vd: rnd(-2, 2), dauer: rnd(0.6, 1.1), licht: 0.6 });
       s.dirS = misch(s.dirS, s.dir, 1 - Math.exp(-dt * 10)); s.satt = max(0, s.satt - dt); s.lieb = max(0, s.lieb - dt); s.quetsch = max(0, s.quetsch - dt * 5);
       if (s.hub > 0 || s.vh > 0) { s.vh -= 1150 * dt; s.hub += s.vh * dt; if (s.hub <= 0) { s.hub = 0; s.vh = 0; s.quetsch = 1; } }
       if (W.nacht) { const [a, b] = [HEIM[i][0], HEIM[i][1]]; s.x = misch(s.x, a, dt); s.y = misch(s.y, b, dt); return; }
@@ -118,8 +129,8 @@
       const milch = W.helden.find((h) => h.traegt && h.traegt.kanne !== undefined && weit(h.a, s) < 620);
       s.kommt = max(0, s.kommt - dt);
       let zu = null, nah = 110;
-      if (milch && !s.satt) { zu = milch.a; nah = 90; } else if (d < 430 && !s.kommt && !g.imLoch && !(s.ruh > W.zeit)) { s.kommt = 9; if (B_nah(s.x, s.y)) einmal("babys", "farm-babys"); }
-      if (!zu && s.kommt > 0 && g && daheim < 760) { zu = g.a; nah = 120 + i * 34; if (d < nah + 30 && g.a.tempo < 0.15) { s.beisammen = (s.beisammen || 0) + dt; if (s.beisammen > 1.6) { s.beisammen = 0; s.kommt = 0; s.ruh = W.zeit + rnd(7, 13); s.freut(); if (!s.kennt) { s.kennt = 1; R.verdiene(2, s.x, s.y - 120); } } } }
+      if (milch && !s.satt) { zu = milch.a; nah = 90; } else if (d < 430 && !s.kommt && !g.imLoch && !(s.ruh > W.zeit)) { s.kommt = 9; if (B_nah(s.x, s.y)) einmal("fohlen", "farm-fohlen"); }
+      if (!zu && s.kommt > 0 && g && daheim < 760) { zu = g.a; nah = 120 + i * 34; if (d < nah + 30 && g.a.tempo < 0.15) { s.beisammen = (s.beisammen || 0) + dt; if (s.beisammen > 1.6) { s.beisammen = 0; s.kommt = 0; s.ruh = W.zeit + rnd(7, 13); s.freut(); if (!R.redet()) { einmal("fohlen", "farm-fohlen"); einmal(`fohlen${i}`, FOHLEN[i].name); } if (!s.kennt) { s.kennt = 1; R.verdiene(2, s.x, s.y - 120); } } } }
       if (!zu) {
         s.wart -= dt;
         if (s.wart > 0) { if (Math.random() < dt * 0.35) s.hops(230); return; }
@@ -166,7 +177,7 @@
     const d = loslassen(h); d.weg = true;
     b.trinkt = 3.2; b.kommt = 0; b.ort = null; b.dir = h.a.x > b.x ? 1 : -1; klang("schluerf");
     R.verdiene(5, b.x, b.y - 130); F.milch = 1;
-    spaeter(1, () => einmal("babymilch", "farm-trinkt"));
+    st().merk.babymilch = 1; spaeter(1, () => einmal(`fohlenmilch${b.baby - 1}`, FOHLEN[b.baby - 1].trinkt));
   }
   function tickTragen(h) {
     const d = h.traegt; if (!d) return;
@@ -185,8 +196,8 @@
     if (hof() && !W.nacht) {
       const triff = (o, hoch, r) => hypot(p.x - o.x, p.y - (o.y - (o.hub || 0) - hoch * 0.45)) < r;
       const geh = (o, r, dann) => { h.ziel = { x: o.x, y: o.y + 24, r, dann }; W.ringe.push({ x: o.x, y: o.y, t: 0, d: 0.5, r: 90, f: "#fff6d8" }); klang("tipp", { laut: 0.5 }); return true; };
-      const b = F.babys.find((q) => triff(q, q.h, 62));
-      if (b) { if (h.traegt && h.traegt.kanne !== undefined) return geh(b, 100); b.freut(); if (weit(b, h.a) > 260) return geh(b, 130); return true; }
+      const weg = (q) => hypot(p.x - q.x, p.y - (q.y - q.hub - q.h * 0.45)), b = F.babys.filter((q) => weg(q) < 62).sort((q, r) => weg(q) - weg(r))[0];
+      if (b) { if (h.traegt && h.traegt.kanne !== undefined) return geh(b, 100); b.freut(); b.heisst(); if (weit(b, h.a) > 260) return geh(b, 130); return true; }
       if (!h.traegt) {
         const g = W.sachen.find((q) => q.huhn && triff(q, q.h, 44)); if (g) { g.gack(); return true; }
         if (st().horn) {
