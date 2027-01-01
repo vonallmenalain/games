@@ -5103,6 +5103,12 @@ h2 {
 .ksl-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
 .ksl-feld { width: 100%; background: #3c5a38; }
 .ksl-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* Im Hochformat stehen die Schalter der Gegner während der Runde untereinander
+   über der Kirche: Links und rechts davon warten die Autos. */
+@media (orientation: portrait) {
+  .ksl-stage:not([data-phase="intro"]) .gs-leiste { left: 27%; right: 27%; flex-direction: column; align-items: center; gap: 5px; }
+  .ksl-stage:not([data-phase="intro"]) .gs-chip { max-width: 100%; }
+}
 /* === Kreisel – Ende === */
 
 /* === Schneeballschlacht (schneeballschlacht.js) – Anfang === */

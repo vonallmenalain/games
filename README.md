@@ -12222,7 +12222,40 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
 
 ### Kreisel (Januar 2027)
 
-**Kreisel** (`kreisel.js`, `roundabout`) PLATZHALTER
+**Kreisel** (`kreisel.js`, `roundabout`) ist der Kreisverkehr eines Dorfs, leicht
+schräg von oben. Ein Tipp, und das vorderste Fahrzeug fährt hinein. Wer drin ist,
+hat Vortritt: Kommt einer nicht mehr durch, kracht es. Je mehr gleichzeitig
+kreisen, desto mehr zählt jedes. Solange nur eine Einfahrt offen ist, gilt jeder
+Tipp; danach zählt das Viertel des Bildes, in dem die Strasse liegt. Am Computer
+klickt man ebenso, oder Q, W, A, S (sie liegen wie die vier Strassen und stehen
+dort auf Schildern); mit einer Einfahrt genügt die Leertaste.
+
+- **Punkte:** Wer ganz eingefädelt ist, zählt so viel, wie gerade kreisen, er
+  selbst dazu. Mit jedem brennt eine Laterne mehr rund um die Insel. Brennen alle
+  (erst 8, am Ende 12), ist der Kreisel voll: fünfmal so viel wie Fahrzeuge drin
+  sind, alle fahren bei der nächsten Gelegenheit hinaus, und die Gemeinde stellt
+  das nächste Kunstwerk auf die Insel (rostige Kuh, Giesskanne, Gartenzwerg,
+  Zirkel, Stahl, Caquelon, Badeente, Glocke). Der Krankenwagen gibt 20 dazu, wenn
+  er innert zehn Sekunden hineinkommt.
+- **Schluss** ist bei einem Zusammenstoss. Er ist immer die Folge des eigenen
+  Tipps: Wer einmal eingefädelt ist, hält von selbst Abstand und stösst nie mit
+  einem anderen zusammen. Oder die Schlange steht 4,5 Sekunden auf dem
+  Fussgängerstreifen: Warten bringt darum nichts. Die Tafel sagt, wer Vortritt
+  hatte oder wer nicht mehr bremsen konnte.
+- **Abwechslung:** Nach 24, 50 und 76 Sekunden räumen die Bauarbeiter eine
+  weitere Einfahrt frei. Töffli, Traktor mit Anhänger, Cabrio, Lastwagen,
+  Velogruppe, Postauto, Krankenwagen, Hochzeit (drei Wagen, ein Tipp) und
+  Kuhherde kommen der Reihe nach dazu, jedes mit eigener Länge, eigenem Tempo und
+  eigenem Anzug. Regen und Schnee verlängern die Bremswege, dazu Abend und Nacht.
+- **Der Kern** kennt für jedes Fahrzeug nur eine Zahl: wie weit die Nase auf
+  ihrem Weg ist (Bogen hinein, Kreis, Ausfahrt). Alle im Kreis folgen einander mit
+  der Bremswegformel (`sicher`); nur wer gerade hineinfährt, kann anstossen.
+  Gerechnet wird der Stoss mit Scheiben entlang der Wagen, die etwas schmaler sind
+  als gemalt. Hoch- und Querformat zeigen denselben Kreisel, nur die Strassen
+  biegen draussen anders ab.
+- **Das Bild** ist ganz gerechnet: Die Fahrzeuge sind Modelle aus Schichten, in 40
+  Richtungen vorgemalt; das Dorf wird je Wetter einmal gemalt, stückweise im
+  Voraus, und dann überblendet.
 
 ### Schneeballschlacht (Januar 2027)
 

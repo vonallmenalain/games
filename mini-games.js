@@ -558,7 +558,7 @@
     tableRun: 9,
     // Laserpunkt: PLATZHALTER laserCat
     laserCat: 9,
-    // Kreisel: PLATZHALTER roundabout
+    // Kreisel: ein Tipp, ein Auto; je voller der Kreisverkehr, desto mehr zählt jedes – seit 1.1.2027 dabei
     roundabout: 9,
     // Schneeballschlacht: PLATZHALTER snowFight
     snowFight: 9,
