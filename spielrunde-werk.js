@@ -251,8 +251,12 @@
     k.append(el("b"));
     return setze(k, w);
   }
+  const drehungen = new WeakMap(); // Karte → die Drehung, die gerade läuft
   // als: der Stock, für den ein Joker steht.
   function setze(k, w, als = 0) {
+    // Dreht sie sich gerade? Auf denselben Wert: lassen. Sonst gilt das Neue.
+    const d = drehungen.get(k);
+    if (d) { if (d.w === w && d.als === als) return k; d.schluss(); }
     const zu = w === null || w === undefined;
     k.classList.toggle("ist-zu", zu);
     if (zu) { delete k.dataset.w; k.firstChild.textContent = ""; } else {
@@ -270,16 +274,32 @@
     if (ruhig() || !k.animate) { setze(k, w, als); return Promise.resolve(); }
     if (!still) ton("drehen");
     const halb = dauer / 2;
+    drehungen.get(k)?.schluss();
     return new Promise((fertig) => {
-      const a = k.animate([{ transform: "scaleX(1) translateY(0)" }, { transform: "scaleX(0.02) translateY(-5%)" }], { duration: halb, easing: "cubic-bezier(0.5,0,0.9,0.6)", fill: "forwards" });
-      const weiter = () => {
-        setze(k, w, als);
-        a.cancel();
-        const b = k.animate([{ transform: "scaleX(0.02) translateY(-5%)" }, { transform: "scaleX(1) translateY(0)" }], { duration: halb, easing: "cubic-bezier(0.1,0.5,0.3,1)" });
-        b.onfinish = fertig; b.oncancel = fertig;
+      let lauf = k.animate([{ transform: "scaleX(1) translateY(0)" }, { transform: "scaleX(0.02) translateY(-5%)" }], { duration: halb, easing: "cubic-bezier(0.5,0,0.9,0.6)", fill: "forwards" });
+      let uhr = 0;
+      // Zu Ende, wie auch immer: fertig gedreht, von einer neuen Karte
+      // überholt, oder der Browser hat die Bewegung verschluckt (uhr). Ein
+      // Tisch, der auf eine Drehung wartet, darf nie stehen bleiben.
+      const d = {
+        w, als,
+        schluss: () => {
+          if (drehungen.get(k) === d) drehungen.delete(k);
+          window.clearTimeout(uhr);
+          lauf.onfinish = null;
+          lauf.cancel();
+          fertig();
+        },
       };
-      a.onfinish = weiter;
-      a.oncancel = () => {};
+      const zeigen = () => { drehungen.delete(k); setze(k, w, als); };
+      lauf.onfinish = () => {
+        zeigen();
+        lauf.cancel();
+        lauf = k.animate([{ transform: "scaleX(0.02) translateY(-5%)" }, { transform: "scaleX(1) translateY(0)" }], { duration: halb, easing: "cubic-bezier(0.1,0.5,0.3,1)" });
+        lauf.onfinish = d.schluss;
+      };
+      uhr = window.setTimeout(() => { if (drehungen.get(k) === d) zeigen(); d.schluss(); }, dauer + 300);
+      drehungen.set(k, d);
     });
   }
 

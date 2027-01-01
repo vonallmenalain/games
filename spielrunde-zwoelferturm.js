@@ -193,22 +193,29 @@
     }
 
     // -- Was geht ---------------------------------------------------------------------------------
-    const meine = () => (U.sitz() >= 0 && bild ? { hand: bild.hand[vorn], vorrat: bild.vorrat[vorn], ablagen: bild.ablagen[vorn] } : null);
+    // Gefragt wird der Stand, nicht das Bild: Das hinkt nach, solange Karten
+    // fliegen. Eine Handkarte ist darum ihre Nummer u (ihr Platz in der Hand
+    // verschiebt sich), und von Vorrat und Ablagen gilt nur, was man sieht.
+    const meine = () => {
+      const s = U.stand();
+      return U.sitz() >= 0 && bild && s ? { hand: s.hand[vorn], vorrat: s.vorrat[vorn], ablagen: s.ablagen[vorn] } : null;
+    };
     const karteVon = (q) => {
       const m = meine();
       if (!m || !q) return null;
-      if (q.art === "V") return oben(m.vorrat);
-      if (q.art === "A") return oben(m.ablagen[q.i]);
-      return m.hand[q.i] || null;
+      if (q.art === "H") return m.hand.find((k) => k.u === q.u) || null;
+      const k = oben(q.art === "V" ? m.vorrat : m.ablagen[q.i]);
+      const zuSehen = oben(q.art === "V" ? bild.vorrat[vorn] : bild.ablagen[vorn][q.i]);
+      return k && k.u === zuSehen?.u && (q.u === undefined || q.u === k.u) ? k : null;
     };
-    const turmZiele = (k) => (k ? [0, 1, 2, 3].filter((t) => L.passt(bild, k, t)) : []);
+    const turmZiele = (k) => (k ? [0, 1, 2, 3].filter((t) => L.passt(U.stand(), k, t)) : []);
 
     function lage() {
       const s = bild;
       if (!s) return;
       const mein = U.amZug();
       if (!mein) wahl = null;
-      if (wahl) { const k = karteVon(wahl); if (!k || k.u !== wahl.u) wahl = null; }
+      if (wahl && !karteVon(wahl)) wahl = null;
       const ziele = wahl ? turmZiele(karteVon(wahl)) : [];
       tuerme.forEach((T, t) => { T.p.classList.toggle("ist-ziel", ziele.includes(t)); T.p.tabIndex = ziele.includes(t) ? 0 : -1; });
       ablagen.forEach((A, j) => {
@@ -268,7 +275,8 @@
       const ms = (x) => x * tempo * (meiner ? 0.72 : 1);
       const f = felder[l.sitz];
       const b = ortBreite();
-      wahl = null;
+      // Die Wahl bleibt, auch wenn bei den anderen noch Karten fliegen.
+      if (wahl?.u === l.karte.u) wahl = null;
 
       // Woher die Karte kommt.
       let von = null;
@@ -295,7 +303,7 @@
       // Auf den Turm. Darunter zeigt sich schon, was danach da liegt.
       bild = neu;
       if (bin) {
-        if (l.art === "V") { vorratZeichnen(neu.vorrat[vorn]); if (neu.vorrat[vorn].length) { const w = oben(neu.vorrat[vorn]).w; W.setze(vorrat, null); W.warte(ms(120)).then(() => W.drehe(vorrat, w, { dauer: ms(260), still: true })); } }
+        if (l.art === "V") { vorratZeichnen(neu.vorrat[vorn]); if (neu.vorrat[vorn].length) { const { u, w } = oben(neu.vorrat[vorn]); W.setze(vorrat, null); W.warte(ms(120)).then(() => { if (oben(bild.vorrat[vorn])?.u === u) W.drehe(vorrat, w, { dauer: ms(260), still: true }); }); } }
         if (l.art === "A") ablageZeichnen(l.von, neu.ablagen[vorn][l.von]);
       } else gegnerZeichnen(l.sitz, neu);
       const T = tuerme[l.turm];
@@ -372,7 +380,16 @@
       if (!W.ruhig()) k?.animate?.([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(0)" }], { duration: 200 });
     }
     const neuLage = () => { lage(); const t = satz(); if (t) U.satz.textContent = t; };
-    const aufTurm = (q, t) => U.schicke(q.art === "V" ? `V${t}` : `${q.art}${q.i}${t}`);
+    // Der Platz in der Hand zählt erst im Augenblick des Zugs.
+    function spiele(q, zug) {
+      const k = karteVon(q);
+      const i = k && q.art === "H" ? meine().hand.indexOf(k) : q.i;
+      const ok = Boolean(k) && U.schicke(zug(i));
+      if (ok) { wahl = null; lage(); }
+      return ok;
+    }
+    const aufTurm = (q, t) => spiele(q, (i) => (q.art === "V" ? `V${t}` : `${q.art}${i}${t}`));
+    const ablegen = (q, j) => spiele(q, (i) => `E${i}${j}`);
 
     function tippKarte(q, e) {
       if (U.zurueckHolen() || !U.amZug()) return;
@@ -395,11 +412,11 @@
       if (U.zurueckHolen() || !U.amZug()) return;
       if (!wahl) { zittern(tuerme[t].p); U.satz.textContent = "Wähle zuerst eine deiner Karten"; return; }
       if (turmZiele(karteVon(wahl)).includes(t)) aufTurm(wahl, t);
-      else { zittern(tuerme[t].p); U.satz.textContent = `Dieser Turm braucht eine ${L.braucht(bild, t)}`; }
+      else { zittern(tuerme[t].p); U.satz.textContent = `Dieser Turm braucht eine ${L.braucht(U.stand(), t)}`; }
     }
     function tippAblage(j) {
       if (U.zurueckHolen() || !U.amZug()) return;
-      if (wahl?.art === "H") { U.schicke(`E${wahl.i}${j}`); return; }
+      if (wahl?.art === "H") { ablegen(wahl, j); return; }
       if (meine().ablagen[j].length) tippKarte({ art: "A", i: j }, ablagen[j].p);
       else { zittern(ablagen[j].p); U.satz.textContent = "Wähle zuerst eine Karte aus der Hand"; }
     }
@@ -410,7 +427,7 @@
     const loslassen = (q, ziel, o) => {
       abwurf = o;
       const t = tuerme.findIndex((x) => x.p === ziel);
-      const ok = t >= 0 ? aufTurm(q, t) : U.schicke(`E${q.i}${ablagen.findIndex((x) => x.p === ziel)}`);
+      const ok = t >= 0 ? aufTurm(q, t) : ablegen(q, ablagen.findIndex((x) => x.p === ziel));
       if (!ok) abwurf = null;
       return ok;
     };
@@ -422,7 +439,8 @@
           q = quelle();
           const k = karteVon(q);
           if (!k || (q.art !== "H" && !turmZiele(k).length)) return null;
-          wahl = { ...q, u: k.u };
+          q = { ...q, u: k.u };
+          wahl = q;
           neuLage();
           return { art: ART, w: k.w };
         },
@@ -434,7 +452,7 @@
       });
     }
     function handVerbinden(e, u) {
-      const quelle = () => ({ art: "H", i: Math.max(0, meine()?.hand.findIndex((k) => k.u === u) ?? 0) });
+      const quelle = () => ({ art: "H", u });
       zieh(e, quelle, () => tippKarte(quelle(), e));
     }
     zieh(vorratP, () => ({ art: "V", i: 0 }), () => tippKarte({ art: "V", i: 0 }, vorratP), () => vorrat);

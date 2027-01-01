@@ -22,6 +22,7 @@
     let bild = null;        // der Stand, der gerade zu sehen ist
     let abwurf = null;      // wo eine gezogene Karte losgelassen wurde
     let modus = "";         // "ablage": Ablage genommen, "weg": gezogene weglegen
+    let vorgemerkt = false; // auf die Ablage getippt, als dort noch eine Karte flog
     const knoten = el("div", "tb");
     const gegner = el("div", "tb-gegner");
     const mitte = el("div", "tb-mitte");
@@ -112,12 +113,21 @@
       hand.name.textContent = hat && modus !== "weg" ? "Gezogen" : "";
     }
 
+    // Ist zu sehen, was gilt? Solange die Karten der anderen fliegen, nicht:
+    // Dann liegt auf der Ablage gleich eine andere Karte als im Bild.
+    const aktuell = () => Boolean(bild && bild.nr === U.stand()?.nr);
+    // Zu Beginn decken alle zugleich auf: Da stört nicht, was bei anderen läuft.
+    const amZug = () => U.amZug() && (aktuell() || (bild?.phase === "aufdecken" && U.stand().phase === "aufdecken"));
     // Wer dran ist, wer fehlt, was man antippen kann.
     function lage() {
       const s = bild;
       if (!s) return;
       const wer = L.dran(s);
-      const mein = U.amZug();
+      const mein = amZug();
+      if (vorgemerkt && (mein || !U.amZug())) {
+        if (mein && s.phase === "zug" && s.hand === null && !modus) { modus = "ablage"; modusZeigen(); }
+        vorgemerkt = false;
+      }
       felder.forEach((f, sitz) => {
         const p = U.person(sitz);
         if (f.name.textContent !== p.name) { f.name.textContent = p.ich ? "Du" : p.name; }
@@ -292,14 +302,18 @@
     }
     function stapelTipp() {
       if (U.zurueckHolen()) return;
-      if (!U.amZug() || bild.phase !== "zug") return;
-      if (bild.hand !== null) { zittern(hand.p); return; }
+      const s = U.stand();
+      if (!U.amZug() || s.phase !== "zug") return;
+      if (s.hand !== null) { zittern(hand.p); return; }
       modus = "";
+      vorgemerkt = false;
       U.schicke("Z");
     }
     function ablageTipp() {
       if (U.zurueckHolen()) return;
-      if (!U.amZug() || bild.phase !== "zug") return;
+      if (!U.amZug() || U.stand().phase !== "zug") return;
+      // Gewählt wird die Karte erst, wenn sie liegt.
+      if (!aktuell()) { if (U.stand().hand === null) { vorgemerkt = true; W.ton("nehmen"); } return; }
       modus = modus ? "" : bild.hand === null ? "ablage" : "weg";
       W.ton("nehmen");
       bewegt();
@@ -307,17 +321,17 @@
     function karteTipp(i) {
       if (U.zurueckHolen()) return;
       if (!U.amZug()) return;
-      const k = bild.karten[U.sitz()][i];
+      const k = U.stand().karten[U.sitz()][i];
       if (k.weg) return;
-      if (bild.phase === "aufdecken") { if (!k.offen) U.schicke(`O${i}`); return; }
-      if (bild.phase !== "zug") return;
+      if (U.stand().phase === "aufdecken") { if (!k.offen) U.schicke(`O${i}`); return; }
+      if (!aktuell() || bild.phase !== "zug") return;
       if (bild.hand === null) {
         if (modus === "ablage") U.schicke(`T${i}`); else { zittern(mitte); U.satz.textContent = "Nimm zuerst eine Karte: Stapel oder Ablage"; }
       } else if (modus === "weg") {
         if (k.offen) zittern(felder[U.sitz()].zellen[i]); else U.schicke(`W${i}`);
       } else U.schicke(`S${i}`);
     }
-    const frei = () => U.amZug() && bild?.phase === "zug";
+    const frei = () => amZug() && bild.phase === "zug";
     const zellenZiele = (x, y) => W.trifft(felder[U.sitz()].zellen.filter((z) => !z.classList.contains("ist-weg")), x, y);
     W.ziehbar(stapel.p, { darf: () => false, nimm: () => null, ueber: () => null, los: () => false, tipp: stapelTipp });
     W.ziehbar(ablage.p, {
@@ -344,11 +358,11 @@
       const s = bild;
       if (!s || s.ende) return s?.ende ? "Die Partie ist zu Ende" : "";
       if (s.phase === "aufdecken") {
-        if (!U.amZug()) return U.sitz() < 0 ? "Alle decken zwei Karten auf" : "Die anderen decken noch auf …";
+        if (!amZug()) return U.sitz() < 0 ? "Alle decken zwei Karten auf" : "Die anderen decken noch auf …";
         return L.offene(s.karten[U.sitz()]) ? "Noch eine Karte aufdecken" : "Deck zwei deiner Karten auf";
       }
       if (s.phase === "runde") return "Runde vorbei";
-      if (!U.amZug()) return s.schluss >= 0 ? `Letzter Zug: ${U.namen(s.am)}` : "";
+      if (!amZug()) return s.schluss >= 0 ? `Letzter Zug: ${U.namen(s.am)}` : "";
       if (modus === "ablage") return "Gegen welche deiner Karten tauschen?";
       if (modus === "weg") return "Welche verdeckte Karte aufdecken?";
       if (s.hand !== null) return "Tausche sie ein – oder leg sie ab";
