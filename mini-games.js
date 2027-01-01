@@ -562,7 +562,8 @@
     roundabout: 9,
     // Schneeballschlacht: im Stehen werfen, hinter der Mauer ducken und formen – seit 1.1.2027 dabei
     snowFight: 9,
-    // Gruppenfoto: PLATZHALTER groupPhoto
+    // Gruppenfoto: Hochzeitsbilder – antippen, wer nicht schaut, und abdrücken, solange alle in die Kamera sehen; lachen
+    // alle, zählt es dreifach. Baby und Hund halten am kürzesten still, und der Regen kommt (alles gezeichnet, keine Bilder).
     groupPhoto: 9,
     // Hochwasser: PLATZHALTER floodDam
     floodDam: 9,

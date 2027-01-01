@@ -39678,7 +39678,7 @@ try {
       ["laserpunkt", "LernappLaserpunkt", 12, "true"],
       ["kreisel", "LernappKreisel", 12, "true"],
       ["schneeballschlacht", "LernappSchneeballschlacht", 14, "st.S.platz === 0 && st.S.punkte === 0"],
-      ["gruppenfoto", "LernappGruppenfoto", 12, "true"],
+      ["gruppenfoto", "LernappGruppenfoto", 20, "st.S.nr === 1"],
       ["hochwasser", "LernappHochwasser", 12, "true"],
       ["kofferraum", "LernappKofferraum", 12, "true"],
       ["stosszeit", "LernappStosszeit", 50, "st.S.n === 4"],
@@ -40026,15 +40026,94 @@ try {
   // Schneeballschlacht: Ende.
 
   // --- 4g137. Gruppenfoto ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Hochzeitsbilder: antippen, wer nicht schaut, und abdrücken, solange alle in
+  // die Kamera sehen. Geprüft wird das Gemeinsame (kernSpiel), dann jede Regel
+  // am Kern – wie lange wer hinschaut, das Lachen, der Regen, Hut, Zwillinge,
+  // Niesen, Blinzeln, Vogel, Schaf, Kellner, Rakete – und zuletzt Finger, Maus
+  // und Tasten im Browser, das Schlussfoto und ob jedes Gesicht gross genug ist.
   {
-    await kernSpiel({
+    const tipp = (p) => [{ art: 1, p }], ab = [{ art: 2, p: 0 }];
+    const reihum = (rueck) => () => { let i = 0, n = 0; return (S) => { const m = S.leute.length; if (n !== S.nr) { n = S.nr; i = 0; } if (S.tick % 18) return []; if (i < m) { i += 1; return tipp(rueck ? m - i : i - 1); } i = 0; return ab; }; };
+    const { kern } = await kernSpiel({
       pfad: "gruppenfoto", name: "Gruppenfoto", id: "groupPhoto", global: "LernappGruppenfoto", vor: "gfo", art: "z", fassung: "z1",
-      // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
-      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => [] }, blindAnteil: 1,
+      kurve: { neuling: [25, 70], geuebt: [40, 100], koenner: [65, 150], perfekt: [90, 240] },
+      blind: {
+        nichts: () => () => [], dauernd: () => () => ab, reihum: reihum(false), rueckwaerts: reihum(true),
+        zufall: (nr, k) => { const z = k.wuerfel(nr * 31 + 7); return (S) => (S.tick % 15 ? [] : z() < 0.1 ? ab : tipp(Math.floor(z() * S.leute.length))); },
+      }, blindAnteil: 0.6, laeufe: 31,
     });
+    const { K, TU, miene } = kern, sag = JSON.stringify;
+    // Das Bild nr, wie es anfängt (bis dahin spielt der Pilot), ohne das, was dazwischenkommt
+    const bild = (nr, ruhe = true) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(11))), P = kern.pilotNeu({ guete: "perfekt", saat: 3 }); while (S.nr < nr && !S.aus) { for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); if (!S.aus) kern.schritt(S); S.ereignis.length = 0; } if (ruhe) S.stAb = 0; S.spann = 0; S.regen = 9e5; return S; };
+    const alle = (S, ausser = -1) => { for (let k = 0; k < 2; k += 1) S.leute.forEach((q, i) => { if (i !== ausser && (k || !q.schaut)) kern.tu(S, TU.TIPP, i); }); };
+    const bis = (S, f, n = 2000) => { const l = []; for (let i = 0; i < n && !S.aus && !f(S); i += 1) { kern.schritt(S); l.push(...S.ereignis.map((e) => e.art)); S.ereignis.length = 0; } return l; };
+    {
+      // Wer angetippt wird, schaut, lacht, hat bald genug und ist wieder weg: das Paar lange, der Hund kurz.
+      const S = bild(21), dauer = {}; for (const typ of ["paar", "gast", "kind", "baby", "hund"]) { const i = S.leute.findIndex((q) => q.typ === typ), q = S.leute[i], folge = []; kern.tu(S, TU.TIPP, i); const t0 = S.tick; bis(S, () => { const m = miene(S, q); if (folge.at(-1) !== m) folge.push(m); return !q.schaut; }); dauer[typ] = { s: (S.tick - t0) / 60, folge: folge.join("") }; }
+      const d = Object.values(dauer); pruefe(d.every((x, i) => x.folge.startsWith("123") && x.s > 0.8 && (!i || x.s < d[i - 1].s)), `Gruppenfoto: Wer angetippt ist, schaut nicht der Reihe nach kürzer, oder er lacht dazwischen nicht: ${sag(dauer)}`);
+      pruefe([2, 9, 15, 30, 45].every((n, i, l) => !i || kern.haltMal(n) < kern.haltMal(l[i - 1])), "Gruppenfoto: Die Leute halten mit der Zeit nicht kürzer still.");
+    }
+    {
+      // Jeder Kopf ein Punkt; lachen alle, drei. Gleich nach einem Foto ist der Auslöser gesperrt.
+      const A = bild(1); alle(A); kern.tu(A, TU.KLICK, 0); const B = bild(1); alle(B); bis(B, (S) => S.leute.every((q) => miene(S, q) === 2)); kern.tu(B, TU.KLICK, 0); const nochmal = kern.tu(B, TU.KLICK, 0);
+      pruefe(A.punkte === 2 && B.punkte === 6 && B.froh === 1 && B.nr === 2 && !nochmal && !B.aus, `Gruppenfoto: Ein Foto zählt nicht 2, lachend 6, oder ein Doppeldruck beendet die Runde: ${sag([A.punkte, B.punkte, B.nr, nochmal, B.aus])}`);
+      // Schaut einer nicht, ist es aus, und das Foto weiss, wer.
+      const C = bild(4), wer = 3; alle(C, wer); C.leute[wer].schaut = false; kern.tu(C, TU.KLICK, 0); pruefe(C.aus && C.grund === "blick" && C.schuld === wer, `Gruppenfoto: Das misslungene Foto nennt den Falschen: ${sag([C.grund, C.schuld, wer])}`);
+      // Der Regen: ohne Foto nach 24 Sekunden, jedes Foto verschafft Vorsprung, aber nie mehr als am Anfang.
+      const R = kern.neuerLauf(kern.neueWelt(kern.wuerfel(4))); bis(R, () => false); const V = bild(6); V.regen = 300; alle(V); kern.tu(V, TU.KLICK, 0); const W = bild(6); W.regen = K.HIMMEL - 5; alle(W); kern.tu(W, TU.KLICK, 0);
+      pruefe(R.grund === "regen" && R.tick === K.HIMMEL && V.regen > 420 && W.regen === K.HIMMEL && kern.vorsprung(40, 10) < kern.vorsprung(8, 10), `Gruppenfoto: Der Regen kommt nicht, wie er soll: ${sag([R.grund, R.tick, V.regen, W.regen])}`);
+    }
+    {
+      // Hinter dem Hut: Zuerst muss der Hut weg, auch wenn man den dahinter antippt.
+      const S = bild(8), i = S.leute.findIndex((q) => q.hinter >= 0), h = S.leute[i]?.hinter; if (i >= 0) { S.leute[i].schaut = false; kern.tu(S, TU.TIPP, i); } const erst = i >= 0 && S.leute[h].typ === "hut" && S.leute[h].schaut && !S.leute[i].schaut; if (i >= 0) kern.tu(S, TU.TIPP, i);
+      pruefe(erst && S.leute[i].schaut, `Gruppenfoto: Der Hut lässt sich nicht über den Hintermann wegbitten: ${sag([i, h])}`);
+      // Schaut ein Zwilling weg, schaut auch der andere weg.
+      const Z = bild(12), zw = Z.leute.filter((q) => q.typ === "zwilling"); alle(Z); bis(Z, () => zw.some((q) => !q.schaut)); pruefe(zw.length === 2 && zw.every((q) => !q.schaut), "Gruppenfoto: Die Zwillinge stecken sich nicht an.");
+    }
+    {
+      // Niesen: vorher angekündigt, dann erschrecken die Nachbarn; mitten drin abgedrückt, ist es aus.
+      const N = bild(14), i = N.leute.findIndex((q) => q.typ === "nies"); alle(N); const l = bis(N, () => !N.leute[i].schaut); const E = bild(14); alle(E); bis(E, () => miene(E, E.leute[i]) === 4); E.leute.forEach((q, j) => { if (j !== i) kern.tu(E, TU.TIPP, j); }); kern.tu(E, TU.KLICK, 0);
+      pruefe(l.includes("haa") && l.includes("hatschi") && l.indexOf("haa") < l.indexOf("hatschi") && N.leute.some((q) => q.tut === "erschrickt") && E.grund === "niesen" && E.schuld === i, `Gruppenfoto: Das Niesen kündigt sich nicht an, erschreckt niemanden oder zählt nicht: ${sag([l, E.grund])}`);
+      // Blinzeln: kurz zu, dann wieder offen.
+      const B = bild(13), b = B.leute.findIndex((q) => q.typ === "blinz"); alle(B); bis(B, () => miene(B, B.leute[b]) === 5); const t = B.tick; bis(B, () => miene(B, B.leute[b]) !== 5); const zu = B.tick - t; bis(B, () => miene(B, B.leute[b]) === 5); B.leute.forEach((q, j) => { if (j !== b) kern.tu(B, TU.TIPP, j); }); kern.tu(B, TU.KLICK, 0);
+      pruefe(zu >= 8 && zu <= 20 && B.grund === "augen" && B.schuld === b, `Gruppenfoto: Das Blinzeln dauert ${zu} Schritte, oder zugekniffene Augen zählen nicht: ${B.grund}`);
+    }
+    {
+      // Was dazwischenkommt: Schaf und Kellner verdecken, der Vogel lenkt ab; ein Tipp, und sie sind weg. Die Rakete nicht.
+      const davor = (nr, art) => { const S = bild(nr, false); bis(S, () => S.st?.art === art && S.leute.some((q) => kern.verdeckt(S, q))); const T = structuredClone({ ...S, z: 0 }); T.z = () => 0.5; alle(S); S.leute.forEach((q, i) => { if (!q.schaut) kern.tu(S, TU.TIPP, i); }); kern.tu(S, TU.KLICK, 0); const ging = kern.tu(T, TU.STOER, 0); bis(T, () => !T.st, 200); alle(T); kern.tu(T, TU.KLICK, 0); return [S.grund, ging, T.aus, T.nr]; };
+      const schaf = davor(10, "schaf"), kellner = davor(17, "kellner"); pruefe(schaf[0] === "schaf" && schaf[1] && !schaf[2] && schaf[3] === 11 && kellner[0] === "kellner" && kellner[1] && !kellner[2] && kellner[3] === 18, `Gruppenfoto: Schaf oder Kellner verdecken nicht, oder sie lassen sich nicht wegschicken: ${sag({ schaf, kellner })}`);
+      const V = bild(7, false); bis(V, () => V.st?.art === "vogel"); const weit = structuredClone({ ...V, z: 0 }); weit.z = () => 0.5; for (const S of [V, weit]) { if (S === weit) kern.tu(S, TU.STOER, 0); bis(S, (q) => { S.leute.forEach((p) => { if (!p.schaut && p.tut !== "hinterher") { p.schaut = true; p.seit = q.tick; } }); return !S.st; }, 600); }
+      const nach = (S) => S.leute.filter((q) => q.tut === "hinterher" && !q.schaut).length; pruefe(nach(V) > 1 && nach(weit) === 0, `Gruppenfoto: Dem Vogel schaut niemand nach, oder auch dem verscheuchten: ${nach(V)} / ${nach(weit)}`);
+      const F = bild(19, false); bis(F, () => F.st?.art === "rakete"); alle(F); const fest = kern.tu(F, TU.STOER, 0), l = bis(F, () => F.leute.every((q) => !q.schaut), 200); pruefe(!fest && l.includes("knall"), `Gruppenfoto: Bei der Rakete schauen nicht alle hinauf: ${sag([fest, l])}`);
+    }
+    // Im Browser: Finger, Maus, Leertaste und Eingabetaste; danach das Foto, das zeigt, wer es war.
+    const still = async (groesse, o) => { const x = await neueSeite(groesse, o); await x.seite.addInitScript(() => { const alt = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => alt((t) => { if (!window.__still) f(t); }); }); await x.seite.goto(`${BASIS}/gruppenfoto`, { waitUntil: "load" }); await x.seite.waitForFunction(() => window.LernappGruppenfoto?.bereit?.(), null, { timeout: 30000 }); await x.seite.evaluate(() => { window.__still = true; window.LernappGruppenfoto.halte(8); document.querySelector(".cm-bar-left .cm-icon-again").click(); }); await x.seite.waitForTimeout(60); return x; };
+    {
+      const { kontext, seite } = await still({ width: 320, height: 568 }, { handy: true });
+      const lage = () => seite.evaluate(() => { const G = window.LernappGruppenfoto, S = G.state.S, r = document.querySelector(".gfo-feld").getBoundingClientRect(), b = G.view.knopf; return { phase: G.state.phase, nr: S.nr, punkte: S.punkte, getippt: S.getippt, tick: S.tick, aus: S.aus, grund: S.grund, schuld: S.schuld, knopf: [b.x + r.left, b.y + r.top], r: b.r, leute: S.leute.map((q) => { const [x, y] = G.zuBild(q.x, q.y); return { x: x + r.left, y: y + r.top, schaut: q.schaut }; }) }; });
+      const warte = (n) => seite.evaluate((k) => { const G = window.LernappGruppenfoto; for (let i = 0; i < k; i += 1) G.takt(1 / 60); G.zeichnen(); }, n);
+      let a = await lage(); await seite.touchscreen.tap(...a.knopf); a = await lage(); const los = a.phase === "spiel" && a.nr === 1 && a.getippt === 0 && !a.aus;
+      // Gleich noch einmal gedrückt: Der Auslöser ist noch gesperrt. Dann jedes Gesicht, ein wenig daneben.
+      await seite.touchscreen.tap(...a.knopf); await warte(45); const gesperrt = !(await lage()).aus; a = await lage(); for (const q of a.leute) await seite.touchscreen.tap(q.x + 14, q.y + 16); const schauen = (await lage()).leute.every((q) => q.schaut); await seite.touchscreen.tap(a.knopf[0] + a.r, a.knopf[1]); const eins = await lage();
+      pruefe(los && gesperrt && schauen && eins.nr === 2 && eins.punkte === 2, `Gruppenfoto: Mit dem Finger gelingt das erste Foto nicht: ${sag({ los, gesperrt, schauen, nr: eins.nr, punkte: eins.punkte, grund: eins.grund })}`);
+      await warte(45); a = await lage(); for (const q of a.leute) await seite.mouse.click(q.x, q.y); await seite.keyboard.press("Space"); const zwei = await lage(); pruefe(zwei.nr === 3 && zwei.punkte === 6, `Gruppenfoto: Maus und Leertaste machen kein Foto: ${sag([zwei.nr, zwei.punkte, zwei.grund])}`);
+      await warte(45); a = await lage(); const faul = a.leute.findIndex((q) => !q.schaut); for (const [i, q] of a.leute.entries()) if (i !== faul) await seite.touchscreen.tap(q.x, q.y); await seite.keyboard.press("Enter"); const aus = await lage(); await warte(110);
+      const satz = await seite.evaluate(() => { const G = window.LernappGruppenfoto; return { satz: G.satz(), wer: G.state.S.leute[G.state.S.schuld]?.wer }; });
+      await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {}); const tafel = await seite.evaluate(() => document.querySelector(".cm-panel")?.innerText || "");
+      pruefe(aus.aus && aus.grund === "blick" && aus.schuld === faul && satz.satz.length > 8 && tafel.includes(satz.satz), `Gruppenfoto: Foto und Tafel sagen nicht dasselbe: ${sag({ grund: aus.grund, schuld: aus.schuld, faul, ...satz, tafel })}`);
+      await kontext.close();
+    }
+    // Auf kleinen Schirmen: Jedes Gesicht liegt frei, weit genug vom nächsten, und gemeint ist immer das angetippte.
+    for (const [width, height] of [[320, 568], [844, 390]]) {
+      const { kontext, seite } = await still({ width, height }, { handy: true });
+      const m = await seite.evaluate(() => {
+        const G = window.LernappGruppenfoto, V = G.view, a = { nah: 999, rand: 999, oben: 999, falsch: 0, leute: 0, knopf: V.knopf.r }; G.autopilot({ guete: "perfekt", saat: 8 }); G.losGehts(); let nr = 0;
+        for (let t = 0; t < 6000 && !G.state.endet; t += 1) { G.takt(1 / 60); const S = G.state.S; if (S.nr === nr) continue; nr = S.nr; const P = S.leute.map((q) => G.zuBild(q.x, q.y)); a.leute = Math.max(a.leute, P.length); P.forEach(([x, y], i) => { a.rand = Math.min(a.rand, x, V.x1 - x, V.y1 - y); a.oben = Math.min(a.oben, y - V.frei); P.forEach(([u, v], j) => { if (j > i) a.nah = Math.min(a.nah, Math.hypot(u - x, v - y)); }); if (G.werDa(x, y)?.p !== i) a.falsch += 1; }); }
+        return a;
+      });
+      pruefe(m.leute >= 13 && m.nah >= 44 && m.rand >= 24 && m.oben >= 24 && m.falsch === 0 && m.knopf >= 30, `Gruppenfoto auf ${width}×${height}: Die Gesichter liegen zu eng oder nicht frei: ${sag(m)}`);
+      await kontext.close();
+    }
   }
   // Gruppenfoto: Ende.
 

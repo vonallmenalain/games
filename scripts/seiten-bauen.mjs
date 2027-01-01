@@ -881,8 +881,8 @@ export const SPIELE = [
   {
     seite: "gruppenfoto", spiel: "groupPhoto", page: "gruppenfoto", js: "gruppenfoto.js",
     titel: "Gruppenfoto", buehne: { id: "gfo-stage", klasse: "cm-stage gfo-stage" },
-    text: "Gruppenfoto: Du fotografierst eine Hochzeit, und jeder blinzelt in seinem eigenen Takt – drück ab, wenn alle in die Kamera schauen. Zuerst ist es nur das Brautpaar, am Schluss die ganze Verwandtschaft samt Baby und Hund. Hat einer die Augen zu, ist die Hochzeit gelaufen.",
-    baut: "den Garten, das Brautpaar und die ganze Hochzeitsgesellschaft mit ihren Gesichtern",
+    text: "Gruppenfoto: Du fotografierst eine Hochzeit, und immer schaut einer weg – tipp ihn an und drück ab, solange alle in die Kamera sehen. Zuerst ist es nur das Brautpaar, bald die ganze Verwandtschaft samt Baby und Hund, und lachen alle, zählt das Foto dreifach. Hat einer die Augen zu, ist die Hochzeit gelaufen, und das Foto zeigt, wer es war.",
+    baut: "die Kamera, das Brautpaar und die ganze Hochzeitsgesellschaft mit ihren Gesichtern",
   },
   {
     seite: "hochwasser", spiel: "floodDam", page: "hochwasser", js: "hochwasser.js",
