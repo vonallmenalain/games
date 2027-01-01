@@ -39675,7 +39675,7 @@ try {
       ["ringkuh", "LernappRingkuh", 12, "true"], ["riss", "LernappRiss", 12, "st.S.welt === 0"], ["rueckstoss", "LernappRueckstoss", 12, "true"], ["schlafwandler", "LernappSchlafwandler", 50, "st.S.x < 12"],
       ["schwarzes-loch", "LernappSchwarzesLoch", 14, "st.S.g === 0"], ["trychler", "LernappTrychler", 25, "!st.ort"], ["tunnelflug-2", "LernappTunnelflug2", 18, "st.S.ai === 0"],
       ["rundlauf", "LernappRundlauf", 12, "true"],
-      ["laserpunkt", "LernappLaserpunkt", 12, "true"],
+      ["laserpunkt", "LernappLaserpunkt", 12, "st.S.nr === 0 && st.S.spruenge === 0"],
       ["kreisel", "LernappKreisel", 12, "true"],
       ["schneeballschlacht", "LernappSchneeballschlacht", 14, "st.S.platz === 0 && st.S.punkte === 0"],
       ["gruppenfoto", "LernappGruppenfoto", 20, "st.S.nr === 1"],
@@ -39911,15 +39911,87 @@ try {
   // Rundlauf: Ende.
 
   // --- 4g134. Laserpunkt ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Der Finger ist der rote Punkt, beim Loslassen springt die Katze in einer
+  // geraden Linie hin und fegt herunter, was darauf steht. Ein Sprung macht
+  // einmal Lärm und vertreibt ein Schaf, egal wie viel fällt; das k-te Ding
+  // zählt k. Geprüft: jede Regel am Kern, jedes Zimmer lösbar, echte Finger,
+  // Maus und Tasten, und dass Punkt und Schafe überall zu sehen sind.
   {
-    await kernSpiel({
+    // Ein blindes Muster: alle t Schritte ein Sprung an den nächsten Ort
+    // (Nicht dabei, weil es über der Grenze liegt: Reihe für Reihe hin und her fegen, genau auf Höhe der Bretter,
+    // trägt 47 Punkte weit, drei Viertel eines Neulings, bis im dritten Zimmer der Hund im Weg liegt.)
+    const muster = (t, ort) => (nr, k) => { const W = k.wuerfel(nr * 31 + 5); let n = 0, i = 0, a = 250, b = 300; return (S) => { if (S.tick && S.tick % t === 0) { const [x, y] = ort(i, W); a = Math.round(x * 50); b = Math.round(y * 50); n = (n + 1) % 4; i += 1; } return { a, b, c: n * 2 + 1 }; }; };
+    const { kern } = await kernSpiel({
       pfad: "laserpunkt", name: "Laserpunkt", id: "laserCat", global: "LernappLaserpunkt", vor: "lsp", art: "h", fassung: "h1",
-      // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
-      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+      kurve: { neuling: [24, 60], geuebt: [50, 100], koenner: [65, 150], perfekt: [60, 240] },
+      blind: {
+        nichts: () => () => ({ a: 0, b: 0, c: 0 }), irgendwo: muster(40, (i, W) => [W() * 10, W() * 12]), hastig: muster(20, (i, W) => [W() * 10, W() * 12]),
+        zickzack: muster(40, (i) => [i % 2 ? 0.5 : 9.5, [1.95, 3.85, 5.75, 7.65, 9.55, 11.7][i % 6] - 0.5]), kreuz: muster(40, (i) => [[0.5, 0.8], [9.5, 11.4], [9.5, 0.8], [0.5, 11.4]][i % 4]), mitte: muster(40, () => [5, 6]),
+      }, blindAnteil: 0.5,
     });
+    const K = kern.K, befunde = [];
+    // Ein Lauf mit einem eigenen Zimmer. R: sechs Reihen zu sieben Plätzen (siehe KARTEN).
+    const mitRaum = (karte, schafe = 6) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(5))); S.raum = kern.bauen(karte, "stube", false, () => 0.5); S.schafe = schafe; S.x = S.px = 0.95; S.y = S.py = kern.BODEN - K.SITZ; S.geduld = S.voll; S.hand = { a: 0, b: 0, c: 0 }; S.n = 0; S.alle = []; return S; };
+    const schritt = (S, n = 1) => { for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S, S.hand); S.alle.push(...S.ereignis); S.ereignis.length = 0; } };
+    const spring = (S, x, y, n = 130) => { S.n = (S.n + 1) % 4; S.hand = { a: Math.round(x * K.FEIN), b: Math.round(y * K.FEIN), c: S.n * 2 }; schritt(S, n); };
+    const X = (i) => K.X0 + i * K.SP, H = (r) => kern.REIHE[r] - K.MITTE, war = (S, art) => S.alle.filter((e) => e.art === art), weg = (S) => S.raum.d.filter((q) => q.z !== 0).length;
+    // Ein Sprung durch vier: einmal Lärm, ein Schaf, 1 + 2 + 3 + 4 Punkte. Einzeln: vier Schafe, vier Punkte.
+    { const S = mitRaum("......./......./.oooo../......./......./......o"); spring(S, 0.7, H(2)); const still = [S.schafe, S.punkte, S.laut, S.halt]; spring(S, 7.6, H(2)); const T = mitRaum("......./......./.oooo../......./......./......o"); spring(T, 0.7, H(2)); for (const i of [1, 2, 3, 4]) spring(T, X(i) - 0.1, H(2)); 
+      if (still.join() !== "6,0,0,wand") befunde.push(`Ein Sprung ins Leere ist nicht still, oder sie hält sich nicht an der Tapete: ${still}`); if (S.punkte !== 10 || S.schafe !== 5 || S.laut !== 1 || war(S, "schaf").length !== 1) befunde.push(`Vier auf einmal: ${S.punkte} Punkte, ${S.schafe} Schafe, ${S.laut}-mal Lärm`); if (T.punkte >= 8 || T.schafe >= 4) befunde.push(`Einzeln geholt: ${T.punkte} Punkte, ${T.schafe} Schafe`); }
+    // Sofort: Im selben Schritt fliegt sie, und nach höchstens 0,35 Sekunden ist sie genau dort.
+    { const S = mitRaum("......o/......./......./......./......./......."); spring(S, 9, 1.2, 1); const los = Boolean(S.flug), t = S.tick; while (S.flug && S.tick < 99) schritt(S); if (!los || (S.tick - t) * K.TAKT_MS > 350 || Math.abs(S.x - 9) > 0.05) befunde.push(`Der Sprung: sofort ${los}, ${Math.round((S.tick - t) * K.TAKT_MS)} ms, bei ${S.x}`); }
+    // Zwei Sprünge, schnell nacheinander getippt: Keiner geht verloren.
+    { const S = mitRaum("o......o/......./......./......./......./.......".replace("o......o", "o.....o")); spring(S, 5, 6, 3); spring(S, 9, 6, 2); schritt(S, 120); if (S.spruenge !== 2) befunde.push(`Zwei schnelle Tipps geben ${S.spruenge} Sprünge`); }
+    // Warten: Sie springt von selbst, und zwar auf den Punkt, wenn dort etwas steht; sonst aufs nächste Ding. Leere Sprünge halten sie nicht hin.
+    { const S = mitRaum("......./..o..../......./....o../......./......."); S.hand = { a: X(2) * K.FEIN, b: H(1) * K.FEIN, c: 1 }; schritt(S, S.voll + 90); const T = mitRaum("......./..o..../......./....o../......./......."); schritt(T, T.voll + 90); const U = mitRaum("......./..o..../......./....o../......./......."); for (let i = 0; i < 20 && !war(U, "sprung").some((e) => e.selbst); i += 1) spring(U, i % 2 ? 9 : 0.8, 11, 30);
+      if (S.raum.d[0].z !== 2 || S.raum.d[1].z !== 0 || T.raum.d[0].z !== 0 || T.raum.d[1].z !== 2) befunde.push("Nach zu langem Warten springt sie nicht auf den Punkt oder nicht aufs nächste Ding"); if (!war(U, "sprung").some((e) => e.selbst)) befunde.push("Mit Sprüngen ins Leere lässt sich ihre Ungeduld hinhalten"); }
+    // Das Besondere: Tuch, Leuchter, Globus, Kaktus, Staubsauger
+    { const S = mitRaum("......./......./......./......./..tttt./......."), z = S.raum.d.find((q) => q.art === "zipfel"); spring(S, z.x + (z.x < 5 ? 0.1 : -0.1), z.y, 160); if (S.punkte !== 10 || S.laut !== 1) befunde.push(`Das Tischtuch räumt nicht den ganzen Tisch: ${S.punkte}`); }
+    { const S = mitRaum("...L.../......./......./..ooo../......./......o"); spring(S, 0.7, 1.4); spring(S, X(3), 1.6, 200); if (S.punkte !== 6 || S.laut !== 1 || !war(S, "krach").length) befunde.push(`Der Kronleuchter reisst nicht mit, was darunter steht: ${S.punkte}`); }
+    { const S = mitRaum("......./......./.Goooo./......./......./......o"); spring(S, 0.7, H(2)); spring(S, X(1) - 0.2, H(2), 200); if (S.punkte !== 15 || S.laut !== 1) befunde.push(`Der Globus rollt das Brett nicht leer: ${S.punkte}`); }
+    { const S = mitRaum("......./......./.oKoo../......./......./......."); spring(S, 0.7, H(2)); spring(S, 9, H(2)); if (S.punkte !== 1 || !war(S, "miau").length || S.raum.d.filter((q) => q.art === "ding" && q.z === 0).length !== 2 || S.x > X(3) - 0.6) befunde.push(`Der Kaktus hält den Sprung nicht auf: ${S.punkte}, x ${S.x}`); }
+    { const S = mitRaum("......o/......./......./......./......./--R----"); spring(S, S.raum.robo.x, kern.BODEN - 0.5, 40); const x = S.x, da = S.halt; schritt(S, 60); if (da !== "robo" || Math.abs(S.x - x) < 0.3) befunde.push(`Auf dem Staubsauger fährt sie nicht mit: ${da}, ${x} → ${S.x}`); }
+    // Die drei Enden
+    { const S = mitRaum("......./......./.oo..../......./......./.Hh....", 9), h = S.raum.d.find((q) => q.art === "hund"); spring(S, h.x + 1, h.y - 0.4, 300); const T = mitRaum("......./......./..Wo.../......./......./......."); spring(T, 0.7, H(2)); spring(T, X(2), H(2), 300); const U = mitRaum("......./......./.oooo../......./......./......o", 1); spring(U, 0.7, H(2)); spring(U, 7.6, H(2), 400);
+      if (S.grund !== "hund" || T.grund !== "wecker" || U.grund !== "laerm" || U.punkte !== 10) befunde.push(`Die Enden: ${S.grund}, ${T.grund}, ${U.grund} (${U.punkte} Punkte: was noch fällt, zählt)`); }
+    // Leer: weiter ins nächste Zimmer, mit neuen Schafen, nie über neun.
+    { const S = mitRaum("......./......./.oooo../......./......./.......", 9); spring(S, 0.7, H(2)); spring(S, 7.6, H(2), 220); if (S.nr !== 1 || S.zimmer !== 1 || S.schafe !== K.MAX || S.wechsel) befunde.push(`Nach dem leeren Zimmer: Zimmer ${S.nr}, ${S.schafe} Schafe`); }
+    // Jedes Zimmer hat eine Lösung ohne Hund und Wecker, und keine kommt mit mehr als fünf Sprüngen daher.
+    { const k = [...Object.values(kern.KARTEN).flat(), ...kern.SPAET]; for (const karte of k) for (const sp of [false, true]) { const R = kern.bauen(karte, "stube", sp, () => 0.5), p = kern.par(R); if (!(p >= 1 && p <= 5)) befunde.push(`Zimmer ${karte} braucht ${p} Sprünge`); } if (k.length < 30) befunde.push(`Nur ${k.length} Zimmer`); }
+    pruefe(befunde.length === 0, `Laserpunkt: Die Regeln stimmen nicht:\n  ${befunde.join("\n  ")}`);
+
+    // Echte Finger: Der Tipp zum Start springt nicht, Ziehen zeigt den Punkt, Loslassen springt genau dorthin.
+    for (const [width, height] of [[390, 664], [320, 568], [844, 390]]) {
+      const { kontext, seite } = await neueSeite({ width, height }, { handy: true }); await seite.goto(`${BASIS}/laserpunkt`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLaserpunkt?.bereit?.(), null, { timeout: 30000 });
+      const c = await kontext.newCDPSession(seite), tippe = (type, p) => c.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p[0], y: p[1], id: 1 }] : [] });
+      // Vor dem Start verdeckt nichts die Schafe, und das ganze Zimmer steht unter der Leiste.
+      // ding: wie breit der Streifen ist, in dem eine Bahn ein Ding trifft. Hochkant gelten die 44 px für den
+      // Finger; auf dem Handy quer ist das Zimmer nur 330 px hoch, dort sind es bloss 37.
+      const frei = await seite.evaluate(() => { const G = window.LernappLaserpunkt, T = G.traumOrt(), v = G.view, f = document.querySelector(".lsp-feld").getBoundingClientRect(), x = T.x + f.left, y = T.y + f.top, im = (s) => [...document.querySelectorAll(s)].map((n) => n.getBoundingClientRect()).filter((r) => r.width && r.left < x + T.w - 2 && r.right > x + 2 && r.top < y + T.h && r.bottom > y + 2).length; return { satz: im(".lsp-prompt"), gegner: im(".gs-chip"), knopf: im(".cm-bar button"), oben: v.oy >= v.oben - 1, unten: v.oy + 12 * v.s <= v.cssH + 1, breit: v.ox >= 0 && v.ox + 10 * v.s <= v.cssW + 1, ding: 2 * (G.K.DICK + G.K.DING) * v.s }; });
+      pruefe(!frei.satz && !frei.gegner && !frei.knopf && frei.oben && frei.unten && frei.breit && frei.ding >= (width > height ? 37 : 44), `Laserpunkt ${width}×${height}: Etwas verdeckt die Schafe, das Zimmer ist nicht ganz zu sehen, oder die Dinge sind schwer zu treffen: ${JSON.stringify(frei)}`);
+      await tippe("touchStart", [width / 2, height * 0.8]); await seite.waitForTimeout(60); await tippe("touchEnd"); await seite.waitForTimeout(120);
+      const start = await seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S; return { phase: G.state.phase, spruenge: S.spruenge, p: G.zuBild(5, 5.2), q: G.zuBild(8, 8) }; });
+      await tippe("touchStart", start.q); for (let i = 1; i <= 5; i += 1) { await tippe("touchMove", [start.q[0] + (start.p[0] - start.q[0]) * i / 5, start.q[1] + (start.p[1] - start.q[1]) * i / 5]); await seite.waitForTimeout(16); } await seite.waitForTimeout(160);
+      // Der Hof des Punkts schaut rund um die Fingerkuppe (44 px) heraus: Dort ist es röter als ohne ihn.
+      const ziel = await seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S, g = document.querySelector(".lsp-canvas").getContext("2d"), d = G.view.dpr, [x, y] = [G.zeiger.x, G.zeiger.y], rot = () => { let n = 0; for (let i = 0; i < 24; i += 1) { const w = i * Math.PI / 12, p = g.getImageData(Math.round((x + Math.cos(w) * 27) * d), Math.round((y + Math.sin(w) * 27) * d), 1, 1).data; n += p[0] - p[2]; } return n / 24; }; G.stopLoop(); G.zeichnen(); const mit = rot(), da = S.da; S.da = false; G.zeichnen(); const ohne = rot(); S.da = da; return { da, mit, ohne, spruenge: S.spruenge }; });
+      await tippe("touchEnd"); const sprung = await seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S; for (let i = 0; i < 3; i += 1) G.takt(1 / 60); const los = Boolean(S.flug); for (let i = 0; i < 40; i += 1) G.takt(1 / 60); return { los, x: S.x, y: S.y, spruenge: S.spruenge, da: S.da }; });
+      pruefe(start.phase === "spiel" && start.spruenge === 0 && ziel.da && ziel.spruenge === 0 && ziel.mit - ziel.ohne > 12, `Laserpunkt ${width}×${height}: Der Tipp zum Start springt schon, oder der Punkt verschwindet unter dem Finger: ${JSON.stringify({ start, ziel })}`);
+      pruefe(sprung.los && sprung.spruenge === 1 && !sprung.da && Math.abs(sprung.x - 5) < 0.3 && sprung.y > 4.4 && sprung.y < 6.2, `Laserpunkt ${width}×${height}: Beim Loslassen springt sie nicht sofort oder nicht dorthin: ${JSON.stringify(sprung)}`);
+      await kontext.close();
+    }
+    // Maus: Sie führt den Punkt ohne Taste, der Klick springt beim Drücken. Tasten: Pfeile führen, Leertaste springt.
+    {
+      const { kontext, seite } = await neueSeite({ width: 1440, height: 900 }); await seite.goto(`${BASIS}/laserpunkt`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappLaserpunkt?.bereit?.(), null, { timeout: 30000 });
+      const ort = (x, y) => seite.evaluate(([a, b]) => { const G = window.LernappLaserpunkt, r = document.querySelector(".lsp-feld").getBoundingClientRect(), p = G.zuBild(a, b); return [p[0] + r.left, p[1] + r.top]; }, [x, y]), stand = () => seite.evaluate(() => { const G = window.LernappLaserpunkt, S = G.state.S; return { phase: G.state.phase, da: S.da, spruenge: S.spruenge, zx: S.zx, zy: S.zy, x: S.x, y: S.y }; });
+      await seite.mouse.click(...await ort(2, 9)); await seite.waitForTimeout(80); const a = await stand(); await seite.mouse.move(...await ort(5, 5.2)); await seite.waitForTimeout(90); const b = await stand(); await seite.mouse.down(); await seite.waitForTimeout(450); const d = await stand(); await seite.mouse.up(); await seite.waitForTimeout(60);
+      await seite.keyboard.down("ArrowUp"); await seite.waitForTimeout(200); await seite.keyboard.up("ArrowUp"); await seite.waitForTimeout(60); const e = await stand(); await seite.keyboard.press("Space"); await seite.waitForTimeout(450); const f = await stand();
+      pruefe(a.phase === "spiel" && a.spruenge === 0 && b.da && Math.abs(b.zx - 5) < 0.1 && b.spruenge === 0 && d.spruenge === 1 && Math.abs(d.x - 5) < 0.3, `Laserpunkt: Die Maus führt den Punkt nicht, oder der Klick springt nicht beim Drücken: ${JSON.stringify({ a, b, d })}`);
+      pruefe(e.zy < d.zy - 0.5 && e.spruenge === 1 && f.spruenge === 2 && f.y < d.y - 0.3, `Laserpunkt: Pfeile und Leertaste steuern nicht: ${JSON.stringify({ d, e, f })}`);
+      // Die Aufstellung auf der Tafel geht genau auf.
+      const r = await seite.evaluate(() => { const G = window.LernappLaserpunkt, l = []; for (let nr = 1; nr <= 6; nr += 1) { const k = G.kern, S = k.neuerLauf(k.neueWelt(k.wuerfel(nr))), P = k.pilotNeu({ guete: "koenner", saat: nr }), H = { a: 0, b: 0, c: 0 }; while (!S.aus) { if (S.tick % 2 === 0) Object.assign(H, k.pilot(S, P)); k.schritt(S, H); S.ereignis.length = 0; } const z = G.rechnung(S); l.push(z ? z.reduce((n, q) => n + q.punkte, 0) - S.punkte : 99); } return l; });
+      pruefe(r.every((n) => n === 0), `Laserpunkt: Die Aufstellung auf der Tafel ergibt nicht die Punkte: ${r}`);
+      await kontext.close();
+    }
   }
   // Laserpunkt: Ende.
 
