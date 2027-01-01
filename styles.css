@@ -10479,6 +10479,25 @@ p.tn-verdeckt:not(.mini-hinweis) {
 .adm-sr-link strong { font-weight: 900; color: var(--ar-text); }
 .adm-sr-link .adm-klein { margin: 0; }
 .adm-sr-link .adm-feld { width: 100%; min-width: 0; font-size: 0.85rem; text-overflow: ellipsis; }
+/* «Wer spielt»: wer da ist, die Leute, die Partien. */
+.adm-sr-wer { margin-top: 18px; }
+.adm-sr-wer[hidden], .adm-sr-filter [hidden] { display: none; }
+.adm-sr-koerper { display: flex; flex-direction: column; gap: 16px; margin-top: 14px; }
+.adm-sr-koerper .adm-klein { margin: 0; }
+.adm-sr-titel { margin: 0; font-size: 0.95rem; font-weight: 900; color: var(--ar-text); }
+.adm-sr-titel.adm-live-ueber { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; padding-left: 4px; color: var(--ar-gruen); }
+.adm-sr-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.adm-sr-zeile { display: grid; gap: 3px; min-width: 0; padding: 9px 11px; border-radius: 11px; background: rgba(255, 255, 255, 0.05); font-size: 0.9rem; overflow-wrap: anywhere; }
+.adm-sr-partie-kopf { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.adm-sr-partie-kopf .adm-sr-wann { margin-left: auto; }
+.adm-sr-leise { font-size: 0.78rem; font-weight: 700; color: var(--ar-leise); }
+.adm-sr-wann { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.adm-sr-tabelle td:first-child { width: 100%; overflow-wrap: anywhere; }
+.adm-sr-tabelle td .adm-sr-leise { display: block; }
+.adm-sr-person { appearance: none; display: inline-flex; align-items: center; gap: 9px; max-width: 100%; min-height: 0; padding: 4px 0; border: 0; background: none; font: inherit; font-weight: 800; text-align: left; color: var(--ar-text); cursor: pointer; }
+.adm-sr-person .adm-aktiv-puls { margin-left: 4px; }
+.adm-sr-person:hover, .adm-sr-person[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 3px; }
+.adm-sr-person:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 4px; }
 
 /* Die eigenen Multiplayer (admin.js, meineMultiplayer): der Weg zurück in die
    Lobby und der Link – einer nur mit Link steht sonst nirgends. */

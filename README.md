@@ -15624,6 +15624,14 @@ zwei Links:
   Adminbereich. Der Admin kann den Link erneuern; der alte gilt dann nicht mehr.
 - **für alle** `/spielrunde?b=<id>`: Name eintragen und mitspielen.
 
+**«Wer spielt».** Im selben Block des Adminbereichs steht, wer gerade da ist, wer
+wie viele Partien gespielt und gewonnen hat und wie die letzten ausgingen, nach
+Zeitraum, Spielrunde und Person. Das liest nur, was die Tische ohnehin speichern
+(`bereich/<id>/ergebnis`, `tisch/<raum>/partie`), schreibt nichts und steht nur
+dort. Eine Person ist ein Gerät: Wer auf zweien spielt, steht zweimal da. «Üben»
+bleibt auf dem Gerät und zählt nicht, und mit einer gelöschten Spielrunde sind
+auch ihre Zahlen weg.
+
 **Wie sich die Leitung ausweist.** Das Geheimnis steht im Teil der Adresse nach
 dem `#`, den der Browser nie an einen Server schickt, und nach dem Öffnen
 verschwindet es aus der Adresszeile. In der Datenbank liegt es unter
@@ -16812,7 +16820,7 @@ die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
     npm run pruefen:spielrunde  die Spielrunde mit bis zu elf Geräten: beide
                               Links, ganze Partien beider Kartenspiele,
                               Tippen und Ziehen, Netz weg, zwei Tische,
-                              Zuschauer, Adminbereich (TEIL=1..11 nur ein
+                              Zuschauer, Adminbereich (TEIL=1..12 nur ein
                               Teil). Wie pruefen:live.
     npm run pruefen:zuschauen in jedem Spiel, in dem man ausscheidet, eine
                               Runde mit drei Robotern: Wer draussen ist,

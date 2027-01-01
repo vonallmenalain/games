@@ -10,6 +10,11 @@
  *
  * Mit dem Adminbereich hat keiner der beiden etwas zu tun.
  *
+ * Darunter steht «Wer spielt»: wer gerade da ist, wer wie viele Partien gespielt
+ * hat und wie sie ausgingen. Das liest nur, was die Tische ohnehin speichern
+ * (bereich/<id>/ergebnis und tisch/<raum>/partie) – geschrieben wird dafür
+ * nichts, und in der Spielrunde selbst taucht es nirgends auf.
+ *
  * Die Daten liegen in der Realtime Database (database.rules.json: bereich,
  * bereichGeheim, bereichBeweis, tisch). Gefragt wird sie hier ohne eigenes
  * SDK, über REST mit dem Token der Anmeldung.
@@ -20,6 +25,13 @@
   const TEST = window.__zweiTest || null;
   const DATENBANK = TEST?.emulator ? `http://${TEST.emulator}` : "https://games-a0cd4-default-rtdb.europe-west1.firebasedatabase.app";
   const SPIELE = "tiefstapler,zwoelferturm";
+  const SPIEL_NAME = { tiefstapler: "Tiefstapler", zwoelferturm: "Zwölferturm" };
+  const spielName = (id) => SPIEL_NAME[id] || id;
+  const TAKT_MS = TEST?.takt || 30000;  // so oft schaut «Wer spielt» nach, solange es offen ist
+  const TISCHE_MS = 5 * 60000;          // die Tische selten: Da stehen alle Züge mit drin
+  const TISCH_FRISCH_MS = 90000;        // ein Tisch meldet sich alle 20 Sekunden
+  const SEITE = 10;
+  const ZEITEN = [["alles", "Alles"], ["monat", "30 Tage"], ["woche", "7 Tage"], ["heute", "Heute"]];
   const ID_ZEICHEN = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const GEHEIM_ZEICHEN = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -50,6 +62,17 @@
   const linkAlle = (id) => `${window.location.origin}/spielrunde?b=${id}`;
   const linkLeitung = (id, geheim) => `${linkAlle(id)}#leitung=${geheim}`;
   const tagText = (ms) => { try { return new Date(ms).toLocaleDateString("de-CH", { day: "numeric", month: "long", year: "numeric" }); } catch { return ""; } };
+  const tagesAnfang = (ms, davor = 0) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - davor); return d.getTime(); };
+  function wannText(ms, jetzt = Date.now()) {
+    const d = new Date(ms);
+    const uhr = d.toLocaleTimeString("de-CH", { hour: "2-digit", minute: "2-digit" });
+    if (ms >= tagesAnfang(jetzt)) return `heute ${uhr}`;
+    if (ms >= tagesAnfang(jetzt, 1)) return `gestern ${uhr}`;
+    return `${d.toLocaleDateString("de-CH", { day: "numeric", month: "numeric", ...(jetzt - ms < 300 * 86400000 ? {} : { year: "numeric" }) })}, ${uhr}`;
+  }
+  // Was die Datenbank mit Nummern als Schlüssel liefert, ist einmal eine Liste
+  // und einmal nicht.
+  const werte = (x) => Object.values(x || {}).filter(Boolean);
   const zahlWort = (n, eins, viele) => `${n} ${n === 1 ? eins : viele}`;
 
   function baue({ nutzer, klappBlock }) {
@@ -65,6 +88,8 @@
       el("p", "adm-klein", "Ein geschlossener Bereich für eine Gruppe, mit den Kartenspielen Tiefstapler und Zwölferturm. Nirgends aufgeführt: Hinein führt nur der Link. Die Leitung kannst du jemandem übergeben."),
       oben, formWirt, meldung, liste,
     );
+    const wer = baueWer();
+    inhalt.append(wer.kasten);
     const sage = (text, art = "") => { meldung.textContent = text; meldung.className = `adm-meldung ${art}`.trim(); };
 
     async function db(pfad, { method = "GET", daten, frage = "" } = {}) {
@@ -82,25 +107,235 @@
       return wert;
     }
 
-    let stand = null;      // [{ id, geheim, info, leute, da, partien }]
+    let stand = null;      // [{ id, geheim, info, leute, da, partien, roh }]
+    let tische = {};       // <raum> → der ganze Tisch, samt der letzten Partie
+    let tischeMs = 0;
+    let ladeNr = 0;
     let offen = "";
-    async function laden() {
+    // leise: das regelmässige Nachschauen. Es stört nicht, wenn es misslingt.
+    async function laden({ leise = false } = {}) {
+      ladeNr += 1;
+      const nr = ladeNr;
       if (!stand) liste.replaceChildren(el("p", "adm-hinweis", "Wird geladen..."));
       try {
         const [alle, geheim] = await Promise.all([db("bereich"), db("bereichGeheim")]);
+        const neuerTisch = werte(alle).some((b) => Object.keys(b.tische || {}).some((raum) => !tische[raum]));
+        if (!leise || neuerTisch || Date.now() - tischeMs > TISCHE_MS) {
+          const gelesen = await db("tisch");
+          if (nr !== ladeNr) return;
+          tische = gelesen || {};
+          tischeMs = Date.now();
+        }
+        if (nr !== ladeNr) return;
         stand = Object.entries(alle || {}).filter(([, b]) => b?.info).map(([id, b]) => ({
           id,
           geheim: geheim?.[id] || "",
           info: b.info,
           leute: Object.keys(b.leute || {}).length,
-          da: Object.values(b.leute || {}).filter((p) => p?.online).length,
+          da: werte(b.leute).filter((p) => p.online).length,
           partien: Object.keys(b.ergebnis || {}).length,
+          roh: b,
         })).sort((a, b) => Number(b.info.erstellt) - Number(a.info.erstellt));
-        zeichne();
+        // Wer gerade einen Link markiert, dem wird er nicht weggenommen.
+        if (!leise || !liste.contains(document.activeElement)) zeichne();
+        wer.zeichne();
       } catch (fehler) {
+        if (leise || nr !== ladeNr) return;
         stand = null;
+        wer.kasten.hidden = true;
         liste.replaceChildren(el("p", "adm-hinweis ist-fehler", `Die Spielrunden sind nicht zu haben: ${fehler.message}`));
       }
+    }
+    const uhr = window.setInterval(() => {
+      if (!bereich.block.isConnected) { window.clearInterval(uhr); return; }
+      if (!inhalt.hidden && stand && document.visibilityState === "visible") laden({ leise: true });
+    }, TAKT_MS);
+
+    /*
+     * Alles über die Partien, wie es die Datenbank hergibt. Zu Ende gespielte
+     * stehen im Ergebnis. Von den übrigen kennt jeder Tisch nur die letzte:
+     * Sie läuft noch, wurde abgebrochen, oder jemand spielte allein gegen
+     * Computer (dafür schreibt der Tisch kein Ergebnis).
+     */
+    function partienAlle() {
+      const liste = [];
+      const fertig = new Set();
+      const jetzt = Date.now();
+      stand.forEach((s) => Object.entries(s.roh.ergebnis || {}).forEach(([eintrag, e]) => {
+        fertig.add(eintrag);
+        liste.push({
+          s, spiel: e.spiel, ms: Number(e.ms) || 0, art: "fertig",
+          leute: werte(e.liste).map((x) => ({ k: x.k || "", n: x.n, platz: Number(x.p), punkte: Number(x.z) })).sort((a, b) => a.platz - b.platz),
+        });
+      }));
+      Object.entries(tische).forEach(([raum, t]) => {
+        const s = stand.find((x) => x.id === t?.info?.bereich);
+        if (!s || !t.partie || fertig.has(`${raum}-${t.partie.nr}`)) return;
+        const leute = werte(t.partie.sitze).map((x) => ({ k: /^bot/.test(x.k) ? "" : x.k, n: x.n }));
+        const da = s.roh.tische?.[raum];
+        const laeuft = Boolean(da?.laeuft && da.da > 0 && jetzt - Number(da.seit || 0) < TISCH_FRISCH_MS);
+        liste.push({ s, spiel: t.info.spiel, ms: Number(t.partie.ms) || 0, art: laeuft ? "laeuft" : leute.filter((x) => x.k).length < 2 ? "allein" : "abgebrochen", leute });
+      });
+      return liste.sort((a, b) => b.ms - a.ms);
+    }
+
+    // «Wer spielt»: Filter, wer gerade da ist, die Zahlen, die Leute, die Partien.
+    function baueWer() {
+      const kasten = el("section", "adm-aktiv-kasten adm-sr-wer");
+      kasten.hidden = true;
+      const sicht = { zeit: "alles", nur: "", person: "", mehr: SEITE };
+      const filter = el("div", "adm-filter adm-sr-filter");
+      const zeit = el("div", "adm-filter-tiers");
+      zeit.setAttribute("role", "group");
+      zeit.setAttribute("aria-label", "Welche Zeit");
+      ZEITEN.forEach(([id, wort]) => {
+        const k = knopf(wort, "adm-chip", () => { sicht.zeit = id; sicht.mehr = SEITE; zeichneWer(); });
+        k.dataset.zeit = id;
+        zeit.append(k);
+      });
+      const welche = el("select", "adm-feld adm-filter-wahl");
+      welche.setAttribute("aria-label", "Welche Spielrunde");
+      welche.addEventListener("change", () => { sicht.nur = welche.value; sicht.person = ""; sicht.mehr = SEITE; zeichneWer(); });
+      filter.append(zeit, welche);
+      const koerper = el("div", "adm-sr-koerper");
+      kasten.append(el("h3", "adm-aktiv-ueber", "Wer spielt"), filter, koerper);
+
+      const ab = () => ({ alles: 0, monat: tagesAnfang(Date.now(), 29), woche: tagesAnfang(Date.now(), 6), heute: tagesAnfang(Date.now()) })[sicht.zeit];
+
+      function jetztDa(runden) {
+        const zeilen = [];
+        runden.forEach((s) => {
+          const da = werte(s.roh.leute).filter((p) => p.online);
+          const jeTisch = new Map();
+          da.forEach((p) => {
+            const raum = s.roh.tische?.[p.tisch] ? p.tisch : "";
+            jeTisch.set(raum, [...(jeTisch.get(raum) || []), p.name]);
+          });
+          [...jeTisch].sort(([a], [b]) => Number(!a) - Number(!b)).forEach(([raum, namen]) => {
+            const t = s.roh.tische?.[raum];
+            zeilen.push([t ? `${t.name} · ${spielName(t.spiel)}${t.laeuft ? " · läuft" : ""}` : "In der Übersicht", namen.join(", "), runden.length > 1 ? s.info.name : ""]);
+          });
+        });
+        if (!zeilen.length) return null;
+        const teil = el("div", "adm-sr-da");
+        const titel = el("h4", "adm-sr-titel adm-live-ueber");
+        titel.append(el("span", "adm-aktiv-puls"), "Gerade da");
+        const l = el("ul", "adm-sr-liste");
+        zeilen.forEach(([wo, namen, runde]) => {
+          const z = el("li", "adm-sr-zeile");
+          z.append(el("strong", "", namen), el("span", "adm-sr-leise", [wo, runde].filter(Boolean).join(" · ")));
+          l.append(z);
+        });
+        teil.append(titel, l);
+        return teil;
+      }
+
+      const hatGespielt = (m) => Boolean(m.partien || m.ohne || m.laeuft);
+      function rechne(runden, partien) {
+        const leute = new Map();
+        const person = (k, n) => {
+          if (!leute.has(k)) leute.set(k, { k, n, da: false, partien: 0, siege: 0, ohne: 0, laeuft: false, je: {}, zuletzt: 0 });
+          return leute.get(k);
+        };
+        runden.forEach((s) => Object.entries(s.roh.leute || {}).forEach(([k, p]) => { const m = person(k, p.name); m.n = p.name; m.da = m.da || Boolean(p.online); }));
+        partien.forEach((p) => p.leute.filter((x) => x.k).forEach((x) => {
+          const m = person(x.k, x.n);
+          m.zuletzt = Math.max(m.zuletzt, p.ms);
+          if (p.art === "laeuft") { m.laeuft = true; return; }
+          if (p.art !== "fertig") { m.ohne += 1; return; }
+          m.partien += 1;
+          m.je[p.spiel] = (m.je[p.spiel] || 0) + 1;
+          if (x.platz === 1) m.siege += 1;
+        }));
+        return [...leute.values()]
+          .filter((m) => sicht.zeit === "alles" || hatGespielt(m) || m.da)
+          .sort((a, b) => b.partien - a.partien || b.ohne - a.ohne || b.zuletzt - a.zuletzt || a.n.localeCompare(b.n, "de"));
+      }
+
+      function tabelle(leute) {
+        const t = el("table", "adm-tabelle adm-sr-tabelle");
+        const kopf = el("tr");
+        [["Person"], ["Partien", "zahl"], ["Siege", "zahl"]].forEach(([wort, klasse = ""]) => kopf.append(el("th", klasse, wort)));
+        const thead = el("thead");
+        thead.append(kopf);
+        const body = el("tbody");
+        leute.forEach((m) => {
+          const tr = el("tr", sicht.person === m.k ? "ist-gemerkt" : "");
+          const td = el("td");
+          const name = el("button", "adm-sr-person", m.n);
+          name.type = "button";
+          name.dataset.fokus = m.k;
+          name.setAttribute("aria-pressed", String(sicht.person === m.k));
+          name.title = "Nur die Partien dieser Person zeigen";
+          name.addEventListener("click", () => { sicht.person = sicht.person === m.k ? "" : m.k; sicht.mehr = SEITE; zeichneWer(); });
+          if (m.da) { const punkt = el("span", "adm-aktiv-puls"); punkt.title = "Gerade da"; name.prepend(punkt); }
+          const unter = [...Object.entries(m.je).map(([spiel, n]) => `${spielName(spiel)} ${n}`), m.ohne ? `ohne Ergebnis ${m.ohne}` : ""].filter(Boolean).join(" · ");
+          td.append(name);
+          if (unter) td.append(el("span", "adm-sr-leise", unter));
+          td.append(el("span", "adm-sr-leise", m.laeuft ? "spielt gerade" : m.zuletzt ? `zuletzt ${wannText(m.zuletzt)}` : "noch keine Partie"));
+          tr.append(td, el("td", "zahl", m.partien), el("td", "zahl", m.siege));
+          body.append(tr);
+        });
+        t.append(thead, body);
+        const wirt = el("div", "adm-tabelle-wirt");
+        wirt.append(t);
+        return wirt;
+      }
+
+      const ART = { laeuft: "läuft", allein: "allein gegen Computer", abgebrochen: "nicht zu Ende gespielt" };
+      function partieZeile(p, mitRunde) {
+        const z = el("li", "adm-sr-zeile");
+        const kopf = el("div", "adm-sr-partie-kopf");
+        kopf.append(el("strong", "", spielName(p.spiel)));
+        if (ART[p.art]) kopf.append(el("span", `adm-marke${p.art === "laeuft" ? " ist-laeuft" : ""}`, ART[p.art]));
+        kopf.append(el("span", "adm-sr-leise adm-sr-wann", wannText(p.ms)));
+        z.append(kopf, el("span", "", p.leute.map((x) => (x.platz ? `${x.platz}. ${x.n} (${x.punkte})` : x.n)).join(" · ")));
+        if (mitRunde) z.append(el("span", "adm-sr-leise", p.s.info.name));
+        return z;
+      }
+
+      function zeichneWer() {
+        kasten.hidden = !stand?.length;
+        if (!stand?.length) return;
+        if (!stand.some((s) => s.id === sicht.nur)) sicht.nur = "";
+        zeit.querySelectorAll("button").forEach((k) => k.setAttribute("aria-pressed", String(k.dataset.zeit === sicht.zeit)));
+        welche.hidden = stand.length < 2;
+        welche.replaceChildren(new Option("Alle Spielrunden", ""), ...stand.map((s) => new Option(s.info.name, s.id)));
+        welche.value = sicht.nur;
+        const fokus = koerper.contains(document.activeElement) ? document.activeElement.dataset.fokus : "";
+
+        const runden = stand.filter((s) => !sicht.nur || s.id === sicht.nur);
+        const partien = partienAlle().filter((p) => runden.includes(p.s) && p.ms >= ab());
+        const leute = rechne(runden, partien);
+        if (!leute.some((m) => m.k === sicht.person)) sicht.person = "";
+        const fertig = partien.filter((p) => p.art === "fertig").length;
+        const zahlen = el("div", "adm-aktiv-zahlen");
+        [[fertig, "Partien"], [leute.filter(hatGespielt).length, "haben gespielt"], [partien.filter((p) => !["fertig", "laeuft"].includes(p.art)).length, "ohne Ergebnis"]].forEach(([n, wort]) => {
+          const z = el("div", "adm-aktiv-zahl");
+          z.append(el("strong", "", String(n)), el("span", "", wort));
+          zahlen.append(z);
+        });
+        const teile = [jetztDa(runden), zahlen];
+        if (leute.length) teile.push(tabelle(leute));
+        else teile.push(el("p", "adm-hinweis", sicht.zeit === "alles" ? "Noch ist niemand dabei." : "In dieser Zeit hat niemand gespielt."));
+
+        const meine = partien.filter((p) => !sicht.person || p.leute.some((x) => x.k === sicht.person));
+        if (meine.length) {
+          const teil = el("div");
+          const kopf = el("div", "adm-aktiv-teilkopf");
+          kopf.append(el("h4", "adm-sr-titel", sicht.person ? `Partien von ${leute.find((m) => m.k === sicht.person).n}` : "Letzte Partien"));
+          if (sicht.person) { const alle = knopf("Alle zeigen", "adm-knopf-text", () => { sicht.person = ""; sicht.mehr = SEITE; zeichneWer(); }); alle.dataset.fokus = "alle"; kopf.append(alle); }
+          const l = el("ul", "adm-sr-liste");
+          l.append(...meine.slice(0, sicht.mehr).map((p) => partieZeile(p, runden.length > 1)));
+          teil.append(kopf, l);
+          if (meine.length > sicht.mehr) { const mehr = knopf(`Mehr zeigen (${meine.length - sicht.mehr})`, "adm-knopf-hell adm-aktiv-mehr", () => { sicht.mehr += SEITE * 2; zeichneWer(); }); mehr.dataset.fokus = "mehr"; teil.append(mehr); }
+          teile.push(teil);
+        }
+        teile.push(el("p", "adm-klein", "Gezählt werden Partien mit mindestens zwei Leuten, die zu Ende gespielt wurden. In Klammern: die Punkte bei Tiefstapler, die übrigen Vorratskarten beim Zwölferturm. «Üben» bleibt auf dem Gerät und steht nicht hier."));
+        koerper.replaceChildren(...teile.filter(Boolean));
+        if (fokus) koerper.querySelector(`[data-fokus="${CSS.escape(fokus)}"]`)?.focus({ preventScroll: true });
+      }
+      return { kasten, zeichne: zeichneWer };
     }
 
     function zeichne() {
@@ -155,7 +390,7 @@
         knopf("Leitungs-Link erneuern", "adm-knopf-klein", () => erneuern(s)),
         knopf("Löschen", "adm-knopf-weg", () => loesche(s)),
       );
-      detail.append(aktionen);
+      detail.append(aktionen, el("p", "adm-klein", "«Selbst öffnen» setzt dich wirklich in die Spielrunde: Die anderen sehen dort deinen Namen. «Wer spielt» weiter unten liest nur, davon sieht dort niemand etwas."));
       k.append(detail);
       return k;
     }
@@ -228,7 +463,7 @@
     }
 
     async function loesche(s) {
-      if (!window.confirm(`«${s.info.name}» löschen, samt allen Tischen und der Rangliste? Das lässt sich nicht rückgängig machen.`)) return;
+      if (!window.confirm(`«${s.info.name}» löschen, samt allen Tischen, der Rangliste und ihren Zahlen unter «Wer spielt»? Das lässt sich nicht rückgängig machen.`)) return;
       try {
         const tische = await db("tisch", { frage: `orderBy=${encodeURIComponent('"info/bereich"')}&equalTo=${encodeURIComponent(`"${s.id}"`)}` });
         const weg = { [`bereich/${s.id}`]: null, [`bereichGeheim/${s.id}`]: null, [`bereichBeweis/${s.id}`]: null };
