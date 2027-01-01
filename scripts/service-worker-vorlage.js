@@ -232,7 +232,7 @@ async function documentFirstFromCache(event) {
 // Dasselbe für die Downloads (die App mit dem Widget, downloads/): Nach
 // einem Update käme sonst noch die alte Datei.
 function nurVomServer(wo) {
-  return /^\/admin(?:\.html|\.js)?\/?$/.test(wo.pathname) || wo.pathname.startsWith("/downloads/");
+  return /^\/admin(?:\.html|(?:-spielrunde)?\.js)?\/?$/.test(wo.pathname) || wo.pathname.startsWith("/downloads/");
 }
 
 self.addEventListener("message", (event) => {

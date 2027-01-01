@@ -89,6 +89,15 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     admin.js              anmelden, aufräumen, Turniere ausrichten. Der
                           einzige Ort mit Anmeldung; die Spielseiten laden
                           firebase-auth gar nicht erst.
+    admin-spielrunde.js   Spielrunden anlegen und löschen, ihre beiden Links
+    spielrunde.js         die Spielrunde: der geschlossene Bereich einer Gruppe
+                          – Eintritt, Tische, Rangliste, die Leitung
+    spielrunde-tisch.js   ein Tisch: Plätze, Züge, Ausfälle, Ergebnis
+    spielrunde-werk.js    ihre Werkzeuge: Datenbank, Blätter, Flüge, Klang
+    tiefstapler-logik.js, zwoelferturm-logik.js
+                          die zwei Kartenspiele ohne Bild, samt Computer
+    spielrunde-tiefstapler.js, spielrunde-zwoelferturm.js, spielrunde.css
+                          ihr Bild und ihre Bedienung
     live.js               der Multiplayer: Sichtbarkeit, Lobby, Leitung, Runden,
                           Wertung, Podest – über die Realtime Database
     zwei.js               der Rahmen der Spiele zu zweit: Menü, Computer als
@@ -253,6 +262,10 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     scripts/check-<seite>.mjs  je Spiel zu viert: seine Gesten, mit echten
                                Fingern auf beiden Tablets zugleich
     scripts/vier-geraete.mjs   die zwei Tablets und ihre Finger, für beide
+    scripts/check-spielrunde.mjs  spielt die Spielrunde mit bis zu elf Geräten:
+                               Zugang, ganze Partien, Ausfälle, Adminbereich
+    scripts/regeln-spielrunde.mjs  die Datenbankregeln der Spielrunde, als
+                               Teil von test-rules.mjs
     scripts/vier-probe.mjs     vier Robis spielen jede Etappe ohne Bild
     scripts/vier-stimme.mjs    nimmt die Sätze der Spiele zu viert auf
     scripts/einhorninsel-loesung.mjs  kennt zu jeder Lage der Einhorninsel den
@@ -15591,6 +15604,54 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   jede Figur ihre eigene. Der Spielstand liegt unter `reitplatzferien-v1`, die
   gemalten Bilder unter `reitplatzferien-blatt-…`.
 
+## Die Spielrunde
+
+Ein geschlossener Bereich für eine Gruppe, mit zwei eigenen Kartenspielen für 2
+bis 10 Leute: **Tiefstapler** (zwölf verdeckte Karten, hohe gegen tiefe
+tauschen, drei gleiche übereinander fallen weg, die tiefste Summe gewinnt) und
+**Zwölferturm** (Karten von 1 bis 12 auf vier gemeinsame Türme legen, wer seinen
+Vorrat zuerst los ist, gewinnt). Sie steht nirgends: nicht auf der
+Startseite, nicht im Zwischenspeicher, und Suchmaschinen sollen sie auslassen.
+Hinein führt nur der Link.
+
+Anlegen kann sie nur der Admin («Spielrunden» im Adminbereich). Danach gibt es
+zwei Links:
+
+- **für die Leitung** `/spielrunde?b=<id>#leitung=<geheimnis>`: Wer ihn öffnet,
+  führt die Spielrunde – Name, Text und Höchstzahl ändern, Spiele zulassen,
+  Leute einladen und entfernen, eine Runde für alle starten, die
+  Rangliste auf null setzen, schliessen. Ohne Konto, und ohne Zugang zum
+  Adminbereich. Der Admin kann den Link erneuern; der alte gilt dann nicht mehr.
+- **für alle** `/spielrunde?b=<id>`: Name eintragen und mitspielen.
+
+**Wie sich die Leitung ausweist.** Das Geheimnis steht im Teil der Adresse nach
+dem `#`, den der Browser nie an einen Server schickt, und nach dem Öffnen
+verschwindet es aus der Adresszeile. In der Datenbank liegt es unter
+`bereichGeheim/<id>`, lesbar nur für den Admin. Schreibt die Leitung, legt sie
+im selben Zug `bereichBeweis/<id>` daneben, und die Regel vergleicht beide: Ohne
+das richtige Geheimnis wird der ganze Schreibzug abgelehnt. Den Beweis liest
+niemand.
+
+**Wie ein Tisch spielt.** In der Datenbank stehen nur die Saat (daraus mischt
+jedes Gerät denselben Stapel) und die Züge, einer nach dem andern; ein Zug lässt
+sich nicht überschreiben. Jedes Gerät rechnet daraus denselben Stand. Kommen
+zwei Züge zugleich, gilt der erste, der andere wird an der neuen Stelle noch
+einmal versucht oder verfällt.
+
+**Wenn jemand fehlt.** Ist ein Gerät weg, kann nach 10 Sekunden jemand «Computer
+spielt weiter» drücken, nach 40 Sekunden geschieht es von selbst. Ist es da,
+aber niemand zieht, erinnert der Tisch und übergibt nach 90 Sekunden. Kommt die
+Person zurück, spielt sie sofort wieder selbst. Den Zug des Computers schreibt
+das Gerät, das am längsten am Tisch sitzt; fällt auch das aus, das nächste.
+
+**Was das nicht kann.** Die Karten liegen nicht auf einem Server, sondern
+stecken in der Saat. Wer die Technik kennt, könnte sie auslesen. Für eine Gruppe,
+die sich kennt, reicht das.
+
+Weitere Spiele: `spiele` ist eine Liste in den Einstellungen der Spielrunde. Ein
+neues Spiel braucht seine Logik (`neu`, `zug`, `dran`, `computer`), sein Brett und
+einen Eintrag in `SPIELE` (spielrunde-tisch.js) und in den Regeln.
+
 ## Ohne Netz
 
 Gespielt wird auch ohne Netz – in der installierten App und im Browser, sobald
@@ -16741,6 +16802,11 @@ die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
                               Startseite und Turnier. Die Gesten jedes
                               Spiels: node scripts/check-<seite>.mjs. Wie
                               pruefen:live.
+    npm run pruefen:spielrunde  die Spielrunde mit bis zu elf Geräten: beide
+                              Links, ganze Partien beider Kartenspiele,
+                              Tippen und Ziehen, Netz weg, zwei Tische,
+                              Zuschauer, Adminbereich (TEIL=1..8 nur ein
+                              Teil). Wie pruefen:live.
     npm run pruefen:zuschauen in jedem Spiel, in dem man ausscheidet, eine
                               Runde mit drei Robotern: Wer draussen ist,
                               schaut zu, und am Schluss muss im Bild genau

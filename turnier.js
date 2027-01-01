@@ -104,13 +104,14 @@
   // Zuhause ist das Turnier: Die Startseite und ein Spiel, das zu keinem
   // Turnier gehört, führen sofort dorthin zurück. Erlaubt bleiben ein Spiel
   // im Turnier, das Anschauen eines Laufs daraus (aus=), eine Runde eines
-  // Multiplayers (live=), der Multiplayer selbst und der Adminbereich.
+  // Multiplayers (live=), der Multiplayer selbst, die Spielrunde und der
+  // Adminbereich.
   if (heim) {
     let frei = true;
     try {
       const p = new URLSearchParams(window.location.search);
       const hier = seite();
-      frei = hier === "turnier" || hier === "live" || hier === "admin"
+      frei = hier === "turnier" || hier === "live" || hier === "spielrunde" || hier === "admin"
         || (spielHier() && (p.has("turnier") || p.has("aus") || p.has("live")))
         // Ein Spiel zu zweit gehört zum Turnier, wenn es aus ihm kommt.
         || (zweiHier() && p.has("turnier"));

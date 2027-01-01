@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte, VIER, EIGENE, EIGENE_ZWEI, eigeneSkripte } from "./seiten-bauen.mjs";
+import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, spielrundeSkripte, ZWEI, zweiSkripte, VIER, EIGENE, EIGENE_ZWEI, eigeneSkripte } from "./seiten-bauen.mjs";
 import { regeln as himmelRegeln, leitung as himmelLeitung, felsen as himmelFelsen } from "./himmel-probe.mjs";
 import { logikLaden as vierLogik, stimmeOffen as vierStimme, VIER_SEITEN } from "./vier-stimme.mjs";
 import { probeSpiel as vierProbe } from "./vier-probe.mjs";
@@ -130,7 +130,7 @@ const sw = lies("service-worker.js");
 pruefe(`service-worker.js trägt die Fassung ${FASSUNG}`, sw.includes(`const APP_VERSION = "${FASSUNG}"`));
 // Der Adminbereich gehört NICHT in den Zwischenspeicher: Er zeigt Zahlen, die
 // stimmen sollen, und er gehört nicht in die installierte App.
-const NUR_ADMIN = new Set(["admin.js", "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth-compat.js"]);
+const NUR_ADMIN = new Set(["admin.js", "admin-spielrunde.js","https://www.gstatic.com/firebasejs/12.7.0/firebase-auth-compat.js"]);
 // Die Realtime Database braucht nur, wer zu zweit spielt (Multiplayer,
 // Viererreihe) – und das geht ohne Netz ohnehin nicht. Ihr SDK muss nicht in
 // den Zwischenspeicher.
@@ -161,15 +161,15 @@ for (const [seite, stand, abdruck] of [["tunnelflug-2", "?v=2", "5b87fa2f038be4e
 // Dezember 2026 speicherte er sie wie jede andere und zeigte nach einem
 // Publish die alte Fassung (check-spiele.mjs, 6c, prüft es im Browser).
 {
-  const vorbei = /function nurVomServer\(wo\) \{\s*return \/\^\\\/admin\(\?:\\\.html\|\\\.js\)\?\\\/\?\$\/\.test\(wo\.pathname\) \|\| wo\.pathname\.startsWith\("\/downloads\/"\);\s*\}/.test(sw);
+  const vorbei = /function nurVomServer\(wo\) \{\s*return \/\^\\\/admin\(\?:\\\.html\|\(\?:-spielrunde\)\?\\\.js\)\?\\\/\?\$\/\.test\(wo\.pathname\) \|\| wo\.pathname\.startsWith\("\/downloads\/"\);\s*\}/.test(sw);
   const holen = sw.slice(sw.indexOf('self.addEventListener("fetch"'));
   pruefe("SW reicht den Adminbereich (Seite und Skript) und die Downloads (die App mit dem Widget) am Zwischenspeicher vorbei",
     vorbei && holen.includes("if (nurVomServer(requestUrl)) return;")
     && holen.indexOf("if (nurVomServer(requestUrl)) return;") < holen.indexOf("documentFirstFromCache(event)"));
   const muster = /function nurVomServer\(wo\) \{\s*return (\/[^\n]*\/)\.test/.exec(sw)?.[1];
   const greift = muster ? new Function(`return ${muster}`)() : null;
-  pruefe("SW: Das Muster trifft /admin, /admin.html, /admin.js – und sonst nichts",
-    Boolean(greift) && ["/admin", "/admin/", "/admin.html", "/admin.js"].every((p) => greift.test(p))
+  pruefe("SW: Das Muster trifft /admin, /admin.html, /admin.js, /admin-spielrunde.js – und sonst nichts",
+    Boolean(greift) && ["/admin", "/admin/", "/admin.html", "/admin.js", "/admin-spielrunde.js"].every((p) => greift.test(p))
     && !["/", "/index.html", "/turnier", "/administrator", "/admin.js.map", "/cloud.js", "/kreidebahn"].some((p) => greift.test(p)));
 }
 for (const s of SPIELE) pruefe(`SW kennt ${s.seite}.html`, sw.includes(`"./${s.seite}.html"`));
@@ -382,6 +382,32 @@ pruefe("styles.css kennt den Adminbereich", /\.adm-seite(?![\w-])/.test(css));
     /stand\.entferneAusTurnier = async \(t, ids\) => \{\s*await cloud\(\)\.loescheTurnierEintraege\(t\.id, ids\);\s*ohneEintraege\(t, ids\);/.test(adminJs));
   pruefe("admin.js: Kein Knopf mehr, der nur die Hall of Fame löscht («Alle … Einträge löschen»)", !/`Alle \$\{wieViele\} löschen`/.test(adminJs));
   pruefe("styles.css: Die Auswahl zum Löschen hat ihre Regeln", ["adm-weg-wahl", "adm-weg-gruppe", "adm-weg-detail", "adm-weg-fuss"].every((k) => new RegExp(`\\.${k}\\b`).test(css)));
+}
+
+// --- 10b. Die Spielrunde ----------------------------------------------------
+// Ein geschlossener Bereich für eine Gruppe (spielrunde.js): Hinein führt nur
+// der Link, darum darf sie nirgends stehen, wo man sie findet.
+{
+  const html = lies("spielrunde.html");
+  for (const datei of spielrundeSkripte()) {
+    if (datei.startsWith("http")) continue;
+    pruefe(`Spielrunde: ${datei} liegt da und wird geladen`, existsSync(path.join(WURZEL, datei)) && html.includes(`${datei}?v=${FASSUNG}`));
+  }
+  const srCss = lies("spielrunde.css");
+  const bilder = new Set(readdirSync(path.join(WURZEL, "bilder", "spielrunde")));
+  for (const [, datei] of srCss.matchAll(/bilder\/spielrunde\/([\w.-]+)/g)) pruefe(`Spielrunde: bilder/spielrunde/${datei} liegt da`, bilder.has(datei));
+  for (let w = -2; w <= 12; w += 1) pruefe(`Spielrunde: die Karte ${w} von Tiefstapler liegt da`, bilder.has(`ts-${w}.webp`));
+  for (let w = 0; w <= 12; w += 1) pruefe(`Spielrunde: die Karte ${w || "Joker"} vom Zwölferturm liegt da`, bilder.has(`zt-${w}.webp`));
+  pruefe("Spielrunde: bittet um kein Google-Ergebnis", html.includes('name="robots" content="noindex, nofollow"'));
+  pruefe("Spielrunde: lädt keine Anmeldung und nichts vom Adminbereich", !/firebase-auth|admin/.test(html));
+  // (404.html kennt den Namen, damit ihn niemand als eigenen Turnier-Link nimmt.)
+  const verraten = ["index.html", "turnier.html", "live.html", "app.webmanifest", "mini-games.js"].filter((d) => /spielrunde/i.test(lies(d)));
+  pruefe("Spielrunde: steht nicht im Zwischenspeicher des Service Workers", !/"\.\/(spielrunde|tiefstapler|zwoelferturm)/.test(sw));
+  pruefe(`Spielrunde: steht nirgends, wo man sie ohne Link fände (${verraten.join(", ")})`, !verraten.length);
+  pruefe("Spielrunde: Karten stehen in keinem Zug – beide Spiele rechnen ohne Uhr und Zufall, nur aus der Saat",
+    ["tiefstapler-logik.js", "zwoelferturm-logik.js"].every((d) => !/Math\.random|Date\.now|new Date|document\./.test(lies(d))));
+  pruefe("Spielrunde: Der Adminbereich legt sie an", lies("admin.js").includes("window.AdminSpielrunde?.baue(") && lies("admin-spielrunde.js").includes("bereichGeheim/"));
+  pruefe("Spielrunde: Die Regeln werden geprüft, auch in der CI", lies("scripts/test-rules.mjs").includes("await pruefeSpielrunde(") && lies(".github/workflows/firestore-rules.yml").includes("scripts/regeln-spielrunde.mjs"));
 }
 
 // --- 11. Die Regeln und das Projekt -----------------------------------------
