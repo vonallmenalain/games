@@ -12223,6 +12223,8 @@ eigene Figur ist die rote, sonst trägt niemand Rot.
   länger gehalten hoch. Gerannt wird von selbst, immer gleich schnell. Zu früh
   geschlagen geht ins Leere und darf wiederholt werden; wer noch unterwegs ist
   und rechtzeitig loslässt, trifft im Hechtsprung.
+- **Einspielen:** Solange man noch keinen Ball getroffen hat, kostet ein verpasster
+  nichts: Zweimal kommt gleich ein neuer, etwas gemütlicher geworfen (`GESCHENKT`).
 - **Die eine Regel, aus der alles folgt:** An jedem Ende steht man an. Steht
   drüben niemand mehr, kommt der eigene Ball zu einem selbst. Zu zweit ist das
   jeder zweite Schlag, allein jeder – dann reicht ein flacher Ball nicht mehr zum

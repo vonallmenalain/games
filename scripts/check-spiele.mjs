@@ -39927,6 +39927,9 @@ try {
     const frueh = spiele(1, (() => { let n = 0; const gut = immer(0.06)(); return (S) => { n += 1; return n === 20 ? [{ art: TU.HOLEN, p: 0 }] : n === 24 ? [{ art: TU.SCHLAG, p: 0 }] : n > 24 ? gut(S) : []; }; })(), nach);
     const lang = spiele(1, (S) => (S.ball?.an === 0 && !S.holt ? [{ art: TU.HOLEN, p: 0 }] : [])), nichts = spiele(1, () => []);
     pruefe(frueh.alles.some((e) => e.art === "luft") && frueh.S.punkte > 0 && lang.S.grund === "lang" && nichts.S.grund === "nichts", `Rundlauf: Zu früh, zu lang oder gar nicht geschlagen hat nicht die richtige Folge: ${JSON.stringify([frueh.S.punkte, lang.S.grund, nichts.S.grund])}`);
+    // Eingespielt wird ohne Folgen: Vor dem ersten eigenen Treffer kommt zweimal ein neuer Ball, danach nie mehr.
+    const einmal = spiele(1, (S) => { const B = S.ball; return S.geschenkt < 1 || !B || B.an !== 0 ? [] : !S.holt && !S.meine && B.T - B.t < 0.1 ? [{ art: TU.HOLEN, p: 0 }] : S.holt ? [{ art: TU.SCHLAG, p: 0 }] : []; });
+    pruefe(nichts.alles.filter((e) => e.art === "nochmal").length === kern.K.GESCHENKT && nichts.S.punkte === 0 && einmal.S.meine === 1 && einmal.alles.filter((e) => e.art === "nochmal").length === 1, `Rundlauf: Vor dem ersten Treffer kommt nicht zweimal ein neuer Ball, oder auch danach noch: ${JSON.stringify([nichts.S.geschenkt, einmal.S.meine, einmal.S.geschenkt, einmal.S.grund])}`);
     // Zu zweit kommt jeder zweite Ball von einem selbst, allein jeder; der Gewinn wächst um fünf, und eine Kerze bringt fünf Neue an einen andern Ort.
     const wege = { selbst: 0, falsch: 0, kerzen: 0, solo: [], orte: 0 };
     for (let nr = 1; nr <= 12; nr += 1) {

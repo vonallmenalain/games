@@ -16,7 +16,8 @@
  *
  * Punkte: je Schlag 1 (ganz hoch) bis 4 (flach), mal die Hitze des Ballwechsels;
  * ein Hinauswurf 10, an jedem Ort 5 mehr; allein 5, 10, 15 … Genau getroffen
- * zählt ein Schlag doppelt.
+ * zählt ein Schlag doppelt. Solange man noch keinen Ball getroffen hat, kostet
+ * ein verpasster nichts: Zweimal kommt gleich ein neuer.
  *
  * Der Kern (KERN-ANFANG bis KERN-ENDE) rechnet das Spiel in festen Schritten
  * und weiss nichts vom Bild. Er rechnet nur mit + − × ÷ und Wurzel: Die geben
@@ -68,7 +69,7 @@
       TAKT_MS, TISCH: 0.76, LANG: 1.37, BREIT: 0.7625, NETZ: 0.1525, G: 9.81,
       TIPP: 0.11, VOLL: 0.48,             // so lange gehalten ist flach, so lange ganz hoch
       LAUF: 1.05, REICH: 0.1, LUECKE: 0.125, // Sekunden für die halbe Runde; so nah reicht ein Hechtsprung; Abstand beim Anstehen
-      TOCK: 0.6, KERZE: 0.96, KERZE_S: 2.5, SPERRE: 15, ORTE: 6,
+      GESCHENKT: 2, TOCK: 0.6, KERZE: 0.96, KERZE_S: 2.5, SPERRE: 15, ORTE: 6,
     };
     // Die Mitspieler: lauf = Sekunden für die halbe Runde, nerv = wie leicht ein scharfer Ball sie hinauswirft,
     // h = wie hoch sie spielen (von, bis)
@@ -88,7 +89,7 @@
       const S = {
         W, z: wuerfel(W.saat), tick: 0, punkte: 0, aus: false, grund: "", ereignis: [],
         ort: 0, seitOrt: 0, L: [], Q: [[], []], bank: [], ich: null, naechsteId: 1,
-        ball: null, ballNr: 0, pause: 12, zuNaechst: 1, hitze: 1, schlaege: 0, meine: 0, solo: 0, allein: false,
+        ball: null, ballNr: 0, pause: 12, zuNaechst: 1, hitze: 1, schlaege: 0, meine: 0, geschenkt: 0, solo: 0, allein: false,
         holt: false, holtSeit: 0, sperre: 0, versuch: 0, puffer: null, wind: 0, windZiel: 0,
         sP: 0, rP: 0, aP: 0, raus: 0, meist: 0,
       };
@@ -167,7 +168,7 @@
       fliegt(S, p.id, zu, h, T, aus, o);
     }
     // Ein neuer Ball kommt vom Rand, von denen, die schon draussen sind.
-    function einwurf(S) { const zu = S.zuNaechst, schnell = S.Q[zu][0] === 0 ? 0.74 : S.schlaege ? 0.52 : 0.7; S.hitze = 1; S.ereignis.push({ art: "einwurf", zu }); fliegt(S, -1, zu, 0.5, schnell, { x: 1.05, y: 0, z: 1.15 }, { einwurf: true }); }
+    function einwurf(S) { const zu = S.zuNaechst, schnell = S.Q[zu][0] === 0 ? (S.meine ? 0.74 : 0.95) : S.schlaege ? 0.52 : 0.7; S.hitze = 1; S.ereignis.push({ art: "einwurf", zu }); fliegt(S, -1, zu, 0.5, schnell, { x: 1.05, y: 0, z: 1.15 }, { einwurf: true }); }
     function rausfliegen(S, p, grund) {
       const B = S.ball, von = B.netz ? B.vorher : B.von, mein = von === 0, s = B.netz ? 1 - p.seite : p.seite, plus = mein ? 10 + 5 * Math.min(8, S.ort) : 0;
       for (const q of S.Q) { const i = q.indexOf(p.id); if (i >= 0) q.splice(i, 1); } S.L.splice(S.L.indexOf(p), 1); S.bank.push({ id: p.id, typ: p.typ, fig: p.fig, seit: S.tick });
@@ -228,7 +229,10 @@
       if (!B.tock && B.t >= B.t1) { B.tock = true; S.ereignis.push({ art: "tock", x: B.xb, y: B.yb, nass: B.nass, kerze: B.kerze, T: B.T - B.t1 }); }
       if (B.an === 0) {
         if (S.puffer && S.ich.rest <= K.REICH) { treffen(S, S.puffer.h); return; }
-        if (B.t > B.T + fenster(S)) ende(S, S.puffer || S.ich.rest > K.REICH ? "spaet" : S.holt ? "lang" : S.versuch ? "luft" : "nichts");
+        if (B.t <= B.T + fenster(S)) return;
+        // Eingespielt wird ohne Folgen: Vor dem ersten eigenen Treffer gibt es zweimal einen neuen Ball.
+        if (!S.meine && S.geschenkt < K.GESCHENKT) { S.geschenkt += 1; S.ball = null; S.plan = null; S.puffer = null; S.pause = 26; S.zuNaechst = S.ich.seite; S.ereignis.push({ art: "nochmal", ball: B }); return; }
+        ende(S, S.puffer || S.ich.rest > K.REICH ? "spaet" : S.holt ? "lang" : S.versuch ? "luft" : "nichts");
       } else if (B.t >= B.T) {
         const p = wer(S, B.an), P = S.plan; if (!P.fehlt) { const sch = p.typ === "s", T = P.selbst ? selbstZeit(S, P.h) : S.Q[1 - p.seite][0] === 0 ? zuMir(S, P.h) * (sch ? 0.9 : 1) : unter(S, P.h, S.Q[1 - p.seite][0]) * (sch ? 0.9 : 1); schlaegt(S, p, P.h, T, { schnitt: p.typ === "a" && !P.selbst }); } else if (P.fehlt === "netz") schlaegt(S, p, 0, 0, { netz: true }); else rausfliegen(S, p, P.fehlt);
       }
@@ -241,7 +245,7 @@
 
     // Was einen Lauf ausmacht, in ganzen Zahlen: Daran merken die Prüfungen,
     // ob beim Zuschauen derselbe Lauf entsteht.
-    const abdruck = (S) => { const B = S.ball; return [S.tick, S.punkte, B ? B.nr : -1, B ? Math.round(B.t * 1e6) : S.pause, B ? Math.round(B.T * 1e6) : 0, B ? B.an : -2, S.L.length, S.ort, S.solo, Math.round(S.hitze * 1e6), Math.round(S.ich.rest * 1e6), S.ich.seite, S.holt ? S.holtSeit : -1, S.meine, S.versuch]; };
+    const abdruck = (S) => { const B = S.ball; return [S.tick, S.punkte, B ? B.nr : -1, B ? Math.round(B.t * 1e6) : S.pause, B ? Math.round(B.T * 1e6) : 0, B ? B.an : -2, S.L.length, S.ort, S.solo, Math.round(S.hitze * 1e6), Math.round(S.ich.rest * 1e6), S.ich.seite, S.holt ? S.holtSeit : -1, S.meine, S.versuch, S.geschenkt]; };
 
     // Der eingebaute Pilot: für Vorführung und Prüfung, und mit Verzug und zittriger Hand als nachgebildeter Mensch.
     // verzug: Schritte, bis er einen Ball gesehen hat; streu, halt: Fehler beim Loslassen und beim Halten (s);
@@ -1050,6 +1054,7 @@
       }
       else if (e.art === "allein") { bild.jubel = state.zeit + 0.25; ton("rundlauf.allein"); if (!state.stumm) { const n = S.ort + 1; window.setTimeout(() => { if (canvas && lauf()?.ort === n - 1) { bildVon(n); leuteVon(n); wolke(); } }, 260); } }
       else if (e.art === "einwurf") { bild.wurf = state.zeit; bild.tot = null; bild.klack = -9; if (S.schlaege) ton("rundlauf.wurf"); zuruf(S); }
+      else if (e.art === "nochmal") ballTot(e.ball);
       else if (e.art === "netz") { ton("rundlauf.netz"); }
       else if (e.art === "kante") { ton("rundlauf.kante"); spritzer(0, 0, K.TISCH + K.NETZ, 4, 1, "#ffffff", { leben: 0.2 }); }
       else if (e.art === "ort") { bild.alt = { seite: 1 - S.ich.seite, bank: e.bank }; bild.ab.length = 0; bild.tot = null; ton("rundlauf.kerze"); }
