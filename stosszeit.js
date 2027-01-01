@@ -32,10 +32,11 @@
  * auf jedem Gerät dieselbe Zahl, sin und exp nicht unbedingt – und aus Saat
  * und Eingaben muss beim Zuschauen überall derselbe Lauf entstehen.
  *
- * Das Bild ist ganz von Hand gemalt: Himmel, Stadt (bei Tag und bei Nacht),
- * jeder Stock, Köpfe und Kleider werden je einmal gemalt und dann nur noch
- * aufgelegt. Jedes Ding hat seine eigene Funktion, damit später Bilder an ihre
- * Stelle treten können.
+ * Das Bild ist ein Comic: Haus, Stadt (bei Tag und bei Nacht), Leute, Bewohner
+ * und Fahrzeuge sind gezeichnet und liegen in Bogen bereit (bilder/stosszeit).
+ * Die Kleider sind darin grau und bekommen hier Farbe und Muster des Ziels.
+ * Lift, Türen, Seile, Kran und Himmel zeichnet das Skript, mit derselben
+ * schwarzen Linie.
  */
 (() => {
   "use strict";
@@ -387,6 +388,90 @@
   const leinwand = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
 
   // ---------------------------------------------------------------------------
+  // Die Bilder: ein Comic, in Bogen gezeichnet (bilder/stosszeit)
+  // ---------------------------------------------------------------------------
+  //   haus      die acht Stöcke und das Dach, ein Streifen je Stock
+  //   fenster   das Licht, das nachts in der Fassade brennt
+  //   leute     fünfzehn Leute in zwölf Haltungen, die Kleider grau
+  //   kleid     wo die Kleider sind: Dort kommt die Farbe des Ziels hin
+  //   teile     Kabine, Bewohner, Fahrzeuge, Wolken, Gepäck, Sprechblase
+  //   stadt-…   die Stadt dahinter, bei Tag und bei Nacht, genau übereinander
+  // Alles liegt in der Grösse bereit, in der es gebraucht wird, und wird dann nur
+  // noch aufgelegt (iPhones rastern Canvas 2D auf dem Prozessor).
+  const ORT = "bilder/stosszeit/", STAND = "?v=1", TUSCHE = "#1a1420";
+  const LEUTE_PUNKTE = 216, TEIL_PUNKTE = 322; // so hoch steht eine Figur im Bogen; Bildpunkte je Einheit bei den Teilen
+  // Je Ding: x, y, Breite, Höhe im Bogen
+  const DING = {
+    velo: [1511, 766, 284, 190], putz: [855, 293, 211, 232], klavier: [1180, 293, 233, 230], decke: [1827, 1151, 217, 120], pizza: [550, 989, 155, 150], auto0: [1757, 989, 260, 118],
+    auto1: [266, 989, 280, 154], auto2: [2, 1155, 300, 118], tram: [2, 538, 900, 224], ubahn: [709, 989, 900, 149], wolke0: [431, 293, 420, 236],
+    wolke1: [883, 766, 420, 202], wolke2: [1570, 293, 420, 226], wolke3: [777, 2, 420, 250], sonne: [1307, 766, 200, 200], mond: [1613, 989, 140, 147],
+    knall: [1152, 538, 300, 222], zack: [127, 293, 300, 239], fluch: [2, 989, 260, 162], a0: [511, 766, 92, 212], a1: [607, 766, 93, 212],
+    a2: [432, 2, 122, 255], a3: [558, 2, 121, 255], a4: [1070, 293, 106, 231], a5: [383, 766, 124, 216], a6: [1456, 538, 133, 222],
+    a7: [1741, 538, 135, 220], a8: [1201, 2, 100, 250], a9: [1305, 2, 83, 249], a10: [906, 538, 119, 224], a11: [1029, 538, 119, 223],
+    b0: [200, 766, 179, 218], b1: [683, 2, 90, 254], b2: [1668, 2, 105, 244], b3: [2, 766, 194, 219], b4: [1593, 538, 144, 221],
+    b5: [704, 766, 175, 211], b6: [1777, 2, 141, 244], b7: [1392, 2, 118, 249], b8: [1514, 2, 150, 246], b9: [1417, 293, 149, 227],
+    b10: [2, 293, 121, 241], b11: [1922, 2, 122, 242], kabine: [2, 2, 426, 287],
+  };
+  // Je Figur zwölf Haltungen zu sechs Zahlen: x, y, Breite, Höhe, und wo im Bild die Füsse stehen
+  const FIGUR = [
+    [1451, 1600, 100, 219, 50.6, 217.7, 1555, 1600, 109, 219, 46.8, 216.9, 1668, 1600, 132, 219, 65.5, 217.7, 289, 1374, 175, 220, 87.6, 218.6, 1823, 465, 123, 223, 43.8, 221.1, 2, 2, 141, 230, 70.6, 234.7, 770, 236, 104, 224, 46.3, 222.4, 1209, 2047, 91, 218, 46.8, 217.3, 878, 236, 147, 224, 71.4, 222.4, 1346, 2270, 91, 217, 47.2, 216.9, 1029, 236, 132, 224, 44.6, 222, 1165, 236, 131, 224, 44.6, 222],
+    [1804, 1600, 96, 219, 49.2, 217.6, 1304, 2047, 98, 218, 49.2, 216.4, 468, 1374, 114, 220, 57.4, 217.6, 586, 1374, 148, 220, 73.4, 219.1, 1239, 1147, 115, 222, 49.6, 221.1, 696, 2, 122, 229, 58.2, 233.6, 1300, 236, 101, 224, 50, 222.1, 1406, 2047, 98, 218, 49.2, 217, 2, 236, 133, 225, 67.2, 222.1, 1508, 2047, 99, 218, 49.2, 216.6, 2, 693, 122, 223, 50, 222.1, 1405, 236, 123, 224, 51.6, 222.1],
+    [738, 1374, 84, 220, 40, 218.8, 1611, 2047, 98, 218, 37.7, 216.8, 1904, 1600, 119, 219, 56.7, 217.6, 826, 1374, 155, 220, 76.5, 218.4, 1358, 1147, 108, 222, 31.7, 220.8, 1799, 2, 132, 227, 67, 234.2, 1532, 236, 122, 224, 56.7, 222.1, 2, 1824, 86, 219, 42, 217.4, 128, 693, 134, 223, 63.8, 222.1, 1713, 2047, 91, 218, 45.2, 217, 1658, 236, 120, 224, 40.4, 222.1, 1782, 236, 118, 224, 40.8, 222.1],
+    [92, 1824, 95, 219, 47.7, 217.2, 1470, 1147, 105, 222, 44.4, 220.1, 191, 1824, 126, 219, 61.9, 217.6, 985, 1374, 168, 220, 84, 218, 266, 693, 117, 223, 42, 220.9, 822, 2, 135, 229, 67.2, 233.5, 387, 693, 100, 223, 44.8, 221.7, 1808, 2047, 88, 218, 44.8, 216.8, 491, 693, 140, 223, 68.9, 221.7, 1441, 2270, 88, 217, 45.2, 216.4, 1904, 236, 126, 224, 42.4, 221.7, 635, 693, 126, 223, 42.8, 221.7],
+    [321, 1824, 97, 219, 48.2, 217.6, 422, 1824, 106, 219, 44.9, 217.2, 532, 1824, 122, 219, 63.1, 217.2, 115, 1374, 170, 221, 85.3, 218.5, 765, 693, 120, 223, 42.9, 220.9, 147, 2, 136, 230, 68, 234.5, 2, 465, 101, 224, 45.8, 222.6, 1900, 2047, 90, 218, 45.3, 217.2, 107, 465, 143, 224, 70.1, 222.6, 2, 2270, 89, 218, 45.8, 216.8, 139, 236, 128, 225, 43.7, 222.6, 254, 465, 127, 224, 43.3, 222.6],
+    [658, 1824, 107, 219, 57.8, 217.7, 769, 1824, 117, 219, 54.4, 217.3, 890, 1824, 130, 219, 64.9, 217.7, 1157, 1374, 173, 220, 86.7, 218.5, 889, 693, 131, 223, 53.6, 221.4, 961, 2, 144, 229, 74.1, 234, 385, 465, 117, 224, 60.3, 221.9, 95, 2270, 103, 218, 59, 216.4, 506, 465, 145, 224, 70.7, 221.4, 1533, 2270, 103, 217, 59, 216.4, 655, 465, 141, 224, 55.7, 221.4, 1024, 693, 142, 223, 56.9, 221.4],
+    [1334, 1374, 95, 220, 47.9, 218.4, 1024, 1824, 104, 219, 43.8, 217.2, 1132, 1824, 119, 219, 61.7, 217.6, 1433, 1374, 167, 220, 83.6, 218.4, 1170, 693, 115, 223, 40.2, 221.3, 287, 2, 134, 230, 66.2, 235.1, 800, 465, 98, 224, 43.8, 222.5, 202, 2270, 85, 218, 44.3, 217.2, 902, 465, 140, 224, 69.4, 222.5, 291, 2270, 85, 218, 44.3, 217.2, 271, 236, 122, 225, 39.8, 222.5, 1046, 465, 122, 224, 39.8, 222.5],
+    [1604, 1374, 94, 220, 47.4, 218, 1255, 1824, 103, 219, 43.8, 217.6, 1362, 1824, 124, 219, 61, 217.6, 1702, 1374, 153, 220, 75.5, 218.8, 1289, 693, 122, 223, 48.2, 221.6, 425, 2, 133, 230, 65, 234.5, 1172, 465, 106, 224, 51.4, 222.8, 1490, 1824, 96, 219, 48.2, 218, 1282, 465, 139, 224, 67.9, 222.8, 380, 2270, 97, 218, 48.2, 217.6, 397, 236, 130, 225, 49, 222.8, 1425, 465, 130, 224, 48.6, 222.8],
+    [1859, 1374, 92, 220, 46, 218, 1640, 2270, 101, 217, 42.5, 215.2, 1590, 1824, 122, 219, 59.4, 217.6, 2, 1600, 150, 220, 75.1, 218.8, 1415, 693, 113, 223, 40.5, 221.1, 562, 2, 130, 230, 64.5, 234.1, 1532, 693, 97, 223, 44.1, 221.9, 481, 2270, 86, 218, 42.9, 216.8, 1633, 693, 135, 223, 66.9, 221.1, 1745, 2270, 87, 217, 43.3, 216.4, 1772, 693, 122, 223, 41.7, 221.5, 1898, 693, 121, 223, 41.3, 221.5],
+    [1716, 1824, 90, 219, 47.2, 217.6, 1810, 1824, 107, 219, 44.7, 217.2, 1921, 1824, 123, 219, 59.4, 217.6, 156, 1600, 168, 220, 83.4, 218.8, 2, 920, 123, 223, 46, 221.3, 531, 236, 135, 225, 69.2, 231.9, 1579, 1147, 129, 222, 59.8, 221.1, 2, 2047, 100, 219, 48.4, 217.4, 1559, 465, 140, 224, 67.5, 221.9, 571, 2270, 105, 218, 50.4, 217, 129, 920, 127, 223, 46, 221.5, 260, 920, 126, 223, 46, 221.9],
+    [106, 2047, 93, 219, 46.6, 217.6, 680, 2270, 101, 218, 41.1, 216.8, 203, 2047, 121, 219, 59.9, 217.6, 328, 1600, 162, 220, 81, 218.3, 1712, 1147, 110, 222, 38.3, 220.7, 1109, 2, 130, 229, 64.6, 233.6, 390, 920, 96, 223, 44.2, 221.5, 785, 2270, 83, 218, 43.4, 216.8, 490, 920, 135, 223, 67.3, 221.5, 1836, 2270, 83, 217, 43, 216.4, 629, 920, 118, 223, 39.1, 221.5, 751, 920, 116, 223, 38, 221.5],
+    [328, 2047, 108, 219, 59.3, 217.2, 440, 2047, 119, 219, 56.9, 217.2, 872, 2270, 128, 218, 60.1, 216.8, 563, 2047, 169, 219, 81.4, 217.6, 1826, 1147, 137, 222, 60.5, 220.5, 1507, 2, 146, 228, 79, 232.8, 871, 920, 116, 223, 58.5, 220.9, 1923, 2270, 88, 217, 45, 215.6, 991, 920, 141, 223, 68.7, 220.9, 206, 2492, 89, 216, 45, 215.2, 1136, 920, 141, 223, 56.5, 220.9, 1281, 920, 143, 223, 58.1, 220.9],
+    [494, 1600, 101, 220, 38.6, 218.2, 2, 2492, 96, 217, 39.7, 215.3, 736, 2047, 116, 219, 56.9, 217.5, 599, 1600, 155, 220, 77.9, 219, 2, 1374, 109, 222, 39.3, 220.9, 1243, 2, 124, 229, 61, 233.2, 670, 236, 96, 225, 46.4, 223.3, 1428, 920, 113, 223, 54.3, 221.1, 1545, 920, 130, 223, 64.4, 221.8, 758, 1600, 113, 220, 55, 218.1, 1703, 465, 116, 224, 41.6, 222.6, 1679, 920, 117, 223, 41.6, 222.2],
+    [875, 1600, 109, 220, 55, 218.4, 856, 2047, 116, 219, 52, 217.2, 976, 2047, 116, 219, 56, 217.6, 988, 1600, 165, 220, 77.6, 219.2, 1800, 920, 133, 223, 55.2, 221.6, 1371, 2, 132, 229, 66.4, 235.2, 2, 1147, 114, 223, 56.8, 221.2, 1004, 2270, 101, 218, 46.4, 216.4, 120, 1147, 138, 223, 66.8, 221.2, 102, 2492, 100, 217, 46, 216, 262, 1147, 138, 223, 54.4, 221.2, 404, 1147, 134, 223, 52.8, 221.2],
+    [1096, 2047, 109, 219, 58.2, 217.6, 1157, 1600, 118, 220, 53.7, 218, 1109, 2270, 119, 218, 58.6, 216.8, 1279, 1600, 168, 220, 79.3, 218.4, 542, 1147, 136, 223, 56.9, 220.9, 1657, 2, 138, 228, 70.8, 234.3, 682, 1147, 118, 223, 60.2, 221.3, 1232, 2270, 110, 218, 57.2, 216.4, 804, 1147, 141, 223, 67.9, 221.3, 299, 2492, 110, 216, 56.9, 215.6, 949, 1147, 141, 223, 56.9, 221.3, 1094, 1147, 141, 223, 58.6, 221.3],
+  ];
+  const BILD = new Map(), fehlt = new Set(); let bereit = false, allesDa = false;
+  function ladeListe(liste, zugleich, melde) {
+    let i = 0, fertig = 0; const neu = liste.filter((n) => !BILD.has(n)); melde?.(0);
+    const einer = () => {
+      if (i >= neu.length) return Promise.resolve(); const name = neu[i]; i += 1;
+      return new Promise((ja) => {
+        const b = new Image(); let mal = 0; b.decoding = "async";
+        b.onload = () => { const da = () => { BILD.set(name, b); fehlt.delete(name); ja(); }; if (b.decode) b.decode().then(da, da); else da(); };
+        // Bei schlechtem Netz noch dreimal, mit längeren Pausen; dann geht es ohne.
+        b.onerror = () => { mal += 1; if (mal < 4) window.setTimeout(() => { b.src = `${ORT}${name}.webp${STAND}`; }, 500 * mal * mal); else { fehlt.add(name); ja(); } };
+        b.src = `${ORT}${name}.webp${STAND}`;
+      }).then(() => { fertig += 1; melde?.(fertig / neu.length); return einer(); });
+    };
+    return Promise.all(Array.from({ length: zugleich }, einer));
+  }
+  // Ein Ausschnitt in neuer Grösse. Stark verkleinert wird in halben Schritten,
+  // sonst reissen die feinen Linien.
+  function klein(bild, x, y, w, h, b, hh) {
+    const c = leinwand(b, hh), q = c.getContext("2d"); q.imageSmoothingQuality = "high"; if (!bild) return c; let von = bild;
+    while (w > c.width * 2.1 && h > c.height * 2.1) { const z = leinwand(w / 2, h / 2), m = z.getContext("2d"); m.imageSmoothingQuality = "high"; m.drawImage(von, x, y, w, h, 0, 0, z.width, z.height); von = z; x = y = 0; w = z.width; h = z.height; }
+    q.drawImage(von, x, y, w, h, 0, 0, c.width, c.height); return c;
+  }
+  // Was fertig in der richtigen Grösse bereitliegt: { c, x, y (Ankerpunkt), p (Bildpunkte je Einheit) }.
+  // Ändert sich der Massstab, wird je Bild nur ein Teil neu gemacht; so lange tut es das alte.
+  const SPRITE = new Map(), SPRITE_MAX = 11e6; let spritePunkte = 0, spriteRest = 0;
+  function sprite(key, p, mal) {
+    let q = SPRITE.get(key); if (q) { SPRITE.delete(key); if (Math.abs(q.p - p) < 0.6 || spriteRest <= 0) { SPRITE.set(key, q); return q; } spritePunkte -= q.n; }
+    spriteRest -= 1; q = mal(p); q.p = p; q.n = q.c.width * q.c.height; SPRITE.set(key, q); spritePunkte += q.n;
+    while (spritePunkte > SPRITE_MAX && SPRITE.size > 80) { const [k, a] = SPRITE.entries().next().value; SPRITE.delete(k); spritePunkte -= a.n; }
+    return q;
+  }
+  // Ein Ding aus dem Bogen der Teile, breit: so viele Einheiten; der Anker ist unten in der Mitte
+  const ding = (name, breit, s) => sprite(name, s * view.dpr, (p) => { const [x, y, w, h] = DING[name], b = breit * p, hh = b * h / w; return { c: klein(BILD.get("teile"), x, y, w, h, b, hh), x: b / 2, y: hh }; });
+  const natur = (name) => DING[name][2] / TEIL_PUNKTE;
+  // Auflegen: der Anker bei X, Y (CSS-Punkte), s CSS-Punkte je Einheit
+  function lege(q, X, Y, s, dir = 1, dreh = 0) {
+    const r = s / q.p, w = q.c.width * r, h = q.c.height * r, d = view.dpr;
+    if (dir > 0 && !dreh) { const x = X - q.x * r, y = Y - q.y * r; if (Math.abs(r * d - 1) < 0.004) g.drawImage(q.c, Math.round(x * d) / d, Math.round(y * d) / d, w, h); else g.drawImage(q.c, x, y, w, h); return; }
+    g.save(); g.translate(X, Y); if (dreh) g.rotate(dreh); g.scale(dir, 1); g.drawImage(q.c, -q.x * r, -q.y * r, w, h); g.restore();
+  }
+
+  // ---------------------------------------------------------------------------
   // Farben und Licht
   // ---------------------------------------------------------------------------
   // Die Farbe eines Stocks tragen seine Wände und alle, die dorthin wollen. Sie
@@ -434,52 +519,38 @@
   // ---------------------------------------------------------------------------
   // Himmel und Stadt
   // ---------------------------------------------------------------------------
-  let stadt = null, wolken = [], sterne = [];
-  // Die Stadt hinter dem Haus, einmal bei Tag und einmal mit Licht in den Fenstern
+  let stadt = null, wolken = [], sterne = [], raster = null;
+  // Die Stadt hinter dem Haus, einmal bei Tag und einmal mit Licht in den
+  // Fenstern. Reicht sie nicht von Rand zu Rand, geht sie gespiegelt weiter.
   function stadtMalen() {
-    const { cssW: W, cssH: H, dpr } = view, tag = leinwand(W * dpr, H * dpr), nacht = leinwand(W * dpr, H * dpr), q = tag.getContext("2d"), m = nacht.getContext("2d"), z = mwuerfel(7), boden = view.oy, e = massstab(K.STOECKE);
-    q.scale(dpr, dpr); m.scale(dpr, dpr);
-    // Was weiter vorn steht, deckt auch die erleuchteten Fenster dahinter zu.
-    const weg = (mal) => { m.globalCompositeOperation = "destination-out"; mal(); m.globalCompositeOperation = "source-over"; };
-    // Hügel, weit weg
-    for (const [hoch, f] of [[0.46, "#9db7cf"], [0.34, "#86a6bd"]]) { q.fillStyle = f; q.beginPath(); q.moveTo(0, boden); for (let x = 0; x <= W; x += 8) q.lineTo(x, boden - H * hoch * (0.72 + 0.2 * Math.sin(x / (150 + hoch * 200) + hoch * 20) + 0.08 * Math.sin(x / 53 + hoch * 9))); q.lineTo(W, boden); q.fill(); }
-    // Drei Reihen Häuser, nach vorn grösser und kräftiger
-    const REIHEN = [[0.62, 0.34, "#8fa9c4", "#7e9ab8", 0.5], [0.5, 0.3, "#7a8fb2", "#6d80a6", 0.75], [0.36, 0.2, "", "", 1.15]], DACH = ["#b5533f", "#8c4a4a", "#6f5a72", "#a8663f"], PUTZ = ["#e9cfa6", "#d99f7e", "#c9d3c6", "#b9c8da", "#e6bfae", "#d8c58c"];
-    REIHEN.forEach(([hoch, streut, f1, f2, k], r) => {
-      for (let x = -20 - z() * 40; x < W + 20;) {
-        const b = e * k * (1.3 + z() * 1.5), h = H * (hoch - streut * z()) * 0.92, y = boden - h, farbe = r < 2 ? (z() < 0.5 ? f1 : f2) : misch(PUTZ[Math.floor(z() * PUTZ.length)], "#8aa0c0", 0.16), spitz = r === 2 ? z() < 0.75 : z() < 0.25;
-        kasten(q, farbe, x, y, b, h); q.fillStyle = "rgba(40,40,90,.13)"; q.fillRect(x + b * 0.72, y, b * 0.28, h); weg(() => kasten(m, "#000", x, y, b, h));
-        if (spitz) { const d = r === 2 ? DACH[Math.floor(z() * DACH.length)] : f2, o = b * 0.07, first = y - b * (0.3 + z() * 0.2); for (const [c, f] of [[q, d], [m, "#000"]]) { const mal = () => vieleck(c, f, x - o, y + 1, x + b / 2, first, x + b + o, y + 1); if (c === m) weg(mal); else mal(); } if (r === 2) { kasten(q, dunkler(d, 0.3), x + b * 0.68, y - b * 0.3, b * 0.11, b * 0.24); vieleck(q, "rgba(30,20,60,.16)", x + b / 2, y - b * 0.3, x + b + o, y + 1, x + b * 0.5, y + 1); } }
-        else { kasten(q, misch(farbe, "#3a3f66", 0.25), x - 1, y - e * 0.05, b + 2, e * 0.07); if (z() < 0.5) strich(q, misch(farbe, "#3a3f66", 0.4), 1.2, x + b * 0.3, y, x + b * 0.3, y - e * 0.5); if (r < 2 && z() < 0.35) { kasten(q, f2, x + b * 0.55, y - e * 0.28, b * 0.22, e * 0.2); } }
-        const fw = e * 0.13 * (0.7 + k * 0.5), fh = fw * 1.35, dx = fw * 1.95, dy = fh * 1.85, n = Math.max(1, Math.floor((b - fw) / dx)), rand = (b - (n - 1) * dx - fw) / 2;
-        for (let j = y + fh * 0.7; j < boden - fh; j += dy) for (let i = 0; i < n; i += 1) { const fx = x + rand + i * dx; kasten(q, r < 2 ? "rgba(50,70,110,.34)" : "rgba(52,66,104,.72)", fx, j, fw, fh); if (r === 2) { kasten(q, "rgba(255,255,255,.28)", fx, j, fw, fh * 0.16); if (z() < 0.3) kasten(q, "rgba(190,80,70,.8)", fx - fw * 0.1, j + fh, fw * 1.2, fh * 0.16); } if (z() < 0.46) kasten(m, ["#ffd98a", "#ffc46b", "#ffe8b5", "#ffb36b"][Math.floor(z() * 4)], fx, j, fw, fh); }
-        x += b + (r === 2 ? (z() < 0.3 ? e * 0.7 * z() : 0) : z() * 6);
-      }
-    });
-    // Die Strasse vor den Häusern: Bäume und Laternen
-    for (let x = e * 0.4; x < W; x += e * (1.6 + z() * 1.3)) {
-      if (z() < 0.62) { const h = e * (0.95 + z() * 0.5); strich(q, "#5d4636", e * 0.07, x, boden, x, boden - h * 0.6); for (const [dx, dy, r, f] of [[-0.16, 0.62, 0.3, "#3f7a4f"], [0.18, 0.68, 0.28, "#458656"], [0, 0.88, 0.32, "#5a9c62"], [-0.08, 0.95, 0.16, "#7cb877"]]) { kreis(q, f, x + dx * e, boden - h * dy, r * e); weg(() => kreis(m, "#000", x + dx * e, boden - h * dy, r * e)); } }
-      else { strich(q, "#39405a", e * 0.035, x, boden, x, boden - e * 1.05, x + e * 0.16, boden - e * 1.1); kreis(q, "#f4ead0", x + e * 0.19, boden - e * 1.07, e * 0.055); const v = m.createRadialGradient(x + e * 0.19, boden - e * 1.05, 1, x + e * 0.19, boden - e * 1.05, e * 0.9); v.addColorStop(0, "rgba(255,226,150,.95)"); v.addColorStop(0.12, "rgba(255,206,120,.42)"); v.addColorStop(1, "rgba(255,190,90,0)"); m.fillStyle = v; m.fillRect(x - e, boden - e * 2, e * 2.4, e * 2); }
-    }
-    // Erdreich, Trottoir und der Tunnel der U-Bahn
-    kasten(q, "#4b4f63", 0, boden, W, H - boden); kasten(q, "#8d90a0", 0, boden, W, Math.max(3, e * 0.07)); kasten(q, "#2a2d40", 0, boden + view.boden * 0.34, W, view.boden * 0.66); kasten(q, "#1d2031", 0, H - 3, W, 3); for (let x = 0; x < W; x += e * 0.8) kasten(q, "#3a3e55", x, boden + view.boden * 0.34, e * 0.06, view.boden);
-    stadt = { tag, nacht, ab: Math.max(0, Math.floor((boden - H * 0.64 - e * 1.1) * dpr)) };
+    const { cssW: W, cssH: H, dpr, oy } = view, B = view.boden, T = BILD.get("stadt-tag"), V = T ? T.naturalWidth / T.naturalHeight : 2.68, hoch = clamp(W / V, oy * 0.58, oy * 0.66), breit = hoch * V, mitte = view.quer ? 0.5 : 0.64, x0 = breit <= W ? (W - breit) / 2 : clamp(W / 2 - mitte * breit, W - breit, 0);
+    const mal = (name, [weg, erde, rohr, stein]) => {
+      const c = leinwand(W * dpr, H * dpr), q = c.getContext("2d"), b = BILD.get(name); q.scale(dpr, dpr); q.imageSmoothingQuality = "high";
+      if (b) { const t = klein(b, 0, 0, b.naturalWidth, b.naturalHeight, breit * dpr, hoch * dpr), y = oy - hoch + 1, links = x0 > 0 ? -Math.ceil(x0 / breit) : 0, rechts = Math.ceil((W - x0) / breit); for (let i = links; i < rechts; i += 1) { const x = x0 + i * breit; if (i % 2) { q.save(); q.translate(2 * x + breit, 0); q.scale(-1, 1); q.drawImage(t, x - 0.3, y, breit + 0.6, hoch); q.restore(); } else q.drawImage(t, x - 0.3, y, breit + 0.6, hoch); } }
+      // Trottoir, Erdreich und der Tunnel der U-Bahn
+      const z = mwuerfel(7), d = Math.max(1.5, B * 0.05), tunnel = oy + B * 0.34; kasten(q, erde, 0, oy, W, H - oy); kasten(q, weg, 0, oy, W, B * 0.15); for (let x = 0; x < W; x += 9 + z() * 30) { const r = B * (0.02 + z() * 0.035); kreis(q, stein, x, oy + B * 0.245, r * 1.5, r); }
+      kasten(q, rohr, 0, tunnel, W, H - tunnel); for (let x = 20; x < W; x += B * 2.6) { kasten(q, erde, x, tunnel, B * 0.22, B); strich(q, TUSCHE, d * 0.8, x, tunnel, x, H); strich(q, TUSCHE, d * 0.8, x + B * 0.22, tunnel, x + B * 0.22, H); }
+      strich(q, TUSCHE, d, 0, oy, W, oy); strich(q, TUSCHE, d * 0.8, 0, oy + B * 0.15, W, oy + B * 0.15); strich(q, TUSCHE, d, 0, tunnel, W, tunnel); return c;
+    };
+    stadt = { tag: mal("stadt-tag", ["#c9c2b4", "#7a5c48", "#3a3348", "#a48468"]), nacht: mal("stadt-nacht", ["#5d5f80", "#41344a", "#1d1a2c", "#5c4a5e"]), ab: Math.max(0, Math.floor((oy - hoch) * dpr)) };
+    // Rasterpunkte wie im gedruckten Heft: gegen den Horizont immer grösser
+    raster = leinwand(W * dpr, oy * dpr); const q = raster.getContext("2d"), a = Math.max(5, clamp(Math.min(W, H) * 0.0125, 5, 13)) * dpr; q.fillStyle = "#fff"; q.beginPath(); for (let y = a, k = 0; y < raster.height; y += a * 0.866, k += 1) { const u = y / raster.height, r = a * 0.56 * clamp((u - 0.1) / 0.75, 0, 1); if (r < 0.4) continue; for (let x = k % 2 ? a / 2 : 0; x < raster.width + a; x += a) { q.moveTo(x + r, y); q.arc(x, y, r, 0, TAU); } } q.fill();
   }
   // Himmel und Stadt im Licht dieser Minute: je ein fertiges Bild, das nur neu
   // entsteht, wenn sich das Licht merklich ändert.
   let hinten = null, himmelAlt = "", himmelT = 0, stadtN = -1, stadtT = 0;
   function hintergrund() {
     const w = stadt.tag.width, h = stadt.tag.height, t = state.zeit, N = licht.nacht, neu = !hinten || hinten.himmel.width !== w || hinten.himmel.height !== h; if (neu) hinten = { himmel: leinwand(w, h), stadt: leinwand(w, h) };
-    const key = licht.oben + licht.unten; if (neu || (key !== himmelAlt && Math.abs(t - himmelT) > 0.2)) { himmelAlt = key; himmelT = t; const q = hinten.himmel.getContext("2d"), dunkel = (f) => misch(f, "#0e1236", 0.5 * N); q.fillStyle = verlauf(q, 0, 0, 0, view.oy * view.dpr, dunkel(licht.oben), dunkel(misch(licht.oben, licht.unten, 0.42)), dunkel(licht.unten)); q.fillRect(0, 0, w, h); }
+    const key = licht.oben + licht.unten; if (neu || (key !== himmelAlt && Math.abs(t - himmelT) > 0.3)) { himmelAlt = key; himmelT = t; const q = hinten.himmel.getContext("2d"), dunkel = (f) => misch(f, "#0e1236", 0.5 * N), oy = view.oy * view.dpr; q.globalAlpha = 1; q.fillStyle = verlauf(q, 0, 0, 0, oy, dunkel(licht.oben), dunkel(misch(licht.oben, licht.unten, 0.3)), dunkel(misch(licht.oben, licht.unten, 0.8))); q.fillRect(0, 0, w, oy); q.globalAlpha = 0.3 - 0.2 * N; q.drawImage(raster, 0, 0); q.globalAlpha = 1; }
     else if (Math.abs(N - stadtN) > 0.02 && Math.abs(t - stadtT) > 0.5) stadtN = -1; // nie beides im selben Bild, ausser es eilt
     if (Math.abs(N - stadtN) > 0.12) stadtN = -1;
-    if (neu || stadtN < 0) { stadtN = N; stadtT = t; const m = hinten.stadt.getContext("2d"), y = stadt.ab, H = h - y, legen = (c) => m.drawImage(c, 0, y, w, H, 0, y, w, H); m.clearRect(0, y, w, H); legen(stadt.tag); if (N > 0.02) { m.globalCompositeOperation = "source-atop"; m.globalAlpha = 0.5 * N; m.fillStyle = "#0e1236"; m.fillRect(0, y, w, H); m.globalCompositeOperation = "source-over"; m.globalAlpha = Math.min(1, N * 1.2); legen(stadt.nacht); m.globalAlpha = 1; } }
+    if (neu || stadtN < 0) { stadtN = N; stadtT = t; const m = hinten.stadt.getContext("2d"), y = stadt.ab, H = h - y, legen = (c) => m.drawImage(c, 0, y, w, H, 0, y, w, H); m.clearRect(0, y, w, H); legen(stadt.tag); if (N > 0.02) { m.globalAlpha = N; legen(stadt.nacht); m.globalAlpha = 1; } }
     return hinten;
   }
   // Nur die Teile auflegen, die nicht hinter dem Haus liegen, Bildpunkt auf Bildpunkt
   const auflegen = (c, teile, ab = 0) => { const d = view.dpr; for (const [x, y, w, h] of teile) { const o = Math.max(y, ab), u = y + h - o; if (w > 0 && u > 0) g.drawImage(c, x, o, w, u, x / d, o / d, w / d, u / d); } };
   function wolkenMalen() {
-    const z = mwuerfel(3), e = clamp(view.cssW / 7, 50, 130); wolken = []; for (let i = 0; i < 4; i += 1) { const c = leinwand(e * 2.6 * view.dpr, e * view.dpr), q = c.getContext("2d"); q.scale(view.dpr * e, view.dpr * e); for (const [f, dy] of [["rgba(190,205,230,.75)", 0.05], ["rgba(255,255,255,.94)", 0]]) { const y = mwuerfel(40 + i); q.fillStyle = f; q.beginPath(); for (let k = 0; k < 7; k += 1) { const u = k / 6, r = 0.1 + 0.2 * Math.sin(Math.PI * u) * (0.6 + 0.6 * y()); q.moveTo(0.3 + u * 2 + r, 0.66 + dy - r * 0.6); q.arc(0.3 + u * 2, 0.66 + dy - r * 0.6, r, 0, TAU); } q.fill(); q.fillRect(0.3, 0.6 + dy, 2, 0.1); } wolken.push({ c, w: e * 2.6, h: e, x: z(), y: 0.04 + 0.34 * ((i * 0.37) % 1), v: 3 + z() * 4, k: 0.6 + z() * 0.5 }); }
+    const z = mwuerfel(3), e = clamp(Math.min(view.cssW / 7, view.cssH / 7.5), 50, 130) * 2.2; wolken = [0, 1, 2, 3].map((i) => ({ name: `wolke${i}`, w: e * (0.6 + z() * 0.45), x: z(), y: 0.03 + 0.3 * ((i * 0.37) % 1), v: 3 + z() * 4 }));
     sterne = Array.from({ length: 60 }, () => [z(), z() * 0.75, 0.5 + z() * 0.9, z() * 6]);
   }
   // teile: die Rechtecke (in Bildpunkten), in denen man nach draussen sieht
@@ -487,136 +558,26 @@
     const { cssW: W, cssH: H } = view, B = hintergrund(); auflegen(B.himmel, teile); const N = licht.nacht;
     if (N > 0.35) { g.fillStyle = "#fff"; for (const [x, y, r, p] of sterne) { if (y * view.oy > bisY) continue; g.globalAlpha = clamp((N - 0.35) * 1.5, 0, 1) * (0.55 + 0.35 * Math.sin(state.zeit * 1.3 + p)); g.fillRect(x * W, y * view.oy, r * 1.5, r * 1.5); } g.globalAlpha = 1; }
     // Sonne und Mond ziehen ihre Bahn
-    const t = licht.tag, bahn = (u) => [W * (0.1 + 0.8 * u), view.oy * 0.72 - Math.sin(Math.PI * clamp(u, 0, 1)) * view.oy * 0.52], r = clamp(Math.min(W, H) * 0.055, 15, 44);
-    if (t < 0.74) { const [x, y] = bahn(0.12 + t / 0.74 * 0.94), tief = clamp(1 - Math.sin(Math.PI * clamp(0.12 + t / 0.74 * 0.94, 0, 1)) * 1.5, 0, 1); if (y - r * 3 < bisY) { const v = g.createRadialGradient(x, y, r * 0.4, x, y, r * 4); v.addColorStop(0, tief > 0.3 ? "rgba(255,210,130,.75)" : "rgba(255,246,210,.7)"); v.addColorStop(1, "rgba(255,220,150,0)"); g.fillStyle = v; g.fillRect(x - r * 4, y - r * 4, r * 8, r * 8); kreis(g, misch("#fff7d8", "#ffb25e", tief), x, y, r); } }
-    if (t > 0.7) { const [x, y] = bahn(0.1 + (t - 0.7) / 0.3 * 0.6); g.globalAlpha = clamp((t - 0.7) * 20, 0, 1) * clamp((1 - t) * 30, 0, 1); kreis(g, "rgba(200,215,255,.16)", x, y, r * 1.9); kreis(g, "#f4f0dc", x, y, r); kreis(g, "rgba(190,186,170,.55)", x - r * 0.3, y - r * 0.2, r * 0.24); kreis(g, "rgba(190,186,170,.45)", x + r * 0.28, y + r * 0.34, r * 0.16); kreis(g, "rgba(190,186,170,.4)", x + r * 0.3, y - r * 0.4, r * 0.11); g.globalAlpha = 1; }
-    g.globalAlpha = 0.92 - 0.8 * N; for (const w of wolken) { const b = w.w * w.k, x = ((w.x * (W + b) + state.zeit * w.v) % (W + b)) - b, y = view.oben * 0.4 + w.y * view.oy; if (y < bisY) g.drawImage(w.c, x, y, b, w.h * w.k); } g.globalAlpha = 1;
+    const t = licht.tag, bahn = (u) => [W * (0.1 + 0.8 * u), view.oy * 0.72 - Math.sin(Math.PI * clamp(u, 0, 1)) * view.oy * 0.52], r = clamp(Math.min(W, H) * 0.085, 22, 70);
+    if (t < 0.74) { const [x, y] = bahn(0.12 + t / 0.74 * 0.94); if (y - r < bisY) lege(ding("sonne", 1, 2 * r), x, y + r, 2 * r); }
+    if (t > 0.7) { const [x, y] = bahn(0.1 + (t - 0.7) / 0.3 * 0.6); g.globalAlpha = clamp((t - 0.7) * 20, 0, 1) * clamp((1 - t) * 30, 0, 1); if (y - r < bisY) lege(ding("mond", 1, 1.5 * r), x, y + r * 0.8, 1.5 * r); g.globalAlpha = 1; }
+    for (const w of wolken) { const x = ((w.x * (W + w.w) + state.zeit * w.v) % (W + w.w)) - w.w / 2, y = view.oben * 0.4 + w.y * view.oy, q = ding(w.name, 1, w.w); if (y >= bisY) continue; if (N < 0.98) lege(q, x, y + q.y / view.dpr, w.w); if (N > 0.02) { g.globalAlpha = Math.min(1, N * 1.02); lege(nachtWolke(w.name, w.w), x, y + q.y / view.dpr, w.w); g.globalAlpha = 1; } }
     auflegen(B.stadt, teile, stadt.ab);
   }
-  const vormalen = () => { stadtMalen(); wolkenMalen(); hinten = null; STOCKBILD.length = 0; figurenS = 0; };
+  const nachtWolke = (name, s) => sprite(`${name}n`, s * view.dpr, (p) => { const t = ding(name, 1, s), c = leinwand(t.c.width, t.c.height), q = c.getContext("2d"); q.drawImage(t.c, 0, 0); q.globalCompositeOperation = "source-atop"; q.globalAlpha = 0.8; q.fillStyle = "#39407e"; q.fillRect(0, 0, c.width, c.height); void p; return { c, x: t.x, y: t.y }; });
+  const vormalen = () => { stadtMalen(); wolkenMalen(); hinten = null; STOCKBILD.length = 0; delete STOCKBILD.dach; SPRITE.clear(); spritePunkte = 0; };
 
   // ---------------------------------------------------------------------------
-  // Das Haus: jeder Stock ein Bild, einmal gemalt
+  // Das Haus: jeder Stock ein Bild, einmal in der richtigen Grösse
   // ---------------------------------------------------------------------------
-  // Gemalt in Einheiten: y = 0 ist der Boden des Stocks, −0,9 die Decke, bis
-  // +0,1 reicht die Platte darunter.
-  const WAND = FARBE.map((f, i) => [heller(f, [0.1, 0.1, 0.12, 0, 0.16, 0.12, 0.08, 0.1][i]), dunkler(f, [0.1, 0.12, 0.14, 0.08, 0.06, 0.06, 0.12, 0][i])]);
-  const HOLZ = "#9a6238", HOLZ2 = "#7a4a2a", MESSING = "#e2b65a";
-  const schatten = (q, x, w, y = 0) => { q.fillStyle = "rgba(20,12,34,.2)"; q.beginPath(); q.ellipse(x + w / 2, y, w / 2, 0.025, 0, 0, TAU); q.fill(); };
-  function topf(q, x, gr, f = "#c9653f", blatt = "#3f8a4f") {
-    schatten(q, x - 0.09 * gr, 0.18 * gr); for (let i = 0; i < 7; i += 1) { const w = -1.25 + i * 0.42, l = (0.3 + 0.12 * ((i * 5) % 3) / 2) * gr; q.fillStyle = i % 2 ? blatt : dunkler(blatt, 0.18); q.beginPath(); const ex = x + Math.sin(w) * l, ey = -0.15 * gr - Math.cos(w) * l; q.moveTo(x, -0.14 * gr); q.quadraticCurveTo(x + Math.sin(w) * l * 0.3 - 0.05 * gr, -0.15 * gr - Math.cos(w) * l * 0.8, ex, ey); q.quadraticCurveTo(x + Math.sin(w) * l * 0.7 + 0.04 * gr, -0.13 * gr - Math.cos(w) * l * 0.4, x, -0.14 * gr); q.fill(); }
-    vieleck(q, f, x - 0.08 * gr, -0.17 * gr, x + 0.08 * gr, -0.17 * gr, x + 0.06 * gr, 0, x - 0.06 * gr, 0); kasten(q, heller(f, 0.2), x - 0.09 * gr, -0.18 * gr, 0.18 * gr, 0.035 * gr);
+  // In Einheiten: y = 0 ist der Boden des Stocks, −0,9 die Decke, bis +0,1
+  // reicht die Platte darunter. Der Bogen zeigt das Haus von HAUS_X an.
+  const HAUS_X = -4.68, HAUS_B = 2140 / 256, HAUS_H = 2345 / 256, MESSING = "#e2b65a";
+  function stockMalen(q, i, kx, ky) {
+    const b = BILD.get("haus"), dach = i === "dach", h = dach ? DACH_H : 1, oben = dach ? 0.1 - DACH_H : -RAND_O; if (!b) { kasten(q, dach ? "#8d7a6a" : FARBE[i], HAUS.links, dach ? 0 : oben, HAUS.rechts - HAUS.links, dach ? 0.1 : 1); return; }
+    const p = b.naturalHeight / HAUS_H; q.drawImage(klein(b, 0, (dach ? K.STOECKE : i) * p, b.naturalWidth, h * p, HAUS_B * kx, h * ky), HAUS_X, oben, HAUS_B, h);
   }
-  const haengelampe = (q, x, h, f) => { strich(q, "rgba(20,14,30,.6)", 0.012, x, -0.9, x, -0.9 + h); vieleck(q, f, x - 0.04, -0.9 + h, x + 0.04, -0.9 + h, x + 0.1, -0.9 + h + 0.09, x - 0.1, -0.9 + h + 0.09); kreis(q, "#fff3c4", x, -0.9 + h + 0.092, 0.05, 0.022); };
-  const bild = (q, x, y, w, h, f, innen) => { kasten(q, "rgba(20,12,34,.22)", x + 0.012, y + 0.018, w, h); kasten(q, f, x, y, w, h); kasten(q, "#fbf3df", x + 0.015, y + 0.015, w - 0.03, h - 0.03); innen(x + w / 2, y + h / 2); };
-  const ZIMMER = [
-    // Die Halle: Empfang, Schlüsselbrett, Kronleuchter, Drehtür
-    (q) => {
-      kasten(q, HOLZ2, 1.28, -0.66, 0.74, 0.24); for (let i = 0; i < 12; i += 1) { kasten(q, "#4f2e1a", 1.31 + (i % 6) * 0.118, -0.64 + Math.floor(i / 6) * 0.11, 0.1, 0.09); if (i % 5) kreis(q, MESSING, 1.36 + (i % 6) * 0.118, -0.6 + Math.floor(i / 6) * 0.11, 0.016); }
-      schatten(q, 1.16, 1); kasten(q, verlauf(q, 0, -0.33, 0, 0, "#a8683a", "#7d4727"), 1.18, -0.33, 0.96, 0.33); for (let i = 0; i < 4; i += 1) kasten(q, "rgba(50,24,10,.28)", 1.24 + i * 0.22, -0.26, 0.17, 0.2, 0.01); kasten(q, "#f4e7cf", 1.14, -0.37, 1.04, 0.05, 0.015); kreis(q, MESSING, 1.95, -0.385, 0.035, 0.03); kasten(q, "#3c7d8f", 1.28, -0.43, 0.13, 0.06, 0.01);
-      strich(q, MESSING, 0.014, 2.45, -0.9, 2.45, -0.76); for (let i = -2; i <= 2; i += 1) { strich(q, MESSING, 0.012, 2.45, -0.76, 2.45 + i * 0.07, -0.69 + Math.abs(i) * -0.012); kreis(q, "#fff4cf", 2.45 + i * 0.07, -0.72, 0.022, 0.03); }
-      topf(q, 0.98, 1.05); kasten(q, "#8a5a2c", 2.72, -0.74, 0.56, 0.74, 0.02); kasten(q, "#a9d4e8", 2.75, -0.71, 0.5, 0.71); vieleck(q, "rgba(255,255,255,.35)", 2.78, 0, 2.95, -0.71, 3.03, -0.71, 2.86, 0); strich(q, "#8a5a2c", 0.03, 3, -0.71, 3, 0); strich(q, MESSING, 0.02, 2.95, -0.34, 2.95, -0.24);
-    },
-    // Die Kantine: Ausgabe mit dampfenden Töpfen, Tafel, gedeckter Tisch
-    (q) => {
-      kasten(q, "#2f4038", 1.14, -0.82, 0.72, 0.25, 0.012); for (let i = 0; i < 4; i += 1) strich(q, "rgba(240,244,230,.75)", 0.012, 1.19, -0.77 + i * 0.05, 1.19 + 0.34 + ((i * 7) % 3) * 0.06, -0.77 + i * 0.05); kreis(q, "#f4efe2", 1.74, -0.69, 0.06); kreis(q, "#d9b86e", 1.74, -0.69, 0.035);
-      schatten(q, 0.94, 1.02); kasten(q, verlauf(q, 0, -0.34, 0, 0, "#dfe6ea", "#a9b5c0"), 0.98, -0.34, 0.98, 0.34); kasten(q, "#f7fafb", 0.95, -0.37, 1.04, 0.04, 0.01); for (let i = 0; i < 4; i += 1) kasten(q, "rgba(60,80,100,.2)", 1.02 + i * 0.24, -0.28, 0.2, 0.22, 0.01);
-      for (const [x, w, f] of [[1.06, 0.2, "#8d9aa8"], [1.33, 0.16, "#c9782f"], [1.56, 0.24, "#8d9aa8"]]) { kasten(q, f, x, -0.48, w, 0.12, 0.015); kasten(q, heller(f, 0.4), x - 0.01, -0.495, w + 0.02, 0.025, 0.01); }
-      haengelampe(q, 2.5, 0.2, "#f5efe0"); schatten(q, 2.2, 0.62); strich(q, "#5d4030", 0.04, 2.5, -0.28, 2.5, 0); kasten(q, "#fff", 2.2, -0.31, 0.6, 0.05, 0.01); vieleck(q, "#f6ead6", 2.2, -0.27, 2.8, -0.27, 2.74, -0.14, 2.66, -0.25, 2.5, -0.13, 2.36, -0.25, 2.27, -0.14); kreis(q, "#fdfdfb", 2.36, -0.325, 0.07, 0.016); kasten(q, "#7fb0c9", 2.56, -0.42, 0.045, 0.11, 0.01); kreis(q, "#ef9b34", 2.36, -0.345, 0.035, 0.022);
-      for (const x of [2.1, 2.9]) { kasten(q, "#5d4030", x - 0.07, -0.19, 0.14, 0.03); strich(q, "#5d4030", 0.02, x - 0.05, -0.17, x - 0.06, 0); strich(q, "#5d4030", 0.02, x + 0.05, -0.17, x + 0.06, 0); }
-    },
-    // Das Büro: Schreibtische, Jalousie, Pinnwand, Drucker
-    (q) => {
-      kasten(q, "#dff0fa", 2.02, -0.78, 0.52, 0.42); for (let i = 0; i < 7; i += 1) kasten(q, "rgba(120,150,180,.55)", 2.02, -0.78 + i * 0.05, 0.52, 0.026); kasten(q, "#f5f8fb", 2, -0.8, 0.56, 0.03);
-      kasten(q, "#c99a62", 1.02, -0.78, 0.36, 0.27); [["#fff", 0.03, 0.03], ["#ffe27a", 0.15, 0.05], ["#ff9d9d", 0.25, 0.03], ["#bfe6c4", 0.05, 0.15], ["#fff", 0.2, 0.16]].forEach(([f, x, y]) => kasten(q, f, 1.02 + x, -0.78 + y, 0.08, 0.08));
-      const tisch = (x) => { schatten(q, x, 0.62); kasten(q, "#f2eee6", x, -0.32, 0.62, 0.035, 0.008); strich(q, "#8b97a6", 0.022, x + 0.05, -0.3, x + 0.05, 0); strich(q, "#8b97a6", 0.022, x + 0.57, -0.3, x + 0.57, 0); kasten(q, "#b9c3cf", x + 0.4, -0.285, 0.15, 0.2, 0.01); kasten(q, "#22283a", x + 0.2, -0.56, 0.27, 0.18, 0.012); kasten(q, "#9fe0f2", x + 0.215, -0.545, 0.24, 0.15); for (let i = 0; i < 3; i += 1) kasten(q, "rgba(20,70,110,.4)", x + 0.235, -0.525 + i * 0.04, 0.1 + ((i * 3) % 2) * 0.07, 0.016); strich(q, "#22283a", 0.03, x + 0.335, -0.38, x + 0.335, -0.33); kasten(q, "#fff", x + 0.07, -0.345, 0.09, 0.025); };
-      tisch(1.06); tisch(2.58); schatten(q, 1.94, 0.34); kasten(q, "#dfe4ea", 1.95, -0.26, 0.32, 0.26, 0.015); kasten(q, "#aab4c0", 1.98, -0.19, 0.26, 0.05); kasten(q, "#eef2f5", 1.93, -0.3, 0.36, 0.05, 0.012); kasten(q, "#fff", 2.01, -0.35, 0.17, 0.06); topf(q, 2.42, 0.75, "#e9e4da");
-    },
-    // Der Zahnarzt: Plättli, der Stuhl, die Lampe, ein Zahn an der Wand
-    (q) => {
-      kasten(q, "#cfe7e4", 0.78, -0.42, 2.6, 0.42); q.strokeStyle = "rgba(255,255,255,.85)"; q.lineWidth = 0.008; q.beginPath(); for (let x = 0.78; x < 3.4; x += 0.1) { q.moveTo(x, -0.42); q.lineTo(x, 0); } for (let y = -0.42; y < 0; y += 0.1) { q.moveTo(0.78, y); q.lineTo(3.4, y); } q.stroke();
-      bild(q, 0.96, -0.82, 0.28, 0.32, "#8bb8b5", (x, y) => { q.fillStyle = "#fff"; q.strokeStyle = "#9fc5c2"; q.lineWidth = 0.01; q.beginPath(); q.moveTo(x - 0.07, y - 0.07); q.quadraticCurveTo(x, y - 0.045, x + 0.07, y - 0.07); q.quadraticCurveTo(x + 0.1, y + 0.01, x + 0.045, y + 0.1); q.quadraticCurveTo(x + 0.02, y + 0.02, x, y + 0.02); q.quadraticCurveTo(x - 0.02, y + 0.02, x - 0.045, y + 0.1); q.quadraticCurveTo(x - 0.1, y + 0.01, x - 0.07, y - 0.07); q.fill(); q.stroke(); });
-      schatten(q, 1.3, 0.6); kasten(q, "#8fa6ad", 1.52, -0.14, 0.12, 0.14); q.lineCap = "round"; strich(q, "#3aa7a0", 0.1, 1.28, -0.47, 1.45, -0.22, 1.72, -0.2, 1.9, -0.1); strich(q, "#54c2ba", 0.05, 1.28, -0.49, 1.45, -0.245, 1.72, -0.225, 1.88, -0.13); q.lineCap = "butt"; strich(q, "#8fa6ad", 0.022, 1.98, 0, 1.98, -0.62, 1.66, -0.72, 1.56, -0.62); kreis(q, "#e9f2f2", 1.54, -0.6, 0.08, 0.05); kreis(q, "#fff6cf", 1.52, -0.585, 0.055, 0.03);
-      schatten(q, 2.2, 0.6); kasten(q, "#fbfdfd", 2.2, -0.36, 0.6, 0.36, 0.012); for (let i = 0; i < 3; i += 1) { kasten(q, "rgba(120,160,160,.3)", 2.24, -0.32 + i * 0.105, 0.52, 0.008); kreis(q, "#9cb4b6", 2.5, -0.27 + i * 0.105, 0.014); } kasten(q, "#b9cdd0", 2.18, -0.38, 0.64, 0.03); kasten(q, "#7fc4e8", 2.27, -0.47, 0.06, 0.09, 0.01); kasten(q, "#f2a7a0", 2.37, -0.45, 0.05, 0.07, 0.01); for (let i = 0; i < 4; i += 1) strich(q, "#8fa6ad", 0.01, 2.55 + i * 0.05, -0.38, 2.57 + i * 0.05, -0.47); topf(q, 3.08, 0.95, "#e2e8e4");
-    },
-    // Das Yogastudio: Matten, Papierlampe, Gong, ein rundes Fenster
-    (q) => {
-      kreis(q, "#3e1767", 2.02, -0.52, 0.27); kreis(q, "#f7c9a0", 2.02, -0.52, 0.245); kreis(q, "#fbe7c8", 2.08, -0.56, 0.1); q.save(); q.beginPath(); q.arc(2.02, -0.52, 0.245, 0, TAU); q.clip(); vieleck(q, "#a86aa8", 1.7, -0.25, 1.92, -0.5, 2.08, -0.36, 2.2, -0.46, 2.35, -0.25); q.restore();
-      for (const [x, f] of [[0.92, "#ff9e6b"], [1.6, "#7fd1c0"], [2.34, "#ffd166"]]) { kasten(q, f, x, -0.022, 0.56, 0.022, 0.01); kreis(q, dunkler(f, 0.15), x + 0.56, -0.02, 0.02); }
-      kreis(q, "rgba(255,240,205,.25)", 1.2, -0.72, 0.16); kreis(q, "#fff1d2", 1.2, -0.72, 0.095, 0.085); q.strokeStyle = "rgba(160,110,70,.4)"; q.lineWidth = 0.007; for (let i = 1; i < 4; i += 1) { q.beginPath(); q.ellipse(1.2, -0.72, 0.095 * i / 3.2, 0.085, 0, 0, TAU); q.stroke(); } strich(q, "#2c0f4a", 0.01, 1.2, -0.9, 1.2, -0.8);
-      strich(q, HOLZ2, 0.03, 2.78, 0, 2.78, -0.62, 3.2, -0.62, 3.2, 0); kreis(q, "#a8772e", 2.99, -0.38, 0.16); kreis(q, MESSING, 2.985, -0.385, 0.14); kreis(q, "#f3d68c", 2.97, -0.4, 0.05); topf(q, 0.9, 0.9, "#f2e6d8", "#6fae5c");
-    },
-    // Die Bibliothek: Wände voller Bücher, Leiter, grüne Lampe
-    (q) => {
-      const z = mwuerfel(55), B = ["#b5442f", "#d99a3a", "#e9dcc0", "#3d6f9e", "#6d3b5f", "#2f8f7f", "#c9743f", "#8a2f3a"]; kasten(q, "#5a3a22", 0.84, -0.88, 2.5, 0.88);
-      for (let r = 0; r < 4; r += 1) { kasten(q, "#3a2414", 0.88, -0.85 + r * 0.215, 2.42, 0.185); for (let x = 0.9; x < 3.26;) { const b = 0.025 + z() * 0.035, h = 0.11 + z() * 0.06; if (z() < 0.08) { x += 0.07; continue; } const f = B[Math.floor(z() * B.length)], y = -0.85 + r * 0.215 + 0.185 - h; kasten(q, f, x, y, b, h); kasten(q, "rgba(255,240,200,.4)", x, y + h * 0.2, b, 0.01); x += b + 0.004; } }
-      for (const x of [1.66, 2.5]) kasten(q, "#6d482b", x, -0.88, 0.04, 0.88); strich(q, "#c79a5d", 0.022, 2.1, 0, 2.28, -0.84); strich(q, "#c79a5d", 0.022, 2.24, 0, 2.42, -0.84); for (let i = 1; i < 7; i += 1) strich(q, "#c79a5d", 0.016, 2.1 + i * 0.0257, -i * 0.12, 2.24 + i * 0.0257, -i * 0.12);
-      schatten(q, 1, 0.62); kasten(q, HOLZ, 1, -0.31, 0.62, 0.04, 0.01); strich(q, HOLZ2, 0.035, 1.06, -0.27, 1.06, 0); strich(q, HOLZ2, 0.035, 1.56, -0.27, 1.56, 0); strich(q, MESSING, 0.014, 1.2, -0.31, 1.2, -0.42); rund(q, 1.11, -0.48, 0.18, 0.07, 0.03); q.fillStyle = "#2fa36b"; q.fill(); kasten(q, "#fff3bf", 1.13, -0.415, 0.14, 0.014); vieleck(q, "#fbf3df", 1.33, -0.33, 1.42, -0.345, 1.51, -0.33, 1.42, -0.315);
-      schatten(q, 2.72, 0.3); strich(q, HOLZ2, 0.022, 2.78, 0, 2.87, -0.2, 2.96, 0); kreis(q, "#4b8fb5", 2.87, -0.32, 0.12); kreis(q, "#7fae6a", 2.83, -0.35, 0.05, 0.04); kreis(q, "#7fae6a", 2.91, -0.28, 0.035, 0.045);
-    },
-    // Der Tanzsaal: Spiegel mit Stange, Vorhänge, Grammofon, Parkett
-    (q) => {
-      for (const x of [0.98, 1.62, 2.26]) { kasten(q, "#f7dfe8", x, -0.76, 0.56, 0.62, 0.015); kasten(q, verlauf(q, x, -0.74, x + 0.5, -0.2, "#eef6fb", "#bcd3e6"), x + 0.02, -0.74, 0.52, 0.58); vieleck(q, "rgba(255,255,255,.55)", x + 0.08, -0.16, x + 0.3, -0.74, x + 0.4, -0.74, x + 0.18, -0.16); } strich(q, HOLZ, 0.026, 0.9, -0.34, 2.9, -0.34);
-      for (const x of [0.78, 3.06]) { kasten(q, "#b8325f", x, -0.88, 0.3, 0.88); for (let i = 0; i < 4; i += 1) kasten(q, i % 2 ? "rgba(255,255,255,.14)" : "rgba(60,0,30,.22)", x + i * 0.075, -0.88, 0.04, 0.88); } kasten(q, "#8f1f47", 0.78, -0.9, 2.6, 0.08); for (let i = 0; i < 13; i += 1) kreis(q, "#8f1f47", 0.88 + i * 0.2, -0.82, 0.1, 0.035);
-      schatten(q, 2.52, 0.4); kasten(q, HOLZ2, 2.56, -0.26, 0.32, 0.26, 0.01); kasten(q, HOLZ, 2.53, -0.29, 0.38, 0.04, 0.008); kreis(q, "#1c1c28", 2.72, -0.3, 0.12, 0.018); q.fillStyle = MESSING; q.beginPath(); q.moveTo(2.8, -0.32); q.quadraticCurveTo(2.86, -0.46, 2.74, -0.5); q.lineTo(2.62, -0.62); q.quadraticCurveTo(2.9, -0.68, 2.98, -0.42); q.quadraticCurveTo(2.94, -0.36, 2.8, -0.32); q.fill(); kreis(q, "#a8772e", 2.7, -0.555, 0.045, 0.1);
-      for (let i = 0; i < 18; i += 1) kasten(q, i % 2 ? "rgba(120,60,30,.35)" : "rgba(255,220,170,.2)", 0.78 + i * 0.147, -0.03, 0.147, 0.03);
-    },
-    // Die Dachbar: Glas bis zur Decke (dahinter der echte Himmel), Theke, Flaschen, Lichterkette
-    (q) => {
-      q.clearRect(0.86, -0.84, 2.46, 0.74); kasten(q, "rgba(120,160,220,.12)", 0.86, -0.84, 2.46, 0.74); for (const x of [1.46, 2.08, 2.7]) kasten(q, "#2b3050", x, -0.84, 0.03, 0.74); vieleck(q, "rgba(255,255,255,.1)", 2.14, -0.1, 2.34, -0.84, 2.46, -0.84, 2.26, -0.1);
-      kasten(q, "#3a2a48", 1.02, -0.66, 0.72, 0.02); kasten(q, "#3a2a48", 1.02, -0.5, 0.72, 0.02); const B = ["#58c08a", "#e8a33d", "#d9536b", "#8ed0ee", "#c9a7ff", "#f3e2a8"]; for (let i = 0; i < 14; i += 1) { const x = 1.05 + (i % 7) * 0.1, y = i < 7 ? -0.66 : -0.5, h = 0.085 + ((i * 7) % 4) * 0.012; kasten(q, B[(i * 5) % 6], x, y - h, 0.045, h, 0.01); kasten(q, B[(i * 5) % 6], x + 0.015, y - h - 0.03, 0.015, 0.035); }
-      schatten(q, 0.96, 0.96); kasten(q, verlauf(q, 0, -0.34, 0, 0, "#a34a6b", "#5c2547"), 0.98, -0.34, 0.9, 0.34); for (let i = 0; i < 7; i += 1) strich(q, "rgba(255,200,160,.28)", 0.008, 1.04 + i * 0.13, -0.3, 1.04 + i * 0.13, -0.02); kasten(q, MESSING, 0.94, -0.375, 0.98, 0.04, 0.012); vieleck(q, "rgba(255,255,255,.75)", 1.62, -0.47, 1.72, -0.47, 1.67, -0.41); strich(q, "#fff", 0.008, 1.67, -0.41, 1.67, -0.38);
-      for (const x of [2.1, 2.38]) { schatten(q, x - 0.08, 0.16); kreis(q, "#d9536b", x, -0.22, 0.08, 0.022); strich(q, MESSING, 0.018, x, -0.2, x, 0); } topf(q, 2.98, 1.45, "#3b4468", "#4f9c6b");
-      q.strokeStyle = "rgba(255,240,210,.45)"; q.lineWidth = 0.008; for (let k = 0; k < 4; k += 1) { q.beginPath(); q.moveTo(0.86 + k * 0.62, -0.86); q.quadraticCurveTo(1.17 + k * 0.62, -0.7, 1.48 + k * 0.62, -0.86); q.stroke(); } for (let i = 0; i < 16; i += 1) { const u = (i % 4 + 0.5) / 4, x = 0.86 + Math.floor(i / 4) * 0.62 + u * 0.62; kreis(q, "#ffe3a0", x, -0.86 + 0.08 * 4 * u * (1 - u) + 0.015, 0.02); }
-    },
-  ];
-  // Ein ganzer Stock: Fassade, Treppenhaus, Gang, Schacht, Zimmer
-  const GANGBILD = [
-    (q, x, y) => { for (let i = 0; i < 3; i += 1) kreis(q, ["#d9a441", "#c98a2a", "#efcf7a"][i], x - 0.05 + i * 0.05, y + 0.02 - (i % 2) * 0.05, 0.05); }, (q, x, y) => { kreis(q, "#e8552f", x, y, 0.07); kreis(q, "#f7a07f", x - 0.02, y - 0.02, 0.025); strich(q, "#3f8a4f", 0.016, x, y - 0.07, x + 0.03, y - 0.1); },
-    (q, x, y) => { strich(q, "#2d6fcb", 0.018, x - 0.09, y + 0.05, x - 0.03, y, x + 0.02, y + 0.03, x + 0.09, y - 0.06); }, (q, x, y) => { q.strokeStyle = "#e0697a"; q.lineWidth = 0.025; q.beginPath(); q.arc(x, y - 0.03, 0.07, 0.3, Math.PI - 0.3); q.stroke(); },
-    (q, x, y) => { kreis(q, "#f5b44a", x, y - 0.02, 0.055); strich(q, "#7a3fa0", 0.018, x - 0.09, y + 0.06, x + 0.09, y + 0.06); }, (q, x, y) => { vieleck(q, "#0b6446", x - 0.09, y + 0.05, x - 0.03, y - 0.06, x + 0.03, y + 0.05); vieleck(q, "#2f8f63", x - 0.02, y + 0.05, x + 0.04, y - 0.04, x + 0.09, y + 0.05); },
-    (q, x, y) => { kreis(q, "#e05a94", x, y - 0.05, 0.025); vieleck(q, "#e05a94", x, y - 0.03, x + 0.06, y + 0.06, x - 0.06, y + 0.06); }, (q, x, y) => { vieleck(q, "#d9a441", x - 0.06, y - 0.06, x + 0.06, y - 0.06, x, y + 0.02); strich(q, "#d9a441", 0.014, x, y, x, y + 0.07, x - 0.03, y + 0.07, x + 0.03, y + 0.07); },
-  ];
-  function stockMalen(q, i) {
-    const H = HAUS, f = FARBE[i], [w1, w2] = WAND[i], dunkelT = i === 7 || i === 4 || i === 5, putz = "#ecd9b8";
-    // Rohbau, dann die Fassade links
-    kasten(q, "#7d8299", H.treppe, -0.9, H.gang - H.treppe + 0.02, 1.01);
-    kasten(q, verlauf(q, H.links, 0, H.treppe, 0, "#f3e3c6", putz, "#d9c19b"), H.links, -0.9, H.treppe - H.links, 1); kasten(q, f, H.links, -0.02, H.treppe - H.links, 0.07); kasten(q, "rgba(60,30,40,.18)", H.links, 0.05, H.treppe - H.links, 0.02); for (let y = -0.82; y < 0; y += 0.09) kasten(q, "rgba(120,80,40,.06)", H.links, y, H.treppe - H.links, 0.012);
-    for (const x of [-4.22, -3.56]) { kasten(q, "#fff8ea", x - 0.05, -0.74, 0.44, 0.56); kasten(q, "#5f7ba4", x, -0.7, 0.34, 0.48); vieleck(q, "rgba(255,255,255,.28)", x, -0.3, x + 0.2, -0.7, x + 0.3, -0.7, x, -0.12 - 0.1); kasten(q, heller(f, 0.1), x, -0.7, 0.07, 0.48); kasten(q, heller(f, 0.1), x + 0.27, -0.7, 0.07, 0.48); strich(q, "#fff8ea", 0.02, x + 0.17, -0.7, x + 0.17, -0.22); strich(q, "#fff8ea", 0.02, x, -0.48, x + 0.34, -0.48); kasten(q, "#d9c19b", x - 0.07, -0.19, 0.48, 0.035); if ((i + (x < -4 ? 0 : 1)) % 2) { kasten(q, "#a8563a", x - 0.03, -0.25, 0.4, 0.07, 0.01); for (let k = 0; k < 6; k += 1) kreis(q, k % 2 ? "#e0607a" : "#4f9a58", x + 0.02 + k * 0.06, -0.27 - (k % 3) * 0.012, 0.032); } }
-    // Treppenhaus
-    kasten(q, verlauf(q, H.treppe, 0, H.gang, 0, "#8d93a8", "#a9aec0"), H.treppe, -0.9, H.gang - H.treppe, 0.9); kasten(q, "#b9e0ee", H.treppe + 0.2, -0.8, 0.12, 0.2);
-    const stufen = (x0, y0, x1, y1, n, c) => { q.fillStyle = c; q.beginPath(); q.moveTo(x0, y0); for (let k = 1; k <= n; k += 1) { const u = k / n, v = (k - 1) / n; q.lineTo(lerp(x0, x1, v), lerp(y0, y1, u)); q.lineTo(lerp(x0, x1, u), lerp(y0, y1, u)); } q.lineTo(x1, y1 + 0.08); q.lineTo(x0, y0 + 0.06); q.closePath(); q.fill(); };
-    stufen(H.treppe + 0.09, -0.5, H.gang - 0.08, -1, 6, "#6c7289"); stufen(H.gang - 0.07, 0, H.treppe + 0.09, -0.5, 6, "#dcdfe8"); kasten(q, "#c5c9d6", H.treppe, -0.5, 0.1, 0.05); strich(q, "#4b5068", 0.014, H.gang - 0.07, -0.2, H.treppe + 0.1, -0.69);
-    // Gang: Wand mit Muster, Sockel, Lampe, Zimmertür, Bild
-    const x0 = H.gang, b = -H.schacht - H.gang, hell = i === 3 ? "rgba(120,165,160,.2)" : i === 0 ? "rgba(190,120,0,.2)" : dunkelT ? "rgba(255,255,255,.13)" : "rgba(255,255,255,.2)";
-    kasten(q, verlauf(q, 0, -0.9, 0, 0, w1, w2), x0, -0.9, b, 0.9); q.save(); q.beginPath(); q.rect(x0, -0.9, b, 0.62); q.clip(); muster(q, MUSTER[i], x0, -0.9, b, 0.62, 0.15, hell); q.restore();
-    const sockel = i === 3 ? "#c9dbd6" : dunkelT ? heller(f, 0.2) : dunkler(f, 0.24); kasten(q, sockel, x0, -0.28, b, 0.28); kasten(q, i === 3 ? "#eef5f2" : heller(sockel, 0.35), x0, -0.3, b, 0.028); for (let x = x0 + 0.06; x < -0.9; x += 0.24) { q.strokeStyle = "rgba(0,0,0,.13)"; q.lineWidth = 0.012; rund(q, x, -0.235, 0.18, 0.17, 0.01); q.stroke(); }
-    kasten(q, heller(f, 0.45), -2.3, -0.68, 0.36, 0.68, 0.01); kasten(q, i === 3 ? "#7fb3ac" : dunkler(f, dunkelT ? 0.35 : 0.42), -2.27, -0.65, 0.3, 0.65); kasten(q, "rgba(255,255,255,.1)", -2.23, -0.6, 0.22, 0.24); kasten(q, "rgba(0,0,0,.14)", -2.23, -0.31, 0.22, 0.24); kreis(q, MESSING, -2.01, -0.32, 0.018);
-    bild(q, -1.74, -0.74, 0.27, 0.24, MESSING, (x, y) => GANGBILD[i](q, x, y)); kasten(q, MESSING, -1.16, -0.72, 0.05, 0.05); vieleck(q, "#fff1c4", -1.2, -0.68, -1.07, -0.68, -1.1, -0.79, -1.17, -0.79);
-    // Zimmer
-    const z0 = H.schacht, zb = H.rechts - H.schacht; kasten(q, verlauf(q, 0, -0.9, 0, 0, heller(w1, 0.08), w2), z0, -0.9, zb, 0.9); q.save(); q.beginPath(); q.rect(z0, -0.9, zb, 0.9); q.clip(); muster(q, MUSTER[i], z0, -0.9, zb, 0.9, 0.2, hell); kasten(q, i === 3 ? "#a9c6c0" : dunkler(f, dunkelT ? 0.1 : 0.34), z0, -0.05, zb, 0.05); q.lineCap = "butt"; ZIMMER[i](q); q.restore();
-    // Decke wirft Schatten, Licht fällt von links oben
-    kasten(q, verlauf(q, 0, -0.9, 0, -0.72, "rgba(20,10,40,.3)", "rgba(20,10,40,0)"), x0, -0.9, b, 0.18); kasten(q, verlauf(q, 0, -0.9, 0, -0.72, "rgba(20,10,40,.26)", "rgba(20,10,40,0)"), z0, -0.9, zb, 0.18); kasten(q, verlauf(q, H.rechts - 0.5, 0, H.rechts, 0, "rgba(20,10,40,0)", "rgba(20,10,40,.28)"), H.rechts - 0.5, -0.9, 0.5, 0.9);
-    // Schacht
-    kasten(q, verlauf(q, -H.schacht, 0, H.schacht, 0, "#15131f", "#2b2839", "#15131f"), -H.schacht, -0.9, 2 * H.schacht, 1); for (const x of [-0.69, 0.66]) kasten(q, "#4a475c", x, -0.9, 0.03, 1); for (let y = -0.8; y < 0.1; y += 0.22) kasten(q, "rgba(120,116,150,.16)", -0.66, y, 1.32, 0.012);
-    // Platte, Aussenmauer
-    const platte = (a, c) => { kasten(q, verlauf(q, 0, 0, 0, 0.1, "#efe4d3", "#a5968a"), a, 0, c - a, 0.1); kasten(q, f, a, 0, c - a, 0.026); kasten(q, "rgba(30,16,40,.28)", a, 0.088, c - a, 0.012); }; platte(H.gang, -H.schacht); platte(H.schacht, H.rechts + 0.1); kasten(q, "#8d93a8", H.treppe, 0, H.gang - H.treppe - 0.08, 0.05);
-    kasten(q, verlauf(q, H.rechts, 0, H.rechts + 0.1, 0, "#f3e3c6", "#c2a67f"), H.rechts, -0.9, 0.1, 1); kasten(q, "#e6d4b4", H.treppe - 0.05, -0.9, 0.06, 1); kasten(q, "#d8cbb4", H.gang - 0.03, -0.9, 0.05, 0.14); kasten(q, "rgba(30,16,40,.25)", H.gang - 0.02, -0.76, 0.03, 0.76);
-    // Kanten des Schachts
-    kasten(q, "#cfc6bb", -H.schacht - 0.05, -0.9, 0.05, 0.14); kasten(q, "#cfc6bb", H.schacht, -0.9, 0.05, 0.14); kasten(q, "#dcd3c6", -H.schacht - 0.05, -0.36, 0.03, 0.08, 0.008);
-  }
-  // Das Dach: Brüstung, Maschinenraum mit dem Rad, Wassertank, Antenne
-  function dachMalen(q) {
-    const a = HAUS.links - 0.06, b = HAUS.rechts + 0.16; kasten(q, verlauf(q, 0, 0, 0, 0.1, "#d7c9b2", "#a08d78"), a, 0, b - a, 0.1); kasten(q, "#f3e6cd", a - 0.03, -0.17, 0.12, 0.17); kasten(q, "#f3e6cd", b - 0.09, -0.17, 0.12, 0.17); kasten(q, "#e6d4b4", a, -0.1, b - a, 0.1); kasten(q, "#fbf2de", a - 0.03, -0.13, b - a + 0.06, 0.04); for (let x = a + 0.2; x < b - 0.1; x += 0.3) kasten(q, "rgba(120,80,50,.16)", x, -0.08, 0.16, 0.06);
-    // Maschinenraum
-    kasten(q, verlauf(q, -0.66, 0, 0.66, 0, "#c65a3d", "#a8452f"), -0.64, -0.6, 1.28, 0.5); for (let r = 0; r < 6; r += 1) for (let k = 0; k < 7; k += 1) kasten(q, "rgba(255,220,190,.13)", -0.62 + k * 0.184 + (r % 2) * 0.09, -0.58 + r * 0.082, 0.15, 0.006); vieleck(q, "#4b5068", -0.74, -0.58, -0.6, -0.72, 0.6, -0.72, 0.74, -0.58); kasten(q, "#62688a", -0.74, -0.6, 1.48, 0.035); kreis(q, "#f3e6cd", 0, -0.36, 0.2); kreis(q, "#241f30", 0, -0.36, 0.175);
-    // Wassertank, Lüftung, Antenne, Kamine
-    for (const x of [-2.5, -2.1]) strich(q, "#5a5f78", 0.03, x, -0.1, x + 0.04, -0.34); strich(q, "#5a5f78", 0.02, -2.5, -0.12, -2.06, -0.32); kasten(q, verlauf(q, -2.6, 0, -1.98, 0, "#b98a5c", "#8a6240"), -2.58, -0.8, 0.6, 0.48, 0.02); for (let k = 0; k < 3; k += 1) kasten(q, "#5d4230", -2.59, -0.72 + k * 0.15, 0.62, 0.02); vieleck(q, "#7a4f3a", -2.64, -0.79, -2.28, -1.02, -1.92, -0.79);
-    kasten(q, "#a9b0c2", 1.2, -0.36, 0.5, 0.26, 0.015); for (let k = 0; k < 4; k += 1) kasten(q, "#767d95", 1.25, -0.32 + k * 0.05, 0.4, 0.02); kasten(q, "#c65a3d", 2.1, -0.52, 0.2, 0.42); kasten(q, "#8c3a28", 2.07, -0.55, 0.26, 0.05); kasten(q, "#e0a070", 2.13, -0.62, 0.05, 0.08); kasten(q, "#e0a070", 2.22, -0.62, 0.05, 0.08);
-    strich(q, "#4b5068", 0.018, 2.9, -0.1, 2.9, -0.9); for (const y of [-0.86, -0.78, -0.7]) strich(q, "#4b5068", 0.014, 2.9 - 0.13 + (y + 0.86), y, 2.9 + 0.13 - (y + 0.86), y); strich(q, "#4b5068", 0.02, -1.5, -0.1, -1.5, -0.3); kreis(q, "#e9ecf2", -1.44, -0.34, 0.1, 0.12); kreis(q, "#c5cad8", -1.42, -0.34, 0.07, 0.09); strich(q, "#4b5068", 0.012, -1.42, -0.34, -1.3, -0.38);
-    strich(q, "#4b5068", 0.02, -4.2, -0.1, -4.2, -0.5); strich(q, "#4b5068", 0.02, -3.3, -0.1, -3.3, -0.5); q.strokeStyle = "#e9ecf2"; q.lineWidth = 0.008; q.beginPath(); q.moveTo(-4.2, -0.48); q.quadraticCurveTo(-3.75, -0.4, -3.3, -0.48); q.stroke(); [["#3f8fe8", -4.05], ["#fff", -3.83], ["#ee4b2b", -3.62], ["#f283b6", -3.43]].forEach(([f, x], k) => { kasten(q, f, x, -0.445 + (k === 1 || k === 2 ? 0.012 : 0), 0.13, 0.17, 0.01); });
-  }
-  const STOCKBILD = [], RAND_O = 0.9, DACH_H = 1.1;
+  const STOCKBILD = [], RAND_O = 0.9, DACH_H = 1.16;
   // Ein Stockbild im gewünschten Massstab; ändert sich der, wird je Bild höchstens
   // eines neu gemalt. Oben und unten steht ein Rand von drei Bildpunkten über
   // (die äusserste Zeile noch einmal): So klafft zwischen zwei Stöcken nie ein Spalt.
@@ -624,21 +585,27 @@
   function stockBild(i, ziel) {
     let b = STOCKBILD[i]; if (b && (Math.abs(b.s - ziel) < 0.5 || neuGemalt)) return b; if (b) neuGemalt = true;
     const x0 = Math.max(HAUS.links - 0.12, view.x0 - 0.7), x1 = Math.min(HAUS.rechts + 0.22, view.x1 + 1.6), dach = i === "dach", hoch = dach ? DACH_H : 1, p = ziel * view.dpr, h = Math.max(1, Math.round(hoch * p)), c = leinwand((x1 - x0) * p, h + 6), w = c.width, q = c.getContext("2d");
-    q.setTransform(w / (x1 - x0), 0, 0, h / hoch, (-x0 * w) / (x1 - x0), 3 + ((dach ? DACH_H - 0.1 : RAND_O) * h) / hoch); if (dach) dachMalen(q); else stockMalen(q, i); q.setTransform(1, 0, 0, 1, 0, 0);
+    q.setTransform(w / (x1 - x0), 0, 0, h / hoch, (-x0 * w) / (x1 - x0), 3 + ((dach ? DACH_H - 0.1 : RAND_O) * h) / hoch); stockMalen(q, i, w / (x1 - x0), h / hoch); q.setTransform(1, 0, 0, 1, 0, 0);
     q.drawImage(c, 0, h + 1, w, 1, 0, h + 2, w, 4); if (!dach) q.drawImage(c, 0, 4, w, 1, 0, 0, w, 4);
     b = STOCKBILD[i] = { c, s: ziel, x0, x1, hoch, h, w, nacht: null, N: 0 }; return b;
   }
-  // Nachts wird das Zimmer dunkler, die Lampen leuchten, und in der Fassade brennt
-  // Licht: aus dem Tagbild gerechnet, je Bild höchstens ein Stock.
+  // Nachts wird alles blau, nur die Zimmer bleiben warm, die Lampen leuchten, und
+  // in der Fassade brennt Licht: aus dem Tagbild gerechnet, je Bild höchstens ein Stock.
   function beleuchtet(b, i, N) {
-    if (b.nacht && (Math.abs(b.N - N) < 0.07 || neuBeleuchtet)) return b.nacht; if (b.nacht) neuBeleuchtet = true; const c = b.nacht || leinwand(b.w, b.h + 6), q = c.getContext("2d"), L = lampenschein(), kx = b.w / (b.x1 - b.x0); b.nacht = c; b.N = N;
-    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "copy"; q.drawImage(b.c, 0, 0); q.globalCompositeOperation = "source-atop"; q.fillStyle = `rgba(16,14,58,${0.34 * N})`; q.fillRect(0, 0, b.w, b.h + 6);
-    q.setTransform(kx, 0, 0, b.h, -b.x0 * kx, 3 + RAND_O * b.h); q.globalCompositeOperation = "source-over"; for (const x of [-4.22, -3.56]) { if ((i * 3 + (x < -4 ? 1 : 0)) % 4 === 0) continue; q.globalAlpha = N * 0.92; kasten(q, "#ffd27a", x + 0.07, -0.7, 0.2, 0.48); kasten(q, "rgba(120,70,30,.5)", x + 0.16, -0.7, 0.02, 0.48); kasten(q, "rgba(120,70,30,.5)", x + 0.07, -0.49, 0.2, 0.02); }
-    q.globalCompositeOperation = "lighter"; q.globalAlpha = 0.62 * N; q.drawImage(L, -2.43, -0.97, 2.6, 0.95); q.drawImage(L, 0.4, -0.97, 3, 0.95); q.globalAlpha = 1; q.globalCompositeOperation = "source-over"; return c;
+    if (b.nacht && (Math.abs(b.N - N) < 0.07 || neuBeleuchtet)) return b.nacht; if (b.nacht) neuBeleuchtet = true; const c = b.nacht || leinwand(b.w, b.h + 6), q = c.getContext("2d"), L = lampenschein(), kx = b.w / (b.x1 - b.x0), dach = i === "dach", F = BILD.get("fenster"); b.nacht = c; b.N = N;
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "copy"; q.drawImage(b.c, 0, 0); q.globalCompositeOperation = "multiply"; q.fillStyle = misch("#ffffff", "#6a70b6", N);
+    if (dach) q.fillRect(0, 0, b.w, b.h + 6);
+    else {
+      q.setTransform(kx, 0, 0, b.h, -b.x0 * kx, 3 + RAND_O * b.h); q.fillRect(-6, -1, 6 + HAUS.gang, 1.2); q.fillRect(-HAUS.schacht, -1, 2 * HAUS.schacht, 1.2); q.fillRect(HAUS.rechts, -1, 2, 1.2); q.fillStyle = misch("#ffffff", "#c9add0", N); q.fillRect(HAUS.gang, -1, -HAUS.schacht - HAUS.gang, 1.2); q.fillRect(HAUS.schacht, -1, HAUS.rechts - HAUS.schacht, 1.2);
+      q.save(); q.globalCompositeOperation = "lighter"; q.globalAlpha = 0.5 * N; q.beginPath(); q.rect(HAUS.gang, -RAND_O, -HAUS.schacht - HAUS.gang, 1); q.rect(HAUS.schacht, -RAND_O, HAUS.rechts - HAUS.schacht, 1); q.clip(); q.drawImage(L, -2.43, -0.97, 2.6, 0.95); q.drawImage(L, 0.4, -0.97, 3, 0.95); q.restore();
+    }
+    q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "destination-in"; q.drawImage(b.c, 0, 0); q.globalCompositeOperation = "source-over";
+    if (F && !dach) { const p = F.naturalHeight / K.STOECKE, w = F.naturalWidth / 2; q.setTransform(kx, 0, 0, b.h, -b.x0 * kx, 3 + RAND_O * b.h); q.imageSmoothingQuality = "high"; q.globalAlpha = Math.min(1, N * 1.1); for (let k = 0; k < 2; k += 1) if ((i * 3 + 1 - k) % 4) q.drawImage(F, k * w, i * p, w, p, HAUS_X + (90 + k * 150) / 256, -RAND_O, 150 / 256, 1); q.globalAlpha = 1; q.setTransform(1, 0, 0, 1, 0, 0); }
+    return c;
   }
   let schein = null; function lampenschein() { if (schein) return schein; schein = leinwand(128, 64); const q = schein.getContext("2d"); q.scale(1, 0.5); const v = q.createRadialGradient(64, 42, 2, 64, 42, 64); v.addColorStop(0, "rgba(255,214,140,.85)"); v.addColorStop(0.4, "rgba(255,180,90,.34)"); v.addColorStop(1, "rgba(255,160,70,0)"); q.fillStyle = v; q.fillRect(0, 0, 128, 128); return schein; }
   function legeStock(i, x, y, ziel, ruhig) {
-    const b = stockBild(i, ziel), N = licht.nacht, c = N > 0.02 && i !== "dach" ? beleuchtet(b, i, N) : b.c, [px, py] = zuBild(b.x0 + x, y + (i === "dach" ? DACH_H - 0.1 : RAND_O)), d = view.dpr;
+    const b = stockBild(i, ziel), N = licht.nacht, c = N > 0.02 ? beleuchtet(b, i, N) : b.c, [px, py] = zuBild(b.x0 + x, y + (i === "dach" ? DACH_H - 0.1 : RAND_O)), d = view.dpr;
     // Steht das Bild still, liegt jeder Stock genau auf den Bildpunkten: scharf und schnell.
     if (ruhig && Math.abs(view.s - b.s) < 0.02) { g.drawImage(c, Math.round(px * d) / d, Math.round(py * d - 3) / d, b.w / d, (b.h + 6) / d); return; }
     const k = (b.hoch * view.s) / b.h; g.drawImage(c, px, py - 3 * k, (b.x1 - b.x0) * view.s, (b.h + 6) * k);
@@ -650,7 +617,7 @@
   const TEILE = [], TEIL_MAX = 260; for (let i = 0; i < TEIL_MAX; i += 1) TEILE.push({ leben: 0 }); let teilZ = 0;
   function teil(x, y, vx, vy, leben, r, farbe, o = {}) {
     if (state.stumm) return; const p = TEILE[teilZ]; teilZ = (teilZ + 1) % TEIL_MAX;
-    p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.leben = leben; p.r = r; p.f = farbe; p.fall = o.fall || 0; p.bremse = o.bremse ?? 1.5; p.eckig = Boolean(o.eckig); p.w = o.w || 0; p.wd = o.wd || 0;
+    p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.leben = leben; p.r = r; p.f = farbe; p.fall = o.fall || 0; p.bremse = o.bremse ?? 1.5; p.eckig = Boolean(o.eckig); p.rand = Boolean(o.rand); p.w = o.w || 0; p.wd = o.wd || 0;
   }
   function funken(x, y, n, tempo, farbe, o = {}) { const m = ruhig() ? n * 0.4 : n; for (let i = 0; i < m; i += 1) { const w = Math.random() * TAU, t = tempo * (0.3 + Math.random()); teil(x, y, Math.cos(w) * t, Math.sin(w) * t, (o.leben || 0.6) * zufallig(0.5, 1.2), (o.r || 0.08) * zufallig(0.6, 1.3), farbe, o); } }
 
@@ -662,115 +629,67 @@
   function maleTeile() {
     for (const p of TEILE) if (p.leben > 0) {
       const [x, y] = zuBild(p.x, p.y), r = Math.max(0.5, p.r * view.s * Math.min(1, p.leben / p.max * 1.6)); g.globalAlpha = Math.min(1, p.leben / p.max * 2); g.fillStyle = p.f;
-      if (p.eckig) { g.save(); g.translate(x, y); g.rotate(p.w); g.fillRect(-r, -r * 0.6, 2 * r, 1.2 * r); g.restore(); } else { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+      if (p.eckig) { g.save(); g.translate(x, y); g.rotate(p.w); g.fillStyle = TUSCHE; const e = Math.max(0.7, r * 0.2); g.fillRect(-r - e, -r * 0.6 - e, 2 * (r + e), 1.2 * r + 2 * e); g.fillStyle = p.f; g.fillRect(-r, -r * 0.6, 2 * r, 1.2 * r); g.restore(); }
+      else if (p.rand) { const e = Math.max(0.8, view.s * 0.011); for (const [f, m] of [[TUSCHE, e], [p.f, 0]]) { kreis(g, f, x - r * 0.75, y + r * 0.2, r * 0.72 + m); kreis(g, f, x + r * 0.7, y + r * 0.15, r * 0.66 + m); kreis(g, f, x, y - r * 0.25, r * 0.9 + m); } } else kreis(g, p.f, x, y, r);
     }
     g.globalAlpha = 1;
   }
   let schrift = ""; const schriftArt = () => (schrift ||= getComputedStyle(host).fontFamily || "system-ui, sans-serif");
   // Was dieser Halt schon eingebracht hat: eine Zahl an der Tür, die mit jedem wächst, der aussteigt
   function maleZahlen() {
-    const q = fuhre; if (!q) return; const s = view.s, gr = Math.max(s * (0.26 + 0.035 * Math.min(7, q.nr)), 16 + 1.6 * q.nr) * (1 + 0.45 * Math.max(0, 1 - q.t / 0.13)), [x, y] = zuBild(1.18, q.f + 0.84 + 0.24 * weich((q.t - 0.45) / 0.8)), text = `+${q.summe}`;
-    g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.globalAlpha = clamp((1.25 - q.t) * 3, 0, 1); g.font = `800 ${Math.round(gr)}px ${schriftArt()}`; g.lineWidth = gr * 0.2; g.strokeStyle = "rgba(24,12,38,.82)"; g.strokeText(text, Math.min(x, view.cssW - gr), y); g.fillStyle = q.nr >= 4 ? "#ffd769" : "#fff"; g.fillText(text, Math.min(x, view.cssW - gr), y); g.globalAlpha = 1;
+    const q = fuhre; if (!q) return; const s = view.s, gr = Math.max(s * (0.25 + 0.032 * Math.min(7, q.nr)), 16 + 1.6 * q.nr), pop = 1 + 0.45 * Math.max(0, 1 - q.t / 0.13), [x, y] = zuBild(1.24, q.f + (q.nr >= 4 ? 1 : q.nr >= 2 ? 0.88 : 0.74) + 0.2 * weich((q.t - 0.45) / 0.8)), text = `+${q.summe}`, knall = q.nr >= 4 ? "knall" : q.nr >= 2 ? "zack" : "", b = gr * (1.6 + 0.52 * text.length);
+    g.save(); g.globalAlpha = clamp((1.25 - q.t) * 3, 0, 1); g.translate(Math.min(x, view.cssW - b * 0.42), Math.max(y, view.oben + gr * 0.9)); g.rotate(-0.08); g.scale(pop, pop); if (knall) { const k = ding(knall, 1, Math.round(s * 1.5)); lege(k, 0, k.y / k.p * b / 2, b); }
+    g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.font = `900 ${Math.round(gr)}px ${schriftArt()}`; g.lineWidth = gr * (knall ? 0.17 : 0.24); g.strokeStyle = TUSCHE; g.strokeText(text, 0, 0); g.fillStyle = q.nr >= 4 ? "#ff4a2e" : q.nr >= 2 ? "#ffc928" : "#fff"; g.fillText(text, 0, 0); g.restore();
   }
   const ruck = (k) => { if (!ruhig() && !state.stumm) state.ruck = Math.max(state.ruck, k); };
 
   // ---------------------------------------------------------------------------
   // Die Leute
   // ---------------------------------------------------------------------------
-  // Jeder hat ein Aussehen (24 gibt es) und trägt die Farbe seines Ziels. Kopf
-  // und Rumpf sind je einmal gemalt, Arme, Beine und Gesicht bewegen sich.
-  const HAUT = ["#f6cfae", "#eab98f", "#c98a5e", "#8f5a3a", "#5e3a28"], HAAR = ["#2a1c18", "#5a3522", "#a8662e", "#e0b25a", "#8c8f9a", "#c4502e", "#3a2a3e"], HOSE = ["#3a4058", "#5c4c44", "#2b2a36", "#6c7084", "#4a5a5c"];
-  // frisur: 0 kurz, 1 Scheitel, 2 Glatze, 3 Bob, 4 lang, 5 Dutt, 6 Rossschwanz, 7 Locken, 8 struppig, 9 Hut, 10 Mütze
-  const LOOKS = [
-    [0, 1, 0, 1, 1, 0], [1, 0, 2, 4, 2, 0], [0, 3, 0, 7, 0, 1], [1, 1, 3, 5, 2, 1], [0, 0, 4, 2, 1, 1], [1, 4, 0, 7, 2, 0], [0, 2, 0, 9, 1, 0], [1, 0, 5, 3, 0, 0], [0, 1, 2, 8, 3, 0], [1, 3, 0, 6, 3, 0], [0, 0, 3, 0, 1, 2], [1, 2, 6, 4, 2, 1],
-    [0, 4, 0, 0, 3, 0], [1, 1, 4, 3, 1, 1], [0, 0, 1, 10, 3, 0], [1, 0, 1, 6, 0, 0], [0, 2, 4, 2, 1, 2], [1, 2, 0, 5, 2, 0], [0, 1, 5, 1, 0, 1], [1, 3, 6, 9, 2, 0], [0, 0, 2, 7, 0, 2], [1, 1, 2, 4, 3, 0], [0, 3, 0, 10, 0, 0], [1, 0, 0, 3, 2, 1],
-  ].map(([frau, haut, haar, frisur, leib, extra], i) => ({ nr: i, frau: frau === 1, haut: HAUT[haut], haar: HAAR[haar], frisur, leib, brille: extra === 1, bart: extra === 2, hose: HOSE[(i * 7) % 5], gross: 0.93 + ((i * 5) % 8) * 0.02, tasche: i % 3 === 0 ? (i % 2 ? "mappe" : "sack") : "" }));
-  const CHEFIN = { nr: 24, frau: true, haut: HAUT[1], haar: "#e9e6ea", frisur: 5, leib: 4, brille: true, hose: HOSE[2], gross: 1.09, tasche: "mappe", chef: true };
-  const JUNG = LOOKS.filter((L) => !L.bart && L.frisur !== 2 && L.frisur !== 9 && L.haar !== HAAR[4] && L.leib !== 1).map((L) => L.nr);
-  const lookVon = (p) => (p.art === "chefin" ? CHEFIN : p.art === "kind" ? LOOKS[JUNG[p.wer % JUNG.length]] : LOOKS[p.wer % 24]);
-  // Der Kopf, nach rechts schauend, Radius 1 um den Nullpunkt
-  function kopfMalen(q, L) {
-    const h = L.haar, d = dunkler(h, 0.25), F = L.frisur; q.lineJoin = "round";
-    const fleck = (f, ...p) => { q.fillStyle = f; q.beginPath(); q.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 4) q.quadraticCurveTo(p[i], p[i + 1], p[i + 2], p[i + 3]); q.fill(); };
-    if (F === 4) fleck(d, 0.2, -1.05, -1.5, -1.1, -1.2, 0.6, -1.3, 1.5, -0.7, 1.45, 0, 1.4, 0.05, 0.2); if (F === 3) fleck(d, 0.2, -1.1, -1.5, -1, -1.15, 0.5, -1, 0.95, -0.3, 0.85, 0.1, 0.4, 0, -0.2);
-    if (F === 5) { kreis(q, d, -0.75, -1.0, 0.5); kreis(q, h, -0.7, -1.05, 0.42); } if (F === 6) fleck(d, -0.6, -0.7, -1.9, -0.9, -1.75, 0.4, -1.5, 0.9, -1.3, 0.3, -1.35, -0.3, -0.6, -0.2);
-    if (F === 7) for (let i = 0; i < 9; i += 1) { const w = -2.9 + i * 0.37; kreis(q, i % 2 ? h : d, Math.cos(w - 0.5) * 0.95 - 0.12, Math.sin(w - 0.5) * 0.95 - 0.1, 0.48); }
-    kreis(q, "rgba(24,14,40,.5)", 0.04, 0.05, 1.0, 1.06); kreis(q, L.haut, 0.04, 0.05, 0.93, 1); q.save(); q.beginPath(); q.ellipse(0.04, 0.05, 0.93, 1, 0, 0, TAU); q.clip(); kreis(q, "rgba(90,30,40,.16)", -0.6, 0.5, 0.95, 1.1); kreis(q, "rgba(255,120,100,.22)", 0.52, 0.42, 0.24, 0.17); q.restore();
-    kreis(q, L.haut, 1.0, 0.16, 0.17, 0.14); kreis(q, dunkler(L.haut, 0.16), -0.28, 0.16, 0.17, 0.22);
-    if (L.bart) fleck(h, -0.5, 0.25, -0.5, 1.15, 0.2, 1.16, 1.0, 1.1, 0.95, 0.42, 0.7, 0.62, 0.45, 0.4, 0.1, 0.62, -0.25, 0.3, -0.4, 0.1, -0.5, 0.25);
-    if (F === 0 || F === 8) { fleck(h, -0.95, 0.35, -1.3, -1.15, 0.1, -1.12, 1.05, -1.1, 0.92, -0.35, 0.5, -0.65, 0.05, -0.55, -0.35, -0.5, -0.45, 0.05, -0.6, 0.4, -0.95, 0.35); if (F === 8) for (let i = 0; i < 6; i += 1) vieleck(q, h, -0.8 + i * 0.3, -0.72, -0.66 + i * 0.32, -1.42 + Math.abs(i - 2.5) * 0.08, -0.45 + i * 0.3, -0.75); }
-    if (F === 1) { fleck(h, -0.95, 0.35, -1.35, -1.25, 0.2, -1.2, 1.35, -1.15, 0.98, -0.3, 0.6, -0.8, -0.2, -0.7, -0.5, -0.5, -0.5, 0.1, -0.7, 0.4, -0.95, 0.35); strich(q, d, 0.06, -0.25, -0.72, 0.35, -1.08); }
-    if (F === 2) fleck(h, -0.9, 0.5, -1.25, -0.2, -0.82, -0.45, -0.5, -0.35, -0.5, 0.15, -0.6, 0.5, -0.9, 0.5);
-    if (F >= 3 && F <= 6) fleck(h, -0.95, 0.3, -1.25, -1.2, 0.15, -1.16, 1.1, -1.1, 0.95, -0.25, 0.75, -0.62, 0.3, -0.72, -0.25, -0.4, -0.45, 0.2, -0.7, 0.45, -0.95, 0.3); if (F === 7) fleck(h, -0.85, 0.1, -1.1, -1, 0.1, -1.1, 1, -1.05, 0.9, -0.4, 0.3, -0.7, -0.4, -0.35, -0.6, 0, -0.85, 0.1);
-    if (F === 9) { kreis(q, "#4a3a34", 0, -0.55, 1.45, 0.2); kasten(q, "#5d4a42", -0.82, -1.32, 1.62, 0.78, 0.26); kasten(q, "#2d2230", -0.82, -0.8, 1.62, 0.2); fleck(h, -0.95, 0.35, -1.1, -0.3, -0.85, -0.45, -0.55, -0.45, -0.5, 0.1, -0.7, 0.4, -0.95, 0.35); }
-    if (F === 10) { q.fillStyle = "#6b6f86"; q.beginPath(); q.ellipse(-0.02, -0.42, 1.03, 0.86, 0, Math.PI, 0); q.fill(); kasten(q, "#858aa4", -1.07, -0.56, 2.12, 0.28, 0.12); kreis(q, "#c9cddd", -0.05, -1.3, 0.24); }
-    if (L.brille) { q.strokeStyle = L.chef ? "#1b1526" : "#2d2636"; q.lineWidth = 0.12; for (const x of [0.28, 0.8]) { q.beginPath(); q.ellipse(x, 0, 0.25, 0.23, 0, 0, TAU); q.fillStyle = L.chef ? "#1b1526" : "rgba(220,240,255,.45)"; q.fill(); q.stroke(); } strich(q, "#2d2636", 0.09, 0.05, -0.02, -0.3, 0.05); }
-    if (L.chef) { kreis(q, MESSING, -0.28, 0.48, 0.13); }
-  }
-  // Der Rumpf in der Farbe eines Stocks: 0 Pulli, 1 Mantel (rund), 2 Kleid, 3 Jacke, 4 Blazer. In Körpergrössen, Füsse bei 0
-  function rumpfMalen(q, farbe, leib, d) {
-    const f = FARBE[farbe], dunkelT = farbe === 7 || farbe === 4 || farbe === 5, P = new Path2D(); const [o, m, u, b] = [[0.15, 0.15, 0.145, -0.29], [0.16, 0.215, 0.2, -0.24], [0.13, 0.11, 0.225, -0.22], [0.16, 0.155, 0.155, -0.3], [0.185, 0.14, 0.165, -0.3]][leib];
-    P.moveTo(-o * 0.72, -0.685); P.quadraticCurveTo(-o * 1.08, -0.675, -o * 1.08, -0.6); P.quadraticCurveTo(-m, -0.45, -u, b); P.quadraticCurveTo(0, b + 0.03, u, b); P.quadraticCurveTo(m, -0.45, o * 1.08, -0.6); P.quadraticCurveTo(o * 1.08, -0.675, o * 0.72, -0.685); P.closePath();
-    q.lineJoin = "round"; q.lineWidth = 0.034; q.strokeStyle = dunkelT ? "rgba(255,236,210,.5)" : "rgba(28,14,44,.62)"; q.stroke(P); q.fillStyle = f; q.fill(P); q.save(); q.clip(P);
-    muster(q, MUSTER[farbe], -0.3, -0.72, 0.6, 0.56, 0.085, farbe === 7 ? "#f2c765" : farbe === 6 ? "rgba(190,40,100,.55)" : dunkelT ? "rgba(255,255,255,.5)" : "rgba(255,255,255,.55)"); if (farbe === 3) { q.fillStyle = "#5fb5ab"; for (let i = 0; i < 4; i += 1) q.fillRect(0.02, -0.56 + i * 0.075, 0.022, 0.022); strich(q, "#5fb5ab", 0.014, 0.055, -0.68, 0.055, b + 0.02); }
-    kasten(q, verlauf(q, -0.25, 0, 0.25, 0, "rgba(20,8,40,.34)", "rgba(20,8,40,.05)", "rgba(255,255,255,.16)"), -0.3, -0.72, 0.6, 0.56);
-    if (leib === 1 || leib === 4) { strich(q, "rgba(20,8,40,.35)", 0.014, 0.05, -0.68, 0.06, b + 0.02); for (let i = 0; i < 3; i += 1) kreis(q, "rgba(20,8,40,.5)", 0.095, -0.53 + i * 0.09, 0.013); } if (leib === 2) kasten(q, "rgba(20,8,40,.28)", -0.2, -0.47, 0.4, 0.035); if (leib === 3) kasten(q, "rgba(20,8,40,.25)", -0.2, b - 0.03, 0.4, 0.04);
-    q.restore(); if (leib === 4) { vieleck(q, "#fff", -0.02, -0.69, 0.1, -0.69, 0.05, -0.56); for (let i = 0; i < 4; i += 1) kreis(q, "#fff", -0.03 + i * 0.045, -0.67 + Math.sin(i) * 0.012, 0.017); } else vieleck(q, "rgba(255,255,255,.85)", -0.01, -0.69, 0.1, -0.69, 0.055, -0.62); void d;
-  }
-  let figurenS = 0; const KOEPFE = [], RUEMPFE = [], KOPF_R = 0.142, GROSS = 0.67;
-  // Köpfe und Rümpfe in der Grösse, in der sie gerade gebraucht werden
-  function figuren(ziel) {
-    if (figurenS && Math.abs(figurenS - ziel) < 0.5) return; figurenS = ziel; const p = ziel * view.dpr * GROSS * 1.1; RUEMPFE.length = 0;
-    [...LOOKS, CHEFIN].forEach((L, i) => { const r = Math.max(2, KOPF_R * p), c = leinwand(r * 4.4, r * 4.4), q = c.getContext("2d"); q.translate(c.width * 0.5, c.height * 0.5); q.scale(r, r); kopfMalen(q, L); KOEPFE[i] = { c, e: c.width / r }; });
-  }
-  function rumpf(farbe, leib) { const k = farbe * 5 + leib; if (RUEMPFE[k]) return RUEMPFE[k]; const p = figurenS * view.dpr * GROSS * 1.1, c = leinwand(0.62 * p, 0.6 * p), q = c.getContext("2d"); q.setTransform(p, 0, 0, p, 0.31 * p, 0.76 * p); rumpfMalen(q, farbe, leib, 1); return (RUEMPFE[k] = c); }
+  // Zwölf Erwachsene, die Chefin und zwei Schulkinder, und jeder trägt die Farbe
+  // und das Muster seines Ziels. Gezeichnet sind sie in zwölf Haltungen: steht ·
+  // schaut auf die Uhr (Chefin: telefoniert) · stemmt die Hände in die Hüften ·
+  // wirft rot vor Wut die Arme hoch · hämmert mit der Faust · jubelt · vier
+  // Schritte · schiebt (zwei Schritte).
+  const GROSS = 0.71, GR = [1.02, 0.98, 1, 0.93, 1.03, 0.97, 1.05, 0.98, 0.97, 0.94, 1.06, 0.97, 1.07, 0.74, 0.72], LOOKS = GR.map((gross, nr) => ({ nr, frau: nr % 2 === 1 || nr === 12, gross })), ERWACHSEN = 12, CHEFIN = LOOKS[12];
+  // Der Reihe nach sieht jeder anders aus als die Nächsten, die kommen.
+  const lookVon = (p) => (p.art === "chefin" ? CHEFIN : p.art === "kind" ? LOOKS[13 + (p.nr % 2)] : LOOKS[(p.nr * 5 + p.wer % 2) % ERWACHSEN]);
+  // Die Kleider: dieselben Farben wie die Wände, die dunklen etwas heller, damit Falten und Linien zu sehen sind
+  const KLEID = ["#ffc726", "#f4482a", "#3d90f2", "#f4faf1", "#8747cf", "#17946a", "#ff8dc2", "#39426e"], KLEIDMUSTER = ["", "rgba(255,255,255,.36)", "rgba(255,255,255,.55)", "", "rgba(255,255,255,.6)", "rgba(255,255,255,.5)", "rgba(200,40,110,.6)", "#ffce5c"];
+  let figurenS = 60; // so gross (CSS-Punkte je Einheit) werden die Figuren gerade gebraucht
+  const figur = (L, farbe, pose) => sprite(`f${L.nr}|${farbe}|${pose}`, figurenS * view.dpr, (p) => {
+    const i = pose * 6, F = FIGUR[L.nr], x = F[i], y = F[i + 1], w = F[i + 2], h = F[i + 3], k = p * GROSS * L.gross / LEUTE_PUNKTE, A = BILD.get("leute"), B = BILD.get("kleid"); if (!A || !B) return ersatz(farbe, k);
+    const c = klein(A, x, y, w, h, w * k, h * k), q = c.getContext("2d"), e = B.naturalWidth / A.naturalWidth, m = klein(B, x * e, y * e, w * e, h * e, c.width, c.height), z = m.getContext("2d");
+    z.globalCompositeOperation = "source-in"; z.fillStyle = KLEID[farbe]; z.fillRect(0, 0, c.width, c.height); if (KLEIDMUSTER[farbe]) { z.globalCompositeOperation = "source-atop"; muster(z, MUSTER[farbe], 0, 0, c.width, c.height, 21 * k, KLEIDMUSTER[farbe]); }
+    q.globalCompositeOperation = "multiply"; q.drawImage(m, 0, 0); return { c, x: F[i + 4] * k, y: F[i + 5] * k };
+  });
+  // Fehlen die Bilder (kein Netz), steht da wenigstens jemand in der richtigen Farbe.
+  function ersatz(farbe, k) { const c = leinwand(90 * k, 220 * k), q = c.getContext("2d"); q.scale(k, k); kasten(q, TUSCHE, 12, 66, 66, 150, 24); kasten(q, KLEID[farbe], 17, 71, 56, 140, 20); kreis(q, TUSCHE, 45, 38, 35); kreis(q, "#e8b48c", 45, 38, 30); return { c, x: 45 * k, y: 216 * k }; }
 
-  // Ein Glied mit Gelenk: von a über das Knie oder den Ellbogen nach b
-  function glied(f, b, ...p) { g.strokeStyle = f; g.lineWidth = b; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(p[2], p[3]); g.lineTo(p[4], p[5]); g.stroke(); }
-  // Ein Mensch: Füsse bei x, y (Einheiten), farbe sein Ziel; o: { dir, geh (Schrittlage oder −1), u (Ungeduld 0 bis 1), t, froh, kipp, hoch, zorn, ganz, steht (hinter der Theke: ohne Beine) }
+  // Ein Mensch: Füsse bei x, y (Einheiten), farbe sein Ziel; o: { dir, geh (Schrittlage oder −1), u (Ungeduld 0 bis 1), t, froh, kipp, zorn, ganz (ohne Schatten), handy, schiebt }
   function mensch(L, farbe, x, y, o) {
-    const [bx, by] = zuBild(x, y), h = view.s * GROSS * L.gross * (o.hoch || 1), t = o.t, u = o.u || 0, geht = o.geh >= 0, dir = o.dir || 1, zorn = o.zorn || 0, dunkelT = farbe === 7 || farbe === 4 || farbe === 5, arm = dunkelT ? heller(FARBE[farbe], 0.16) : dunkler(FARBE[farbe], farbe === 3 ? 0.14 : 0.2);
-    g.save(); g.translate(bx, by); if (o.kipp) g.rotate(o.kipp); g.scale(dir * h, h); g.lineCap = g.lineJoin = "round";
+    const [bx, by] = zuBild(x, y), s = view.s, t = o.t, u = o.u || 0, geht = o.geh >= 0, eigen = L.nr * 1.3;
     // Haltung: ruhig – Blick auf die Uhr – wippt – wirft die Arme hoch – hämmert
-    const stufe = zorn ? 4 : u < 0.36 ? 0 : u < 0.56 ? 1 : u < WUT ? 2 : u < 0.87 ? 3 : 4, atem = Math.sin(t * 2.2 + L.nr) * 0.006, wut = stufe >= 3 ? Math.sin(t * 26) * 0.008 * (stufe - 2) : 0; let huepf = 0;
-    if (geht) huepf = Math.abs(Math.sin(o.geh)) * 0.025; if (o.froh) huepf = Math.abs(Math.sin(t * 9)) * 0.07 * o.froh; if (stufe === 4 && !geht) huepf = Math.abs(Math.sin(t * 11)) * 0.035; const k = -0.3, hx = wut, hy = -huepf;
-    if (!o.ganz) kreis(g, "rgba(20,10,34,.24)", 0, 0.005, 0.17, 0.03);
-    // Beine
-    if (!o.steht) { const bein = L.leib === 2 ? L.haut : L.hose, schuh = L.chef ? "#a8283c" : "#241c2a"; for (const s of [-1, 1]) {
-      let fx = s * 0.055, fy = -0.012, kn = 0.02; if (geht) { const w = o.geh + (s > 0 ? 0 : Math.PI); fx = Math.sin(w) * 0.15; fy = -0.012 - Math.max(0, Math.cos(w)) * 0.07; kn = 0.045; } else if (stufe === 2 && s > 0) fy -= Math.max(0, Math.sin(t * 12)) * 0.035;
-      glied(s < 0 ? dunkler(bein, 0.25) : bein, 0.072, hx + s * 0.05, k + hy, hx + s * 0.05 * 0.5 + fx * 0.5 + kn, (k + fy) / 2, fx, fy - 0.01); kreis(g, schuh, fx + 0.028, fy, 0.055, 0.026);
-    } }
-    // Hinterer Arm, Tasche, Rumpf
-    const sy = -0.6 + atem + hy, hand = (x1, y1) => kreis(g, L.haut, x1, y1, 0.033);
-    const armen = (s) => {
-      const sx = hx + s * 0.125; let ex = sx + s * 0.03, ey = sy + 0.15, ax = sx + 0.02, ay = sy + 0.28;
-      if (geht) { const w = Math.sin(o.geh + (s > 0 ? Math.PI : 0)); ex = sx + w * 0.07 - 0.02; ax = sx + w * 0.15; ay = sy + 0.25; }
-      if (o.froh > 0.3) { ex = sx + s * 0.1; ey = sy - 0.06; ax = sx + s * 0.12 + Math.sin(t * 9 + s) * 0.03; ay = sy - 0.24; }
-      else if (!geht && stufe === 1 && s > 0) { const b = Math.sin(t * 1.7 + L.nr) > -0.3 ? 1 : 0.35; ex = sx + 0.06; ey = sy + 0.13; ax = lerp(ax, sx - 0.01, b); ay = lerp(ay, sy + 0.0, b); }
-      else if (!geht && stufe === 2) { ex = sx + s * 0.11; ey = sy + 0.12; ax = sx - s * 0.01; ay = sy + 0.23; }
-      else if (stufe === 3) { const w = Math.sin(t * 6.5 + L.nr + (s > 0 ? 0.5 : 0)); ex = sx + s * 0.12; ey = sy + 0.06 - w * 0.08; ax = sx + s * (0.16 + 0.02 * w); ay = sy - 0.06 - w * 0.14; }
-      else if (stufe === 4) { const w = Math.sin(t * 19 + (s > 0 ? 0 : 1.8)); ex = sx + s * 0.05 + 0.06; ey = sy - 0.05 - w * 0.05; ax = sx + 0.16 + w * 0.05; ay = sy - 0.16 - w * 0.09; }
-      return [sx, sy, ex, ey, ax, ay];
-    };
-    const A = armen(-1), B = armen(1); if (o.handy) { B[2] = B[0] + 0.07; B[3] = sy + 0.06; B[4] = hx + 0.1; B[5] = -0.79 + hy; } if (o.traegt) { A[4] = A[0] + 0.3; A[5] = sy + 0.14; B[4] = B[0] + 0.17; B[5] = sy + 0.14; B[2] = B[0] + 0.02; }
-    glied(dunkler(arm, 0.18), 0.066, ...A); hand(A[4], A[5]);
-    if (L.tasche === "sack" && !o.leer) { kasten(g, "#8a6a4c", hx - 0.25, sy + 0.06, 0.15, 0.24, 0.05); kasten(g, "#a5835f", hx - 0.25, sy + 0.16, 0.15, 0.03); }
-    g.drawImage(rumpf(farbe, L.leib), hx - 0.31, -0.76 + hy + atem * 0.5, 0.62, 0.6);
-    // Kopf und Gesicht
-    const K_ = KOEPFE[L.nr], r = KOPF_R, kx = hx + 0.012 + (stufe === 1 && !geht ? 0.012 : 0), ky = -0.815 + atem + hy + (stufe === 1 && !geht ? 0.012 : 0), e = K_.e * r; g.drawImage(K_.c, kx - e / 2, ky - e / 2, e, e);
-    const rot = zorn || (u < WUT ? 0 : clamp((u - WUT) * 40, 0, 0.72) + (u - WUT) / (1 - WUT) * 0.28); if (rot > 0.02) { g.fillStyle = `rgba(226,32,22,${0.62 * rot})`; g.beginPath(); g.ellipse(kx + r * 0.06, ky + r * 0.1, r * 0.95, r * 0.98, 0, 0, TAU); g.fill(); }
-    if (!L.chef) { const zu = Math.sin(t * 0.9 + L.nr * 1.7) > 0.985 ? 0.2 : 1, blick = stufe === 1 && !geht ? 0.03 : 0; for (const ex of [0.3, 0.78]) { kreis(g, "#fff", kx + r * ex, ky + r * blick, r * 0.2, r * 0.2 * zu); kreis(g, "#1c1420", kx + r * (ex + 0.07), ky + r * (blick * 3 + 0.02), r * 0.115, r * 0.13 * zu); } }
-    if (stufe >= 2) { const b = 0.1 + 0.09 * (stufe - 1); strich(g, "#2a1622", r * 0.13, kx + r * 0.08, ky - r * (0.3 + b * 0.6), kx + r * 0.44, ky - r * (0.3 - b)); strich(g, "#2a1622", r * 0.13, kx + r * 0.66, ky - r * (0.3 - b), kx + r * 1.0, ky - r * (0.3 + b * 0.6)); }
-    g.lineWidth = r * 0.12; g.strokeStyle = "#5a2030"; if (stufe >= 3) kreis(g, "#4a1020", kx + r * 0.56, ky + r * 0.58, r * (0.24 + 0.05 * Math.sin(t * 15)), r * (0.16 + 0.1 * Math.abs(Math.sin(t * 8)))); else { g.beginPath(); if (o.froh || (stufe === 0 && !geht && L.nr % 2)) g.arc(kx + r * 0.55, ky + r * 0.42, r * 0.26, 0.25, Math.PI - 0.35); else if (stufe === 2) g.arc(kx + r * 0.56, ky + r * 0.72, r * 0.22, Math.PI + 0.35, -0.3); else { g.moveTo(kx + r * 0.38, ky + r * 0.54); g.lineTo(kx + r * 0.76, ky + r * 0.52); } g.stroke(); }
-    if (L.tasche === "mappe" && !o.leer) { const [mx, my] = geht || stufe === 0 ? [A[4], A[5]] : [-0.17, -0.3]; kasten(g, "#5b3a26", mx - 0.1, my + 0.02, 0.2, 0.15, 0.02); kasten(g, MESSING, mx - 0.015, my + 0.06, 0.03, 0.03); }
-    glied(arm, 0.066, ...B); hand(B[4], B[5]); if (o.handy) kasten(g, "#1b1526", B[4] - 0.02, B[5] - 0.05, 0.035, 0.085, 0.01);
-    if (o.traegt === "pizza") { for (let i = 0; i < 3; i += 1) { kasten(g, i % 2 ? "#d9c3a0" : "#efe0c4", hx + 0.1, sy + 0.1 - i * 0.055, 0.34, 0.05, 0.006); kasten(g, "rgba(120,80,40,.35)", hx + 0.1, sy + 0.135 - i * 0.055, 0.34, 0.012); } }
-    g.restore(); return h;
+    const stufe = o.zorn ? 4 : u < 0.36 ? 0 : u < 0.56 ? 1 : u < WUT ? 2 : u < 0.87 ? 3 : 4; let pose = 0, dx = 0, hoch = 0, dreh = o.kipp || 0;
+    if (o.froh > 0.25) { pose = 5; hoch = Math.abs(Math.sin(t * 9)) * 0.07 * o.froh; }
+    else if (stufe >= 3) { const w = Math.sin(t * (stufe === 3 ? 12 : 20)); pose = stufe === 3 || (t * 2.4 + eigen) % 1 > 0.74 ? 3 : 4; hoch = Math.abs(w) * (stufe === 3 ? 0.022 : 0.034); dx = Math.sin(t * 27) * 0.005 * (stufe - 2); dreh += w * (stufe === 3 ? 0.02 : 0.045); }
+    else if (geht) { pose = o.schiebt ? 10 + (Math.floor(o.geh / 1.9) & 1) : 6 + (Math.floor(o.geh / 1.45) & 3); hoch = Math.abs(Math.sin(o.geh)) * 0.016; }
+    else if (stufe === 2) { pose = 2; hoch = Math.max(0, Math.sin(t * 12)) * 0.012; }
+    else if (o.handy) pose = Math.sin(t * 0.7 + eigen) > -0.7 ? 1 : 0;
+    else if (stufe === 1) pose = Math.sin(t * 1.7 + eigen) > -0.3 ? 1 : 0;
+    if (!o.ganz) { g.fillStyle = "rgba(20,10,34,.26)"; g.beginPath(); g.ellipse(bx, by + s * 0.004, s * 0.12 * L.gross, s * 0.02, 0, 0, TAU); g.fill(); }
+    lege(figur(L, farbe, pose), bx + dx * s, by - hoch * s, s, o.dir || 1, dreh);
   }
-  // Was sie dabeihaben: Velo, Putzwagen, Klavier. Neutral gefärbt, damit die Kleider das Ziel zeigen.
-  function velo(x, y, roll) { const [bx, by] = zuBild(x, y), h = view.s * GROSS; g.save(); g.translate(bx, by); g.scale(h, h); g.lineCap = "round"; for (const r of [-0.22, 0.22]) { g.strokeStyle = "#1f1b28"; g.lineWidth = 0.035; g.beginPath(); g.arc(r, -0.17, 0.155, 0, TAU); g.stroke(); g.strokeStyle = "rgba(230,232,240,.8)"; g.lineWidth = 0.01; g.beginPath(); for (let i = 0; i < 4; i += 1) { const w = roll + i * Math.PI / 4; g.moveTo(r - Math.cos(w) * 0.14, -0.17 - Math.sin(w) * 0.14); g.lineTo(r + Math.cos(w) * 0.14, -0.17 + Math.sin(w) * 0.14); } g.stroke(); } strich(g, "#e9ebf2", 0.032, -0.22, -0.17, -0.1, -0.4, 0.14, -0.4, 0.22, -0.17); strich(g, "#e9ebf2", 0.03, -0.1, -0.4, 0.0, -0.17, 0.14, -0.4); strich(g, "#e9ebf2", 0.026, -0.22, -0.17, 0, -0.17); strich(g, "#1f1b28", 0.03, 0.14, -0.4, 0.13, -0.5, 0.21, -0.52); strich(g, "#1f1b28", 0.045, -0.16, -0.45, -0.05, -0.45); g.restore(); }
-  function putzwagen(x, y, t) { const [bx, by] = zuBild(x, y), h = view.s * GROSS; g.save(); g.translate(bx, by); g.scale(h, h); for (const r of [-0.15, 0.15]) kreis(g, "#1f1b28", r, -0.035, 0.035); kasten(g, "#aeb6c4", -0.2, -0.36, 0.4, 0.29, 0.02); kasten(g, "#8b94a6", -0.2, -0.2, 0.4, 0.03); kasten(g, "#dfe3ea", -0.17, -0.48, 0.15, 0.12, 0.02); kasten(g, "#9ccbd6", 0.02, -0.44, 0.06, 0.08, 0.01); kasten(g, "#c9a7a0", 0.1, -0.46, 0.05, 0.1, 0.01); g.lineCap = "round"; strich(g, "#b98a5c", 0.022, 0.13, -0.3, 0.24, -0.88); for (let i = 0; i < 5; i += 1) strich(g, "#f1f1ee", 0.025, 0.24, -0.88, 0.17 + i * 0.035, -0.76 + Math.sin(t * 3 + i) * 0.012); g.restore(); }
-  function klavier(x, y, farbe, kipp) { const [bx, by] = zuBild(x, y), h = view.s * GROSS; g.save(); g.translate(bx, by); g.rotate(kipp || 0); g.scale(h, h); for (const r of [-0.3, 0.3]) kreis(g, "#1f1b28", r, -0.03, 0.035); kasten(g, "#6d4a34", -0.38, -0.1, 0.76, 0.045); kasten(g, "#2b1a18", -0.35, -0.74, 0.7, 0.65, 0.02); kasten(g, "#472b24", -0.32, -0.71, 0.64, 0.24, 0.012); kasten(g, "#472b24", -0.32, -0.33, 0.64, 0.21, 0.012); kasten(g, "#1c1010", -0.38, -0.46, 0.76, 0.1, 0.01); kasten(g, "#fbf6ea", -0.33, -0.45, 0.66, 0.05); for (let i = 0; i < 10; i += 1) kasten(g, "#17101a", -0.295 + i * 0.064, -0.45, 0.026, 0.03); kasten(g, FARBE[farbe], -0.12, -0.75, 0.085, 0.67); g.save(); g.translate(-0.12, -0.75); muster(g, MUSTER[farbe], 0, 0, 0.085, 0.67, 0.07, farbe === 7 ? "#f2c765" : "rgba(255,255,255,.5)"); g.restore(); g.restore(); }
+  // Was sie dabeihaben. Das Klavier trägt ein Band in der Farbe des Ziels.
+  const gepaeck = (name, breit, x, y, dir = 1, dreh = 0) => { const [bx, by] = zuBild(x, y); g.fillStyle = "rgba(20,10,34,.22)"; g.beginPath(); g.ellipse(bx, by + view.s * 0.004, view.s * breit * 0.46, view.s * 0.022, 0, 0, TAU); g.fill(); lege(ding(name, breit, figurenS), bx, by, view.s, dir, dreh); };
+  // Das Klavier liegt unter einer Umzugsdecke in der Farbe des Ziels.
+  function klavier(x, y, farbe, kipp) {
+    const [bx, by] = zuBild(x, y), b = 0.53; lege(sprite(`klavier|${farbe}`, figurenS * view.dpr, (p) => {
+      const [u, v, w, h] = DING.klavier, [du, dv, dw, dh] = DING.decke, k = b * p / w, o = 14 * k, c = leinwand(b * p, h * k + o), q = c.getContext("2d"), B = dw * 0.95 * k, H = dh * 0.95 * k; q.drawImage(klein(BILD.get("teile"), u, v, w, h, b * p, h * k), 0, o);
+      const d = klein(BILD.get("teile"), du, dv, dw, dh, B, H), m = leinwand(d.width, d.height), z = m.getContext("2d"); z.fillStyle = KLEID[farbe]; z.fillRect(0, 0, m.width, m.height); if (KLEIDMUSTER[farbe]) muster(z, MUSTER[farbe], 0, 0, m.width, m.height, 30 * k, KLEIDMUSTER[farbe]);
+      z.globalCompositeOperation = "multiply"; z.drawImage(d, 0, 0); z.globalCompositeOperation = "destination-in"; z.drawImage(d, 0, 0); q.drawImage(m, 12 * k, 0); return { c, x: b * p / 2, y: h * k + o };
+    }), bx, by, view.s, 1, kipp);
+  }
 
   // Wo jeder im Bild gerade ist. Der Kern sagt nur, auf welchem Stock und an
   // welcher Stelle; hier gehen sie dorthin.
@@ -781,26 +700,26 @@
     for (const v of LEUTE.values()) v.da = false;
     const hin = (v, ziel, v0) => { const d = ziel - v.x; if (gleich) v.x = ziel; else if (Math.abs(d) > 0.004) { const w = Math.min(Math.abs(d), v0 * dt); v.x += Math.sign(d) * w; v.geh = (v.geh < 0 ? 0 : v.geh) + w * 17; v.dir = Math.sign(d); v.an = 0; } else { v.geh = -1; v.an += dt; if (v.an > 0.05) v.dir = 1; } };
     const hole = (p, x) => { let v = LEUTE.get(p.nr); if (!v) { v = { p, x, f: 0, wo: "", geh: -1, dir: 1, an: 1, alter: gleich ? 9 : 0, froh: 0, kipp: 0, kippV: 0, t: (p.wer % 100) / 7, puff: 0 }; LEUTE.set(p.nr, v); } v.da = true; v.alter += dt; v.t += dt; return v; };
-    for (let f = 0; f < S.n; f += 1) { const l = S.stock[f]; for (let i = 0; i < l.length; i += 1) { const p = l[i], v = hole(p, TUERX); v.wo = "stock"; v.f = f; v.reihe = i; hin(v, -0.87 - platzIn(l, i) * ABSTAND + jitter(p), 1.9); v.u = unmut(S, p); if (v.u > 0.86 && !gleich) { v.puff -= dt; if (v.puff < 0) { v.puff = 0.16; const s = Math.random() < 0.5 ? -1 : 1; teil(v.x + s * 0.07, f + 0.56, s * 0.35, 0.3, 0.45, 0.035, "rgba(255,255,255,.85)", { bremse: 2.5 }); } } } }
+    for (let f = 0; f < S.n; f += 1) { const l = S.stock[f]; for (let i = 0; i < l.length; i += 1) { const p = l[i], v = hole(p, TUERX); v.wo = "stock"; v.f = f; v.reihe = i; hin(v, -0.87 - platzIn(l, i) * ABSTAND + jitter(p), 1.9); v.u = unmut(S, p); if (v.u > 0.86 && !gleich) { v.puff -= dt; if (v.puff < 0) { v.puff = 0.16; const s = Math.random() < 0.5 ? -1 : 1; teil(v.x + s * 0.09, f + 0.56, s * 0.4, 0.3, 0.5, 0.04, "#fff", { bremse: 2.5, rand: true }); } } } }
     for (let i = 0; i < S.kabine.length; i += 1) { const p = S.kabine[i], v = hole(p, -0.6); v.wo = "kabine"; v.u = 0; hin(v, 0.6 - platzIn(S.kabine, i) * SITZ, v.x < -0.6 ? 5 : 2.6); }
     for (const [nr, v] of LEUTE) {
       if (v.kipp || v.kippV) { v.kippV += -v.kipp * 90 * dt - v.kippV * 5 * dt; v.kipp += v.kippV * dt; if (Math.abs(v.kipp) + Math.abs(v.kippV) < 0.01) v.kipp = v.kippV = 0; }
       if (v.da || v.wo === "treppe") continue; if (v.wo !== "raus") { LEUTE.delete(nr); continue; }
-      v.t += dt; v.raus += dt; v.froh = Math.max(0, v.froh - dt * 0.9); hin(v, v.ziel, 1.7); if (v.geh < 0 || v.raus > 2.6) { v.weg += dt; if (v.weg > 0.35) LEUTE.delete(nr); }
+      v.t += dt; v.raus += dt; v.froh = Math.max(0, v.froh - dt * 0.9); hin(v, v.ziel, v.x < 0.85 ? 3.2 : 1.7); if (v.geh < 0 || v.raus > 2.6) { v.weg += dt; if (v.weg > 0.35) LEUTE.delete(nr); }
     }
   }
   function maleLeute(v, x, y, o = {}) {
-    const p = v.p, L = lookVon(p), e = { dir: v.dir, geh: v.geh, u: v.u || 0, t: v.t, froh: v.froh, kipp: v.kipp, zorn: v.zorn || 0, ...o }, a = Math.min(1, v.alter * 5) * (v.weg ? clamp(1 - v.weg / 0.35, 0, 1) : 1); if (a < 1) g.globalAlpha = a;
-    if (p.art === "velo") { mensch(L, p.nach, x - 0.06, y, { ...e, leer: true }); velo(x + 0.02, y, x * 9); }
-    else if (p.art === "putz") { mensch(L, p.nach, x - 0.12, y, { ...e, leer: true, traegt: e.u > 0.7 ? "" : "wagen" }); putzwagen(x + 0.1, y, v.t); }
-    else if (p.art === "klavier") { mensch(L, p.nach, x - 0.25, y, { ...e, leer: true, traegt: e.u > 0.7 ? "" : "klavier" }); klavier(x + 0.08, y, p.nach, v.geh >= 0 ? Math.sin(v.geh) * 0.02 : 0); }
-    else if (p.art === "paar") { const M = LOOKS[(L.nr + 7) % 24]; mensch(L, p.nach, x - 0.095, y, { ...e, kipp: (e.kipp || 0) + (e.geh < 0 && e.u < 0.5 ? 0.06 : 0) }); mensch(M, p.nach, x + 0.095, y, { ...e, dir: e.geh < 0 && e.u < 0.5 ? -e.dir : e.dir, t: v.t + 1, geh: e.geh < 0 ? -1 : e.geh + 0.4, leer: true }); }
-    else if (p.art === "pizza") { mensch(L, p.nach, x, y, { ...e, traegt: e.u > 0.75 ? "" : "pizza", leer: true }); if (Math.random() < 0.06) teil(x + 0.14, y + 0.47, 0.03, 0.14, 0.8, 0.03, "rgba(255,255,255,.5)", { bremse: 0.5 }); }
-    else if (p.art === "kind") mensch(L, p.nach, x, y, { ...e, hoch: 0.72 });
-    else if (p.art === "chefin") mensch(L, p.nach, x, y, { ...e, handy: e.u < 0.73 && !e.froh });
+    const p = v.p, L = lookVon(p), e = { dir: v.dir, geh: v.geh, u: v.u || 0, t: v.t, froh: v.froh, kipp: v.kipp, zorn: v.zorn || 0, ...o }, a = Math.min(1, v.alter * 5) * (v.weg ? clamp(1 - v.weg / 0.35, 0, 1) : 1), ruht = e.u < WUT && !e.zorn && !(e.froh > 0.25); if (a < 1) g.globalAlpha = a;
+    if (p.art === "velo") { mensch(L, p.nach, x - 0.1 * e.dir, y, { ...e, schiebt: true }); gepaeck("velo", 0.56, x + 0.05 * e.dir, y - 0.012, e.dir); }
+    else if (p.art === "putz") { mensch(L, p.nach, x - 0.15 * e.dir, y, { ...e, schiebt: true }); gepaeck("putz", 0.38, x + 0.1 * e.dir, y - 0.01, e.dir); }
+    else if (p.art === "klavier") { mensch(L, p.nach, x - 0.28 * e.dir, y, { ...e, schiebt: true }); klavier(x + 0.09 * e.dir, y - 0.01, p.nach, v.geh >= 0 ? Math.sin(v.geh) * 0.02 : 0); }
+    else if (p.art === "paar") { const M = LOOKS[(L.nr + 7) % ERWACHSEN], nah = e.geh < 0 && ruht; mensch(L, p.nach, x - 0.105, y, { ...e, dir: nah ? 1 : e.dir, kipp: (e.kipp || 0) + (nah && e.u < 0.5 ? 0.05 : 0) }); mensch(M, p.nach, x + 0.105, y, { ...e, dir: nah ? -1 : e.dir, t: v.t + 1, geh: e.geh < 0 ? -1 : e.geh + 0.7 }); }
+    else if (p.art === "pizza") { const hin = e.geh >= 0 && ruht; mensch(L, p.nach, x - 0.03 * e.dir, y, { ...e, schiebt: true }); gepaeckPizza(x + (hin ? 0.16 : 0.1) * e.dir, y + (ruht ? (hin ? 0.37 : 0.27) : 0), e.dir); if (ruht && Math.random() < 0.05) teil(x + 0.1 * e.dir, y + 0.5, 0.03, 0.14, 0.7, 0.025, "rgba(255,255,255,.7)", { bremse: 0.5 }); }
+    else if (p.art === "chefin") mensch(L, p.nach, x, y, { ...e, handy: true });
     else mensch(L, p.nach, x, y, e);
     g.globalAlpha = 1;
   }
+  const gepaeckPizza = (x, y, dir) => { const [bx, by] = zuBild(x, y); lege(ding("pizza", 0.25, figurenS), bx, by, view.s, dir); };
 
   // ---------------------------------------------------------------------------
   // Das Bild
@@ -815,7 +734,7 @@
     const wackel = state.ruck > 0 ? state.ruck * state.ruck * 7 : 0, wx = Math.sin(state.zeit * 71) * wackel, wy = Math.cos(state.zeit * 57) * wackel;
     // Am Schluss geht die Kamera zu dem, der die Treppe nimmt.
     const k = view.k > 0 && S.ende ? weich(view.k) : 0, z = 1 + 0.75 * k; let tx = wx, ty = wy; if (k) { const [px, py] = zuBild(view.x0 > -3.2 ? -2.08 : -1.8, S.ende.f + 0.45), zx = view.cssW * 0.5, zy = lerp(py, view.oben + (view.cssH - view.oben) * 0.5, 0.8); tx += lerp(px, zx, k) - px * z; ty += lerp(py, zy, k) - py * z; ty = Math.min(ty, 0); ty = Math.max(ty, view.cssH * (1 - z)); tx = Math.min(tx, 0.64 * view.s * z); }
-    g.setTransform(d * z, 0, 0, d * z, tx * d, ty * d); if (k || wackel) { g.fillStyle = "#22304a"; g.fillRect(-60, -60, view.cssW + 120, view.cssH + 120); if (hinten) for (const x of [-view.cssW, view.cssW - 1]) g.drawImage(hinten.himmel, 0, 0, 2, hinten.himmel.height, x, 0, view.cssW + 1, view.cssH); g.fillStyle = "#3c4056"; g.fillRect(-view.cssW, view.oy - 1, view.cssW * 3, view.cssH); g.fillStyle = "#2a2d40"; g.fillRect(-view.cssW, view.oy + view.boden * 0.34, view.cssW * 3, view.cssH); }
+    g.setTransform(d * z, 0, 0, d * z, tx * d, ty * d); if (k || wackel) { g.fillStyle = "#22304a"; g.fillRect(-60, -60, view.cssW + 120, view.cssH + 120); if (hinten) for (const x of [-view.cssW, view.cssW - 1]) g.drawImage(hinten.himmel, 0, 0, 2, hinten.himmel.height, x, 0, view.cssW + 1, view.cssH); g.fillStyle = "#7a5c48"; g.fillRect(-view.cssW, view.oy - 1, view.cssW * 3, view.cssH); g.fillStyle = "#3a3348"; g.fillRect(-view.cssW, view.oy + view.boden * 0.34, view.cssW * 3, view.cssH); }
     maleWelt(S, f, !k && !wackel); maleTeile(); maleZahlen();
   }
   // Wie weit das Dach angehoben ist und wo der neue Stock gerade hängt (t: Sekunden seit der Kran kommt)
@@ -824,77 +743,88 @@
     return { dach: 1.2 * weich(t / 0.8) - 0.2 * weich((t - 2.8) / 0.4), neu: t > 0.5 ? { x: (view.x1 + 4.8) * (1 - weich((t - 0.5) / 2.1)), y: 0.07 * (1 - weich((t - 2.6) / 0.4)) } : null };
   }
   function maleWelt(S, f, ruhig) {
-    const { cssH: H, s } = view, ziel = massstab(zielHoch(S)), y = lerp(S.py, S.y, f), B = bauen(S), t = state.zeit; neuGemalt = neuBeleuchtet = false; figuren(ziel);
+    const { cssH: H, s } = view, ziel = massstab(zielHoch(S)), y = lerp(S.py, S.y, f), B = bauen(S), t = state.zeit; neuGemalt = neuBeleuchtet = false; spriteRest = 5;
+    // Geht die Kamera am Schluss nahe heran, braucht es alles grösser (so gross, wie die Bogen sind).
+    const nah = view.k > 0 && S.ende ? Math.max(1, Math.min(1.75, 256 / (ziel * view.dpr))) : 1; figurenS = ziel * nah;
     // Was man vom Himmel und von der Stadt sieht: über dem Haus, links und rechts davon und der Boden.
     // Die Dachbar hat Scheiben: Auch hinter ihr muss der Abend stehen.
     const d = view.dpr, bw = canvas.width, bh = canvas.height, pz = (v) => Math.round(v * d), oben = clamp(pz(zuBild(0, Math.min(S.n, 7))[1]) + 2, 0, bh), links = clamp(pz(zuBild(HAUS.links + 0.06, 0)[0]), 0, bw), rechts = clamp(pz(zuBild(HAUS.rechts - 0.06, 0)[0]), 0, bw), unten = pz(view.oy - 2), deckt = links <= 0 && rechts >= bw;
     maleHimmel(S, deckt ? oben / d : H, ruhig ? [[0, 0, bw, oben], [0, oben, links, unten - oben], [rechts, oben, bw - rechts, unten - oben], [0, unten, bw, bh - unten]] : [[0, 0, bw, bh]]);
     if (!deckt) verkehr(t); maleKran(S, B);
     // Das Haus
-    for (let i = 0; i < S.n; i += 1) legeStock(i, 0, i, ziel, ruhig); if (B.neu) { legeStock(S.n, B.neu.x, S.n + B.neu.y, ziel); seile(B.neu.x, S.n + B.neu.y + 0.9, [-2.2, 2.4]); } if (B.dach) seile(0, S.n + B.dach, [-4.3, -0.7, 0.7, 3.2]);
+    for (let i = 0; i < S.n; i += 1) legeStock(i, 0, i, ziel * nah, ruhig); if (B.neu) { legeStock(S.n, B.neu.x, S.n + B.neu.y, ziel * nah); seile(B.neu.x, S.n + B.neu.y + 0.9, [-2.2, 2.4]); } if (B.dach) seile(0, S.n + B.dach, [-4.3, -0.7, 0.7, 3.2]);
     // Maschinenraum: das Rad dreht mit dem Lift
-    const [rx, ry] = zuBild(0, S.n + B.dach + 0.36); legeStock("dach", 0, S.n + B.dach, ziel, ruhig); g.strokeStyle = MESSING; g.lineWidth = s * 0.03; g.beginPath(); g.arc(rx, ry, s * 0.13, 0, TAU); for (let i = 0; i < 3; i += 1) { const w = S.y * 4.2 + i * Math.PI / 3; g.moveTo(rx - Math.cos(w) * s * 0.13, ry - Math.sin(w) * s * 0.13); g.lineTo(rx + Math.cos(w) * s * 0.13, ry + Math.sin(w) * s * 0.13); } g.stroke();
+    const [rx, ry] = zuBild(0, S.n + B.dach + 0.36); legeStock("dach", 0, S.n + B.dach, ziel * nah, ruhig); { const R = new Path2D(); for (let i = 0; i < 3; i += 1) { const w = S.y * 4.2 + i * Math.PI / 3; R.moveTo(rx - Math.cos(w) * s * 0.11, ry - Math.sin(w) * s * 0.11); R.lineTo(rx + Math.cos(w) * s * 0.11, ry + Math.sin(w) * s * 0.11); } doppelt(R, MESSING, s * 0.02); const K_ = new Path2D(); K_.arc(rx, ry, s * 0.125, 0, TAU); doppelt(K_, MESSING, s * 0.03); kreis(g, TUSCHE, rx, ry, s * 0.034); kreis(g, "#fbe3a0", rx, ry, s * 0.02); }
     bewohner(S, t); tuerenHinten(S); maleSchacht(S, y, f, B);
     // Wer wartet, und wer eben ausgestiegen ist
     const hinten = [], vorn = []; for (const v of LEUTE.values()) if (v.wo !== "kabine") (v.wo === "treppe" ? vorn : hinten).push(v);
     for (const v of hinten) if (v.wo === "raus") maleLeute(v, v.x, v.f); for (const v of hinten) if (v.wo === "stock" && v.reihe % 2) maleLeute(v, v.x, v.f); for (const v of hinten) if (v.wo === "stock" && !(v.reihe % 2)) maleLeute(v, v.x, v.f - 0.015);
-    for (const v of vorn) maleLeute(v, v.x, v.y); untergrund(t);
+    for (const v of vorn) { maleLeute(v, v.x, v.y); fluchen(v); } untergrund(t);
   }
-  function seile(x, y, an) { g.strokeStyle = "#2b2e42"; g.lineWidth = Math.max(1, view.s * 0.018); g.beginPath(); for (const a of an) { const [p, q] = zuBild(x + a, y); g.moveTo(p, q); g.lineTo(p + (zuBild(x, y)[0] - p) * 0.3, q - view.s * 1.2); } g.stroke(); }
+  // Was er sagt, wenn er die Treppe nimmt, steht in der Sprechblase.
+  function fluchen(v) { const t = state.schlussT - 0.12, b = 0.62; if (t < 0 || t > 1.75) return; const q = ding("fluch", b, figurenS), [x, y] = zuBild(v.x, v.y), s = view.s, k = weich(t / 0.16) * (1 + 0.06 * Math.sin(t * 24) * Math.max(0, 1 - t)); g.save(); g.globalAlpha = clamp((1.75 - t) * 5, 0, 1); g.translate(x + s * 0.13, y - s * 0.66); g.scale(k, k); lege(q, s * b * 0.42, 0, s); g.restore(); }
+  function seile(x, y, an) { const p = new Path2D(); for (const a of an) { const [u, v] = zuBild(x + a, y); p.moveTo(u, v); p.lineTo(u + (zuBild(x, y)[0] - u) * 0.3, v - view.s * 1.2); } doppelt(p, "#8f8aa0", Math.max(1.2, view.s * 0.02)); }
+  // Eine Linie mit Tusche aussen herum
+  function doppelt(pfad, farbe, b, rand = Math.max(0.8, view.s * 0.014)) { g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = TUSCHE; g.lineWidth = b + 2 * rand; g.stroke(pfad); g.strokeStyle = farbe; g.lineWidth = b; g.stroke(pfad); }
+  const tkasten = (f, x, y, w, h, r = 0, b = Math.max(0.8, view.s * 0.014)) => { kasten(g, TUSCHE, x - b, y - b, w + 2 * b, h + 2 * b, r ? r + b : 0); kasten(g, f, x, y, w, h, r); };
   // Der Kran steht hinter dem Haus, bis es fertig ist.
   let kranHoch = 1; function maleKran(S, B) {
-    if (kranHoch < 0.02) return; g.save(); g.beginPath(); g.rect(-view.cssW, -view.cssH, view.cssW * 3, view.cssH + view.oy); g.clip(); const s = view.s, top = view.n + 1.72 - (1 - kranHoch) * (view.n + 3), [mx, my] = zuBild(4.35, 0), [, ty] = zuBild(0, top), lx = zuBild(-2.4, 0)[0], rx = zuBild(6.2, 0)[0], b = s * 0.13; g.strokeStyle = "#d98f1f"; g.lineWidth = Math.max(1.2, s * 0.035); g.lineJoin = "miter";
-    g.beginPath(); if (mx - b < view.cssW) { g.moveTo(mx - b, my); g.lineTo(mx - b, ty); g.moveTo(mx + b, my); g.lineTo(mx + b, ty); for (let y = ty, i = 0; y < my; y += b * 2, i += 1) { g.moveTo(mx - b, y); g.lineTo(mx + b, y + b * 2); } } g.moveTo(lx, ty); g.lineTo(rx, ty); g.moveTo(lx + b, ty - b * 1.6); g.lineTo(rx, ty - b * 1.6); for (let x = lx, i = 0; x < rx - b; x += b * 1.7, i += 1) { g.moveTo(x, ty); g.lineTo(x + b * 0.85, ty - b * 1.6); g.lineTo(x + b * 1.7, ty); } g.stroke(); g.beginPath(); g.moveTo(mx, ty - b * 1.6); g.lineTo(mx, ty - s * 0.75); g.lineTo(lx + s, ty - b * 1.6); g.moveTo(mx, ty - s * 0.75); g.lineTo(rx, ty - b * 1.6); g.lineWidth = Math.max(1, s * 0.018); g.stroke();
-    if (rx < view.cssW + s * 2) kasten(g, "#5a5f78", rx - s * 0.6, ty, s * 0.5, s * 0.34); if (mx < view.cssW + s) { kasten(g, "#f0b43c", mx - s * 0.32, ty + s * 0.03, s * 0.28, s * 0.3, 3); kasten(g, "#9fd4ea", mx - s * 0.29, ty + s * 0.07, s * 0.14, s * 0.14); }
-    const kx = zuBild(B.neu ? B.neu.x : -0.4 + Math.sin(state.zeit * 0.25) * 0.9, 0)[0]; kasten(g, "#5a5f78", kx - s * 0.1, ty, s * 0.2, s * 0.07); if (!B.neu && !B.dach) { strich(g, "#2b2e42", Math.max(1, s * 0.015), kx, ty, kx, ty + s * 0.3); g.beginPath(); g.arc(kx, ty + s * 0.35, s * 0.04, -1.5, 2.4); g.stroke(); } g.restore();
+    if (kranHoch < 0.02) return; g.save(); g.beginPath(); g.rect(-view.cssW, -view.cssH, view.cssW * 3, view.cssH + view.oy); g.clip(); const s = view.s, top = view.n + 1.72 - (1 - kranHoch) * (view.n + 3), [mx, my] = zuBild(4.35, 0), [, ty] = zuBild(0, top), lx = zuBild(-2.4, 0)[0], rx = zuBild(6.2, 0)[0], b = s * 0.13, gelb = "#ffb52e", dick = Math.max(1.4, s * 0.034), duenn = Math.max(1, s * 0.018), P = new Path2D(), V = new Path2D(), A = new Path2D();
+    if (mx - b < view.cssW) { P.moveTo(mx - b, my); P.lineTo(mx - b, ty); P.moveTo(mx + b, my); P.lineTo(mx + b, ty); for (let y = ty, i = 0; y < my; y += b * 2, i += 1) { V.moveTo(mx + (i % 2 ? b : -b), y); V.lineTo(mx + (i % 2 ? -b : b), y + b * 2); } }
+    for (let x = lx, i = 0; x < rx - b; x += b * 1.7, i += 1) { V.moveTo(x, ty); V.lineTo(x + b * 0.85, ty - b * 1.6); V.lineTo(x + b * 1.7, ty); } P.moveTo(lx, ty); P.lineTo(rx, ty); P.moveTo(lx + b, ty - b * 1.6); P.lineTo(rx, ty - b * 1.6); A.moveTo(mx, ty - b * 1.6); A.lineTo(mx, ty - s * 0.75); A.lineTo(lx + s, ty - b * 1.6); A.moveTo(mx, ty - s * 0.75); A.lineTo(rx, ty - b * 1.6); doppelt(A, "#8f8aa0", duenn); doppelt(V, gelb, duenn); doppelt(P, gelb, dick);
+    if (rx < view.cssW + s * 2) tkasten("#8c91a8", rx - s * 0.6, ty, s * 0.5, s * 0.34); if (mx < view.cssW + s) { tkasten("#ffc928", mx - s * 0.32, ty + s * 0.05, s * 0.28, s * 0.3, 3); tkasten("#bfe8f6", mx - s * 0.28, ty + s * 0.1, s * 0.14, s * 0.13); }
+    const kx = zuBild(B.neu ? B.neu.x : -0.4 + Math.sin(state.zeit * 0.25) * 0.9, 0)[0]; if (!B.neu && !B.dach) { const h = new Path2D(); h.moveTo(kx, ty); h.lineTo(kx, ty + s * 0.3); h.moveTo(kx + s * 0.035, ty + s * 0.3); h.arc(kx, ty + s * 0.345, s * 0.045, -1, 2.6); doppelt(h, "#c9c5d6", Math.max(1.2, s * 0.022)); } tkasten("#8c91a8", kx - s * 0.1, ty, s * 0.2, s * 0.07); g.restore();
   }
   // Autos und das Tram auf der Strasse hinter dem Haus
   function verkehr(t) {
-    const s = massstab(K.STOECKE), y = view.oy, B = view.cssW + s * 6; for (const [v, l, f, dx, tram] of [[38, 0.62, "#c9503c", 0, 0], [-46, 0.58, "#3f6fae", 0.33, 0], [30, 2.3, "#e9ecf2", 0.62, 1], [-34, 0.66, "#d9a441", 0.8, 0]]) {
-      const u = ((dx * B + t * Math.abs(v)) % B + B) % B - s * 3, x = v > 0 ? u : view.cssW - u, r = Math.sign(v); g.save(); g.translate(x, y); g.scale(r * s, s);
-      if (tram) { kasten(g, "#2b6a58", -1.15, -0.52, 2.3, 0.42, 0.06); kasten(g, f, -1.15, -0.34, 2.3, 0.07); for (let i = 0; i < 7; i += 1) kasten(g, licht.nacht > 0.4 ? "#ffe3a0" : "#bfe0ee", -1.05 + i * 0.3, -0.48, 0.22, 0.13); strich(g, "#2b2e42", 0.02, 0, -0.52, 0.1, -0.66, -0.06, -0.72); } else { kasten(g, f, -l / 2, -0.19, l, 0.13, 0.04); vieleck(g, f, -l * 0.34, -0.18, -l * 0.2, -0.31, l * 0.16, -0.31, l * 0.3, -0.18); vieleck(g, licht.nacht > 0.4 ? "#ffe3a0" : "#cfe8f2", -l * 0.27, -0.19, -l * 0.17, -0.285, l * 0.13, -0.285, l * 0.23, -0.19); if (licht.nacht > 0.3) vieleck(g, `rgba(255,236,170,${0.4 * licht.nacht})`, l / 2, -0.15, l / 2 + 0.8, -0.02, l / 2 + 0.8, -0.26); }
-      for (const w of tram ? [-0.85, -0.6, 0.6, 0.85] : [-l * 0.28, l * 0.28]) { kreis(g, "#17141f", w, -0.06, 0.065); kreis(g, "#8a8fa3", w, -0.06, 0.025); } g.restore();
+    const s = massstab(K.STOECKE), B = view.cssW + s * 7; for (const [v, name, l, dx, tief] of [[30, "tram", 2.5, 0.62, 0.035], [-46, "auto1", 0.72, 0.33, 0.03], [38, "auto0", 0.66, 0, 0], [-34, "auto2", 0.76, 0.8, 0.02]]) {
+      const u = ((dx * B + t * Math.abs(v)) % B + B) % B - s * 3.5, x = v > 0 ? u : view.cssW - u, r = Math.sign(v), y = view.oy - s * tief; if (x < -s * 1.6 || x > view.cssW + s * 1.6) continue;
+      if (licht.nacht > 0.3 && name !== "tram") { g.fillStyle = `rgba(255,236,150,${0.5 * licht.nacht})`; g.beginPath(); g.moveTo(x + r * l * s * 0.47, y - s * 0.11); g.lineTo(x + r * (l / 2 + 0.75) * s, y - s * 0.02); g.lineTo(x + r * (l / 2 + 0.75) * s, y - s * 0.24); g.fill(); } lege(ding(name, l, s), x, y, s, r);
     }
   }
   // Unter dem Haus fährt ab und zu die U-Bahn
   function untergrund(t) {
-    const s = view.s, h = view.boden * 0.5, y = view.cssH - h - 2; const u = (t * 0.9) % 22 - 2, x = view.cssW + s - u * s * 2.6; if (x > view.cssW || x < -s * 7) return;
-    for (let i = 0; i < 3; i += 1) { const a = x + i * s * 2.1; kasten(g, "#c9503c", a, y, s * 2, h * 0.9, h * 0.25); kasten(g, "#f4ead0", a, y + h * 0.52, s * 2, h * 0.1); for (let k = 0; k < 5; k += 1) kasten(g, "#ffe3a0", a + s * (0.15 + k * 0.36), y + h * 0.16, s * 0.25, h * 0.3); }
+    const h = view.boden * 0.6, w = h * DING.ubahn[2] / DING.ubahn[3], u = (t * 0.9) % 22 - 2, x = view.cssW + w * 0.5 - u * view.s * 2.8; if (x - w / 2 > view.cssW || x < -w * 3) return;
+    for (let i = 0; i < 3; i += 1) lege(ding("ubahn", 1, w), x + i * w * 0.985, view.cssH - view.boden * 0.03, w);
   }
   // Wer hier arbeitet oder zu Besuch ist: Leben in den Zimmern
-  const BEW = [
-    (t, y) => bew(4, 0, 1.64, y + 0.175, { t, steht: true, dir: Math.sin(t * 0.3) > 0 ? 1 : -1 }), (t, y) => { bew(5, 1, 1.48, y + 0.175, { t, dir: -1, steht: true }); const [x, k] = zuBild(1.462, y + 0.84), s = view.s; kasten(g, "#fff", x - s * 0.06, k - s * 0.1, s * 0.12, s * 0.12, s * 0.02); kreis(g, "#fff", x, k - s * 0.1, s * 0.085, s * 0.05); if (Math.random() < 0.1) teil(1.1 + Math.random() * 0.55, y + 0.5, 0, 0.16, 1, 0.045, "rgba(255,255,255,.35)", { bremse: 0.3 }); },
-    (t, y) => bew(13, 2, 1.72, y + 0.02, { t, dir: -1, traegt: "tippt" }), (t, y) => { bew(18, 3, 2.1, y, { t, dir: -1, traegt: Math.sin(t * 0.7) > 0 ? "tippt" : "" }); },
-    (t, y) => { yoga(1.2, y, t, 9); yoga(1.9, y, t, 1); yoga(2.62, y, t, 20); }, (t, y) => bew(3, 5, 1.82, y, { t, dir: Math.sin(t * 0.22) > 0 ? 1 : -1, geh: -1 }),
-    (t, y) => { const u = Math.sin(t * 0.8) * 0.3; bew(21, 6, 1.5 + u, y, { t, dir: 1, geh: t * 5 }); bew(6, 6, 1.72 + u, y, { t, dir: -1, geh: t * 5 + 1 }); disco(y, t); }, (t, y) => { bew(16, 7, 1.36, y + 0.18, { t, steht: true, dir: Math.sin(t * 0.5) > 0 ? 1 : -1, traegt: Math.sin(t * 0.9) > 0.2 ? "mixt" : "" }); bew(17, 7, 2.1, y + 0.1, { t, dir: -1 }); },
+  const steht = (name, x, y, dir = 1, dreh = 0) => { const [bx, by] = zuBild(x, y); lege(ding(name, natur(name), figurenS), bx, by, view.s, dir, dreh); };
+  // Hinter einer Theke, die h hoch ist: Zu sehen ist nur, was darüber hinausschaut.
+  const hinter = (name, x, y, h) => { const q = ding(name, natur(name), figurenS), [bx, by] = zuBild(x, y), r = view.s / q.p, z = Math.max(1, Math.round(q.y - h * q.p)); g.drawImage(q.c, 0, 0, q.c.width, z, bx - q.x * r, by - q.y * r, q.c.width * r, z * r); };
+  const folge = (l, t) => l[Math.floor(t) % l.length];
+  const BEWOHNER = [
+    (t, y) => hinter(Math.sin(t * 0.35) > 0 ? "a0" : "a1", 1.57, y, 0.352),
+    (t, y) => { steht(folge(["a2", "a3"], t * 1.1), 1.86, y - 0.012); if (Math.random() < 0.1) teil(1.06 + Math.random() * 0.6, y + 0.52, 0, 0.16, 1, 0.04, "rgba(255,255,255,.4)", { bremse: 0.3 }); },
+    (t, y) => steht(folge(["a6", "a7"], Math.sin(t * 0.8) > -0.5 ? t * 7 : 0), 1.84, y - 0.01),
+    (t, y) => { const da = Math.sin(t * 0.6) > 0; steht(da ? "a5" : "a4", da ? 2.06 : 2.12, y - 0.012, da ? 1 : -1); },
+    (t, y) => { steht(folge(["b0", "b1", "b1", "b2", "b2", "b1"], t * 0.55), 1.22, y); steht(folge(["b3", "b3", "b4", "b5", "b5", "b3"], t * 0.55), 1.9, y); },
+    (t, y) => steht(Math.sin(t * 0.45) > -0.6 ? "a8" : "a9", 1.84, y - 0.01),
+    (t, y) => steht(folge(["b6", "b7", "b6", "b8", "b6", "b7", "b9", "b9"], t * 1.7), 1.62 + Math.sin(t * 0.8) * 0.28, y, Math.cos(t * 0.8) > 0 ? 1 : -1),
+    (t, y) => { hinter(Math.sin(t * 0.9) > 0.1 ? folge(["a10", "a11"], t * 9) : "a10", 1.3, y, 0.378); steht(Math.sin(t * 0.5) > -0.3 ? "b10" : "b11", 2.36, y - 0.012); },
   ];
-  const bew = (nr, farbe, x, y, o) => mensch(LOOKS[nr], farbe, x, y, { geh: -1, u: 0, leer: true, ganz: true, ...o });
-  function yoga(x, y, t, nr) { const L = LOOKS[nr], [bx, by] = zuBild(x, y), h = view.s * GROSS * 0.95, w = weich(0.5 + 0.9 * Math.sin(t * 0.6)); g.save(); g.translate(bx, by); g.scale(h, h); g.lineCap = g.lineJoin = "round"; const f = heller(FARBE[4], 0.22); glied(L.hose, 0.075, 0, -0.42, lerp(0.02, -0.16, w), -0.24, lerp(0.05, 0.02, w), lerp(-0.02, -0.2, w)); glied(L.hose, 0.075, 0, -0.42, 0, -0.22, 0, -0.02); strich(g, f, 0.17, 0, -0.44, 0, -0.62); glied(f, 0.06, -0.07, -0.66, lerp(-0.2, -0.15, w), lerp(-0.6, -0.82, w), lerp(-0.3, 0, w), lerp(-0.66, -1.02, w)); glied(f, 0.06, 0.07, -0.66, lerp(0.2, 0.15, w), lerp(-0.6, -0.82, w), lerp(0.3, 0, w), lerp(-0.66, -1.02, w)); const K_ = KOEPFE[nr], e = K_.e * KOPF_R; g.drawImage(K_.c, -e / 2, -0.83 - e / 2, e, e); strich(g, "#2a1622", 0.016, 0.03, -0.825, 0.065, -0.82); strich(g, "#2a1622", 0.016, 0.09, -0.82, 0.125, -0.825); g.restore(); }
-  function disco(y, t) { const [x, k] = zuBild(1.9, y + 0.78), s = view.s; strich(g, "#3a2a48", 1, x, k - s * 0.12, x, k); kreis(g, "#aab6d6", x, k, s * 0.075); for (let i = 0; i < 9; i += 1) { const u = ((i * 0.37 + t * 0.25) % 1) * 2 - 1, v = ((i * 0.53) % 1) * 2 - 1; if (u * u + v * v < 0.8) kasten(g, i % 3 ? "#eef3ff" : "#ffd9ec", x + u * s * 0.06, k + v * s * 0.06, s * 0.02, s * 0.02); } }
-  function bewohner(S, t) { for (let i = 0; i < S.n; i += 1) BEW[i](t + i * 3, i); }
+  function bewohner(S, t) { for (let i = 0; i < S.n; i += 1) BEWOHNER[i](t + i * 3, i); }
   // Türen zum Gang: Sie gleiten nach oben weg
   function tuerenHinten(S) {
-    const s = view.s; for (let i = 0; i < S.n; i += 1) { const o = TUER[i], [x0, y0] = zuBild(-HAUS.schacht - 0.045, i + 0.76), [x1] = zuBild(HAUS.schacht + 0.005, i), h = s * 0.76 * (1 - o), f = i === 7 ? "#4a4f74" : i === 3 ? "#9fc9c1" : heller(FARBE[i], 0.12); for (const x of [x0, x1]) { kasten(g, f, x, y0, s * 0.04, h); kasten(g, "rgba(20,10,40,.28)", x + s * 0.026, y0, s * 0.014, h); } if (o > 0.05) { g.fillStyle = `rgba(255,226,160,${0.34 * o})`; const [lx, ly] = zuBild(-HAUS.schacht, i); g.beginPath(); g.moveTo(lx, ly - s * 0.7); g.lineTo(lx - s * 0.55, ly); g.lineTo(lx, ly); const [mx] = zuBild(HAUS.schacht, i); g.moveTo(mx, ly - s * 0.7); g.lineTo(mx + s * 0.55, ly); g.lineTo(mx, ly); g.fill(); } }
+    const s = view.s; for (let i = 0; i < S.n; i += 1) { const o = TUER[i], [x0, y0] = zuBild(-HAUS.schacht - 0.045, i + 0.78), [x1] = zuBild(HAUS.schacht + 0.005, i), h = s * 0.78 * (1 - o); if (o > 0.05) { g.fillStyle = `rgba(255,232,160,${0.42 * o})`; const [lx, ly] = zuBild(-HAUS.schacht, i); g.beginPath(); g.moveTo(lx, ly - s * 0.72); g.lineTo(lx - s * 0.5, ly); g.lineTo(lx, ly); const [mx] = zuBild(HAUS.schacht, i); g.moveTo(mx, ly - s * 0.72); g.lineTo(mx + s * 0.5, ly); g.lineTo(mx, ly); g.fill(); } if (h > 1) for (const x of [x0, x1]) { tkasten(i === 3 ? "#bfe3da" : KLEID[i], x, y0, s * 0.04, h); kasten(g, "rgba(255,255,255,.35)", x + s * 0.006, y0, s * 0.01, h); } }
   }
   // Seile, Gegengewicht und die Kabine mit allen, die drin sind
   function maleSchacht(S, y, f, B) {
-    const s = view.s, [x0, yb] = zuBild(-0.645, y), b = s * 1.29, h = s * 0.87, yt = yb - h, oben = zuBild(0, S.n + B.dach + 0.36)[1]; const gy = zuBild(0, S.n - 1 - y)[1];
-    strich(g, "#8b88a0", Math.max(1, s * 0.014), x0 + b * 0.88, zuBild(0, S.n)[1], x0 + b * 0.88, gy - s * 0.66); kasten(g, "#565a70", x0 + b * 0.8, gy - s * 0.66, b * 0.16, s * 0.5, 2); for (let i = 0; i < 3; i += 1) kasten(g, "#70758e", x0 + b * 0.815, gy - s * (0.61 - i * 0.15), b * 0.13, s * 0.11);
-    g.strokeStyle = "#a5a2b8"; g.lineWidth = Math.max(1, s * 0.016); g.beginPath(); for (const d of [-0.05, 0.05]) { const [cx] = zuBild(d, 0); g.moveTo(cx, oben + s * 0.13); g.lineTo(cx, yt - s * 0.05); } g.stroke();
-    // Kabine: Holz, Messing, ein Spiegel, warmes Licht
-    kasten(g, "#4b4038", x0 + b * 0.38, yt - s * 0.06, b * 0.24, s * 0.07); kasten(g, verlauf(g, 0, yt, 0, yb, "#ffe9bd", "#f0c487", "#c98d54"), x0, yt, b, h); for (let i = 1; i < 5; i += 1) kasten(g, "rgba(140,80,30,.2)", x0 + b * i / 5, yt, Math.max(1, s * 0.01), h); kasten(g, "rgba(150,90,40,.28)", x0, yb - s * 0.33, b, s * 0.02); kasten(g, "#dcebf0", x0 + b * 0.3, yt + s * 0.14, b * 0.4, s * 0.34, 2); vieleck(g, "rgba(255,255,255,.7)", x0 + b * 0.36, yt + s * 0.48, x0 + b * 0.48, yt + s * 0.14, x0 + b * 0.54, yt + s * 0.14, x0 + b * 0.42, yt + s * 0.48);
-    kasten(g, "#8a5a34", x0, yt, b, s * 0.05); kasten(g, "#fffbe6", x0 + b * 0.14, yt + s * 0.045, b * 0.72, s * 0.022);
+    const s = view.s, [x0, yb] = zuBild(-0.645, y), b = s * 1.29, h = s * 0.87, yt = yb - h, oben = zuBild(0, S.n + B.dach + 0.36)[1], gy = zuBild(0, S.n - 1 - y)[1], rand = Math.max(0.8, s * 0.014);
+    const G = new Path2D(); G.moveTo(x0 + b * 0.88, zuBild(0, S.n)[1]); G.lineTo(x0 + b * 0.88, gy - s * 0.66); doppelt(G, "#9c98ae", Math.max(1, s * 0.016)); tkasten("#7d829a", x0 + b * 0.8, gy - s * 0.66, b * 0.16, s * 0.5, 2); for (let i = 1; i < 4; i += 1) kasten(g, TUSCHE, x0 + b * 0.8, gy - s * (0.66 - i * 0.125), b * 0.16, rand);
+    const P = new Path2D(); for (const d of [-0.05, 0.05]) { const [cx] = zuBild(d, 0); P.moveTo(cx, oben + s * 0.13); P.lineTo(cx, yt - s * 0.03); } doppelt(P, "#c9c5d6", Math.max(1, s * 0.018));
+    // Die Kabine: Holz, Messing, ein Spiegel, warmes Licht
+    tkasten("#7d829a", x0 + b * 0.38, yt - s * 0.06, b * 0.24, s * 0.07); if (BILD.has("teile")) lege(ding("kabine", 1.29, figurenS), zuBild(0, 0)[0], yb, s); else kasten(g, "#d99a5b", x0, yt, b, h);
     // Sechs Haltegriffe: So viele haben Platz.
-    g.lineWidth = Math.max(1, s * 0.014); for (let i = 0; i < K.PLAETZE; i += 1) { const voll = i < S.platz, hx = zuBild(0.6 - (i + 0.5) * SITZ, 0)[0], w = voll ? 0 : Math.sin(state.zeit * 2 + i) * 0.03 * s + (S.y - S.py) * s * 0.3; strich(g, "#7a4a2a", g.lineWidth, hx, yt + s * 0.05, hx + w, yt + s * 0.13); g.beginPath(); g.arc(hx + w, yt + s * 0.155, s * 0.026, 0, TAU); g.stroke(); }
-    for (let i = S.kabine.length - 1; i >= 0; i -= 1) { const v = LEUTE.get(S.kabine[i].nr); if (v) maleLeute(v, v.x, y, { ganz: true }); }
-    kasten(g, verlauf(g, 0, yb, 0, yb + s * 0.07, "#d9a441", "#8a5a24"), x0 - s * 0.015, yb - s * 0.005, b + s * 0.03, s * 0.065); for (const x of [x0 - s * 0.02, x0 + b - s * 0.015]) kasten(g, verlauf(g, x, 0, x + s * 0.035, 0, "#f6d98a", "#a8772e"), x, yt - s * 0.01, s * 0.035, s * 0.16); void f;
+    for (let i = 0; i < K.PLAETZE; i += 1) { const voll = i < S.platz, hx = zuBild(0.6 - (i + 0.5) * SITZ, 0)[0], w = voll ? 0 : Math.sin(state.zeit * 2 + i) * 0.03 * s + (S.y - S.py) * s * 0.3, H = new Path2D(); H.moveTo(hx, yt + s * 0.075); H.lineTo(hx + w, yt + s * 0.13); H.moveTo(hx + w + s * 0.028, yt + s * 0.16); H.arc(hx + w, yt + s * 0.16, s * 0.028, 0, TAU); doppelt(H, "#ffd257", Math.max(1, s * 0.016), Math.max(0.7, s * 0.01)); }
+    for (let i = S.kabine.length - 1; i >= 0; i -= 1) { const v = LEUTE.get(S.kabine[i].nr); if (v) maleLeute(v, v.x, y + 0.012, { ganz: true }); }
+    tkasten("#e0a93c", x0 - s * 0.01, yb - s * 0.002, b + s * 0.02, s * 0.05); void f;
   }
   const zielHoch = (S) => (S.kran && S.n < K.STOECKE && S.tick - S.kran <= K.KRAN ? S.n + 1 : S.n);
   // Was sich nur im Bild bewegt: Kamera, Türen, Leute, Licht
   function bildTakt(S, dt, gleich) {
     const z = zielHoch(S); if (Math.abs(view.n - z) > 0.001 || gleich) { const vor = view.s; view.n = gleich ? z : Math.abs(z - view.n) < 0.004 ? z : view.n + (z - view.n) * (1 - Math.exp(-dt * 3.4)); const h0 = zuWelt(0, finger.y)[1]; planen(); if (finger.id !== null && vor !== view.s) finger.versatz += h0 - zuWelt(0, finger.y)[1]; }
     lichtBei(S.tick / kern.HZ); const auf = S.halt >= 0 && !S.aus ? clamp(S.tuer / K.TUER, 0, 1) : S.aus && S.halt >= 0 ? 1 : 0; for (let i = 0; i < K.STOECKE; i += 1) { const zi = i === S.halt ? auf : 0; TUER[i] = gleich ? zi : zi > TUER[i] ? zi : Math.max(zi, TUER[i] - dt * 9); }
-    kranHoch = gleich ? (S.n < K.STOECKE ? 1 : 0) : clamp(kranHoch + (S.n < K.STOECKE ? dt : -dt * 0.35), 0, 1); leuteTakt(S, S.aus ? 0 : dt, gleich); if (S.aus && S.ende) endeTakt(S, dt);
+    kranHoch = gleich ? (S.n < K.STOECKE ? 1 : 0) : clamp(kranHoch + (S.n < K.STOECKE ? dt : -dt * 0.8), 0, 1); leuteTakt(S, S.aus ? 0 : dt, gleich); if (S.aus && S.ende) endeTakt(S, dt);
     if (fuhre) { fuhre.t += dt; if (fuhre.t > 1.25) fuhre = null; }
   }
 
@@ -907,12 +837,12 @@
     const E = S.ende, v = LEUTE.get(E.p.nr); state.schlussT += dt; const t = state.schlussT; view.k = Math.min(1, view.k + dt / 0.7); if (!v) return;
     if (v.wo !== "treppe") { v.wo = "treppe"; v.y = E.f; v.zorn = 1; v.an = 0; v.geh = -1; v.u = 1; } v.t += dt; v.alter = 9; const schwer = E.p.art === "klavier" || E.p.art === "putz" || E.p.art === "velo";
     for (const w of LEUTE.values()) if (w !== v) { w.t += dt; if (w.kipp || w.kippV) { w.kippV += -w.kipp * 60 * dt - w.kippV * 3.4 * dt; w.kipp += w.kippV * dt; } }
-    if (Math.random() < dt * 16) teil(v.x + zufallig(-0.06, 0.06), v.y + 0.62, zufallig(-0.4, 0.4), 0.5, 0.5, 0.045, "rgba(255,255,255,.9)", { bremse: 2 });
+    if (Math.random() < dt * 16) teil(v.x + zufallig(-0.1, 0.1), v.y + 0.6, zufallig(-0.5, 0.5), 0.5, 0.5, 0.05, "#fff", { bremse: 2, rand: true });
     const WEG_X = HAUS.gang - 0.02; if (t < 0.5) { v.dir = t < 0.34 ? 1 : -1; return; }
     if (v.x > WEG_X && !v.stufe) {
       const vor = v.x; v.x = Math.max(WEG_X, v.x - dt * 2.5); v.dir = -1; v.geh = Math.max(0, v.geh) + dt * 30;
       for (const w of LEUTE.values()) if (w !== v && w.wo === "stock" && w.f === E.f && w.x < vor + 0.05 && w.x >= v.x - 0.2 && !w.gestossen) { w.gestossen = true; w.kippV = -5 - Math.random() * 3; w.dir = -1; ton("stosszeit.rempler", { hoehe: zufallig(0.9, 1.15) }, 60); for (let i = 0; i < 5; i += 1) teil(w.x, E.f + 0.4, zufallig(-1, 0.4), zufallig(0.6, 1.5), 1, 0.05, "#fbf6ea", { fall: -2.4, bremse: 0.9, eckig: true, w: Math.random() * 6, wd: zufallig(-8, 8) }); }
-      if (v.x <= WEG_X) { v.stufe = 0.001; ruck(0.55); ton("stosszeit.tuer"); funken(WEG_X, E.f + 0.3, 8, 0.8, "rgba(230,225,215,.8)", { leben: 0.6, r: 0.05 }); } return;
+      if (v.x <= WEG_X) { v.stufe = 0.001; ruck(0.55); ton("stosszeit.tuer"); funken(WEG_X, E.f + 0.3, 8, 0.8, "#efe8dc", { leben: 0.6, r: 0.055, rand: true }); } return;
     }
     // Auf der Treppe: Stufe um Stufe, hinauf oder hinunter
     const auf = E.p.nach > E.p.von ? 1 : -1, alt = Math.floor(v.stufe * 12); v.stufe = Math.min(1.9, v.stufe + dt * (schwer && auf < 0 ? 1.15 : 0.72)); const u = v.stufe % 1, G = HAUS.gang - 0.1, T = HAUS.treppe + 0.12, halb = u < 0.5 ? u * 2 : (u - 0.5) * 2; v.x = u < 0.5 ? lerp(G, T, halb) : lerp(T, G, halb); v.y = E.f + auf * (Math.floor(v.stufe) + (u < 0.5 ? halb * 0.5 : 0.5 + halb * 0.5)) + 0.02; v.dir = u < 0.5 ? -1 : 1; v.geh += dt * 26;
@@ -929,12 +859,12 @@
     for (const e of S.ereignis) {
       if (e.art === "ende") schluss(S, e);
       else if (e.art === "raus") {
-        const v = LEUTE.get(e.p.nr); if (v) { v.wo = "raus"; v.f = e.f; v.x = Math.max(v.x, 0.3); v.ziel = 1.25 + ((e.p.wer >> 3) % 100) / 100 * 1.5; v.raus = 0; v.weg = 0; v.froh = e.reihe >= 3 ? 1 : 0; v.u = 0; }
+        const v = LEUTE.get(e.p.nr); if (v) { v.wo = "raus"; v.f = e.f; v.x = Math.max(v.x, 0.45); v.ziel = 1.25 + ((e.p.wer >> 3) % 100) / 100 * 1.5; v.raus = 0; v.weg = 0; v.froh = e.reihe >= 3 ? 1 : 0; v.u = 0; }
         if (!state.stumm && !state.demo) { if (fuhre && fuhre.f === e.f && fuhre.nr < e.reihe && fuhre.t < 0.9) { fuhre.summe += e.gibt; fuhre.nr = e.reihe; fuhre.t = 0; } else fuhre = { f: e.f, summe: e.gibt, nr: e.reihe, t: 0 }; }
         ton("stosszeit.raus", { hoehe: LEITER[Math.min(6, e.reihe - 1)] }, 20); if (e.reihe >= 5) { funken(0.95, e.f + 0.5, 7, 0.9, heller(FARBE[e.f], 0.3), { leben: 0.7, r: 0.05, fall: -1.4, eckig: true }); } if (e.p.bonus) { funken(1, e.f + 0.5, 10, 1, MESSING, { leben: 0.8, r: 0.045, fall: -1.2, eckig: true }); ton("stosszeit.bonus"); }
       } else if (e.art === "rein") ton("stosszeit.rein", { hoehe: 0.92 + (e.p.wer % 5) * 0.04 }, 30);
       else if (e.art === "auf") ton("stosszeit.auf"); else if (e.art === "ab") { if (e.war > 6) ton("stosszeit.zu", {}, 120); }
-      else if (e.art === "kran") ton("stosszeit.kran"); else if (e.art === "stock") { ton("stosszeit.stock"); ruck(0.5); for (let i = 0; i < 16; i += 1) teil(zufallig(Math.max(view.x0, HAUS.links), Math.min(view.x1, HAUS.rechts)), e.f + 0.02, zufallig(-0.5, 0.5), zufallig(0.05, 0.5), 0.9, 0.09, "rgba(236,226,208,.75)", { bremse: 2 }); zittern(18); }
+      else if (e.art === "kran") ton("stosszeit.kran"); else if (e.art === "stock") { ton("stosszeit.stock"); ruck(0.5); for (let i = 0; i < 16; i += 1) teil(zufallig(Math.max(view.x0, HAUS.links), Math.min(view.x1, HAUS.rechts)), e.f + 0.02, zufallig(-0.5, 0.5), zufallig(0.05, 0.5), 0.9, 0.09, "#efe6d6", { bremse: 2, rand: true }); zittern(18); }
       else if (e.art === "kommt" && e.p.art !== "normal") ton({ velo: "stosszeit.velo", chefin: "stosszeit.chefin", kind: "stosszeit.kinder", putz: "stosszeit.putz", pizza: "stosszeit.pizza", klavier: "stosszeit.klavier", paar: "stosszeit.rein" }[e.p.art], {}, 1200);
     }
     S.ereignis.length = 0;
@@ -978,7 +908,7 @@
   function stufe(d) { if (state.phase !== "spiel" || state.endet || finger.id !== null) return; finger.h = clamp(Math.round(clamp(finger.h, 0, obenGrenze())) + d, 0, obenGrenze()); }
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input") || event.button > 0 || !canvas) return;
-    if (state.phase === "bereit") { if (!shell.live) { losGehts(); fingerAn(event.pointerId, ...ortIm(event), true); } return; }
+    if (state.phase === "bereit") { if (!shell.live && bereit) { losGehts(); fingerAn(event.pointerId, ...ortIm(event), true); } return; }
     if (state.phase !== "spiel" || state.endet) return; fingerAn(event.pointerId, ...ortIm(event));
   });
   window.addEventListener("pointermove", (event) => fingerZug(event.pointerId, ...ortIm(event)));
@@ -994,7 +924,7 @@
     const d = { ArrowUp: 1, KeyW: 1, ArrowDown: -1, KeyS: -1 }[event.code] || 0;
     if (state.phase === "spiel" && d) { event.preventDefault(); stufe(d); return; }
     if (event.repeat || (event.code !== "Space" && event.code !== "Enter" && !d)) return;
-    if (state.phase === "bereit" && !shell.live) { event.preventDefault(); losGehts(); }
+    if (state.phase === "bereit" && !shell.live) { event.preventDefault(); if (bereit) losGehts(); }
   });
 
   // ---------------------------------------------------------------------------
@@ -1035,7 +965,7 @@
   function anfang(S = lauf()) { for (const p of TEILE) p.leben = 0; fuhre = null; view.k = 0; state.schlussT = 0; LEUTE.clear(); himmelT = stadtT = -9; if (S && view.cssW) { bildTakt(S, 0, true); if (S === state.S && state.phase !== "spiel") finger.h = S.y; } }
   function takt(dt) {
     state.zeit += dt;
-    if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt);
+    if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") { if (bereit) demoTakt(dt); }
     else if (state.phase === "spiel" && !state.endet) { if (state.halt > 0) state.halt -= dt; else spielTakt(dt); }
     // Nach dem Ende läuft die Uhr der Aufzeichnung weiter: So sieht man das
     // Unglück beim Zuschauen so lange wie damals.
@@ -1066,6 +996,7 @@
     state.rest = clamp(t - ziel, 0, 1); if (zuschauer.weiter() === false && state.S.aus) kulissenAus();
   }
   function zuschauenStarten() {
+    if (!bereit) { erste.then(zuschauenStarten); return; } // zuerst die Bilder
     if (!zuschauer?.lauf) return;
     startRun(); state.demo = null; state.phase = "zuschauen"; state.neuling = false; anfang(state.S); shell.setPhase("play");
     zuschauer.los?.(); kulissenAn(); zuschauenTakt();
@@ -1083,8 +1014,17 @@
     Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, ms: 0, halt: 0, ruck: 0, blitz: 0, zugNr: 0, zugVor: null, stumm: false });
     hand.a = hand.b = hand.c = 0; hand.aus = false;
     state.neuling = (Number(store.read()?.runs) || 0) < NEULING; if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {}); allesLos(); shell.setCount(0); gegner?.runde(); shell.clear();
-    promptEl = shell.el("p", "cm-prompt stz-prompt", PROMPT); shell.play.append(promptEl, buildPlatz()); view.cssW = 0; messen(); anfang(state.S);
+    promptEl = shell.el("p", "cm-prompt stz-prompt", PROMPT); shell.play.append(promptEl, buildPlatz()); view.cssW = 0;
+    if (!bereit) { ladeEl = shell.el("div", "stz-laden"); ladeEl.append(shell.el("div", "stz-balken")); feld.append(ladeEl); ladeStand(ladeAnteil); promptEl.hidden = true; }
+    messen(); anfang(state.S);
     last = performance.now(); frame = window.requestAnimationFrame(loop);
+  }
+  let ladeEl = null, ladeAnteil = 0, erste = Promise.resolve();
+  function ladeStand(k) { ladeAnteil = k; const b = ladeEl?.firstChild; if (b) b.style.setProperty("--k", String(k)); }
+  // Haus, Leute und Stadt sind da: Es kann losgehen. Das Licht der Nacht kommt nach.
+  function geladen() {
+    bereit = true; view.cssW = 0; messen(); ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false;
+    ladeListe(["fenster", "stadt-nacht"], 2).then(() => { allesDa = true; vormalen(); });
   }
   function zaehleHoch(ziel) {
     const zahlEl = host.querySelector(".cm-result-score"); if (!zahlEl) return; if (ruhig() || ziel <= 1) { zahlEl.textContent = String(ziel); return; } const dauer = Math.min(900, 200 + ziel * 4), start = performance.now(); zahlEl.textContent = "0";
@@ -1133,7 +1073,8 @@
   });
   zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "liftRush", fassung: "h2", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
   if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "liftRush", host, art: "tempo", fassung: "h2", zufall, uhr: () => state.ms }) || null;
-  startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
+  startRun(); erste = ladeListe(["haus", "leute", "kleid", "teile", "stadt-tag"], 5, ladeStand).then(geladen);
+  zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });
 
@@ -1142,8 +1083,8 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappStosszeit = {
-    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, zuBild, zuWelt, anfang, schluss, grundText, LEUTE, FARBE,
-    bereit: () => Boolean(g && view.cssW > 0),
+    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, zuBild, zuWelt, anfang, schluss, grundText, LEUTE, FARBE, bogen: { BILD, DING, FIGUR, LOOKS, KLEID, SPRITE, STOCKBILD, figur, lookVon },
+    bereit: () => Boolean(g && view.cssW > 0 && bereit && allesDa),
     // Der eingebaute Pilot spielt ({ guete, saat }) oder die Hände (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },
     halte: (saat) => zufall.halte?.(saat),

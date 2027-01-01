@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-01-8";
+export const FASSUNG = "2027-01-01-9";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -898,9 +898,9 @@ export const SPIELE = [
   },
   {
     seite: "stosszeit", spiel: "liftRush", page: "stosszeit", js: "stosszeit.js",
-    titel: "Stosszeit", buehne: { id: "stz-stage", klasse: "cm-stage stz-stage" },
+    titel: "Stosszeit", buehne: { id: "stz-stage", klasse: "cm-stage stz-stage" }, gross: "bilder/stosszeit",
     text: "Stosszeit: Zieh den Lift durchs Hochhaus und bring alle dorthin, wo sie hinwollen – ihre Farbe ist die Farbe ihres Stockwerks. Steigen mehrere am selben Ort aus, zählt jeder mehr. Das Haus wächst, der Lift nicht, und ewig wartet niemand.",
-    baut: "das Hochhaus mit seinen farbigen Stockwerken, den Lift und alle, die davor warten",
+    baut: "das gezeichnete Hochhaus mit seinen farbigen Stockwerken, den Lift und alle, die davor warten",
   },
 ];
 

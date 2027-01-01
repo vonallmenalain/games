@@ -40726,6 +40726,36 @@ try {
       await seite.evaluate(() => { window.LernappStosszeit.halte(5); document.querySelector(".cm-bar-left .cm-icon-again")?.click(); }); await seite.waitForTimeout(200); await seite.evaluate(() => document.activeElement?.blur()); await seite.mouse.move(300, 500); await seite.keyboard.press("Space"); const wo = async () => { await seite.waitForTimeout(450); return seite.evaluate(() => window.LernappStosszeit.state.S.halt); }, weg = [];
       await seite.keyboard.press("ArrowUp"); weg.push(await wo()); await seite.keyboard.press("ArrowUp"); await seite.keyboard.press("ArrowUp"); weg.push(await wo()); await seite.keyboard.press("ArrowUp"); weg.push(await wo()); await seite.mouse.wheel(0, 100); weg.push(await wo()); await seite.keyboard.press("ArrowDown"); await seite.keyboard.press("ArrowDown"); await seite.keyboard.press("ArrowDown"); weg.push(await wo());
       pruefe(weg.join() === "1,3,3,2,0" || weg.join() === "1,3,3,1,0", `Stosszeit: Pfeile oder Mausrad: ${weg.join()}`);
+      // Die Zeichnungen: Alles liegt im Bogen, jede Figur steht auf ihren Füssen, und ihr Kleid hat die Farbe des
+      // Ziels (gemessen an dem, was wirklich gemalt wird). Rot im Gesicht ist sie nur, wenn es eilt – und dann deutlich.
+      // Gemessen am grossen Bildschirm: Auf dem kleinsten ist ein Kind 20 Bildpunkte hoch, da misst man vor allem Linien.
+      await seite.setViewportSize({ width: 1440, height: 900 }); await seite.waitForFunction(() => window.LernappStosszeit.view.s > 80, null, { timeout: 10000 }); await seite.waitForTimeout(300);
+      const comic = await seite.evaluate(() => {
+        const { BILD, DING, FIGUR, LOOKS, KLEID, SPRITE, figur, lookVon } = window.LernappStosszeit.bogen, raus = [], rgb = KLEID.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))), A = BILD.get("leute"), T = BILD.get("teile");
+        for (const [name, [x, y, w, h]] of Object.entries(DING)) if (x < 0 || y < 0 || x + w > T.naturalWidth || y + h > T.naturalHeight) raus.push(name);
+        FIGUR.forEach((F, L) => { if (F.length !== 72) raus.push(`Figur ${L}: ${F.length}`); for (let i = 0; i < 72; i += 6) if (F[i] + F[i + 2] > A.naturalWidth || F[i + 1] + F[i + 3] > A.naturalHeight || Math.abs(F[i + 5] - F[i + 3]) > 12 || F[i + 4] < F[i + 2] * 0.2 || F[i + 4] > F[i + 2] * 0.8) raus.push(`Figur ${L}/${i / 6}`); });
+        SPRITE.clear(); // nichts mehr in der Grösse des Bildschirms davor
+        const falsch = [], blass = []; for (const L of LOOKS) {
+          const rot = []; for (let pose = 0; pose < 5; pose += 1) { const c = figur(L, 0, pose).c, d = c.getContext("2d").getImageData(0, 0, c.width, Math.round(c.height * 0.45)).data; let n = 0, alle = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { alle += 1; if (d[i] > 120 && d[i + 1] < d[i] * 0.5 && d[i + 2] < d[i] * 0.5) n += 1; } rot.push(n / alle); }
+          if (Math.min(rot[3], rot[4]) < Math.max(rot[0], rot[1], rot[2]) + 0.1) blass.push([L.nr, ...rot.map((x) => Math.round(x * 100))]);
+          // Das Kleid ist, was sich mit der Farbe ändert. Sein Mittelwert, samt Muster und Schatten, muss der eigenen Farbe klar näher sein als jeder der sieben anderen.
+          const bild = KLEID.map((_, f) => { const c = figur(L, f, 0).c; return c.getContext("2d").getImageData(0, 0, c.width, c.height).data; }), summe = KLEID.map(() => [0, 0, 0]); let n = 0;
+          for (let i = 0; i < bild[0].length; i += 4) { if (bild[0][i + 3] < 250) continue; let weit = 0; for (let k = 0; k < 3; k += 1) { const w = bild.map((d) => d[i + k]); weit = Math.max(weit, Math.max(...w) - Math.min(...w)); } if (weit < 120) continue; n += 1; bild.forEach((d, f) => { for (let k = 0; k < 3; k += 1) summe[f][k] += d[i + k]; }); }
+          summe.forEach((z, f) => { const weg = rgb.map((r) => r.reduce((a, v, k) => a + Math.abs(v - z[k] / n), 0)), fremd = Math.min(...weg.filter((_, k) => k !== f)); if (n < 60 || !(weg[f] < fremd * 0.85)) falsch.push(`${L.nr}/${f}: ${n}, ${Math.round(weg[f])} statt ${Math.round(fremd)}`); });
+        }
+        // Acht Leute, die nacheinander kommen, sehen alle verschieden aus.
+        let doppelt = 0; for (let nr = 1; nr < 40; nr += 1) for (let k = 1; k < 5; k += 1) if (lookVon({ art: "normal", nr, wer: nr * 7 }).nr === lookVon({ art: "normal", nr: nr + k, wer: nr * 11 + k }).nr) doppelt += 1;
+        return { bilder: BILD.size, raus, falsch, blass, doppelt };
+      });
+      pruefe(comic.bilder === 7 && !comic.raus.length && !comic.falsch.length && !comic.blass.length && !comic.doppelt, `Stosszeit: Mit den Zeichnungen stimmt etwas nicht: ${JSON.stringify(comic)}`);
+      // Auch nachts ist das Haus dicht: Kein Stock lässt den Himmel, die Wolken oder den Kran durchscheinen.
+      const dicht = await seite.evaluate(() => {
+        const G = window.LernappStosszeit, st = G.state; G.halte(84); document.querySelector(".cm-bar-left .cm-icon-again")?.click(); G.autopilot({ guete: "perfekt", saat: 84 }); G.losGehts(); G.stopLoop(); st.stumm = true;
+        for (let n = 0; n < 20000 && st.S.tick < 4500 && !st.S.aus; n += 1) G.takt(1 / 60); st.stumm = false; G.anfang(st.S); for (let n = 0; n < 40; n += 1) G.zeichnen();
+        const B = G.bogen.STOCKBILD, loch = []; let nachts = 0; for (let i = 0; i < 7; i += 1) { const b = B[i]; if (!b) { loch.push(`${i} fehlt`); continue; } if (b.nacht) nachts += 1; const c = b.nacht || b.c, q = c.getContext("2d"), kx = b.w / (b.x1 - b.x0); for (const x of [-2.2, -1, 0, 1.4]) for (const y of [0.3, 0.6]) { if (x < b.x0 || x > b.x1) continue; const a = q.getImageData(Math.round((x - b.x0) * kx), Math.round(y * c.height), 1, 1).data[3]; if (a < 250) loch.push([i, x, y, a]); } }
+        return { nachts, loch };
+      });
+      pruefe(dicht.nachts === 7 && !dicht.loch.length, `Stosszeit: Durch das Haus scheint nachts der Himmel: ${JSON.stringify(dicht)}`);
       // Jeder Grund ist ein kleiner ganzer Satz, für jede Art und jeden Stock.
       const saetze = await seite.evaluate(() => { const G = window.LernappStosszeit, l = new Set(); for (const a of Object.keys(G.kern.ARTEN)) for (let f = 0; f < 8; f += 1) for (const wer of [0, 1, 2, 3, 4, 5]) l.add(G.grundText({ ende: { f, p: { art: a, wer, nr: 1 } } })); return [...l]; });
       pruefe(saetze.length >= 60 && saetze.every((x) => /^(Ein|Eine|Der|Die|Das) \S.* nahm (\S+ .*)?die Treppe$/.test(x) && x.length <= 51 && !/undefined|ß/.test(x)), `Stosszeit: Ein Grund ist kein ganzer Satz: ${JSON.stringify(saetze)}`);
