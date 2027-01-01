@@ -305,7 +305,7 @@
   // steht, ist die Vorgabe; der Admin teilt im Adminbereich selbst ein, und
   // das steht dann in config/miniGames (cloud.js, tiers). Ein Spiel, das in
   // keiner der beiden Listen steht, ist Tier 3. Neue Spiele
-  // beginnen in Tier Neu (9). TTop, Tier Neu Testen, Fertig, EDIT und DEL,
+  // beginnen in Tier Neu (9). TTop, Weekly Challenge, Tier Neu Testen, Fertig, EDIT und DEL,
   // Tier 4 und 5 sind in der Vorgabe leer – dorthin teilt nur der Admin ein.
   const TIERS_VORGABE = {
     towerStack: 1, bridgeBuilder: 1, vineSwing: 1, tunnelFlight: 1, driftRace: 1, hillGlide: 1,
@@ -604,23 +604,27 @@
   //
   // Die beiden letzten sind für das Neue, was EDIT und DEL für den Rest sind:
   // keine Favoriten, und nie von selbst im Wochencup.
-  const TIERS = [8, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7];
+  //
+  // Gleich unter TTop steht seit dem 1. Januar 2027 Tier Weekly Challenge
+  // (gespeichert als 14): ein Favorit wie TTop, und der Wochencup darf es
+  // vorschlagen.
+  const TIERS = [8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7];
   const TIER_NAMEN = {
-    8: "Tier Top", 9: "Tier Neu", 11: "Tier Neu Testen", 10: "Tier Neu Fertig", 12: "Tier Neu EDIT", 13: "Tier Neu DEL", 6: "EDIT", 7: "DEL",
+    8: "Tier Top", 14: "Tier Weekly Challenge", 9: "Tier Neu", 11: "Tier Neu Testen", 10: "Tier Neu Fertig", 12: "Tier Neu EDIT", 13: "Tier Neu DEL", 6: "EDIT", 7: "DEL",
   };
-  const TIER_KURZ = { 8: "TTop", 9: "TNeu", 11: "TTesten", 10: "TFertig", 12: "Neu EDIT", 13: "Neu DEL" };
+  const TIER_KURZ = { 8: "TTop", 14: "TWeekly", 9: "TNeu", 11: "TTesten", 10: "TFertig", 12: "Neu EDIT", 13: "Neu DEL" };
   // Die Tiers, aus denen der Wochencup vorschlägt: ohne die Fächer EDIT und
   // DEL und ohne das, was noch im Test ist.
   const NICHT_FERTIG = [9, 11, 12, 13, 6, 7];
   const TIERS_FERTIG = TIERS.filter((tier) => !NICHT_FERTIG.includes(tier));
-  // Die Favoriten: was der Admin zuoberst einteilt – TTop, Neu, Neu Testen,
-  // Neu Fertig und Tier 1.
-  const TIERS_FAVORITEN = [8, 9, 11, 10, 1];
+  // Die Favoriten: was der Admin zuoberst einteilt – TTop, Weekly Challenge,
+  // Neu, Neu Testen, Neu Fertig und Tier 1.
+  const TIERS_FAVORITEN = [8, 14, 9, 11, 10, 1];
   // Wie ein Tier heisst: lang («Tier 3», «Tier Top», «Tier Neu», «EDIT») und
   // kurz («T3», «TTop», «TNeu», «EDIT»).
   const tierName = (tier) => TIER_NAMEN[tier] || `Tier ${tier}`;
   const tierKurz = (tier) => TIER_KURZ[tier] || TIER_NAMEN[tier] || `T${tier}`;
-  // Wo ein Tier in der Reihenfolge steht (TTop 0, TNeu 1, …) – zum Sortieren.
+  // Wo ein Tier in der Reihenfolge steht (TTop 0, TWeekly 1, …) – zum Sortieren.
   // Was es nicht gibt, kommt ans Ende.
   const tierRang = (tier) => (TIERS.includes(Number(tier)) ? TIERS.indexOf(Number(tier)) : TIERS.length);
   // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
@@ -5594,7 +5598,7 @@
   }
 
   // Die Spiele in der Reihenfolge der Startseite: nach Tier, wie der Admin
-  // sie eingeteilt hat – Favoriten (TTop, Neu, dann Tier 1) zuerst.
+  // sie eingeteilt hat – Favoriten (TTop, Weekly Challenge, Neu, dann Tier 1) zuerst.
   async function spieleReihe(offen) {
     let einteilung = null;
     try { einteilung = await cloud()?.tiers?.(); } catch { einteilung = null; }

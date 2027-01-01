@@ -230,9 +230,12 @@ await darf("Admin legt Spiele in Tier Neu (9)", () => admin().doc(LISTE).set(spi
 // Tier Neu Fertig, die fertig getesteten zwischen Tier Neu und Tier 1, ist 10.
 await darf("Admin legt Spiele in Tier Neu Fertig (10)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 10, fishPond: 9, leafFlow: 1 } })));
 // Tier Neu Testen, Tier Neu EDIT und Tier Neu DEL sind 11, 12 und 13 (seit
-// dem 31. Dezember 2026). Danach ist Schluss.
+// dem 31. Dezember 2026).
 await darf("Admin legt Spiele in Tier Neu Testen, EDIT und DEL (11, 12, 13)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 11, fishPond: 12, leafFlow: 13 } })));
-await darfNicht("Admin setzt ein Tier 14", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 14 } })));
+// Tier Weekly Challenge, gleich unter TTop, ist 14 (seit dem 1. Januar 2027).
+// Danach ist Schluss.
+await darf("Admin legt Spiele in Tier Weekly Challenge (14)", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 14, fishPond: 8, leafFlow: 1 } })));
+await darfNicht("Admin setzt ein Tier 15", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 15 } })));
 await darfNicht("Admin setzt ein Tier 0", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: 0 } })));
 await darfNicht("Admin setzt ein Tier als Text", () => admin().doc(LISTE).set(spieleListe({ tiers: { towerStack: "1" } })));
 await darfNicht("Gast teilt die Spiele ein", () => gast().doc(LISTE).set(spieleListe({ tiers: { towerStack: 1 } })));
@@ -250,7 +253,7 @@ const ALLE_SPIELE = [...(rules.match(/function miniSpiele\(\) \{\s*let namen = (
 if (ALLE_SPIELE.length <= 50) befunde.push(`Es gibt nur ${ALLE_SPIELE.length} Spiele – der Fall «mehr als 50» prüft so nichts.`);
 await darf(`Admin hakt alle ${ALLE_SPIELE.length} Spiele an und teilt jedes in ein Tier ein`, () => admin().doc(LISTE).set(spieleListe({
   spiele: ALLE_SPIELE,
-  tiers: Object.fromEntries(ALLE_SPIELE.map((id, i) => [id, (i % 13) + 1])),
+  tiers: Object.fromEntries(ALLE_SPIELE.map((id, i) => [id, (i % 14) + 1])),
 })));
 await darf(`Admin ändert danach ein Tier, mit allen ${ALLE_SPIELE.length} im selben Dokument`, () => admin().doc(LISTE).set({ tiers: { [ALLE_SPIELE[0]]: 2 }, updatedAtMs: 5 }, { merge: true }));
 // Die Spiele zu zweit auf der Startseite (zweiSpieler): nur solche, die es

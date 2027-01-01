@@ -1181,20 +1181,20 @@
   // ---------------------------------------------------------------------------
   // Die Tiers
   // ---------------------------------------------------------------------------
-  // Die Gruppen, in die der Admin die Spiele einteilt: zuoberst TTop, dann
-  // fünf für die neuen Spiele – Tier Neu (gerade dazugekommen), Tier Neu
+  // Die Gruppen, in die der Admin die Spiele einteilt: zuoberst TTop, gleich
+  // darunter Tier Weekly Challenge, dann fünf für die neuen Spiele – Tier Neu (gerade dazugekommen), Tier Neu
   // Testen, Tier Neu Fertig (fertig getestet), Tier Neu EDIT (muss noch
   // bearbeitet werden) und Tier Neu DEL (wird vielleicht gelöscht) –, dann
   // Tier 1 bis 5 und dahinter EDIT und DEL für alle anderen. Im Bereich
   // «Spiele» steht die Wahl neben jedem Spiel. Gespeichert in
-  // config/miniGames (cloud.js, setzeTiers; TTop als 8, Neu 9, Testen 11,
+  // config/miniGames (cloud.js, setzeTiers; TTop als 8, Weekly Challenge 14, Neu 9, Testen 11,
   // Fertig 10, Neu EDIT 12, Neu DEL 13, EDIT 6, DEL 7); beim Anlegen eines
   // Turniers stehen die Spiele danach gruppiert, mit einem Knopf je Tier. Nie
   // eingeteilt: die Vorgabe (mini-games.js, TIERS_VORGABE).
-  const TIER_LISTE = () => mini()?.TIERS || [8, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7];
+  const TIER_LISTE = () => mini()?.TIERS || [8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7];
   // Was sich der Wochencup selbst vorschlagen darf: alles ausser Tier Neu und
   // Tier Neu Testen und den vier Fächern EDIT und DEL.
-  const TIERS_FERTIG = () => mini()?.TIERS_FERTIG || [8, 10, 1, 2, 3, 4, 5];
+  const TIERS_FERTIG = () => mini()?.TIERS_FERTIG || [8, 14, 10, 1, 2, 3, 4, 5];
   // Wie ein Tier heisst: «Tier 3» und «T3», «Tier Top» und «TTop», «Tier Neu
   // Testen» und «TTesten», aber «EDIT» und «DEL».
   const tierName = (n) => mini()?.tierName?.(n) || `Tier ${n}`;
@@ -3187,7 +3187,7 @@
   /*
    * Ein Vorschlag für eine Woche: anzahl Spiele, keines aus den Wochen
    * rundherum (gesperrt), ein neues dabei, wenn es eines gibt (SEIT in
-   * mini-games.js), dann zuerst die Favoriten (TTop, Tier Neu Fertig, Tier 1) – und jeder Bereich
+   * mini-games.js), dann zuerst die Favoriten (TTop, Weekly Challenge, Tier Neu Fertig, Tier 1) – und jeder Bereich
    * (Geschwindigkeit, Konzentration, …) zuerst einmal, bevor einer doppelt
    * kommt. Innerhalb davon der Zufall: «Neu würfeln» gibt einen anderen.
    * Was in Tier Neu, Tier Neu Testen, EDIT oder DEL steht, schlägt er nie vor –

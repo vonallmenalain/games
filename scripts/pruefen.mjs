@@ -787,32 +787,32 @@ pruefe("Turniere ohne Replays: Regel, Formular, Turnierseite und Spiel kennen oh
   && /ansehbar: !t\.ohneReplay/.test(lies("turnier.js")) && /if \(ansehbar && !ansehen\.has\(spiel\)\)/.test(miniJs)
   && /t\.ohneReplay \|\|/.test(lies("geist.js")));
 // Die Tiers: eine Vorgabe in mini-games.js, gespeichert in config/miniGames
-// (die Regeln lassen je Spiel 1 bis 5 zu, dazu 8 für TTop, 9 für Tier Neu,
+// (die Regeln lassen je Spiel 1 bis 5 zu, dazu 8 für TTop, 14 für Weekly Challenge, 9 für Tier Neu,
 // 11 für Neu Testen, 10 für Neu Fertig, 12 für Neu EDIT, 13 für Neu DEL, 6
 // für EDIT und 7 für DEL), eingeteilt und gruppiert im Adminbereich. Tier
 // Neu, Neu Testen und alles in EDIT oder DEL schlägt der Wochencup nie von
 // selbst vor.
 pruefe("Tiers: Vorgabe, Speicher, Regel und Adminbereich passen zusammen",
   /const TIERS_VORGABE = \{/.test(miniJs) && /async function setzeTiers\(/.test(lies("cloud.js"))
-  && /d\.tiers\.values\(\)\.hasOnly\(\[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13\]\)/.test(regeln)
-  && /const TIERS = \[8, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7\];/.test(miniJs) && /const TIER_ZAHLEN = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13\];/.test(lies("cloud.js"))
-  && /8: "Tier Top", 9: "Tier Neu", 11: "Tier Neu Testen", 10: "Tier Neu Fertig", 12: "Tier Neu EDIT", 13: "Tier Neu DEL", 6: "EDIT", 7: "DEL",/.test(miniJs)
-  && /const TIER_KURZ = \{ 8: "TTop", 9: "TNeu", 11: "TTesten", 10: "TFertig", 12: "Neu EDIT", 13: "Neu DEL" \};/.test(miniJs)
+  && /d\.tiers\.values\(\)\.hasOnly\(\[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14\]\)/.test(regeln)
+  && /const TIERS = \[8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7\];/.test(miniJs) && /const TIER_ZAHLEN = \[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14\];/.test(lies("cloud.js"))
+  && /8: "Tier Top", 14: "Tier Weekly Challenge", 9: "Tier Neu", 11: "Tier Neu Testen", 10: "Tier Neu Fertig", 12: "Tier Neu EDIT", 13: "Tier Neu DEL", 6: "EDIT", 7: "DEL",/.test(miniJs)
+  && /const TIER_KURZ = \{ 8: "TTop", 14: "TWeekly", 9: "TNeu", 11: "TTesten", 10: "TFertig", 12: "Neu EDIT", 13: "Neu DEL" \};/.test(miniJs)
   && /tierName, tierKurz, tierRang,/.test(miniJs)
   && /function nachTier\(/.test(lies("admin.js")) && /tierKnopf/.test(lies("admin.js"))
   && /for \(const tier of TIERS_FERTIG\(\)\)/.test(lies("admin.js")));
-// TTop (8) und die fünf Tiers der neuen Spiele (9, 11, 10, 12, 13) stehen vor
+// TTop (8), Weekly Challenge (14) und die fünf Tiers der neuen Spiele (9, 11, 10, 12, 13) stehen vor
 // Tier 1, obwohl ihre Zahlen grösser sind: Alles, was Tiers ordnet, nimmt die Reihenfolge der Liste (TIERS,
 // tierRang) – keine Stelle sortiert nach der Zahl. Die Ersatzlisten (falls
 // mini-games.js fehlt) stimmen mit der Liste überein.
 {
   const adminJs = lies("admin.js");
   const liveJs = lies("live.js");
-  pruefe("Tiers: TTop steht zuoberst, dann die neuen Spiele, dann Tier 1 – die Reihenfolge ist die der Liste, nicht der Zahl",
-    /const TIER_LISTE = \(\) => mini\(\)\?\.TIERS \|\| \[8, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7\];/.test(adminJs)
-    && /const TIERS_FERTIG = \(\) => mini\(\)\?\.TIERS_FERTIG \|\| \[8, 10, 1, 2, 3, 4, 5\];/.test(adminJs)
-    && /mini\(\)\?\.TIERS \|\| \[8, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7\]/.test(liveJs)
-    && /const TIERS_FAVORITEN = \[8, 9, 11, 10, 1\];/.test(miniJs) && /const NICHT_FERTIG = \[9, 11, 12, 13, 6, 7\];/.test(miniJs)
+  pruefe("Tiers: TTop steht zuoberst, dann Weekly Challenge, die neuen Spiele, dann Tier 1 – die Reihenfolge ist die der Liste, nicht der Zahl",
+    /const TIER_LISTE = \(\) => mini\(\)\?\.TIERS \|\| \[8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7\];/.test(adminJs)
+    && /const TIERS_FERTIG = \(\) => mini\(\)\?\.TIERS_FERTIG \|\| \[8, 14, 10, 1, 2, 3, 4, 5\];/.test(adminJs)
+    && /mini\(\)\?\.TIERS \|\| \[8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7\]/.test(liveJs)
+    && /const TIERS_FAVORITEN = \[8, 14, 9, 11, 10, 1\];/.test(miniJs) && /const NICHT_FERTIG = \[9, 11, 12, 13, 6, 7\];/.test(miniJs)
     && /favoriten: reihenfolge\.filter\(\(s\) => TIERS_FAVORITEN\.includes\(tierVon\(s, einteilung\)\)\)/.test(miniJs)
     && /wert: \(z\) => \(z\.tier \? tierRang\(z\.tier\) : 99\)/.test(adminJs)
     && !/z\.tier \|\| 9\b/.test(adminJs));
