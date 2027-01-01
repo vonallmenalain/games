@@ -1493,7 +1493,28 @@
     "planetensuppe.brodeln": { s: "a-kessel", schleife: true },
     // === Planetensuppe: Klangplätze – Ende ===
     // === Rundlauf: Klangplätze – Anfang ===
+    "rundlauf.klack": { s: "rdl-klack" },
+    "rundlauf.satt": { s: "rdl-satt" },
+    "rundlauf.tock": { s: "rdl-tock" },
+    "rundlauf.nass": { s: "rdl-nass" },
+    "rundlauf.boden": { s: "rdl-boden" },
+    "rundlauf.schwung": { s: "rdl-schwung" },
+    "rundlauf.holen": { s: "rdl-holen" },
+    "rundlauf.wurf": { s: "rdl-wurf" },
+    "rundlauf.netz": { s: "rdl-netz" },
+    "rundlauf.kante": { s: "rdl-kante" },
+    "rundlauf.hecht": { s: "rdl-hecht" },
+    "rundlauf.stirn": { s: "rdl-stirn" },
+    "rundlauf.raus": { s: "rdl-raus" },
+    "rundlauf.allein": { s: "rdl-allein" },
+    "rundlauf.kerze": { s: "rdl-kerze" },
     "rundlauf.ende": { s: "rdl-ende" },
+    "rundlauf.hof": { s: "a-publikum", schleife: true },
+    "rundlauf.bad": { s: "a-badi", schleife: true },
+    "rundlauf.fest": { s: "a-dra-fest", schleife: true },
+    "rundlauf.halle": { s: "a-publikum", schleife: true },
+    "rundlauf.nacht": { s: "a-grillen", schleife: true },
+    "rundlauf.garten": { s: "a-summen", schleife: true },
     // === Rundlauf: Klangplätze – Ende ===
     // === Laserpunkt: Klangplätze – Anfang ===
     "laserpunkt.porzellan": { s: "lsp-porzellan" },
@@ -3578,7 +3599,32 @@
     "pls-ende": (t) => { ton(74, t, { f2: 58, gleit: 0.4, a: 0.01, h: 0.25, r: 0.2, laut: 0.42, vib: 14 }); rausch(t + 0.42, { dauer: 1.1, f: 380, f2: 1500, q: 1.1, a: 0.05, r: 0.9, laut: 0.4 }); ton(262, t + 0.44, { f2: 96, gleit: 1, a: 0.01, h: 0.2, r: 0.9, laut: 0.24 }); [98, 147, 266].forEach((f, i) => ton(f, t + 1.15, { a: 0.02, r: 1.4 - i * 0.3, laut: 0.2 - i * 0.055 })); },
     // === Planetensuppe: erzeugte Klänge – Ende ===
     // === Rundlauf: erzeugte Klänge – Anfang ===
-    "rdl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Ball auf Holz: ein kurzer hohler Schlag. Wer hoch schlägt, trifft tiefer.
+    "rdl-klack": (t, o) => { const h = Number(o?.hoehe) || 1; ton(640 * h, t, { typ: "triangle", f2: 400 * h, gleit: 0.03, a: 0.001, r: 0.055, laut: 0.5 }); ton(310 * h, t, { f2: 190 * h, gleit: 0.05, a: 0.001, r: 0.08, laut: 0.5 }); rausch(t, { dauer: 0.03, f: 1500 * h, q: 1.2, a: 0.001, r: 0.025, laut: 0.35 }); },
+    // Der eigene Treffer bekommt Bauch.
+    "rdl-satt": (t, o) => { const h = Number(o?.hoehe) || 1; ton(165 * h, t, { f2: 82 * h, gleit: 0.07, a: 0.001, r: 0.12, laut: 0.6 }); rausch(t, { dauer: 0.05, typ: "lowpass", f: 1300, f2: 400, a: 0.001, r: 0.04, laut: 0.4 }); },
+    // Ball auf dem Tisch: heller und leichter als der Schläger.
+    "rdl-tock": (t, o) => { const h = Number(o?.hoehe) || 1; ton(860 * h, t, { typ: "triangle", f2: 620 * h, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.34 }); ton(430 * h, t, { f2: 300 * h, gleit: 0.03, a: 0.001, r: 0.05, laut: 0.34 }); },
+    "rdl-nass": (t) => { rausch(t, { dauer: 0.14, f: 900, f2: 2100, q: 0.9, a: 0.004, r: 0.11, laut: 0.5 }); ton(240, t, { f2: 420, gleit: 0.06, r: 0.08, laut: 0.2 }); },
+    "rdl-boden": (t, o) => { const h = Number(o?.hoehe) || 1; ton(390 * h, t, { f2: 250 * h, gleit: 0.03, a: 0.001, r: 0.06, laut: 0.4 }); rausch(t, { dauer: 0.025, typ: "lowpass", f: 1400, a: 0.001, r: 0.02, laut: 0.25 }); },
+    "rdl-schwung": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.2, f: 420 * h, f2: 1250 * h, q: 1.1, a: 0.05, r: 0.13, laut: 0.55 }); },
+    // Ausholen: Stoff raschelt, kaum hörbar.
+    "rdl-holen": (t) => { rausch(t, { dauer: 0.09, f: 700, f2: 380, q: 0.9, a: 0.02, r: 0.06, laut: 0.35 }); },
+    "rdl-wurf": (t) => { rausch(t, { dauer: 0.13, f: 380, f2: 800, q: 1, a: 0.03, r: 0.09, laut: 0.3 }); ton(300, t + 0.02, { typ: "triangle", f2: 210, gleit: 0.05, r: 0.07, laut: 0.2 }); },
+    // Ins Netz: ein Schlaff auf Schnur, und das Netz zittert nach.
+    "rdl-netz": (t) => { rausch(t, { dauer: 0.16, typ: "lowpass", f: 1500, f2: 350, a: 0.002, r: 0.14, laut: 0.55 }); ton(128, t, { f2: 92, gleit: 0.12, a: 0.002, r: 0.26, laut: 0.42, vib: 24 }); },
+    "rdl-kante": (t) => { ton(520, t, { typ: "triangle", f2: 470, gleit: 0.05, a: 0.001, r: 0.1, laut: 0.3, vib: 30 }); rausch(t, { dauer: 0.05, f: 1700, q: 1.4, a: 0.001, r: 0.04, laut: 0.25 }); },
+    // Hechtsprung: Luft, Aufschlag, und ein langes Rutschen.
+    "rdl-hecht": (t) => { rausch(t, { dauer: 0.26, f: 380, f2: 950, q: 1, a: 0.08, r: 0.1, laut: 0.35 }); ton(112, t + 0.32, { f2: 54, gleit: 0.1, a: 0.002, r: 0.2, laut: 0.6 }); rausch(t + 0.32, { dauer: 0.5, typ: "lowpass", f: 1700, f2: 320, a: 0.01, r: 0.42, laut: 0.45 }); },
+    "rdl-stirn": (t) => { ton(290, t, { typ: "triangle", f2: 170, gleit: 0.05, a: 0.001, r: 0.13, laut: 0.55 }); ton(118, t, { f2: 76, gleit: 0.08, a: 0.001, r: 0.14, laut: 0.45 }); },
+    // Jemand ist draussen: Zwei Schritte abwärts auf Holz, dazu die andern.
+    "rdl-raus": (t, o) => { const h = Number(o?.hoehe) || 1; [[330, 0], [247, 0.11]].forEach(([f, d]) => { ton(f * h, t + d, { typ: "triangle", f2: f * h * 0.97, a: 0.002, r: 0.16, laut: 0.36, tief: 1500 }); ton(f * h / 2, t + d, { a: 0.002, r: 0.2, laut: 0.26 }); }); rausch(t + 0.05, { dauer: 0.5, f: 620, f2: 820, q: 0.9, a: 0.12, r: 0.32, laut: 0.2 }); },
+    // Allein am Tisch: drei Stufen hinauf, und alle klatschen.
+    "rdl-allein": (t) => { [196, 247, 330].forEach((f, i) => { ton(f, t + i * 0.1, { typ: "triangle", a: 0.003, h: 0.03, r: 0.26, laut: 0.34, tief: 1500 }); ton(f / 2, t + i * 0.1, { a: 0.003, r: 0.24, laut: 0.24 }); }); for (let i = 0; i < 22; i += 1) rausch(t + 0.25 + i * 0.045 + Math.random() * 0.03, { dauer: 0.03, f: 900 + Math.random() * 700, q: 1.3, a: 0.001, r: 0.025, laut: 0.28 * (1 - i / 30) }); },
+    // Kerze: Der Ball steigt und steigt, oben ist es still, dann kommt er.
+    "rdl-kerze": (t) => { ton(170, t, { f2: 520, gleit: 0.75, a: 0.02, h: 0.3, r: 0.5, laut: 0.24 }); rausch(t, { dauer: 1, f: 380, f2: 1500, q: 0.9, a: 0.05, r: 0.8, laut: 0.4 }); rausch(t + 1.3, { dauer: 0.7, f: 1400, f2: 420, q: 0.9, a: 0.3, r: 0.25, laut: 0.3 }); ton(480, t + 1.3, { f2: 190, gleit: 0.65, a: 0.2, h: 0.15, r: 0.3, laut: 0.18 }); },
+    // Aus: drei Töne hinunter, der letzte setzt sich hin.
+    "rdl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; [[294, 0], [262, 0.15], [175, 0.32]].forEach(([f, d], i) => { ton(f * h, t + d, { typ: "triangle", f2: f * h * (i === 2 ? 0.84 : 0.98), gleit: i === 2 ? 0.32 : 0.1, a: 0.004, h: i === 2 ? 0.12 : 0.02, r: i === 2 ? 0.34 : 0.14, laut: 0.38, tief: 1200 }); ton(f * h / 2, t + d, { a: 0.004, r: 0.24, laut: 0.26 }); }); },
     // === Rundlauf: erzeugte Klänge – Ende ===
     // === Laserpunkt: erzeugte Klänge – Anfang ===
     "lsp-porzellan": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); ton(190 * h, t, { f2: 88, gleit: 0.05, a: 0.001, r: 0.09, laut: 0.5 }); rausch(t, { dauer: 0.07, f: 2300 * h, f2: 1100, q: 0.7, a: 0.0008, r: 0.06, laut: 0.55 }); [620, 985, 1490, 2170].forEach((f, i) => ton(f * h, t + 0.004, { a: 0.0008, r: 0.13 - i * 0.022, laut: 0.16 - i * 0.03 })); let s = t + 0.05; for (let i = 0; i < 7; i += 1) { const f = (980 + Math.random() * 1500) * h; ton(f, s, { a: 0.0008, r: 0.045, laut: 0.11 * (1 - i * 0.1) }); rausch(s, { dauer: 0.016, f: f * 1.2, q: 1.6, a: 0.0006, r: 0.014, laut: 0.2 * (1 - i * 0.1) }); s += 0.022 + Math.random() * 0.045; } },
@@ -3957,7 +4003,22 @@
     "pls-ende": -4,
     // Planetensuppe: Pegel – Ende
     // Rundlauf: Pegel – Anfang
-    "rdl-ende": 3,
+    "rdl-klack": -3.7,
+    "rdl-satt": -3.3,
+    "rdl-tock": 0,
+    "rdl-nass": 2,
+    "rdl-boden": 0,
+    "rdl-schwung": 6,
+    "rdl-holen": 3,
+    "rdl-wurf": 3,
+    "rdl-netz": -2.2,
+    "rdl-kante": 2,
+    "rdl-hecht": 0,
+    "rdl-stirn": -4,
+    "rdl-raus": 0,
+    "rdl-allein": -3.3,
+    "rdl-kerze": -1.9,
+    "rdl-ende": -4.8,
     // Rundlauf: Pegel – Ende
     // Laserpunkt: Pegel – Anfang
     "lsp-porzellan": 2.3, "lsp-glas": 2.8, "lsp-ton": -0.6, "lsp-holz": 1.7, "lsp-blech": 1.7, "lsp-papier": 0.9,
