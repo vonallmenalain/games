@@ -21,6 +21,8 @@
  *   Leute     Velo, Putzwagen und Paar brauchen zwei Plätze und zählen für zwei,
  *             das Klavier drei. Chefin und Pizza haben es eilig, drängeln sich
  *             nach vorn und geben fünf obendrauf. Die Schulklasse kommt zu viert
+ *   Wut       wer lange wartet, bekommt einen roten Kopf und drängelt sich an die
+ *             Tür vor. Ab da bleiben bei allen gleich viele Sekunden, ihn zu holen
  *
  * Der Reihe nach jeden Stock anfahren (Paternoster) trägt nicht: Die Kabine
  * füllt sich mit lauter Verschiedenen, und jeder Halt kostet.
@@ -85,7 +87,8 @@
       KOMMT: S_(0.9),           // so lange geht einer von der Zimmertür bis in die Schlange
       BAU: [12, 25, 40, 56],    // Sekunden: dann setzt der Kran einen Stock auf
       // Wie es enger wird, je [Sockel, was dazukommt, nach so vielen Sekunden halb, stetig je Sekunde]:
-      G: [5.5, 11.5, 36, 0.012],  // Geduld in Sekunden (nimmt ab)
+      G: [4.4, 9.2, 36, 0.0096], MIND: 2.7, // so viele Sekunden geht es, bis einer rot wird (nimmt ab), und so viele mindestens
+      ROT: S_(4),               // so lange ist er dann rot, bevor er geht: bei allen und immer gleich lang, damit man ihn noch holen kann
       R: [0.25, 0.35, 30, 0.0015], // Einzelne je Sekunde
       Q: [0.45, 0.8, 30, 0.004], W: [3, 0.02], // Anlässe je Sekunde: eine Gruppe ins selbe Ziel, so gross
       KLASSE: 45,               // ab dieser Sekunde kommt die Schulklasse
@@ -102,7 +105,7 @@
     ];
     const zeitNr = (sek) => { const t = sek - TAG_S * Math.floor(sek / TAG_S); let i = 0; while (i + 1 < ZEITEN.length && t >= ZEITEN[i + 1].ab) i += 1; return i; };
     // platz: so viele Plätze braucht er in der Kabine, und so viel zählt er;
-    // geduld: mal die gewöhnliche; bonus: so viel gibt es obendrauf; vor: drängelt
+    // geduld: mal die gewöhnliche (ohne die rote Zeit); bonus: so viel gibt es obendrauf; vor: drängelt
     // sich nach vorn; ab: ab dieser Sekunde kommt er vor
     const ARTEN = {
       normal: { platz: 1, geduld: 1, bonus: 0 },
@@ -115,7 +118,7 @@
       klavier: { platz: 3, geduld: 1.3, bonus: 0, ab: 96 },
     };
     // Was mit der Zeit enger wird (t in Sekunden). Nichts davon hört je auf.
-    const geduldBei = (t) => K.G[0] + K.G[1] / (1 + t / K.G[2]) - K.G[3] * Math.max(0, t - 60);
+    const ruheBei = (t) => K.G[0] + K.G[1] / (1 + t / K.G[2]) - K.G[3] * Math.max(0, t - 60);
     const je = (A, t) => A[0] + A[1] * t / (t + A[2]) + A[3] * t, pauseBei = (t) => 1 / je(K.R, t), wellePause = (t) => 1 / je(K.Q, t);
 
     // Die Welt einer Runde: alles, was aus der Saat entsteht. zahl() würfelt.
@@ -135,18 +138,23 @@
       return S;
     }
     const sek = (S) => S.tick / HZ;
+    // Wie weit es mit einem ist, 0 bis 1: bis WUT wird er unruhig, ab WUT ist er rot (die letzten K.ROT), bei 1 geht er.
+    const WUT = 0.73;
+    const unmut = (S, p) => { const w = S.tick - p.seit, r = Math.max(1, p.geduld - K.ROT); return w < r ? Math.max(0, w / r) * WUT : Math.min(1, WUT + (1 - WUT) * (w - r) / K.ROT); };
+    // So viele Rote stehen schon zuvorderst an der Tür.
+    const rote = (l) => { let n = 0; while (n < l.length && l[n].rot) n += 1; return n; };
     const schlange = (S, f) => { let n = 0; for (const p of S.stock[f]) n += p.platz; return n; };
     // Einer kommt auf Stock von aus seiner Tür und stellt sich an.
     function kommt(S, art, von, nach) {
       const A = ARTEN[art]; if (schlange(S, von) + A.platz > K.SCHLANGE) return null;
-      const g = S_(Math.max(3.4, geduldBei(sek(S))) * A.geduld);
-      const p = { nr: S.nr, art, von, nach, platz: A.platz, bonus: A.bonus, geduld: g, da: S.tick + K.KOMMT, seit: S.tick + K.KOMMT, wer: Math.floor(S.z() * 1e6) };
+      const g = S_(Math.max(K.MIND, ruheBei(sek(S))) * A.geduld) + K.ROT;
+      const p = { nr: S.nr, art, von, nach, platz: A.platz, bonus: A.bonus, geduld: g, rot: false, da: S.tick + K.KOMMT, seit: S.tick + K.KOMMT, wer: Math.floor(S.z() * 1e6) };
       S.nr += 1;
       // Nie mehr verlangen, als der Lift schaffen kann: Wer dort wartet, wo bis
       // dahin schon viele andere Stöcke dran sind, bekommt mehr Geduld.
       for (let v = 0, vorher = 0; v < S.n; v += 1) { let n = 1; for (let f = 0; f < S.n; f += 1) if (f !== von && S.stock[f].some((q) => q.seit + q.geduld <= p.seit + p.geduld)) n += 1; if (n === vorher) break; vorher = n; p.geduld = Math.max(p.geduld, S_(n * K.HALT + 0.8)); }
-      // Wer ins Gleiche will, stellt sich zueinander; wer es eilig hat, drängelt sich nach vorn.
-      const l = S.stock[von]; let i = l.length; if (A.vor) { i = 0; while (i < l.length && ARTEN[l[i].art].vor) i += 1; } else for (let j = l.length - 1; j >= 0; j -= 1) if (l[j].nach === nach) { i = j + 1; break; }
+      // Wer ins Gleiche will, stellt sich zueinander; wer es eilig hat, drängelt sich nach vorn. Vor einen Roten stellt sich niemand.
+      const l = S.stock[von], r = rote(l); let i = l.length; if (A.vor) { i = r; while (i < l.length && ARTEN[l[i].art].vor) i += 1; } else for (let j = l.length - 1; j >= r; j -= 1) if (l[j].nach === nach) { i = j + 1; break; }
       l.splice(i, 0, p);
       S.ereignis.push({ art: "kommt", p }); return p;
     }
@@ -194,6 +202,8 @@
       if (S.tick >= S.naechste) { const viel = einer(S); S.naechste = S.tick + S_(pauseBei(sek(S)) * viel * (0.7 + 0.6 * S.z())); }
       if (S.tick >= S.welle) { const viel = anlass(S); S.welle = S.tick + S_(viel * wellePause(sek(S)) * (0.85 + 0.3 * S.z())); }
       for (let i = 0; i < S.bald.length; i += 1) if (S.tick >= S.bald[i].tick) { const b = S.bald[i]; S.bald.splice(i, 1); i -= 1; kommt(S, b.art || "normal", b.von, b.nach); }
+      // Wer rot wird, drängelt sich an die Tür vor: Kommt der Lift noch, steigt er zuerst ein.
+      for (let g = 0; g < S.n; g += 1) { const l = S.stock[g]; for (let i = 0; i < l.length; i += 1) { const p = l[i]; if (!p.rot && S.tick - p.seit >= p.geduld - K.ROT) { l.splice(i, 1); p.rot = true; l.splice(rote(l), 0, p); } } }
       // Wer zu lange wartet, nimmt die Treppe. Solange vor ihm die Tür offen steht und er Platz hat, wartet er noch.
       for (let g = 0; g < S.n; g += 1) for (const p of S.stock[g]) {
         if (S.halt === g && S.platz + p.platz <= K.PLAETZE) { if (S.tick - p.seit >= p.geduld) p.geduld = S.tick - p.seit + 1; continue; }
@@ -276,7 +286,7 @@
       P.H.a = Math.round(P.hand * K.FEIN); return P.H;
     }
 
-    return { K, DT, HZ, GUETE, ARTEN, ZEITEN, TAG_S, zeitNr, geduldBei, pauseBei, kommt, schlange, zielVon, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, neueWelt, neuerLauf, schritt, ende, abdruck, pilotNeu, pilot };
+    return { K, DT, HZ, GUETE, ARTEN, ZEITEN, TAG_S, zeitNr, ruheBei, unmut, WUT, pauseBei, kommt, schlange, zielVon, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, neueWelt, neuerLauf, schritt, ende, abdruck, pilotNeu, pilot };
   })();
   // KERN-ENDE
 
@@ -289,7 +299,7 @@
   const klang = () => window.ArcadeKlang || null;
   const zufall = window.LernappZufall?.fuer?.("liftRush");
   const TAU = Math.PI * 2;
-  const { clamp, lerp, weich } = kern;
+  const { clamp, lerp, weich, unmut, WUT } = kern;
   const zufallig = (a, b) => a + Math.random() * (b - a);
   const ruhigFrage = window.matchMedia?.("(prefers-reduced-motion: reduce)");
   const ruhig = () => Boolean(ruhigFrage?.matches);
@@ -722,7 +732,7 @@
     const [bx, by] = zuBild(x, y), h = view.s * GROSS * L.gross * (o.hoch || 1), t = o.t, u = o.u || 0, geht = o.geh >= 0, dir = o.dir || 1, zorn = o.zorn || 0, dunkelT = farbe === 7 || farbe === 4 || farbe === 5, arm = dunkelT ? heller(FARBE[farbe], 0.16) : dunkler(FARBE[farbe], farbe === 3 ? 0.14 : 0.2);
     g.save(); g.translate(bx, by); if (o.kipp) g.rotate(o.kipp); g.scale(dir * h, h); g.lineCap = g.lineJoin = "round";
     // Haltung: ruhig – Blick auf die Uhr – wippt – wirft die Arme hoch – hämmert
-    const stufe = zorn ? 4 : u < 0.36 ? 0 : u < 0.56 ? 1 : u < 0.73 ? 2 : u < 0.87 ? 3 : 4, atem = Math.sin(t * 2.2 + L.nr) * 0.006, wut = stufe >= 3 ? Math.sin(t * 26) * 0.008 * (stufe - 2) : 0; let huepf = 0;
+    const stufe = zorn ? 4 : u < 0.36 ? 0 : u < 0.56 ? 1 : u < WUT ? 2 : u < 0.87 ? 3 : 4, atem = Math.sin(t * 2.2 + L.nr) * 0.006, wut = stufe >= 3 ? Math.sin(t * 26) * 0.008 * (stufe - 2) : 0; let huepf = 0;
     if (geht) huepf = Math.abs(Math.sin(o.geh)) * 0.025; if (o.froh) huepf = Math.abs(Math.sin(t * 9)) * 0.07 * o.froh; if (stufe === 4 && !geht) huepf = Math.abs(Math.sin(t * 11)) * 0.035; const k = -0.3, hx = wut, hy = -huepf;
     if (!o.ganz) kreis(g, "rgba(20,10,34,.24)", 0, 0.005, 0.17, 0.03);
     // Beine
@@ -748,7 +758,7 @@
     g.drawImage(rumpf(farbe, L.leib), hx - 0.31, -0.76 + hy + atem * 0.5, 0.62, 0.6);
     // Kopf und Gesicht
     const K_ = KOEPFE[L.nr], r = KOPF_R, kx = hx + 0.012 + (stufe === 1 && !geht ? 0.012 : 0), ky = -0.815 + atem + hy + (stufe === 1 && !geht ? 0.012 : 0), e = K_.e * r; g.drawImage(K_.c, kx - e / 2, ky - e / 2, e, e);
-    const rot = zorn || clamp((u - 0.6) * 2.4, 0, 1); if (rot > 0.02) { g.fillStyle = `rgba(226,32,22,${0.62 * rot})`; g.beginPath(); g.ellipse(kx + r * 0.06, ky + r * 0.1, r * 0.95, r * 0.98, 0, 0, TAU); g.fill(); }
+    const rot = zorn || (u < WUT ? 0 : clamp((u - WUT) * 40, 0, 0.72) + (u - WUT) / (1 - WUT) * 0.28); if (rot > 0.02) { g.fillStyle = `rgba(226,32,22,${0.62 * rot})`; g.beginPath(); g.ellipse(kx + r * 0.06, ky + r * 0.1, r * 0.95, r * 0.98, 0, 0, TAU); g.fill(); }
     if (!L.chef) { const zu = Math.sin(t * 0.9 + L.nr * 1.7) > 0.985 ? 0.2 : 1, blick = stufe === 1 && !geht ? 0.03 : 0; for (const ex of [0.3, 0.78]) { kreis(g, "#fff", kx + r * ex, ky + r * blick, r * 0.2, r * 0.2 * zu); kreis(g, "#1c1420", kx + r * (ex + 0.07), ky + r * (blick * 3 + 0.02), r * 0.115, r * 0.13 * zu); } }
     if (stufe >= 2) { const b = 0.1 + 0.09 * (stufe - 1); strich(g, "#2a1622", r * 0.13, kx + r * 0.08, ky - r * (0.3 + b * 0.6), kx + r * 0.44, ky - r * (0.3 - b)); strich(g, "#2a1622", r * 0.13, kx + r * 0.66, ky - r * (0.3 - b), kx + r * 1.0, ky - r * (0.3 + b * 0.6)); }
     g.lineWidth = r * 0.12; g.strokeStyle = "#5a2030"; if (stufe >= 3) kreis(g, "#4a1020", kx + r * 0.56, ky + r * 0.58, r * (0.24 + 0.05 * Math.sin(t * 15)), r * (0.16 + 0.1 * Math.abs(Math.sin(t * 8)))); else { g.beginPath(); if (o.froh || (stufe === 0 && !geht && L.nr % 2)) g.arc(kx + r * 0.55, ky + r * 0.42, r * 0.26, 0.25, Math.PI - 0.35); else if (stufe === 2) g.arc(kx + r * 0.56, ky + r * 0.72, r * 0.22, Math.PI + 0.35, -0.3); else { g.moveTo(kx + r * 0.38, ky + r * 0.54); g.lineTo(kx + r * 0.76, ky + r * 0.52); } g.stroke(); }
@@ -771,7 +781,7 @@
     for (const v of LEUTE.values()) v.da = false;
     const hin = (v, ziel, v0) => { const d = ziel - v.x; if (gleich) v.x = ziel; else if (Math.abs(d) > 0.004) { const w = Math.min(Math.abs(d), v0 * dt); v.x += Math.sign(d) * w; v.geh = (v.geh < 0 ? 0 : v.geh) + w * 17; v.dir = Math.sign(d); v.an = 0; } else { v.geh = -1; v.an += dt; if (v.an > 0.05) v.dir = 1; } };
     const hole = (p, x) => { let v = LEUTE.get(p.nr); if (!v) { v = { p, x, f: 0, wo: "", geh: -1, dir: 1, an: 1, alter: gleich ? 9 : 0, froh: 0, kipp: 0, kippV: 0, t: (p.wer % 100) / 7, puff: 0 }; LEUTE.set(p.nr, v); } v.da = true; v.alter += dt; v.t += dt; return v; };
-    for (let f = 0; f < S.n; f += 1) { const l = S.stock[f]; for (let i = 0; i < l.length; i += 1) { const p = l[i], v = hole(p, TUERX); v.wo = "stock"; v.f = f; v.reihe = i; hin(v, -0.87 - platzIn(l, i) * ABSTAND + jitter(p), 1.9); v.u = clamp((S.tick - p.seit) / p.geduld, 0, 1); if (v.u > 0.86 && !gleich) { v.puff -= dt; if (v.puff < 0) { v.puff = 0.16; const s = Math.random() < 0.5 ? -1 : 1; teil(v.x + s * 0.07, f + 0.56, s * 0.35, 0.3, 0.45, 0.035, "rgba(255,255,255,.85)", { bremse: 2.5 }); } } } }
+    for (let f = 0; f < S.n; f += 1) { const l = S.stock[f]; for (let i = 0; i < l.length; i += 1) { const p = l[i], v = hole(p, TUERX); v.wo = "stock"; v.f = f; v.reihe = i; hin(v, -0.87 - platzIn(l, i) * ABSTAND + jitter(p), 1.9); v.u = unmut(S, p); if (v.u > 0.86 && !gleich) { v.puff -= dt; if (v.puff < 0) { v.puff = 0.16; const s = Math.random() < 0.5 ? -1 : 1; teil(v.x + s * 0.07, f + 0.56, s * 0.35, 0.3, 0.45, 0.035, "rgba(255,255,255,.85)", { bremse: 2.5 }); } } } }
     for (let i = 0; i < S.kabine.length; i += 1) { const p = S.kabine[i], v = hole(p, -0.6); v.wo = "kabine"; v.u = 0; hin(v, 0.6 - platzIn(S.kabine, i) * SITZ, v.x < -0.6 ? 5 : 2.6); }
     for (const [nr, v] of LEUTE) {
       if (v.kipp || v.kippV) { v.kippV += -v.kipp * 90 * dt - v.kippV * 5 * dt; v.kipp += v.kippV * dt; if (Math.abs(v.kipp) + Math.abs(v.kippV) < 0.01) v.kipp = v.kippV = 0; }
@@ -930,7 +940,7 @@
     S.ereignis.length = 0;
   }
   // Wem die Geduld ausgeht, der klopft auf den Knopf: Man hört ihn, bevor es zu spät ist.
-  function klopfen(S) { let m = 0; for (let f = 0; f < S.n; f += 1) for (const p of S.stock[f]) m = Math.max(m, (S.tick - p.seit) / p.geduld); if (m > 0.8) ton("stosszeit.klopfen", { hoehe: 0.9 + 0.35 * clamp((m - 0.8) * 5, 0, 1), laut: 0.6 + 0.4 * clamp((m - 0.8) * 5, 0, 1) }, m > 0.9 ? 420 : 760); }
+  function klopfen(S) { let m = 0; for (let f = 0; f < S.n; f += 1) for (const p of S.stock[f]) m = Math.max(m, unmut(S, p)); const w = (m - WUT) / (1 - WUT); if (w >= 0) ton("stosszeit.klopfen", { hoehe: 0.9 + 0.35 * w, laut: 0.6 + 0.4 * w }, w > 0.5 ? 420 : 760); }
   // Der Lauf ist aus: Die Welt steht still, nur das Unglück läuft noch ab.
   // So viele Sekunden, je Grund; danach kommt die Tafel.
   const ENDE_S = { zeit: 0.06 }, ENDE_SONST = 2.3;
@@ -1121,8 +1131,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "liftRush", fassung: "h1", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "liftRush", host, art: "tempo", fassung: "h1", zufall, uhr: () => state.ms }) || null;
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "liftRush", fassung: "h2", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "liftRush", host, art: "tempo", fassung: "h2", zufall, uhr: () => state.ms }) || null;
   startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });

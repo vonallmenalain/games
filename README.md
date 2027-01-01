@@ -12533,14 +12533,24 @@ auseinanderhält (`FARBE`). Zahlen oder Symbole braucht es keine.
     sechs auf einmal   36 (volle Kabine)
     sechs einzeln       6
     Velo, Liebespaar und Putzwagen zählen und brauchen zwei Plätze, ein Klavier drei
-    Chefin und Pizza    +5, aber nur halb so viel Geduld
+    Chefin und Pizza    +5, aber sie werden doppelt so schnell wütend
 
 Darum ist die Frage bei jedem Halt: gleich abliefern, oder noch einen Stock
 weiter, wo zwei weitere Blaue stehen? Aus ist es, wenn **jemand zu lange
 wartet**: Er nimmt schimpfend die Treppe, und die Tafel sagt, wer es war («Eine
 Köchin nahm die Treppe»). Man sieht es kommen: Zuerst schaut einer auf die
-Uhr, dann wippt er, stemmt die Arme in die Seite, wird rot und hämmert auf den
-Knopf, und das hört man auch.
+Uhr, dann wippt er und stemmt die Arme in die Seite, und dann bekommt er auf
+einen Schlag einen **roten Kopf**. Ab da bleiben immer **vier Sekunden** (`ROT`),
+bei der Chefin wie beim Klavier, am Anfang wie nach fünf Minuten: gerade genug,
+um ihn noch zu holen. Die ersten zwei wirft er die Arme hoch, die letzten zwei
+hämmert und dampft er, und das Klopfen hört man auch. Wer rot wird, drängelt
+sich zudem an die Tür vor und steigt als Erster ein – sonst nahmen ihm beim
+letzten Halt oft andere den Platz weg.
+
+Bis zum 1. Januar 2027 war es ein Anteil der ganzen Geduld: Richtig rot war der
+Kopf erst im letzten Siebtel, also gut 2 s am Anfang, 1,3 s nach einer Minute
+und bei der Chefin 0,7 s. Das war zu kurz, um darauf zu reagieren. Was mit der
+Zeit enger wird, ist seither nur noch die ruhige Zeit davor (`G`).
 
 Das **Haus wächst** von vier auf acht Stöcke (`BAU`: nach 12, 25, 40 und 56 s);
 ein Kran hebt das Dach und schiebt den neuen Stock darunter. Liegt dabei der
@@ -12561,11 +12571,11 @@ steigt zusammen ein, aber zwischen zwei Farben zögern die Leute («Nach Ihnen»
 Gemessen mit dem eingebauten Piloten (Median von 41 Runden):
 
     ohne Eingabe                20 s      0 Punkte
-    Paternoster                 27 s     48 bis 55
-    Neuling                     42 s    114
-    geübt                       68 s    304
-    Könner                      92 s    514
-    perfekt                    127 s    844
+    Paternoster                 29 s     30 bis 52
+    Neuling                     45 s    125
+    geübt                       73 s    351
+    Könner                     124 s    775
+    perfekt                    141 s    977
 
 Gezeichnet ist alles von Hand auf Canvas 2D: 24 verschiedene Leute, acht
 Zimmer, in denen jemand arbeitet, turnt oder tanzt, und quer die Stadt mit Tram
@@ -12574,7 +12584,7 @@ und Autos. Was stillsteht, liegt als fertiges Bild bereit (`stockBild`,
 Bild braucht so bei 390 × 844 mit doppelter Auflösung 5,6 ms, ganz auf dem
 Prozessor gerechnet. Auch die Klänge sind alle gerechnet (`klang.js`).
 
-Aufgezeichnet wird in Fassung `h1`: je zwei Schritte die Höhe des Fingers in
+Aufgezeichnet wird in Fassung `h2`: je zwei Schritte die Höhe des Fingers in
 hundertstel Stockwerken und ob er aufliegt. Prüfblock 4g140 prüft jede Regel
 am Kern und den echten Finger auf vier Bildschirmen.
 

@@ -991,7 +991,7 @@
     floodDam: { fassung: "h1", eingabe: "abc" },
     // Stosszeit: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // stosszeit.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
-    liftRush: { fassung: "h1", eingabe: "abc" },
+    liftRush: { fassung: "h2", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um

@@ -40609,9 +40609,9 @@ try {
     // Hinauf und hinunter und überall gleich lang halten, ohne hinzusehen
     const pater = (halt) => (nr, k) => { let f = 0, r = 1, bis = 0; return (S) => { if (S.halt === f && !bis) bis = S.tick + Math.round(halt * k.HZ); if (bis && S.tick >= bis) { bis = 0; if (f + r >= S.n || f + r < 0) r = -r; f += r; } return { a: f * 100, b: 0, c: 1 }; }; };
     const { kern, rein, tabelle } = await kernSpiel({
-      pfad: "stosszeit", name: "Stosszeit", id: "liftRush", global: "LernappStosszeit", vor: "stz", art: "h", fassung: "h1", steigt: 1.3,
-      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 42, 68, 92 und 127
-      kurve: { neuling: [28, 54], geuebt: [48, 88], koenner: [66, 120], perfekt: [88, 190] },
+      pfad: "stosszeit", name: "Stosszeit", id: "liftRush", global: "LernappStosszeit", vor: "stz", art: "h", fassung: "h2", steigt: 1.3,
+      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 45, 73, 124 und 141
+      kurve: { neuling: [30, 60], geuebt: [52, 96], koenner: [80, 156], perfekt: [96, 205] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
       blind: {
         nichts: () => () => ({ a: 0, b: 0, c: 0 }), paterKurz: pater(0.5), paterMittel: pater(0.8), paterLang: pater(1.2),
@@ -40654,10 +40654,20 @@ try {
       const V = leer(8, 400); for (let f = 0; f < 8; f += 1) stell(V, "pizza", f, (f + 3) % 8); const letzte = V.stock[7][0].geduld / HZ;
       pruefe(S.aus && S.grund === "normal-2" && S.ende.f === 2 && S.ende.p === p && Math.abs(sek - g) < 0.05 && g > 12 && !T.aus && T.kabine.length === 4 && letzte > 8, `Stosszeit: Die Geduld: ${JSON.stringify({ grund: S.grund, sek, g, offen: [T.aus, T.kabine.length], letzte })}`);
     }
+    // Der rote Kopf: Er kommt auf einen Schlag, und von da an bleiben bei allen gleich viele Sekunden, ob Chefin oder Klavier, am Anfang wie
+    // nach sechs Minuten. Wer rot wird, drängelt sich an die Tür vor und steigt als Erster ein; Rote unter sich bleiben, wie sie rot wurden.
+    {
+      const zeit = (was, t) => { const S = leer(8, t), p = stell(S, was, 2, 0); let rot = 0; for (let i = 0; i < 60 * HZ && !S.aus; i += 1) { fahr(S, 0, 1 / HZ); if (p.rot && !rot) { rot = S.tick; if (kern.unmut(S, p) < kern.WUT - 1e-9) return -1; } else if (!p.rot && kern.unmut(S, p) >= kern.WUT) return -2; } return Math.round((S.tick - rot) / HZ * 10) / 10; };
+      const lang = Object.keys(ARTEN).flatMap((a) => [zeit(a, 0), zeit(a, 60), zeit(a, 360)]);
+      // Fünf stehen an, und nur noch zwei haben Platz: Der Hinterste ist rot und kommt mit, einer der Vorderen bleibt stehen.
+      const S = leer(); for (let i = 0; i < 4; i += 1) stell(S, "normal", 0, 3); fahr(S, 0, 2); const l = []; for (const [nach, rest] of [[0, 9], [0, 9], [2, 1.5], [3, 2.5]]) { const p = stell(S, "normal", 1, nach); p.geduld = Math.round(rest * HZ); l.push(p); } fahr(S, 0.5, 0.1); const vorn = S.stock[1].map((p) => l.indexOf(p)).join(""); const ein = art(fahr(S, 1, 2), "rein").map((e) => l.indexOf(e.p)).join("");
+      const X = leer(); const r1 = stell(X, "normal", 1, 3); r1.geduld = Math.round(3 * HZ); fahr(X, 0, 0.1); stell(X, "chefin", 1, 0); stell(X, "normal", 1, 3); const bleibt = X.stock[1].map((p) => p.art + (p.rot ? "!" : "")).join(" ");
+      pruefe(lang.every((x) => x === Math.round(K.ROT / HZ * 10) / 10) && K.ROT / HZ > 3.5 && vorn === "2301" && ein === "23" && !S.aus && bleibt === "normal! chefin normal", `Stosszeit: Die rote Zeit oder das Vordrängeln: ${JSON.stringify({ lang, vorn, ein, aus: S.aus, bleibt })}`);
+    }
     // Es wird stetig enger und hört nie auf; das Haus wächst bis acht.
     {
-      const T = Array.from({ length: 61 }, (_, i) => i * 5), g = T.map(kern.geduldBei), e = T.map(kern.pauseBei), nie = (l) => l.every((x, i) => !i || x < l[i - 1]);
-      pruefe(nie(g) && nie(e) && g[0] > 15 && g[12] < 11 && g[60] < 5 && K.BAU.length === K.STOECKE - K.START && e[0] / e[24] > 2, `Stosszeit: Es wird nicht stetig enger: ${JSON.stringify({ g: g.filter((_, i) => i % 6 === 0), e: e.filter((_, i) => i % 6 === 0) })}`);
+      const T = Array.from({ length: 61 }, (_, i) => i * 5), g = T.map(kern.ruheBei), e = T.map(kern.pauseBei), nie = (l) => l.every((x, i) => !i || x < l[i - 1]);
+      pruefe(nie(g) && nie(e) && g[0] > 13 && g[12] < 9 && g[60] < 4 && K.BAU.length === K.STOECKE - K.START && e[0] / e[24] > 2, `Stosszeit: Es wird nicht stetig enger: ${JSON.stringify({ g: g.filter((_, i) => i % 6 === 0), e: e.filter((_, i) => i % 6 === 0) })}`);
     }
     // Wer jeden sofort bringt, statt zu sammeln, holt viel weniger, als wer wartet, bis es sich lohnt.
     {
@@ -40665,7 +40675,7 @@ try {
       const m = taxi.sort((a, b) => a - b)[7]; pruefe(m < tabelle.koenner.punkte * 0.45, `Stosszeit: Jeden einzeln zu fahren lohnt sich zu sehr: ${JSON.stringify({ taxi: m, koenner: tabelle.koenner.punkte })}`);
     }
     // Ganze Läufe: Alle Arten kommen vor, jede neue zuerst allein; niemand will in den eigenen Stock oder in einen, den es nicht gibt; keiner
-    // wartet weniger als drei Sekunden; die Rechnung auf der Tafel stimmt; und jeder, der einsteigt, kommt dort an, wohin er wollte.
+    // wartet weniger als fünf Sekunden; die Rechnung auf der Tafel stimmt; und jeder, der einsteigt, kommt dort an, wohin er wollte.
     {
       const da = new Set(), falsch = [], erste = {}, gruende = new Set(); let leute = 0, meiste = 0;
       for (let nr = 1; nr <= 12; nr += 1) {
@@ -40673,7 +40683,7 @@ try {
         while (!S.aus && S.tick < 15000) {
           if (S.tick % 2 === 0) Object.assign(H, kern.pilot(S, P)); kern.schritt(S, H); if (S.platz > K.PLAETZE || S.platz !== S.kabine.reduce((a, p) => a + p.platz, 0) || S.n < n) falsch.push([nr, S.tick, "Platz"]); n = S.n;
           for (const e of S.ereignis) {
-            if (e.art === "kommt") { const a = e.p.art; da.add(a); if (a !== "normal") erste[a] = Math.min(erste[a] ?? 1e9, S.tick / HZ); if (e.p.von === e.p.nach || e.p.von >= S.n || e.p.nach >= S.n || e.p.nach < 0 || e.p.geduld < 1.6 * HZ) falsch.push([nr, S.tick, a, e.p.von, e.p.nach, e.p.geduld]); }
+            if (e.art === "kommt") { const a = e.p.art; da.add(a); if (a !== "normal") erste[a] = Math.min(erste[a] ?? 1e9, S.tick / HZ); if (e.p.von === e.p.nach || e.p.von >= S.n || e.p.nach >= S.n || e.p.nach < 0 || e.p.geduld < K.ROT + HZ) falsch.push([nr, S.tick, a, e.p.von, e.p.nach, e.p.geduld]); }
             if (e.art === "raus") { summe += e.gibt; leute += 1; meiste = Math.max(meiste, e.reihe); if (e.p.nach !== e.f || S.halt !== e.f) falsch.push([nr, S.tick, "falscher Stock"]); }
           }
           S.ereignis.length = 0;
