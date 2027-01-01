@@ -1530,17 +1530,17 @@
     "laserpunkt.landung": { s: "lsp-landung" },
     "laserpunkt.krallen": { s: "lsp-krallen" },
     "laserpunkt.miau": { s: "lsp-miau" },
-    "laserpunkt.schnattern": { s: "lsp-schnattern" },
-    "laserpunkt.schnarchen": { s: "lsp-schnarchen" },
-    "laserpunkt.murmeln": { s: "lsp-murmeln" },
-    "laserpunkt.schaf": { s: "lsp-schaf" },
+    "laserpunkt.knarren": { s: "lsp-knarren" },
+    "laserpunkt.schrank": { s: "lsp-schrank" },
+    "laserpunkt.standuhr": { s: "lsp-standuhr" },
+    "laserpunkt.wippe": { s: "lsp-wippe" },
     "laserpunkt.tuch": { s: "lsp-tuch" },
     "laserpunkt.kugel": { s: "lsp-kugel" },
-    "laserpunkt.bellen": { s: "lsp-bellen" },
-    "laserpunkt.wecker": { s: "lsp-wecker" },
+    "laserpunkt.poltern": { s: "lsp-poltern" },
+    "laserpunkt.klick": { s: "lsp-klick" },
     "laserpunkt.klirr": { s: "lsp-klirr" },
     "laserpunkt.zimmer": { s: "lsp-zimmer" },
-    "laserpunkt.ende": { s: "lsp-ende" },
+    "laserpunkt.leer": { s: "lsp-leer" },
     "laserpunkt.nacht": { s: "a-grillen", schleife: true },
     // === Laserpunkt: Klangplätze – Ende ===
     // === Kreisel: Klangplätze – Anfang ===
@@ -3678,17 +3678,24 @@
     "lsp-landung": (t) => { const h = 0.94 + Math.random() * 0.12; [[0, 1], [0.045, 0.7]].forEach(([d, l]) => { ton(132 * h, t + d, { f2: 74, gleit: 0.045, a: 0.0015, r: 0.07, laut: 0.5 * l }); rausch(t + d, { dauer: 0.045, typ: "lowpass", f: 760 * h, f2: 300, a: 0.001, r: 0.04, laut: 0.36 * l }); }); },
     "lsp-krallen": (t) => { const h = 0.93 + Math.random() * 0.14; ton(150 * h, t, { f2: 92, gleit: 0.04, a: 0.001, r: 0.05, laut: 0.34 }); for (let i = 0; i < 9; i += 1) rausch(t + i * 0.011, { dauer: 0.012, f: (1900 - i * 90) * h, q: 1.5, a: 0.0006, r: 0.011, laut: 0.4 * (1 - i * 0.08) }); },
     "lsp-miau": (t) => { const k = 0.95 + Math.random() * 0.1; [[1, "sawtooth", 0.3, 1500], [2, "triangle", 0.16, 2400], [3.01, "sine", 0.05, null]].forEach(([m, typ, laut, tief]) => { ton(430 * k * m, t, { typ, f2: 745 * k * m, gleit: 0.1, a: 0.02, h: 0.07, r: 0.06, laut, tief }); ton(745 * k * m, t + 0.11, { typ, f2: 390 * k * m, gleit: 0.3, a: 0.025, h: 0.1, r: 0.22, laut: laut * 0.9, tief: tief && tief * 0.8 }); }); rausch(t, { dauer: 0.16, f: 1700, f2: 900, q: 1, a: 0.01, r: 0.12, laut: 0.12 }); },
-    "lsp-schnattern": (t, o) => { const h = Number(o?.hoehe) || 1; let s = t; for (let i = 0; i < 6; i += 1) { ton((350 + (i % 2) * 46) * h, s, { typ: "sawtooth", f2: 265 * h, gleit: 0.03, a: 0.002, r: 0.032, laut: 0.3, tief: 1300 }); rausch(s, { dauer: 0.016, f: 1450 * h, q: 1.6, a: 0.0008, r: 0.014, laut: 0.2 }); s += 0.052 - i * 0.002; } },
-    "lsp-schnarchen": (t) => { const k = 0.94 + Math.random() * 0.12; for (let i = 0; i < 22; i += 1) { const l = Math.min(1, i / 9) * (i > 17 ? 0.55 : 1); rausch(t + i * 0.035, { dauer: 0.034, f: (210 + i * 9) * k, q: 2.2, a: 0.004, r: 0.026, laut: 0.55 * l }); ton((58 + i * 0.7) * k, t + i * 0.035, { typ: "sawtooth", a: 0.004, r: 0.028, laut: 0.24 * l, tief: 420 }); } rausch(t + 1.05, { dauer: 0.75, f: 620 * k, f2: 380, q: 1.6, a: 0.14, r: 0.5, laut: 0.2 }); },
-    "lsp-murmeln": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); [[0, 122, 106, 0.11, 620], [0.17, 134, 116, 0.08, 820], [0.3, 118, 92, 0.2, 520]].forEach(([d, f, f2, l, tief]) => { ton(f * h, t + d, { typ: "sawtooth", f2: f2 * h, gleit: l, a: 0.02, h: l * 0.5, r: 0.08, laut: 0.42, tief }); ton(f * 2 * h, t + d, { typ: "triangle", f2: f2 * 2 * h, gleit: l, a: 0.02, h: l * 0.5, r: 0.07, laut: 0.12 }); }); },
-    "lsp-schaf": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 8; i += 1) ton((262 - i * 5) * h, t + i * 0.038, { typ: "sawtooth", a: 0.006, h: 0.012, r: 0.022, laut: 0.34 * (1 - i * 0.07), tief: 1250 }); ton(520 * h, t, { typ: "triangle", f2: 450 * h, gleit: 0.3, a: 0.02, h: 0.14, r: 0.14, laut: 0.1, vib: 26 }); [0.2, 0.28, 0.36, 0.44].forEach((d, i) => ton(150, t + d, { f2: 90, gleit: 0.03, a: 0.001, r: 0.04, laut: 0.24 - i * 0.05 })); },
+    // Ein Möbel neigt sich: Holz ächzt, immer schneller, je weiter es kippt
+    "lsp-knarren": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); let s = t; for (let i = 0; i < 13; i += 1) { ton((196 + i * 11) * h, s, { typ: "sawtooth", f2: (168 + i * 9) * h, gleit: 0.02, a: 0.002, r: 0.026, laut: 0.3 * Math.min(1, 0.45 + i * 0.08), tief: 1050 }); rausch(s, { dauer: 0.02, f: (640 + i * 38) * h, q: 2.4, a: 0.001, r: 0.018, laut: 0.34 }); s += 0.052 - i * 0.0026; } ton(84, t + 0.3, { f2: 58, gleit: 0.16, a: 0.06, r: 0.16, laut: 0.2 }); },
+    // Ein ganzer Schrank schlägt auf: dumpfer Schlag, splitternde Bretter, der Boden bebt nach
+    "lsp-schrank": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.94 + Math.random() * 0.12); ton(88 * h, t, { f2: 36, gleit: 0.16, a: 0.001, r: 0.42, laut: 0.85 }); ton(176 * h, t, { typ: "triangle", f2: 74, gleit: 0.09, a: 0.001, r: 0.16, laut: 0.5 }); rausch(t, { dauer: 0.3, typ: "lowpass", f: 1500 * h, f2: 240, a: 0.001, r: 0.28, laut: 0.8 }); [[0.03, 1.3, 0.6], [0.075, 0.9, 0.5], [0.13, 1.5, 0.36], [0.22, 1.1, 0.24], [0.33, 0.8, 0.16]].forEach(([d, k, l]) => { ton(330 * h * k, t + d, { typ: "triangle", f2: 240 * h * k, gleit: 0.03, a: 0.0008, r: 0.05, laut: 0.4 * l }); rausch(t + d, { dauer: 0.034, f: 1050 * h * k, q: 0.9, a: 0.0008, r: 0.03, laut: 0.6 * l }); }); },
+    // Die Standuhr: ein hölzerner Schlag, und das Werk schlägt noch einmal Stunde
+    "lsp-standuhr": (t) => { ton(104, t, { f2: 46, gleit: 0.11, a: 0.001, r: 0.24, laut: 0.7 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 1700, f2: 380, a: 0.001, r: 0.15, laut: 0.6 }); [[0.02, 1, 1], [0.19, 0.985, 0.5]].forEach(([d, k, l]) => [[196, 0.34, 1], [392.6, 0.2, 0.75], [589, 0.13, 0.5], [931, 0.07, 0.34], [1278, 0.04, 0.24]].forEach(([f, a, r]) => ton(f * k, t + d, { a: 0.0015, r: 1.1 * r, laut: a * l }))); for (let i = 0; i < 5; i += 1) rausch(t + 0.07 + i * 0.05, { dauer: 0.018, f: 1500 + i * 160, q: 1.5, a: 0.0006, r: 0.016, laut: 0.24 * (1 - i * 0.15) }); },
+    // Das Wippbrett schlägt um: kurzes Quietschen am Bolzen, dann schlägt das Brett an
+    "lsp-wippe": (t) => { const h = 0.95 + Math.random() * 0.1; ton(392 * h, t, { typ: "triangle", f2: 268 * h, gleit: 0.12, a: 0.012, h: 0.04, r: 0.07, laut: 0.24 }); ton(786 * h, t, { f2: 540 * h, gleit: 0.12, a: 0.012, h: 0.03, r: 0.05, laut: 0.07 }); ton(165 * h, t + 0.15, { f2: 92, gleit: 0.05, a: 0.001, r: 0.11, laut: 0.55 }); ton(372 * h, t + 0.15, { typ: "triangle", a: 0.0008, r: 0.05, laut: 0.24 }); rausch(t + 0.15, { dauer: 0.04, f: 820 * h, q: 0.9, a: 0.0008, r: 0.035, laut: 0.42 }); },
     "lsp-tuch": (t) => { rausch(t, { dauer: 0.34, f: 560, f2: 2100, q: 0.9, a: 0.03, r: 0.14, laut: 0.55 }); rausch(t + 0.2, { dauer: 0.16, typ: "lowpass", f: 900, f2: 300, a: 0.01, r: 0.13, laut: 0.45 }); ton(96, t + 0.24, { f2: 62, gleit: 0.08, a: 0.004, r: 0.1, laut: 0.26 }); },
     "lsp-kugel": (t) => { for (let i = 0; i < 13; i += 1) { ton(150 + (i % 3) * 14, t + i * 0.036, { f2: 108, gleit: 0.02, a: 0.002, r: 0.034, laut: 0.3 * Math.min(1, 0.4 + i * 0.1) }); rausch(t + i * 0.036, { dauer: 0.03, f: 420 + (i % 2) * 90, q: 1.4, a: 0.003, r: 0.024, laut: 0.24 }); } },
-    "lsp-bellen": (t) => { [[0, 1], [0.24, 0.94], [0.62, 1.05], [0.84, 0.96]].forEach(([d, k], i) => { ton(205 * k, t + d, { typ: "sawtooth", f2: 345 * k, gleit: 0.03, a: 0.004, h: 0.02, r: 0.05, laut: 0.5, tief: 1300 }); ton(345 * k, t + d + 0.035, { typ: "sawtooth", f2: 150 * k, gleit: 0.08, a: 0.004, h: 0.02, r: 0.08, laut: 0.5, tief: 1050 }); rausch(t + d, { dauer: 0.1, f: 900, f2: 500, q: 0.9, a: 0.003, r: 0.08, laut: 0.34 }); if (i % 2 === 0) ton(92, t + d, { f2: 60, gleit: 0.08, a: 0.003, r: 0.1, laut: 0.3 }); }); },
-    "lsp-wecker": (t) => { for (let i = 0; i < 30; i += 1) { const s = t + i * 0.043, l = i > 24 ? (30 - i) / 6 : 1, k = i % 2 ? 1.06 : 1; [[587, 0.16], [893, 0.11], [1410, 0.05], [2050, 0.02]].forEach(([f, a]) => ton(f * k, s, { a: 0.0008, r: 0.1, laut: a * l })); rausch(s, { dauer: 0.01, f: 1900, q: 1.6, a: 0.0006, r: 0.009, laut: 0.16 * l }); } for (let i = 0; i < 9; i += 1) ton(140, t + i * 0.15, { f2: 96, gleit: 0.02, a: 0.001, r: 0.04, laut: 0.24 }); },
+    // Die Kugel schlägt auf: schwer, ein Nachhüpfer
+    "lsp-poltern": (t) => { const h = 0.95 + Math.random() * 0.1; [[0, 1], [0.12, 0.42]].forEach(([d, l]) => { ton(128 * h, t + d, { f2: 62, gleit: 0.06, a: 0.001, r: 0.13, laut: 0.65 * l }); ton(286 * h, t + d, { typ: "triangle", f2: 210, gleit: 0.03, a: 0.0008, r: 0.05, laut: 0.26 * l }); rausch(t + d, { dauer: 0.05, typ: "lowpass", f: 980 * h, f2: 320, a: 0.001, r: 0.045, laut: 0.45 * l }); }); },
+    // Ein neuer Laserpunkt: der Druckknopf des Laserzeigers
+    "lsp-klick": (t, o) => { const h = Number(o?.hoehe) || 1; [[0, 1], [0.05, 0.55]].forEach(([d, l]) => { rausch(t + d, { dauer: 0.014, f: 1750 * h, q: 1.5, a: 0.0006, r: 0.012, laut: 0.5 * l }); ton(470 * h, t + d, { typ: "triangle", f2: 330 * h, gleit: 0.01, a: 0.0006, r: 0.03, laut: 0.34 * l }); }); },
     "lsp-klirr": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.96 + Math.random() * 0.08); [[0, 1], [0.034, 0.6], [0.06, 0.35]].forEach(([d, l]) => { ton(1020 * h, t + d, { a: 0.0008, r: 0.045, laut: 0.2 * l }); ton(1630 * h, t + d, { a: 0.0008, r: 0.03, laut: 0.1 * l }); ton(330 * h, t + d, { typ: "triangle", a: 0.0008, r: 0.025, laut: 0.14 * l }); }); },
     "lsp-zimmer": (t) => { rausch(t, { dauer: 0.5, f: 380, f2: 900, q: 0.9, a: 0.16, r: 0.3, laut: 0.3 }); [0.08, 0.2, 0.32, 0.43, 0.54].forEach((d, i) => { ton(118 + i * 9, t + d, { f2: 72, gleit: 0.04, a: 0.0015, r: 0.06, laut: 0.4 }); rausch(t + d, { dauer: 0.035, typ: "lowpass", f: 700, f2: 320, a: 0.001, r: 0.03, laut: 0.24 }); }); [[0.56, 196], [0.68, 294]].forEach(([d, f]) => { ton(f, t + d, { a: 0.003, r: 0.42, laut: 0.16 }); ton(f * 2.01, t + d, { a: 0.002, r: 0.2, laut: 0.06 }); }); },
-    "lsp-ende": (t) => { rausch(t, { dauer: 0.018, f: 1500, q: 1.4, a: 0.0006, r: 0.016, laut: 0.5 }); ton(240, t, { f2: 150, gleit: 0.02, a: 0.0008, r: 0.035, laut: 0.4 }); [0.3, 0.46].forEach((d) => { ton(84, t + d, { f2: 50, gleit: 0.08, a: 0.002, r: 0.13, laut: 0.55 }); rausch(t + d, { dauer: 0.06, typ: "lowpass", f: 500, f2: 200, a: 0.002, r: 0.05, laut: 0.3 }); }); [[1, "sawtooth", 0.4, 820], [2, "triangle", 0.14, null]].forEach(([m, typ, laut, tief]) => { ton(142 * m, t + 0.72, { typ, f2: 232 * m, gleit: 0.14, a: 0.03, h: 0.1, r: 0.06, laut, tief }); ton(232 * m, t + 0.87, { typ, f2: 104 * m, gleit: 0.5, a: 0.03, h: 0.26, r: 0.3, laut, tief }); }); },
+    // Der Laserzeiger ist leer: zwei hohle Klicks, und die Katze fragt nach
+    "lsp-leer": (t) => { [0, 0.2].forEach((d) => { rausch(t + d, { dauer: 0.016, f: 1500, q: 1.4, a: 0.0006, r: 0.014, laut: 0.5 }); ton(310, t + d, { typ: "triangle", f2: 190, gleit: 0.015, a: 0.0008, r: 0.035, laut: 0.4 }); }); [[1, "sawtooth", 0.26, 1400], [2, "triangle", 0.13, 2200]].forEach(([m, typ, laut, tief]) => { ton(360 * m, t + 0.55, { typ, f2: 560 * m, gleit: 0.2, a: 0.03, h: 0.12, r: 0.08, laut, tief }); ton(560 * m, t + 0.76, { typ, f2: 470 * m, gleit: 0.14, a: 0.02, h: 0.06, r: 0.14, laut: laut * 0.7, tief: tief * 0.8 }); }); },
     // === Laserpunkt: erzeugte Klänge – Ende ===
     // === Kreisel: erzeugte Klänge – Anfang ===
     // Anfahren: ein kleiner Motor, der hochdreht (hoehe: je Fahrzeug)
@@ -4111,8 +4118,8 @@
     // Laserpunkt: Pegel – Anfang
     "lsp-porzellan": 2.3, "lsp-glas": 2.8, "lsp-ton": -0.6, "lsp-holz": 1.7, "lsp-blech": 1.7, "lsp-papier": 0.9,
     "lsp-gummi": -1.2, "lsp-farbe": 0.5, "lsp-leuchter": -3.1, "lsp-sprung": 2.9, "lsp-landung": -2, "lsp-krallen": 2.9,
-    "lsp-miau": -1.9, "lsp-schnattern": 3.3, "lsp-schnarchen": 2.7, "lsp-murmeln": -7.3, "lsp-schaf": -0.4, "lsp-tuch": 2.4,
-    "lsp-kugel": 5.6, "lsp-bellen": -4.1, "lsp-wecker": 5.1, "lsp-klirr": -1.8, "lsp-zimmer": 4, "lsp-ende": -4,
+    "lsp-miau": -1.9, "lsp-knarren": 3.2, "lsp-schrank": -5.1, "lsp-standuhr": -2.5, "lsp-wippe": -2.6, "lsp-tuch": 2.4,
+    "lsp-kugel": 5.6, "lsp-poltern": -3.1, "lsp-klick": 4.1, "lsp-klirr": -1.8, "lsp-zimmer": 4, "lsp-leer": -1.8,
     // Laserpunkt: Pegel – Ende
     // Kreisel: Pegel – Anfang
     "ksl-los": -7, "ksl-toeffli": 0.5, "ksl-traktor": -2, "ksl-laster": -9, "ksl-klingel": 4, "ksl-glocken": 3.5, "ksl-punkt": 8.5, "ksl-voll": -1, "ksl-jubel": 2.5, "ksl-bremse": 4.5, "ksl-hupe": -2, "ksl-sirene": -2, "ksl-posthorn": 0, "ksl-hochzeit": 1.5, "ksl-bau": 4, "ksl-stock": 8, "ksl-crash": 6, "ksl-blech": 8, "ksl-schimpfen": -3, "ksl-gerettet": 3.5,

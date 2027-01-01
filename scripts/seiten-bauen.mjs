@@ -863,7 +863,7 @@ export const SPIELE = [
   {
     seite: "laserpunkt", spiel: "laserCat", page: "laserpunkt", js: "laserpunkt.js",
     titel: "Laserpunkt", buehne: { id: "lsp-stage", klasse: "cm-stage lsp-stage" },
-    text: "Laserpunkt: Dein Finger ist der rote Punkt, und die Katze jagt ihn – lass los, und sie springt genau dorthin und räumt ab, was auf dem Weg steht. Ein Sprung macht einmal Lärm, egal wie viel dabei herunterfällt. Wird es zu laut, wacht jemand auf.",
+    text: "Laserpunkt: Dein Finger ist der rote Punkt, und die Katze jagt ihn – lass los, und sie springt genau dorthin und fegt alles weg. Jeder Sprung kostet einen Laserpunkt. Hohe Schränke kippen, was fällt, reisst mit, und wer den besten Weg sieht, räumt ein ganzes Zimmer mit zwei oder drei Punkten leer.",
     baut: "die Wohnung bei Nacht, die Regale voller Vasen und die Katze, die dem Punkt nachjagt",
   },
   {
