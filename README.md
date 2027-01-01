@@ -12226,7 +12226,43 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
 
 ### Schneeballschlacht (Januar 2027)
 
-**Schneeballschlacht** (`schneeballschlacht.js`, `snowFight`) PLATZHALTER
+**Schneeballschlacht** (`schneeballschlacht.js`, `snowFight`): Man steht hinter
+der eigenen Schneemauer und schaut sich selbst über die Schulter. Ein Tipp ins
+Feld wirft sofort dorthin. Die Mauer halten duckt, und solange man unten ist,
+formt man neue Bälle, höchstens sechs. Am Computer wirft ein Klick, die
+Leertaste (auch ↓, S oder die rechte Maustaste) duckt. Mit zwei Händen geht
+beides zugleich: Dann schaut man nur für einen Wurf hervor.
+
+- **Die Gier:** Im Stehen zählt jeder Treffer einmal mehr als der vorige (×1, ×2,
+  ×3 …), Ducken beginnt von vorn. Die Zahl steht mit dem Finger geschrieben in
+  der eigenen Mauer. Wer die Mauer nie loslässt, kommt mit derselben Hand auf
+  weniger als ein Drittel der Punkte (der Prüfblock hält das fest).
+- **Was sie werfen,** fliegt am Anfang 1,4 Sekunden, später gut eine halbe, und
+  lässt sich in der Luft abschiessen. Der erste Treffer kostet die Mütze, der
+  zweite die Schlacht. Bald trägt einer der andern die Mütze: Trifft man ihn,
+  hat man sie wieder.
+- **Ducken ist keine Dauerlösung:** Nur solange man unten ist, schleichen sie
+  näher; steht man auf, erstarren sie und pfeifen unschuldig. Wer gut eine
+  Sekunde an der Mauer steht, seift einen ein.
+- **Fünf Plätze** (`PLAETZE`), jeder bringt etwas Neues: Pausenplatz; Dorfplatz
+  mit Werferinnen, dem Grosi am Fenster und dem Schlitten, der sechs Bälle
+  bringt; Waldrand mit dem Grossen (sein Riesenball fegt die Mauer leer) und
+  Schneemännern, die keine sind; Gasse bei Nacht mit Pfannendeckeln, die nur
+  beim Werfen sinken; Talstation mit Skifahrern. Nach 10, 13, 16 … Treffern
+  rutscht das Dach leer, und es geht weiter; nach dem fünften Platz von vorn zu
+  einer andern Stunde.
+- **Schwierigkeit:** Alles hängt an einer Zahl (`druck`) aus Platz und Zeit auf
+  dem Platz; `stufe` macht daraus, wie viele da sind, wie viele miteinander
+  werfen, wie lange die Ruhe dazwischen dauert und wie schnell sie schleichen.
+- **Lernkurve** (Median des Piloten): Neuling 40 s und 200 Punkte, geübt 70 s und
+  420, Könner 110 s und 950, fast fehlerlos knapp vier Minuten und 2400. Blind
+  tippen, nur ducken oder im Takt auf und ab bringt fast nichts.
+- **Aufzeichnung:** Züge DUCKEN, AUF und WURF; p ist beim Wurf der Ort im Feld
+  (zweimal 12 Bit, `packe`). Das Feld ist auf jedem Bildschirm dasselbe; quer
+  liegen die Leute nur weiter auseinander (`view.st`).
+- **Bild:** Alles von Hand in Canvas. Himmel, Häuser und Boden werden je Platz
+  einmal gemalt (`vormalen`), jede Deckung ist ein eigenes Bild davor; nur die
+  Leute (`mensch`, eine `haltung` je Zustand) entstehen in jedem Bild neu.
 
 ### Gruppenfoto (Januar 2027)
 

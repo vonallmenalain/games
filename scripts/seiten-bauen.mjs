@@ -875,8 +875,8 @@ export const SPIELE = [
   {
     seite: "schneeballschlacht", spiel: "snowFight", page: "schneeballschlacht", js: "schneeballschlacht.js",
     titel: "Schneeballschlacht", buehne: { id: "sbs-stage", klasse: "cm-stage sbs-stage" },
-    text: "Schneeballschlacht: Finger drauf, und du duckst dich hinter die Mauer und formst Schneebälle – Finger weg, und du stehst auf und wirfst, wohin du tippst. Solange du stehst, zählt jeder Treffer mehr als der vorige. Nur getroffen werden darfst du nicht.",
-    baut: "den verschneiten Dorfplatz, die Schneemauer und alle, die dahinter hervorschauen",
+    text: "Schneeballschlacht: Finger drauf, und du duckst dich hinter die Mauer und formst Schneebälle – Finger weg, und du stehst auf und wirfst, wohin du tippst. Solange du stehst, zählt jeder Treffer mehr als der vorige. Der erste Treffer kostet dich die Mütze, der zweite die Schlacht.",
+    baut: "die Schneemauer, fünf verschneite Plätze und alle, die dort hinter etwas hervorschauen",
   },
   {
     seite: "gruppenfoto", spiel: "groupPhoto", page: "gruppenfoto", js: "gruppenfoto.js",

@@ -39677,7 +39677,7 @@ try {
       ["rundlauf", "LernappRundlauf", 12, "true"],
       ["laserpunkt", "LernappLaserpunkt", 12, "true"],
       ["kreisel", "LernappKreisel", 12, "true"],
-      ["schneeballschlacht", "LernappSchneeballschlacht", 12, "true"],
+      ["schneeballschlacht", "LernappSchneeballschlacht", 14, "st.S.platz === 0 && st.S.punkte === 0"],
       ["gruppenfoto", "LernappGruppenfoto", 12, "true"],
       ["hochwasser", "LernappHochwasser", 12, "true"],
       ["kofferraum", "LernappKofferraum", 12, "true"],
@@ -39937,15 +39937,91 @@ try {
   // Kreisel: Ende.
 
   // --- 4g136. Schneeballschlacht ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Ein Tipp ins Feld wirft sofort dorthin; die Mauer halten duckt und formt
+  // neue Bälle. Geprüft: die Regeln einzeln am Kern (die Serie im Stehen, die
+  // Mütze und der zweite Treffer, Formen, Abschiessen, wer heranschleicht, der
+  // Pfannendeckel, der Riesenball, der Dieb mit der Mütze, der Schlitten, der
+  // nächste Platz), dass Mut mehr bringt als der Daumen auf der Mauer, und die
+  // Hand: Maus mit beiden Tasten, Leertaste, zwei Finger, Hinunterrutschen.
   {
-    await kernSpiel({
+    const streu = (nr, kern) => { const z = kern.wuerfel(nr * 31); return (h = 5) => kern.packe(z() * 9 - 4.5, z() * h - 1); };
+    const { kern, rein } = await kernSpiel({
       pfad: "schneeballschlacht", name: "Schneeballschlacht", id: "snowFight", global: "LernappSchneeballschlacht", vor: "sbs", art: "z", fassung: "z1",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
-      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => [] }, blindAnteil: 1,
+      kurve: { neuling: [25, 60], geuebt: [42, 95], koenner: [75, 190] },
+      // Ohne Plan: nichts tun, nur ducken, immerzu irgendwohin, im Takt auf und ab, aus der Deckung blind
+      blind: {
+        nichts: () => () => [], ducken: () => (S) => (S.halt ? [] : [{ art: 1, p: 0 }]),
+        irgendwohin: (nr, kern) => { const w = streu(nr, kern); return (S) => (S.tick % 24 ? [] : [{ art: 3, p: w() }]); },
+        aufUndAb: (nr, kern) => { const w = streu(nr, kern); return (S) => { const t = S.tick % 260; if (t === 0) return [{ art: 2, p: 0 }]; if (t === 110) return [{ art: 1, p: 0 }]; return t < 110 && t % 18 === 9 ? [{ art: 3, p: w(4) }] : []; }; },
+        ausDerDeckung: (nr, kern) => { const w = streu(nr, kern); return (S) => (!S.halt ? [{ art: 1, p: 0 }] : S.tick % 45 === 0 && S.baelle ? [{ art: 3, p: w(4) }] : []); },
+      }, blindAnteil: 0.3, laeufe: 25,
     });
+    const { K, TU, ART, ZUST } = kern;
+    // Ein leerer Platz, auf dem nichts von selbst geschieht; dazu Leute und Bälle nach Wunsch
+    const leer = (platz = 0) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))); S.platz = platz; for (const k of ["naechster", "rennerAb", "schlittenAb", "querAb", "wurfAb"]) S[k] = 1e9; S.leute = []; S.ereignis.length = 0; return S; };
+    const steht = (S, i, art = ART.KIND, o = {}) => { const d = S.W.plaetze[S.platz].d[i], q = kern.neuer(S, art, { x: d.x, z: d.z, deck: d, hoch: 1, zust: ZUST.SCHAUT, t: 1e6, ...o }); q.phoch = q.hoch; return q; };
+    const fliegt = (S, o = {}) => { const b = { nr: S.nr, von: 0, wer: ART.KIND, x: -2, y: 1, z: 0.7, t: 0, T: 30, bogen: 1, leben: 1, riesig: false, oben: false, ...o }; S.nr += 1; S.kommt.push(b); return b; };
+    const lauf = (S, n) => { const l = []; for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S); l.push(...S.ereignis); S.ereignis.length = 0; } return l; };
+    const auf = (S, q) => { const o = kern.koerper(q); return kern.tu(S, TU.WURF, kern.packe(o.x, o.y)); }, hat = (l, art) => l.filter((e) => e.art === art);
+    // Die Serie: ×1, ×2, ×3 im Stehen. Ducken beginnt von vorn, aber was schon fliegt, zählt noch zur alten.
+    { const S = leer(), w = [0, 1, 2].map((i) => { const q = steht(S, i), v = kern.wertVon(q); auf(S, q); lauf(S, 40); return v; }), drei = S.punkte; const q = steht(S, 3), v = kern.wertVon(q); auf(S, q); kern.tu(S, TU.DUCKEN, 0); lauf(S, 40); const vier = S.punkte - drei, r = steht(S, 4), u = kern.wertVon(r); kern.tu(S, TU.AUF, 0); auf(S, r); lauf(S, 40);
+      pruefe(drei === w[0] + 2 * w[1] + 3 * w[2] && vier === 4 * v && S.punkte === drei + vier + u && S.beste === 4, `Schneeballschlacht: Die Serie zählt nicht ×1, ×2, ×3 im Stehen und nach dem Ducken von vorn: ${JSON.stringify({ w, drei, v, vier, u, punkte: S.punkte })}`); }
+    // Geduckt klatscht der Ball an die Mauer. Im Stehen fliegt zuerst die Mütze, dann ist Schluss – und der Grund nennt, wer geworfen hat.
+    { const u = leer(); kern.tu(u, TU.DUCKEN, 0); fliegt(u); const a = lauf(u, 40), S = leer(); fliegt(S); const b = lauf(S, 40), ohne = S.muetze, lebt = !S.aus; fliegt(S, { T: 20 }); const schon = lauf(S, 30); lauf(S, K.SCHUTZ); fliegt(S, { wer: ART.WERFERIN }); lauf(S, 40);
+      pruefe(hat(a, "mauer").length === 1 && u.muetze && !u.aus && hat(b, "muetze").length === 1 && !ohne && lebt && hat(schon, "vorbei").length === 1 && S.aus && S.grund === "werferin", `Schneeballschlacht: Ducken schützt nicht, oder die Mütze rettet nicht genau einmal: ${JSON.stringify([a.map((e) => e.art), b.map((e) => e.art), schon.map((e) => e.art), S.grund])}`); }
+    // Geformt wird nur geduckt, einer nach dem andern, höchstens sechs.
+    { const S = leer(); S.baelle = 0; const nein = kern.tu(S, TU.WURF, kern.packe(0, 0)); lauf(S, 100); const oben = S.baelle; kern.tu(S, TU.DUCKEN, 0); lauf(S, K.FORM * 2 + 1); const zwei = S.baelle; lauf(S, K.FORM * 9); pruefe(nein === false && oben === 0 && zwei === 2 && S.baelle === K.BAELLE && K.BAELLE === 6 && K.FORM >= 20 && K.FORM <= 30, `Schneeballschlacht: Das Formen stimmt nicht: ${JSON.stringify([nein, oben, zwei, S.baelle])}`); }
+    // Ein Ball in der Luft lässt sich abschiessen und zählt zur Serie; der Riesenball braucht zwei.
+    { const S = leer(), b = fliegt(S, { T: 50 }); lauf(S, 20); let o = kern.ballOrt(b, 3); kern.tu(S, TU.WURF, kern.packe(o.x, o.y)); const l = lauf(S, 60), R = leer(), r = fliegt(R, { T: 80, riesig: true, leben: 2, wer: ART.GROSSER }), m = []; for (let i = 0; i < 2; i += 1) { lauf(R, 14); o = kern.ballOrt(r, 3); kern.tu(R, TU.WURF, kern.packe(o.x, o.y)); m.push(...lauf(R, 8)); } lauf(R, 80);
+      pruefe(hat(l, "luft").length === 1 && S.muetze && S.serie === 1 && S.punkte === 1 && hat(m, "angeknackt").length === 1 && hat(m, "luft").length === 1 && R.muetze && R.punkte === 3, `Schneeballschlacht: Abschiessen geht nicht: ${JSON.stringify([l.map((e) => e.art), S.punkte, m.map((e) => e.art), R.punkte])}`); }
+    // Der Riesenball fegt den Kamm leer, wenn man sich nur duckt.
+    { const S = leer(); kern.tu(S, TU.DUCKEN, 0); fliegt(S, { riesig: true, leben: 2, wer: ART.GROSSER }); const l = lauf(S, 30); pruefe(hat(l, "weggefegt")[0]?.n === 6 && S.baelle === 0 && !S.aus, `Schneeballschlacht: Der Riesenball fegt die Bälle nicht vom Kamm: ${S.baelle}`); }
+    // Sie schleichen nur, solange man unten ist; steht man auf, erstarren sie. An der Mauer seifen sie einen ein – ausser man trifft sie.
+    { const S = leer(), q = steht(S, 1, ART.RENNER, { zust: ZUST.LAUF, zx: 2, z0: S.W.plaetze[0].d[1].z }), z0 = q.z; lauf(S, 60); const starr = q.z === z0; kern.tu(S, TU.DUCKEN, 0); lauf(S, 30); const rennt = q.z < z0; let n = 0; while (q.zust !== ZUST.DA && n < 600) { lauf(S, 1); n += 1; } lauf(S, 30); kern.tu(S, TU.AUF, 0); lauf(S, 200); const wartet = !S.aus; kern.tu(S, TU.DUCKEN, 0); lauf(S, K.SEIFE);
+      const T = leer(), p = steht(T, 1, ART.SCHNEEMANN, { zust: ZUST.DA, z: 0, zx: 2, x: 2, t: K.SEIFE }); kern.tu(T, TU.DUCKEN, 0); lauf(T, 20); auf(T, p); lauf(T, 100);
+      pruefe(starr && rennt && wartet && S.grund === "seife" && !T.aus && T.zahl.treffer === 1, `Schneeballschlacht: Das Heranschleichen stimmt nicht: ${JSON.stringify({ starr, rennt, wartet, grund: S.grund, gerettet: [T.aus, T.zahl.treffer] })}`); }
+    // Hinter dem Pfannendeckel trifft man ihn nur, wenn er wirft. Der Grosse braucht zwei.
+    { const S = leer(3), q = steht(S, 2, ART.DECKEL); auf(S, q); const a = lauf(S, 40); q.zust = ZUST.HOLT; q.t = q.tt = 200; auf(S, q); const b = lauf(S, 40), G = leer(2), g = steht(G, 2, ART.GROSSER); auf(G, g); const c = lauf(G, 40); auf(G, g); const d = lauf(G, 40);
+      pruefe(hat(a, "deckel").length === 1 && hat(b, "treffer").length === 1 && hat(c, "wankt").length === 1 && hat(d, "treffer").length === 1, `Schneeballschlacht: Deckel oder Grosser halten nicht, was sie sollen: ${JSON.stringify([a, b, c, d].map((l) => l.map((e) => e.art)))}`); }
+    // Die verlorene Mütze trägt bald einer der andern. Wer ihn trifft, hat sie wieder. Und der Schlitten bringt sechs Bälle.
+    { const S = leer(1); fliegt(S); lauf(S, 40); S.naechster = S.diebAb = S.tick + 1; let n = 0; while (!S.leute.some((q) => q.deine) && n < 900) { lauf(S, 1); n += 1; S.wurfAb = 1e9; } const q = S.leute.find((p) => p.deine); while (q && !kern.zuSehen(q) && n < 999) { lauf(S, 1); n += 1; } if (q) auf(S, q); S.naechster = 1e9; lauf(S, 40); const zurueck = S.muetze;
+      S.baelle = 1; S.leute.length = 0; const s = kern.neuer(S, ART.SCHLITTEN, { x: 0, z: 0.44, hoch: 1, zust: ZUST.QUER, vx: 0 }); auf(S, s); lauf(S, 30); pruefe(Boolean(q) && zurueck && S.baelle === 6, `Schneeballschlacht: Die Mütze kommt nicht zurück, oder der Schlitten bringt keine Bälle: ${JSON.stringify([Boolean(q), zurueck, S.baelle])}`); }
+    // Genug getroffen: der nächste Platz, mit vollem Kamm, und die Serie läuft weiter, solange man steht.
+    { const S = leer(); S.geholt = kern.sollTreffer(0) - 1; S.serie = 4; S.baelle = 2; auf(S, steht(S, 1)); const l = lauf(S, 30), p = S.punkte; lauf(S, K.PAUSE); pruefe(hat(l, "geraeumt")[0]?.punkte === 10 && S.platz === 1 && S.baelle === 6 && S.serie === 5 && S.teile.platz === 10 && p === S.punkte, `Schneeballschlacht: Der nächste Platz kommt nicht, wie er soll: ${JSON.stringify([S.platz, S.baelle, S.serie, S.teile])}`); }
+    // Dieselbe Hand, aber den Daumen immer auf der Mauer: höchstens ein Drittel. Mut lohnt sich.
+    { const med = (l) => l.sort((a, b) => a - b)[Math.floor(l.length / 2)], mutig = [], bang = []; for (let nr = 1; nr <= 15; nr += 1) { const P = kern.pilotNeu({ guete: "koenner", saat: nr + 1 }), Q = kern.pilotNeu({ guete: "koenner", saat: nr + 1 }); let w = 0; mutig.push(rein(nr, (S) => kern.pilot(S, P)).punkte); bang.push(rein(nr, (S) => { if (!S.halt) return [{ art: 1, p: 0 }]; w -= 1; if (w > 0 || S.pause || !S.baelle) return []; S.halt = false; const e = kern.pilot(S, Q).filter((x) => x.art === 3); S.halt = true; if (e.length) w = 40; return e; }).punkte); }
+      const a = med(mutig), b = med(bang); pruefe(b * 3 < a, `Schneeballschlacht: Nur aus der Deckung zu werfen bringt fast so viel wie zu stehen: ${b} gegen ${a} Punkte`); }
+    // Auch der Beste kommt ans Ende, und die Teile geben die Punkte.
+    { const l = [1, 3, 5].map((nr) => { const P = kern.pilotNeu({ guete: "perfekt", saat: nr }), S = rein(nr, (s) => kern.pilot(s, P)); return [S.aus, S.teile.treffer + S.teile.luft + S.teile.platz === S.punkte, S.platz >= 2, S.tick]; }); pruefe(l.every((x) => x[0] && x[1] && x[2]), `Schneeballschlacht: Der beste Pilot kommt nie ans Ende, oder die Teile geben nicht die Punkte: ${JSON.stringify(l)}`); }
+
+    // Die Hand
+    {
+      const { kontext, seite } = await neueSeite({ width: 320, height: 568 });
+      await seite.goto(`${BASIS}/schneeballschlacht`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappSchneeballschlacht?.bereit?.(), null, { timeout: 30000 });
+      // Alles im Bild, unter der Leiste, und jeder gross genug für einen Daumen
+      const bild = await seite.evaluate(() => { const G = window.LernappSchneeballschlacht, k = G.kern, v = G.view, W = G.state.S.W, l = W.plaetze.slice(0, 5).flatMap((P) => [...P.d, ...P.hoch].map((d) => { const o = k.koerper({ art: 0, x: d.x, z: d.z, y: d.y ?? null, hoch: 1, deck: d, zust: 2 }), [x, y] = G.zuBild(o.x, o.y); return { b: 2 * o.a * v.s * v.st, h: 2 * o.b * v.s, links: x - 12, rechts: v.cssW - x - 12, oben: y - v.oben, unten: G.zuBild(0, G.K.KAMM)[1] - y }; })), min = (f) => Math.round(Math.min(...l.map((e) => e[f]))); return { breit: min("b"), hoch: min("h"), links: min("links"), rechts: min("rechts"), oben: min("oben"), unten: min("unten"), mauer: v.cssH - G.zuBild(0, G.K.KAMM)[1] }; });
+      pruefe(bild.breit >= 44 && bild.hoch >= 44 && bild.links >= 0 && bild.rechts >= 0 && bild.oben >= 0 && bild.unten >= 30 && bild.mauer >= 70, `Schneeballschlacht: Auf 320 × 568 ist jemand zu klein oder nicht im Bild: ${JSON.stringify(bild)}`);
+      const wo = (x, y) => seite.evaluate(([x, y]) => { const G = window.LernappSchneeballschlacht, r = document.querySelector(".sbs-canvas").getBoundingClientRect(), [a, b] = G.zuBild(x, y); return [r.left + a, r.top + b]; }, [x, y]);
+      const stand = () => seite.evaluate(() => { const G = window.LernappSchneeballschlacht, S = G.state.S; return { phase: G.state.phase, unten: S.unten, halt: S.halt, baelle: S.baelle, x: S.wuerfe.at(-1)?.x ?? null, y: S.wuerfe.at(-1)?.y ?? null }; });
+      // Niemand stört: So zählt nur die Hand.
+      const ruhe = () => seite.evaluate(() => { const S = window.LernappSchneeballschlacht.state.S; for (const k of ["naechster", "rennerAb", "wurfAb"]) S[k] = 1e9; S.leute.length = S.kommt.length = 0; });
+      const feld = await wo(2, 1), mauer = await wo(-3, 8), m = seite.mouse;
+      await m.move(...feld); await m.down(); await m.up(); await ruhe(); const a = await stand(); await m.down(); const b = await stand(); await m.up();
+      pruefe(a.phase === "spiel" && a.baelle === 6 && b.baelle === 5 && Math.abs(b.x - 2) < 0.1 && Math.abs(b.y - 1) < 0.1, `Schneeballschlacht: Der erste Tipp wirft schon, oder der zweite nicht sofort dorthin: ${JSON.stringify([a, b])}`);
+      await m.move(...mauer); await m.down(); const c = await stand(); await seite.waitForTimeout(700); const d = await stand(); await m.up(); const e = await stand();
+      pruefe(c.unten && c.halt && d.baelle === 6 && !e.unten && !e.halt, `Schneeballschlacht: Die Mauer halten duckt nicht, oder Loslassen steht nicht auf: ${JSON.stringify([c, d, e])}`);
+      // Rechte Maustaste duckt, ein Klick dazu schaut nur kurz hervor; dasselbe mit der Leertaste.
+      await m.move(...feld); await m.down({ button: "right" }); const f = await stand(); await m.down(); const g = await stand(); await m.up(); await seite.waitForTimeout(1000); const h = await stand(); await m.up({ button: "right" }); const i = await stand();
+      await seite.keyboard.down("Space"); const j = await stand(); await seite.keyboard.up("Space"); const k = await stand();
+      pruefe(f.unten && !g.unten && g.halt && g.baelle === h.baelle - 1 && h.unten && !i.unten && j.unten && !k.unten, `Schneeballschlacht: Rechte Maustaste oder Leertaste ducken nicht: ${JSON.stringify([f, g, h, i, j, k])}`);
+      // Zwei Finger: einer hält die Mauer, der andere tippt. Und wer hinunterrutscht, duckt sich auch.
+      const finger = (typ, id, x, y) => seite.evaluate(([typ, id, x, y]) => { (typ === "pointerdown" ? document.querySelector(".sbs-canvas") : window).dispatchEvent(new PointerEvent(typ, { pointerId: id, pointerType: "touch", clientX: x, clientY: y, bubbles: true, button: 0, buttons: typ === "pointerup" ? 0 : 1 })); }, [typ, id, x, y]);
+      await finger("pointerdown", 21, ...mauer); const l = await stand(); await finger("pointerdown", 22, ...feld); const n = await stand(); await finger("pointerup", 22, ...feld); await finger("pointerup", 21, ...mauer); const o = await stand(); await finger("pointerdown", 23, ...feld); await finger("pointermove", 23, ...mauer); const p = await stand(); await finger("pointerup", 23, ...mauer); const q = await stand();
+      pruefe(l.unten && n.halt && !n.unten && n.baelle === l.baelle - 1 && !o.halt && p.halt && p.unten && !q.halt, `Schneeballschlacht: Zwei Finger oder das Hinunterrutschen gehen nicht: ${JSON.stringify([l, n, o, p, q])}`);
+      await kontext.close();
+    }
   }
   // Schneeballschlacht: Ende.
 

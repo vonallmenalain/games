@@ -560,7 +560,7 @@
     laserCat: 9,
     // Kreisel: PLATZHALTER roundabout
     roundabout: 9,
-    // Schneeballschlacht: PLATZHALTER snowFight
+    // Schneeballschlacht: im Stehen werfen, hinter der Mauer ducken und formen – seit 1.1.2027 dabei
     snowFight: 9,
     // Gruppenfoto: PLATZHALTER groupPhoto
     groupPhoto: 9,

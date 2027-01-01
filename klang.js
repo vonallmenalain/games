@@ -1502,7 +1502,33 @@
     "kreisel.ende": { s: "ksl-ende" },
     // === Kreisel: Klangplätze – Ende ===
     // === Schneeballschlacht: Klangplätze – Anfang ===
+    "schneeballschlacht.wurf": { s: "sbs-wurf" },
+    "schneeballschlacht.treffer": { s: "sbs-treffer" },
+    "schneeballschlacht.serie": { s: "sbs-serie" },
+    "schneeballschlacht.luft": { s: "sbs-luft" },
+    "schneeballschlacht.daneben": { s: "sbs-daneben" },
+    "schneeballschlacht.deckel": { s: "sbs-deckel" },
+    "schneeballschlacht.leer": { s: "sbs-leer" },
+    "schneeballschlacht.ducken": { s: "sbs-ducken" },
+    "schneeballschlacht.form": { s: "sbs-form" },
+    "schneeballschlacht.wand": { s: "sbs-wand" },
+    "schneeballschlacht.stemmt": { s: "sbs-stemmt" },
+    "schneeballschlacht.riese": { s: "sbs-riese" },
+    "schneeballschlacht.krach": { s: "sbs-krach" },
+    "schneeballschlacht.kommt": { s: "sbs-kommt" },
+    "schneeballschlacht.muetze": { s: "sbs-muetze" },
+    "schneeballschlacht.zurueck": { s: "sbs-zurueck" },
+    "schneeballschlacht.schlitten": { s: "sbs-schlitten" },
+    "schneeballschlacht.nachschub": { s: "sbs-nachschub" },
+    "schneeballschlacht.ski": { s: "sbs-ski" },
+    "schneeballschlacht.schritt": { s: "sbs-schritt" },
+    "schneeballschlacht.schaben": { s: "sbs-schaben" },
+    "schneeballschlacht.geraeumt": { s: "sbs-geraeumt" },
+    "schneeballschlacht.lawine": { s: "sbs-lawine" },
+    "schneeballschlacht.seife": { s: "sbs-seife" },
     "schneeballschlacht.ende": { s: "sbs-ende" },
+    "schneeballschlacht.jubel": { s: "sbs-jubel" },
+    "schneeballschlacht.wind": { s: "a-wind", schleife: true },
     // === Schneeballschlacht: Klangplätze – Ende ===
     // === Gruppenfoto: Klangplätze – Anfang ===
     "gruppenfoto.ende": { s: "gfo-ende" },
@@ -3476,7 +3502,58 @@
     "ksl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
     // === Kreisel: erzeugte Klänge – Ende ===
     // === Schneeballschlacht: erzeugte Klänge – Anfang ===
-    "sbs-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Der eigene Wurf: ein kurzer Zug durch die Luft, weit hinaus etwas tiefer
+    "sbs-wurf": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.17, f: 420 * h, f2: 980 * h, q: 1.2, a: 0.03, r: 0.1, laut: 0.4 }); ton(170 * h, t, { f2: 110 * h, gleit: 0.1, a: 0.006, r: 0.09, laut: 0.16 }); },
+    // Ein Treffer: Der Ball zerplatzt, dumpf und pulvrig.
+    "sbs-treffer": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.96 + Math.random() * 0.08); ton(185 * h, t, { f2: 72 * h, gleit: 0.07, a: 0.001, r: 0.13, laut: 0.6 }); rausch(t, { dauer: 0.06, typ: "lowpass", f: 2300 * h, f2: 700, a: 0.0008, r: 0.05, laut: 0.6 }); rausch(t + 0.03, { dauer: 0.24, f: 1250 * h, f2: 620, q: 0.7, a: 0.01, r: 0.2, laut: 0.18 }); },
+    // … und mit jedem weiteren im Stehen klingt ein Holzstab eine Stufe höher.
+    "sbs-serie": (t, o) => { const f = 196 * (Number(o?.hoehe) || 1); ton(f, t + 0.02, { a: 0.002, r: 0.34, laut: 0.4 }); ton(f * 3.93, t + 0.02, { a: 0.001, r: 0.06, laut: 0.07 }); ton(f * 0.5, t + 0.02, { a: 0.003, r: 0.2, laut: 0.16 }); },
+    // Zwei Bälle treffen sich in der Luft.
+    "sbs-luft": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.1, f: 900 * h, f2: 480 * h, q: 0.8, a: 0.001, r: 0.09, laut: 0.6 }); ton(260 * h, t, { f2: 120 * h, gleit: 0.06, a: 0.001, r: 0.1, laut: 0.4 }); },
+    // Daneben: Er sinkt in den Schnee.
+    "sbs-daneben": (t) => { rausch(t, { dauer: 0.13, typ: "lowpass", f: 620, f2: 240, a: 0.004, r: 0.11, laut: 0.5 }); },
+    // Der Pfannendeckel hält: Blech, kurz abgedämpft
+    "sbs-deckel": (t) => { [[311, 0.34, 0.26], [497, 0.2, 0.2], [846, 0.13, 0.12], [1190, 0.06, 0.06]].forEach(([f, laut, r]) => ton(f, t, { a: 0.0008, r, laut })); rausch(t, { dauer: 0.05, typ: "lowpass", f: 1500, a: 0.0008, r: 0.045, laut: 0.4 }); },
+    // Nichts mehr da: Der Handschuh wischt über den leeren Kamm.
+    "sbs-leer": (t) => { rausch(t, { dauer: 0.15, f: 420, f2: 300, q: 1.4, a: 0.03, r: 0.1, laut: 0.4 }); rausch(t + 0.15, { dauer: 0.12, f: 340, f2: 240, q: 1.4, a: 0.02, r: 0.08, laut: 0.3 }); },
+    // Hinunter hinter die Mauer: Jacke und Schnee
+    "sbs-ducken": (t) => { rausch(t, { dauer: 0.16, typ: "lowpass", f: 900, f2: 260, a: 0.01, r: 0.13, laut: 0.4 }); ton(105, t + 0.06, { f2: 64, gleit: 0.06, a: 0.003, r: 0.09, laut: 0.34 }); },
+    // Ein Ball ist fertig: zweimal drücken, dann liegt er auf dem Kamm. Je voller, desto höher.
+    "sbs-form": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [s, l] of [[0, 0.3], [0.06, 0.4]]) { rausch(t + s, { dauer: 0.045, f: 760 * h, f2: 420 * h, q: 2.4, a: 0.006, r: 0.035, laut: l }); } ton(200 * h, t + 0.12, { f2: 140 * h, gleit: 0.05, a: 0.002, r: 0.08, laut: 0.45 }); },
+    // Er klatscht draussen an die Mauer.
+    "sbs-wand": (t) => { const h = 0.9 + Math.random() * 0.2; ton(112 * h, t, { f2: 48 * h, gleit: 0.1, a: 0.001, r: 0.17, laut: 0.7 }); rausch(t, { dauer: 0.13, typ: "lowpass", f: 900 * h, f2: 260, a: 0.001, r: 0.11, laut: 0.5 }); },
+    // Der Riesenball: Der Grosse stemmt ihn hoch …
+    "sbs-stemmt": (t) => { rausch(t, { dauer: 1.3, typ: "lowpass", f: 190, f2: 420, a: 0.9, r: 0.3, laut: 0.5 }); for (let i = 0; i < 7; i += 1) rausch(t + 0.12 * i + 0.05, { dauer: 0.06, f: 330 + 30 * i, q: 2.2, a: 0.01, r: 0.04, laut: 0.16 + 0.02 * i }); },
+    // … er kommt geflogen …
+    "sbs-riese": (t) => { rausch(t, { dauer: 1.1, typ: "lowpass", f: 130, f2: 520, a: 0.85, r: 0.2, laut: 0.7 }); ton(58, t, { f2: 84, gleit: 1, a: 0.7, r: 0.3, laut: 0.3 }); },
+    // … und begräbt den Kamm unter sich.
+    "sbs-krach": (t) => { ton(82, t, { f2: 30, gleit: 0.35, a: 0.001, r: 0.5, laut: 0.75 }); rausch(t, { dauer: 0.5, typ: "lowpass", f: 1400, f2: 160, a: 0.001, r: 0.42, laut: 0.6 }); for (let i = 0; i < 5; i += 1) ton(130 - 9 * i, t + 0.22 + 0.075 * i, { f2: 70, gleit: 0.05, a: 0.002, r: 0.07, laut: 0.2 }); },
+    // Einer hat geworfen: ein Zug, der näher kommt
+    "sbs-kommt": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.62, f: 260 * h, f2: 720 * h, q: 1.7, a: 0.5, r: 0.1, laut: 0.4 }); },
+    // Mitten ins Gesicht, und die Mütze segelt davon.
+    "sbs-muetze": (t) => { ton(150, t, { f2: 52, gleit: 0.12, a: 0.001, r: 0.22, laut: 0.7 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 1900, f2: 420, a: 0.0008, r: 0.14, laut: 0.65 }); ton(247, t + 0.13, { f2: 392, gleit: 0.16, a: 0.03, r: 0.14, laut: 0.16 }); ton(392, t + 0.3, { f2: 147, gleit: 0.42, a: 0.02, h: 0.1, r: 0.34, laut: 0.16, vib: 9 }); },
+    // Sie ist wieder da: zwei warme Stäbe und Wolle auf dem Kopf
+    "sbs-zurueck": (t) => { [[196, 0], [294, 0.1], [392, 0.2]].forEach(([f, s]) => { ton(f, t + s, { a: 0.003, r: 0.4, laut: 0.28 }); ton(f * 3.93, t + s, { a: 0.001, r: 0.05, laut: 0.04 }); }); rausch(t + 0.42, { dauer: 0.1, typ: "lowpass", f: 600, f2: 260, a: 0.006, r: 0.08, laut: 0.4 }); },
+    // Ein Schlitten fährt vorbei: Kufen und eine alte Kuhglocke
+    "sbs-schlitten": (t) => { rausch(t, { dauer: 1.5, f: 480, f2: 360, q: 1.1, a: 0.4, r: 0.7, laut: 0.3 }); for (let i = 0; i < 5; i += 1) { const s = t + 0.1 + i * 0.25; [[349, 0.17, 0.2], [556, 0.1, 0.13], [912, 0.03, 0.06]].forEach(([f, laut, r]) => ton(f * (i % 2 ? 0.94 : 1), s, { a: 0.001, r, laut })); } },
+    // Seine Ladung landet auf dem eigenen Kamm: sechs Bälle hintereinander.
+    "sbs-nachschub": (t) => { for (let i = 0; i < 6; i += 1) { ton(150 + 16 * i, t + 0.12 + i * 0.065, { f2: 100 + 11 * i, gleit: 0.05, a: 0.002, r: 0.08, laut: 0.4 }); rausch(t + 0.12 + i * 0.065, { dauer: 0.04, typ: "lowpass", f: 900, a: 0.002, r: 0.035, laut: 0.26 }); } },
+    // Ski auf hartem Schnee
+    "sbs-ski": (t) => { rausch(t, { dauer: 0.9, f: 620, f2: 900, q: 0.8, a: 0.25, r: 0.45, laut: 0.34 }); rausch(t + 0.5, { dauer: 0.3, f: 1000, f2: 520, q: 0.9, a: 0.04, r: 0.2, laut: 0.34 }); },
+    // Geduckt hört man sie kommen: ein Schritt im Schnee
+    "sbs-schritt": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.08, f: 430 * h, f2: 300 * h, q: 1.8, a: 0.008, r: 0.06, laut: 0.5 }); rausch(t + 0.04, { dauer: 0.06, f: 800 * h, q: 2.6, a: 0.006, r: 0.045, laut: 0.18 }); },
+    // Einer ist an der Mauer und kratzt schon den Schnee zusammen.
+    "sbs-schaben": (t) => { for (const [s, f] of [[0, 360], [0.2, 420], [0.4, 480]]) rausch(t + s, { dauer: 0.16, f, f2: f * 1.7, q: 1.5, a: 0.06, r: 0.08, laut: 0.42 }); },
+    // Der Platz gehört einem: ein tiefer Dreiklang auf Holz
+    "sbs-geraeumt": (t) => { [[147, 0], [196, 0.09], [247, 0.18], [294, 0.27]].forEach(([f, s], i) => { ton(f, t + s, { a: 0.003, r: i === 3 ? 0.8 : 0.45, laut: 0.28 }); ton(f * 2, t + s, { a: 0.002, r: 0.22, laut: 0.07 }); ton(f * 3.93, t + s, { a: 0.001, r: 0.05, laut: 0.04 }); }); },
+    // Dann rutscht das Dach leer.
+    "sbs-lawine": (t) => { rausch(t + 0.2, { dauer: 1.35, typ: "lowpass", f: 240, f2: 900, a: 0.35, r: 0.7, laut: 0.6 }); ton(62, t + 0.42, { f2: 36, gleit: 0.5, a: 0.05, r: 0.6, laut: 0.4 }); rausch(t + 0.5, { dauer: 0.9, f: 620, f2: 300, q: 0.7, a: 0.1, r: 0.7, laut: 0.2 }); },
+    // Eingeseift: rundherum Schnee ins Gesicht
+    "sbs-seife": (t) => { for (let i = 0; i < 8; i += 1) { const auf = i % 2 === 0; rausch(t + 0.1 + i * 0.13, { dauer: 0.15, f: auf ? 380 : 760, f2: auf ? 760 : 400, q: 1.2, a: 0.05, r: 0.07, laut: 0.44 - i * 0.02 }); } ton(118, t + 1.25, { f2: 62, gleit: 0.1, a: 0.002, r: 0.18, laut: 0.5 }); },
+    // Der letzte Ball: satt mitten ins Bild, dann rutscht es hinunter
+    "sbs-ende": (t) => { ton(96, t + 0.14, { f2: 34, gleit: 0.3, a: 0.001, r: 0.5, laut: 0.8 }); rausch(t + 0.14, { dauer: 0.32, typ: "lowpass", f: 1700, f2: 260, a: 0.001, r: 0.28, laut: 0.65 }); rausch(t + 0.5, { dauer: 1.1, typ: "lowpass", f: 520, f2: 200, a: 0.3, r: 0.7, laut: 0.4 }); ton(84, t + 1.5, { f2: 46, gleit: 0.1, a: 0.002, r: 0.16, laut: 0.4 }); },
+    // … und dahinter klatschen sie in die Fäustlinge.
+    "sbs-jubel": (t) => { for (let i = 0; i < 20; i += 1) { const s = t + 0.55 + i * 0.062 + Math.random() * 0.03, h = 0.8 + Math.random() * 0.5; rausch(s, { dauer: 0.06, f: 470 * h, f2: 300 * h, q: 1.1, a: 0.002, r: 0.05, laut: 0.2 + 0.14 * Math.random() }); ton(150 * h, s, { f2: 95 * h, gleit: 0.03, a: 0.001, r: 0.04, laut: 0.14 }); } },
     // === Schneeballschlacht: erzeugte Klänge – Ende ===
     // === Gruppenfoto: erzeugte Klänge – Anfang ===
     "gfo-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
@@ -3672,7 +3749,32 @@
     "ksl-ende": 3,
     // Kreisel: Pegel – Ende
     // Schneeballschlacht: Pegel – Anfang
-    "sbs-ende": 3,
+    "sbs-wurf": 4,
+    "sbs-treffer": 0.5,
+    "sbs-serie": -5,
+    "sbs-luft": 1.5,
+    "sbs-daneben": 4,
+    "sbs-deckel": -0.5,
+    "sbs-leer": 12,
+    "sbs-ducken": -0.5,
+    "sbs-form": -1.5,
+    "sbs-wand": -5,
+    "sbs-stemmt": 8.5,
+    "sbs-riese": -2,
+    "sbs-krach": -1,
+    "sbs-kommt": 9.5,
+    "sbs-muetze": 1,
+    "sbs-zurueck": 1.5,
+    "sbs-schlitten": 3.5,
+    "sbs-nachschub": 0.5,
+    "sbs-ski": 5,
+    "sbs-schritt": 11,
+    "sbs-schaben": 11,
+    "sbs-geraeumt": 0.5,
+    "sbs-lawine": -0.5,
+    "sbs-seife": 5,
+    "sbs-ende": -2.5,
+    "sbs-jubel": 8,
     // Schneeballschlacht: Pegel – Ende
     // Gruppenfoto: Pegel – Anfang
     "gfo-ende": 3,
