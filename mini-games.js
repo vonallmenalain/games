@@ -566,7 +566,8 @@
     groupPhoto: 9,
     // Hochwasser: PLATZHALTER floodDam
     floodDam: 9,
-    // Kofferraum: PLATZHALTER carTrunk
+    // Kofferraum: Gepäck in den Kofferraum ziehen, antippen dreht es; randvoll zählt das Vielfache, und die Schlange
+    // der Autos darf nicht bis aufs Gleis reichen (Canvas 2D, alles von Hand gemalt).
     carTrunk: 9,
     // Stosszeit: PLATZHALTER liftRush
     liftRush: 9,
