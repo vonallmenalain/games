@@ -1553,7 +1553,6 @@
     "kreisel.punkt": { s: "ksl-punkt" },
     "kreisel.voll": { s: "ksl-voll" },
     "kreisel.jubel": { s: "ksl-jubel" },
-    "kreisel.aufsetzen": { s: "ksl-aufsetzen" },
     "kreisel.bremse": { s: "ksl-bremse" },
     "kreisel.hupe": { s: "ksl-hupe" },
     "kreisel.sirene": { s: "ksl-sirene" },
@@ -3707,7 +3706,6 @@
     "ksl-voll": (t) => { const glocke = (f, s, l) => { [[0.5, 1.5, 0.2], [1, 1.3, 0.3], [1.19, 0.9, 0.16], [1.5, 0.7, 0.12], [2, 0.6, 0.1]].forEach(([k, r, a]) => ton(f * k, t + s, { a: 0.004, r, laut: a * l })); rausch(t + s, { dauer: 0.03, f: 1000, q: 1.5, r: 0.02, laut: 0.12 * l }); }; glocke(262, 0, 1); glocke(330, 0.3, 0.9); glocke(262, 0.62, 0.8); },
     // Alle auf dem Platz freuen sich, und wer im Kreisel fährt, hupt
     "ksl-jubel": (t) => { rausch(t, { dauer: 1.1, f: 620, f2: 1050, q: 0.7, a: 0.16, r: 0.7, laut: 0.34 }); for (let i = 0; i < 6; i += 1) ton(210 + 37 * i, t + 0.05 + i * 0.03, { typ: "sawtooth", f2: 300 + 44 * i, gleit: 0.35, a: 0.1, h: 0.25, r: 0.4, laut: 0.035, tief: 1200 }); [[0.3, 311], [0.47, 311], [0.64, 370]].forEach(([s, f]) => { ton(f, t + s, { typ: "sawtooth", a: 0.008, h: 0.07, r: 0.05, laut: 0.07, tief: 1300 }); ton(f * 1.26, t + s, { typ: "sawtooth", a: 0.008, h: 0.07, r: 0.05, laut: 0.06, tief: 1300 }); }); },
-    "ksl-aufsetzen": (t) => { ton(120, t, { f2: 40, gleit: 0.18, r: 0.3, laut: 0.6 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 620, f2: 180, r: 0.16, laut: 0.35 }); ton(233, t + 0.02, { typ: "triangle", r: 0.2, laut: 0.08 }); },
     "ksl-bremse": (t, o) => { const h = Number(o?.hoehe) || 1; ton(690 * h, t, { typ: "sawtooth", f2: 560 * h, gleit: 0.2, a: 0.02, h: 0.08, r: 0.1, laut: 0.1, tief: 1500, vib: 31 }); rausch(t, { dauer: 0.24, f: 1150 * h, f2: 820 * h, q: 5, a: 0.015, r: 0.1, laut: 0.34 }); },
     "ksl-hupe": (t, o) => { const h = Number(o?.hoehe) || 1; for (const f of [330, 415]) ton(f * h, t, { typ: "sawtooth", a: 0.01, h: 0.13, r: 0.06, laut: 0.17, tief: 1300 }); },
     "ksl-sirene": (t) => { [[0, 392], [0.34, 523], [0.68, 392], [1.02, 523]].forEach(([s, f]) => { ton(f, t + s, { typ: "sawtooth", a: 0.02, h: 0.25, r: 0.06, laut: 0.14, tief: 1250 }); ton(f / 2, t + s, { typ: "square", a: 0.02, h: 0.25, r: 0.06, laut: 0.06, tief: 800 }); }); },
@@ -4117,7 +4115,7 @@
     "lsp-kugel": 5.6, "lsp-bellen": -4.1, "lsp-wecker": 5.1, "lsp-klirr": -1.8, "lsp-zimmer": 4, "lsp-ende": -4,
     // Laserpunkt: Pegel – Ende
     // Kreisel: Pegel – Anfang
-    "ksl-los": -7, "ksl-toeffli": 0.5, "ksl-traktor": -2, "ksl-laster": -9, "ksl-klingel": 4, "ksl-glocken": 3.5, "ksl-punkt": 8.5, "ksl-voll": -1, "ksl-jubel": 2.5, "ksl-aufsetzen": 4.5, "ksl-bremse": 4.5, "ksl-hupe": -2, "ksl-sirene": -2, "ksl-posthorn": 0, "ksl-hochzeit": 1.5, "ksl-bau": 4, "ksl-stock": 8, "ksl-crash": 6, "ksl-blech": 8, "ksl-schimpfen": -3, "ksl-gerettet": 3.5,
+    "ksl-los": -7, "ksl-toeffli": 0.5, "ksl-traktor": -2, "ksl-laster": -9, "ksl-klingel": 4, "ksl-glocken": 3.5, "ksl-punkt": 8.5, "ksl-voll": -1, "ksl-jubel": 2.5, "ksl-bremse": 4.5, "ksl-hupe": -2, "ksl-sirene": -2, "ksl-posthorn": 0, "ksl-hochzeit": 1.5, "ksl-bau": 4, "ksl-stock": 8, "ksl-crash": 6, "ksl-blech": 8, "ksl-schimpfen": -3, "ksl-gerettet": 3.5,
     // Kreisel: Pegel – Ende
     // Schneeballschlacht: Pegel – Anfang
     "sbs-wurf": 4,

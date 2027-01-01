@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-01-5";
+export const FASSUNG = "2027-01-01-6";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -868,7 +868,7 @@ export const SPIELE = [
   },
   {
     seite: "kreisel", spiel: "roundabout", page: "kreisel", js: "kreisel.js",
-    titel: "Kreisel", buehne: { id: "ksl-stage", klasse: "cm-stage ksl-stage" },
+    titel: "Kreisel", buehne: { id: "ksl-stage", klasse: "cm-stage ksl-stage" }, gross: "bilder/kreisel",
     text: "Kreisel: Ein Tipp, und das nächste Auto fährt in den Kreisel – je mehr gleichzeitig darin kreisen, desto mehr zählt jedes. Erst eine Einfahrt, dann vier, dazu Traktor, Lastwagen und Töffli, jedes mit seinem eigenen Tempo. Nach dem ersten Blechschaden ist Schluss.",
     baut: "den Kreisel mit seinen Einfahrten, das Dorf rundherum und alles, was hineinfahren will",
   },
