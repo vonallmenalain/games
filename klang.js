@@ -1492,6 +1492,30 @@
     "planetensuppe.ende": { s: "pls-ende" },
     "planetensuppe.brodeln": { s: "a-kessel", schleife: true },
     // === Planetensuppe: Klangplätze – Ende ===
+    // === Rundlauf: Klangplätze – Anfang ===
+    "rundlauf.ende": { s: "rdl-ende" },
+    // === Rundlauf: Klangplätze – Ende ===
+    // === Laserpunkt: Klangplätze – Anfang ===
+    "laserpunkt.ende": { s: "lsp-ende" },
+    // === Laserpunkt: Klangplätze – Ende ===
+    // === Kreisel: Klangplätze – Anfang ===
+    "kreisel.ende": { s: "ksl-ende" },
+    // === Kreisel: Klangplätze – Ende ===
+    // === Schneeballschlacht: Klangplätze – Anfang ===
+    "schneeballschlacht.ende": { s: "sbs-ende" },
+    // === Schneeballschlacht: Klangplätze – Ende ===
+    // === Gruppenfoto: Klangplätze – Anfang ===
+    "gruppenfoto.ende": { s: "gfo-ende" },
+    // === Gruppenfoto: Klangplätze – Ende ===
+    // === Hochwasser: Klangplätze – Anfang ===
+    "hochwasser.ende": { s: "hws-ende" },
+    // === Hochwasser: Klangplätze – Ende ===
+    // === Kofferraum: Klangplätze – Anfang ===
+    "kofferraum.ende": { s: "kfr-ende" },
+    // === Kofferraum: Klangplätze – Ende ===
+    // === Stosszeit: Klangplätze – Anfang ===
+    "stosszeit.ende": { s: "stz-ende" },
+    // === Stosszeit: Klangplätze – Ende ===
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1574,6 +1598,14 @@
     cantonClaim: "kantoenligeist",
     lassoLoop: "lasso",
     planetSoup: "planetensuppe",
+    tableRun: "rundlauf",
+    laserCat: "laserpunkt",
+    roundabout: "kreisel",
+    snowFight: "schneeballschlacht",
+    groupPhoto: "gruppenfoto",
+    floodDam: "hochwasser",
+    carTrunk: "kofferraum",
+    liftRush: "stosszeit",
   };
 
   // ---------------------------------------------------------------------------
@@ -3434,6 +3466,30 @@
     // Er treibt davon: Es reisst, dann zieht er hinaus, und weit weg klingt eine Schale.
     "pls-ende": (t) => { ton(74, t, { f2: 58, gleit: 0.4, a: 0.01, h: 0.25, r: 0.2, laut: 0.42, vib: 14 }); rausch(t + 0.42, { dauer: 1.1, f: 380, f2: 1500, q: 1.1, a: 0.05, r: 0.9, laut: 0.4 }); ton(262, t + 0.44, { f2: 96, gleit: 1, a: 0.01, h: 0.2, r: 0.9, laut: 0.24 }); [98, 147, 266].forEach((f, i) => ton(f, t + 1.15, { a: 0.02, r: 1.4 - i * 0.3, laut: 0.2 - i * 0.055 })); },
     // === Planetensuppe: erzeugte Klänge – Ende ===
+    // === Rundlauf: erzeugte Klänge – Anfang ===
+    "rdl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Rundlauf: erzeugte Klänge – Ende ===
+    // === Laserpunkt: erzeugte Klänge – Anfang ===
+    "lsp-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Laserpunkt: erzeugte Klänge – Ende ===
+    // === Kreisel: erzeugte Klänge – Anfang ===
+    "ksl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Kreisel: erzeugte Klänge – Ende ===
+    // === Schneeballschlacht: erzeugte Klänge – Anfang ===
+    "sbs-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Schneeballschlacht: erzeugte Klänge – Ende ===
+    // === Gruppenfoto: erzeugte Klänge – Anfang ===
+    "gfo-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Gruppenfoto: erzeugte Klänge – Ende ===
+    // === Hochwasser: erzeugte Klänge – Anfang ===
+    "hws-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Hochwasser: erzeugte Klänge – Ende ===
+    // === Kofferraum: erzeugte Klänge – Anfang ===
+    "kfr-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Kofferraum: erzeugte Klänge – Ende ===
+    // === Stosszeit: erzeugte Klänge – Anfang ===
+    "stz-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // === Stosszeit: erzeugte Klänge – Ende ===
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -3606,6 +3662,30 @@
     "pls-ueber": -2,
     "pls-ende": -4,
     // Planetensuppe: Pegel – Ende
+    // Rundlauf: Pegel – Anfang
+    "rdl-ende": 3,
+    // Rundlauf: Pegel – Ende
+    // Laserpunkt: Pegel – Anfang
+    "lsp-ende": 3,
+    // Laserpunkt: Pegel – Ende
+    // Kreisel: Pegel – Anfang
+    "ksl-ende": 3,
+    // Kreisel: Pegel – Ende
+    // Schneeballschlacht: Pegel – Anfang
+    "sbs-ende": 3,
+    // Schneeballschlacht: Pegel – Ende
+    // Gruppenfoto: Pegel – Anfang
+    "gfo-ende": 3,
+    // Gruppenfoto: Pegel – Ende
+    // Hochwasser: Pegel – Anfang
+    "hws-ende": 3,
+    // Hochwasser: Pegel – Ende
+    // Kofferraum: Pegel – Anfang
+    "kfr-ende": 3,
+    // Kofferraum: Pegel – Ende
+    // Stosszeit: Pegel – Anfang
+    "stz-ende": 3,
+    // Stosszeit: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {

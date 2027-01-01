@@ -134,4 +134,12 @@ export const SPIELE = {
   "lassoLoop": ["Lasso", "Punkte"],
   "planetSoup": ["Planetensuppe", "Punkte"],
   "sinkhole": ["Loch", "Punkte"],
+  "tableRun": ["Rundlauf", "Punkte"],
+  "laserCat": ["Laserpunkt", "Punkte"],
+  "roundabout": ["Kreisel", "Punkte"],
+  "snowFight": ["Schneeballschlacht", "Punkte"],
+  "groupPhoto": ["Gruppenfoto", "Punkte"],
+  "floodDam": ["Hochwasser", "Punkte"],
+  "carTrunk": ["Kofferraum", "Punkte"],
+  "liftRush": ["Stosszeit", "Punkte"],
 };

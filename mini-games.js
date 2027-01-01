@@ -194,6 +194,14 @@
     { id: "lassoLoop", seite: "lasso", page: "lasso" },
     { id: "planetSoup", seite: "planetensuppe", page: "planetensuppe" },
     { id: "sinkhole", seite: "loch", page: "loch" },
+    { id: "tableRun", seite: "rundlauf", page: "rundlauf" },
+    { id: "laserCat", seite: "laserpunkt", page: "laserpunkt" },
+    { id: "roundabout", seite: "kreisel", page: "kreisel" },
+    { id: "snowFight", seite: "schneeballschlacht", page: "schneeballschlacht" },
+    { id: "groupPhoto", seite: "gruppenfoto", page: "gruppenfoto" },
+    { id: "floodDam", seite: "hochwasser", page: "hochwasser" },
+    { id: "carTrunk", seite: "kofferraum", page: "kofferraum" },
+    { id: "liftRush", seite: "stosszeit", page: "stosszeit" },
   ];
 
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
@@ -282,6 +290,14 @@
     lassoLoop: "2026-12-31",
     planetSoup: "2026-12-31",
     sinkhole: "2026-12-31",
+    tableRun: "2027-01-01",
+    laserCat: "2027-01-01",
+    roundabout: "2027-01-01",
+    snowFight: "2027-01-01",
+    groupPhoto: "2027-01-01",
+    floodDam: "2027-01-01",
+    carTrunk: "2027-01-01",
+    liftRush: "2027-01-01",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -538,6 +554,22 @@
     // Loch: Ein Loch im Boden, das mit jedem Bissen wächst, von der Milchkanne bis zum Wolkenkratzer, so
     // lange die Erde bebt; jeder Bissen verlängert das Beben (three.js, eigene Bilder, Modelle und Klänge in loch/).
     sinkhole: 9,
+    // Rundlauf: PLATZHALTER tableRun
+    tableRun: 9,
+    // Laserpunkt: PLATZHALTER laserCat
+    laserCat: 9,
+    // Kreisel: PLATZHALTER roundabout
+    roundabout: 9,
+    // Schneeballschlacht: PLATZHALTER snowFight
+    snowFight: 9,
+    // Gruppenfoto: PLATZHALTER groupPhoto
+    groupPhoto: 9,
+    // Hochwasser: PLATZHALTER floodDam
+    floodDam: 9,
+    // Kofferraum: PLATZHALTER carTrunk
+    carTrunk: 9,
+    // Stosszeit: PLATZHALTER liftRush
+    liftRush: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
   // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
@@ -945,6 +977,15 @@
     // Lasso: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // lasso.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     lassoLoop: { fassung: "h3", eingabe: "abc" },
+    // Laserpunkt: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
+    // laserpunkt.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
+    laserCat: { fassung: "h1", eingabe: "abc" },
+    // Hochwasser: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
+    // hochwasser.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
+    floodDam: { fassung: "h1", eingabe: "abc" },
+    // Stosszeit: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
+    // stosszeit.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
+    liftRush: { fassung: "h1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
@@ -1019,6 +1060,21 @@
     // Planetensuppe: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // planetensuppe.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     planetSoup: { fassung: "z1" },
+    // Rundlauf: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // rundlauf.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    tableRun: { fassung: "z1" },
+    // Kreisel: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // kreisel.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    roundabout: { fassung: "z1" },
+    // Schneeballschlacht: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // schneeballschlacht.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    snowFight: { fassung: "z1" },
+    // Gruppenfoto: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // gruppenfoto.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    groupPhoto: { fassung: "z1" },
+    // Kofferraum: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // kofferraum.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    carTrunk: { fassung: "z1" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -1082,6 +1138,11 @@
     wallPose: { zug: true },
     cowFight: { zug: true },
     planetSoup: { zug: true },
+    tableRun: { zug: true },
+    roundabout: { zug: true },
+    snowFight: { zug: true },
+    groupPhoto: { zug: true },
+    carTrunk: { zug: true },
   };
 
   const NACH_ID = new Map(SPIELE.map((s) => [s.id, s]));

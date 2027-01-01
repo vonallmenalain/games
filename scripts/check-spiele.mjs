@@ -51,7 +51,7 @@ const STYLESHEET = readFileSync(path.join(WURZEL, "styles.css"), "utf8");
 // Die Familien, die es hier gibt. Was nicht dazugehört, kommt aus dem Browser
 // (z. B. Klassen, die ein Spiel selbst erfindet) und hat auch in der App keine
 // Regel.
-const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun|ohb|dnr|gol|ris|swl|dtr|slw|bxs|tf2|rks|lvf|liw|nbl|rku|kge|las|pls|loc)(-|$)/;
+const UNSER = /^(cm|mini|tn|gk|ar|kk|ft|bs|tb|br|dr|li|tf|dt|ph|ml|sl|hf|bl|sk|fr|wr|kh|st|zg|hz|gs|jg|ts|fs|hl|fm|nj|fd|sw|wl|sh|ek|ff|hw|ef|gl|zr|am|fe|fk|zf|kw|fh|kn|es|gw|kf|dl|sm|bf|mr|sg|sb|wa|pw|lb|gt|kg|sn|hk|fu|wk|dw|hb|zd|di|hh|kb|fw|bz|lp|db|smr|stm|hbr|ssf|flz|tfl|lht|dpg|spk|pkl|glw|trs|flg|ebo|eip|zds|sth|lta|scene|sound|confetti|klz|tyl|aps|mus|mot|kal|zap|rsp|jhz|fux|dra|toe|box|cha|abb|fah|hos|pri|gei|bur|kgl|wfk|wun|ohb|dnr|gol|ris|swl|dtr|slw|bxs|tf2|rks|lvf|liw|nbl|rku|kge|las|pls|loc|rdl|lsp|ksl|sbs|gfo|hws|kfr|stz)(-|$)/;
 const hatRegel = (klasse) => new RegExp(`\\.${klasse.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w-])`).test(STYLESHEET);
 // Klassen ohne eigene Regel – und das ist richtig so. Sie stehen auch in der
 // App in keiner:
@@ -873,7 +873,7 @@ const TURNIERE = {
     // Ohne Zeitlimite: das Ende, das nie kommt (turnier.js, OHNE_ENDE).
     turnierVorlage(DAUER, { name: "Dauercup", sichtbar: "link", startMs: JETZT - 20 * MINUTE, endeMs: OHNE_ENDE }),
     // Die drei Geschicklichkeitsspiele, die ihre Welt aus dem Zufall bauen.
-    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers", "noBrakes", "kebabStand", "goliath", "worldRift", "blackHole", "revolvingDoor", "sleepWalker", "pitStop", "rocketFlight", "recoil", "lavaEscape", "wallPose", "dontBlink", "cowFight", "cantonClaim", "lassoLoop", "planetSoup", "sinkhole"], versuche: 0 }),
+    turnierVorlage(GESCHICK, { name: "Geschickcup", sichtbar: "link", startMs: JETZT - 10 * MINUTE, spiele: ["bridgeBuilder", "dartWheel", "vineSwing", "tunnelFlight", "driftRace", "planetHop", "moonLander", "gravityRun", "hillGlide", "balloonRide", "skiSlalom", "frogHop", "ropeWalk", "craneHarbor", "wireLoop", "twinLanes", "keepyUppy", "juggler", "highDive", "skyDive", "lumberCut", "batEcho", "timeNinja", "freeDive", "flockFlight", "waveRide", "stoneSkip", "iceRun", "cliffFlight", "hammerThrow", "duckCrossing", "mineCart", "twinRotor", "eyeMeasure", "fireRope", "flagCommand", "timeSense", "speedClimb", "freeHand", "mindsEye", "iceStock", "ridgeRun", "chimneySweep", "roofRun", "stampMill", "beeFlight", "marsRover", "mirrorLake", "soapBubble", "pondSkater", "poleSwitch", "liftBoy", "bellTower", "pufferFish", "snowBall", "hedgeRun", "flipperTower", "signalBox", "spinWorld", "ropeBridge", "clockRewind", "thinIce", "sheepDog", "fishPond", "chalkTrack", "fireworks", "lightningRod", "avalancheBeacon", "dominoRun", "summerSnowman", "stormEye", "dulcimer", "ropeTeam", "fleaCircus", "mopedFlip", "lighthouse", "doppelganger", "mirrorCabinet", "iceAxe", "glowWorm", "safeCrack", "airTraffic", "iceDrill", "icePalace", "fuseSpark", "shadowPlay", "lampLighter", "pianoHoist", "bellRinger", "appleShot", "musketeer", "mothFlame", "kaleidoscope", "channelZap", "knightRun", "seasonRun", "foxHunt", "kiteFight", "potteryWheel", "boxingBooth", "champagneTray", "wreckingBall", "flagThrow", "swissWrestling", "primaDonna", "whipCrack", "castleSiege", "marbleMaze", "falconDive", "sparklers", "noBrakes", "kebabStand", "goliath", "worldRift", "blackHole", "revolvingDoor", "sleepWalker", "pitStop", "rocketFlight", "recoil", "lavaEscape", "wallPose", "dontBlink", "cowFight", "cantonClaim", "lassoLoop", "planetSoup", "sinkhole", "tableRun", "laserCat", "roundabout", "snowFight", "groupPhoto", "floodDam", "carTrunk", "liftRush"], versuche: 0 }),
     // Ohne Gegner beim Spielen (geist.js).
     turnierVorlage(OHNE_GEGNER, { name: "Stillcup", sichtbar: "link", startMs: JETZT - 5 * MINUTE, spiele: ["towerStack"], versuche: 0, ohneGeist: true }),
     // Gleiches Level wie Platz 1: jeder Versuch ist der erste (turnier.js).
@@ -4954,6 +4954,14 @@ try {
     ["/lasso", "Lasso", () => window.LernappLasso.kursText(40)],
     ["/planetensuppe", "Planetensuppe", () => window.LernappPlanetensuppe.kursText(40)],
     ["/loch", "Loch", () => window.LernappLoch.kursText()],
+    ["/rundlauf", "Rundlauf", () => window.LernappRundlauf.kursText(40)],
+    ["/laserpunkt", "Laserpunkt", () => window.LernappLaserpunkt.kursText(40)],
+    ["/kreisel", "Kreisel", () => window.LernappKreisel.kursText(40)],
+    ["/schneeballschlacht", "Schneeballschlacht", () => window.LernappSchneeballschlacht.kursText(40)],
+    ["/gruppenfoto", "Gruppenfoto", () => window.LernappGruppenfoto.kursText(40)],
+    ["/hochwasser", "Hochwasser", () => window.LernappHochwasser.kursText(40)],
+    ["/kofferraum", "Kofferraum", () => window.LernappKofferraum.kursText(40)],
+    ["/stosszeit", "Stosszeit", () => window.LernappStosszeit.kursText(40)],
     ["/drift", "Drift-Rennen", () => {
       const D = window.LernappDrift;
       D.bahnBis(6000);
@@ -39666,6 +39674,14 @@ try {
       ["nicht-blinzeln", "LernappNichtBlinzeln", 12, "true"], ["planetensuppe", "LernappPlanetensuppe", 15, "st.S.wuerfe === 0"], ["primadonna", "LernappPrimadonna", 20, "!st.buehne"],
       ["ringkuh", "LernappRingkuh", 12, "true"], ["riss", "LernappRiss", 12, "st.S.welt === 0"], ["rueckstoss", "LernappRueckstoss", 12, "true"], ["schlafwandler", "LernappSchlafwandler", 50, "st.S.x < 12"],
       ["schwarzes-loch", "LernappSchwarzesLoch", 14, "st.S.g === 0"], ["trychler", "LernappTrychler", 25, "!st.ort"], ["tunnelflug-2", "LernappTunnelflug2", 18, "st.S.ai === 0"],
+      ["rundlauf", "LernappRundlauf", 12, "true"],
+      ["laserpunkt", "LernappLaserpunkt", 12, "true"],
+      ["kreisel", "LernappKreisel", 12, "true"],
+      ["schneeballschlacht", "LernappSchneeballschlacht", 12, "true"],
+      ["gruppenfoto", "LernappGruppenfoto", 12, "true"],
+      ["hochwasser", "LernappHochwasser", 12, "true"],
+      ["kofferraum", "LernappKofferraum", 12, "true"],
+      ["stosszeit", "LernappStosszeit", 12, "true"],
       ["wunderkerzen", "LernappWunderkerzen", 45, "true"], ["zapping", "LernappZapping", 25, "!st.tag"],
     ];
     // Der Lauf, der gerade vorgeführt wird, und seine Schritte je Sekunde
@@ -39880,6 +39896,110 @@ try {
     pruefe(cup.flat().every((r) => r.phase === "ende" && r.punkte > 0) && cup.every(([r1, r2]) => r1.eintrag?.punkte === r1.punkte && r2.eintrag?.punkte === Math.max(r1.punkte, r2.punkte)), `Loch: Im Turnier zählt nicht jeder Versuch mit seinen Punkten: ${JSON.stringify(cup.map((x) => x.map((r) => ({ ...r, kurs: "" }))))}`);
     pruefe([0, 1].every((v) => anna[v].kurs === ben[v].kurs) && anna[0].kurs !== anna[1].kurs, "Loch: Im Turnier beginnen zwei Spieler im selben Versuch an verschiedenen Orten, oder zwei Versuche sind gleich.");
   }
+
+  // --- 4g133. Rundlauf ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "rundlauf", name: "Rundlauf", id: "tableRun", global: "LernappRundlauf", vor: "rdl", art: "z", fassung: "z1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => [] }, blindAnteil: 1,
+    });
+  }
+  // Rundlauf: Ende.
+
+  // --- 4g134. Laserpunkt ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "laserpunkt", name: "Laserpunkt", id: "laserCat", global: "LernappLaserpunkt", vor: "lsp", art: "h", fassung: "h1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+    });
+  }
+  // Laserpunkt: Ende.
+
+  // --- 4g135. Kreisel ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "kreisel", name: "Kreisel", id: "roundabout", global: "LernappKreisel", vor: "ksl", art: "z", fassung: "z1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => [] }, blindAnteil: 1,
+    });
+  }
+  // Kreisel: Ende.
+
+  // --- 4g136. Schneeballschlacht ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "schneeballschlacht", name: "Schneeballschlacht", id: "snowFight", global: "LernappSchneeballschlacht", vor: "sbs", art: "z", fassung: "z1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => [] }, blindAnteil: 1,
+    });
+  }
+  // Schneeballschlacht: Ende.
+
+  // --- 4g137. Gruppenfoto ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "gruppenfoto", name: "Gruppenfoto", id: "groupPhoto", global: "LernappGruppenfoto", vor: "gfo", art: "z", fassung: "z1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => [] }, blindAnteil: 1,
+    });
+  }
+  // Gruppenfoto: Ende.
+
+  // --- 4g138. Hochwasser ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "hochwasser", name: "Hochwasser", id: "floodDam", global: "LernappHochwasser", vor: "hws", art: "h", fassung: "h1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+    });
+  }
+  // Hochwasser: Ende.
+
+  // --- 4g139. Kofferraum ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "kofferraum", name: "Kofferraum", id: "carTrunk", global: "LernappKofferraum", vor: "kfr", art: "z", fassung: "z1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => [] }, blindAnteil: 1,
+    });
+  }
+  // Kofferraum: Ende.
+
+  // --- 4g140. Stosszeit ----
+  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  {
+    await kernSpiel({
+      pfad: "stosszeit", name: "Stosszeit", id: "liftRush", global: "LernappStosszeit", vor: "stz", art: "h", fassung: "h1",
+      // Sekunden (Median) von bis, je Güte des Piloten
+      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
+      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
+      blind: { nichts: () => () => ({ a: 0, b: 0, c: 0 }) }, blindAnteil: 1,
+    });
+  }
+  // Stosszeit: Ende.
 
   // --- 4h. Wenn es im Turnier nichts zu spielen gibt ------------------------------
   // Dann keine Tafel, kein Satz: zurück auf die Turnierseite, die sagt, wie es
@@ -40274,7 +40394,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 41 Spiele", "Tier Neu Testen 0 Spiele", "Tier Neu Fertig 0 Spiele", "Tier Neu EDIT 0 Spiele", "Tier Neu DEL 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 49 Spiele", "Tier Neu Testen 0 Spiele", "Tier Neu Fertig 0 Spiele", "Tier Neu EDIT 0 Spiele", "Tier Neu DEL 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 9
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "TTesten", "TFertig", "Neu EDIT", "Neu DEL", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -40308,7 +40428,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*41 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Testen\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[3]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[6])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*49 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Testen\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[3]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[6])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier Neu Testen", "Tier Neu Fertig", "Tier Neu EDIT", "Tier Neu DEL", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 6, 12, 8])
@@ -40333,7 +40453,7 @@ try {
         drin: [...(kopf?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*42 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 42 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
+    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*50 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 50 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
       `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
     for (const [i, [tier, name]] of [[11, "Tier Neu Testen"], [10, "Tier Neu Fertig"], [12, "Tier Neu EDIT"], [13, "Tier Neu DEL"]].entries()) {
       await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption(String(tier));
@@ -40346,7 +40466,7 @@ try {
           drin: [...(koepfe[stelle]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
         };
       }, i + 2);
-      pruefe(imTier.gespeichert === tier && /^Tier Neu\s*41 Spiele$/.test(imTier.titel[0]) && imTier.titel[1].replace(/\s+/g, "") === `${name}1 Spiel`.replace(/\s+/g, "") && /^Tier 1\s*83 Spiele$/.test(imTier.titel[2])
+      pruefe(imTier.gespeichert === tier && /^Tier Neu\s*49 Spiele$/.test(imTier.titel[0]) && imTier.titel[1].replace(/\s+/g, "") === `${name}1 Spiel`.replace(/\s+/g, "") && /^Tier 1\s*83 Spiele$/.test(imTier.titel[2])
         && JSON.stringify(imTier.drin) === JSON.stringify(["Tier von Turmbau"]),
         `${name} nimmt kein Spiel auf, oder steht nicht an seinem Platz zwischen Tier Neu und Tier 1: ${JSON.stringify(imTier)}`);
     }
@@ -43473,7 +43593,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1286, `klang.js kennt nicht alle 1286 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1294, `klang.js kennt nicht alle 1294 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

@@ -12212,6 +12212,38 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
   Rechner beim Aufnehmen langsamer malt als das Spiel läuft, rechnet
   `vorMitBild(Sekunden)` die Einstürze mit; `vor(Sekunden)` überspringt sie.
 
+### Rundlauf (Januar 2027)
+
+**Rundlauf** (`rundlauf.js`, `tableRun`) PLATZHALTER
+
+### Laserpunkt (Januar 2027)
+
+**Laserpunkt** (`laserpunkt.js`, `laserCat`) PLATZHALTER
+
+### Kreisel (Januar 2027)
+
+**Kreisel** (`kreisel.js`, `roundabout`) PLATZHALTER
+
+### Schneeballschlacht (Januar 2027)
+
+**Schneeballschlacht** (`schneeballschlacht.js`, `snowFight`) PLATZHALTER
+
+### Gruppenfoto (Januar 2027)
+
+**Gruppenfoto** (`gruppenfoto.js`, `groupPhoto`) PLATZHALTER
+
+### Hochwasser (Januar 2027)
+
+**Hochwasser** (`hochwasser.js`, `floodDam`) PLATZHALTER
+
+### Kofferraum (Januar 2027)
+
+**Kofferraum** (`kofferraum.js`, `carTrunk`) PLATZHALTER
+
+### Stosszeit (Januar 2027)
+
+**Stosszeit** (`stosszeit.js`, `liftRush`) PLATZHALTER
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

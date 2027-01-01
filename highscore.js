@@ -185,6 +185,14 @@
     { id: "lassoLoop", titel: "Lasso", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.lasso", einheit: "Punkte" },
     { id: "planetSoup", titel: "Planetensuppe", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.planetensuppe", einheit: "Punkte" },
     { id: "sinkhole", titel: "Loch", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.loch", einheit: "Punkte" },
+    { id: "tableRun", titel: "Rundlauf", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.rundlauf", einheit: "Punkte" },
+    { id: "laserCat", titel: "Laserpunkt", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.laserpunkt", einheit: "Punkte" },
+    { id: "roundabout", titel: "Kreisel", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kreisel", einheit: "Punkte" },
+    { id: "snowFight", titel: "Schneeballschlacht", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.schneeballschlacht", einheit: "Punkte" },
+    { id: "groupPhoto", titel: "Gruppenfoto", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.gruppenfoto", einheit: "Punkte" },
+    { id: "floodDam", titel: "Hochwasser", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.hochwasser", einheit: "Punkte" },
+    { id: "carTrunk", titel: "Kofferraum", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kofferraum", einheit: "Punkte" },
+    { id: "liftRush", titel: "Stosszeit", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.stosszeit", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen
