@@ -9880,6 +9880,9 @@
     wirt.append(baueAktivitaet(stand, neuLaden, { nutzer, ganz }));
     wirt.append(baueWochencup(stand, neuLaden).block);
     wirt.append(baueTurniere(stand, neuLaden).block);
+    // Die geschlossenen Bereiche mit eigener Leitung (admin-spielrunde.js).
+    const spielrunden = window.AdminSpielrunde?.baue({ nutzer, klappBlock });
+    if (spielrunden) wirt.append(spielrunden.block);
     wirt.append(baueSpiele(stand, neuLaden).block);
     wirt.append(baueSpieler(stand, neuLaden).block);
     wirt.append(baueWidget(nutzer).block);

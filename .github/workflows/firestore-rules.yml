@@ -49,6 +49,7 @@ on:
       - "firebase.json"
       - ".firebaserc"
       - "scripts/test-rules.mjs"
+      - "scripts/regeln-spielrunde.mjs"
       - "scripts/pruefe-dienstkonto.mjs"
       - "package.json"
       - "package-lock.json"

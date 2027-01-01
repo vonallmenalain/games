@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-01-15";
+export const FASSUNG = "2027-01-01-16";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -960,11 +960,17 @@ export const turnierSkripte = () => [...SDK, ...GEMEINSAM, "pwa.js"];
 // Der Adminbereich: dasselbe Fundament, dazu die Anmeldung. Kein pwa.js – er
 // gehört nicht in die installierte App, und ein Service Worker, der ihn
 // zwischenspeichert, zeigte beim nächsten Mal alte Zahlen.
-export const adminSkripte = () => [...SDK, SDK_AUTH, ...GEMEINSAM, "admin.js"];
+export const adminSkripte = () => [...SDK, SDK_AUTH, ...GEMEINSAM, "admin-spielrunde.js", "admin.js"];
 // Die Live-Seite: das Fundament, die Anmeldung (wer leitet) und die Realtime
 // Database. pwa.js gehört dazu – ein Multiplayer lässt sich auch aus der
 // installierten App heraus spielen.
 export const liveSkripte = () => [...SDK, SDK_AUTH, SDK_DATABASE, ...GEMEINSAM, "live.js", "pwa.js"];
+// Die Spielrunde: der geschlossene Bereich einer Gruppe mit zwei eigenen
+// Kartenspielen (spielrunde.js). Keine Anmeldung – wer leitet, weist sich mit
+// seinem Link aus. Sie steht nicht im Zwischenspeicher des Service Workers:
+// Hierher kommt nur, wer eingeladen ist, und ohne Netz gibt es sie nicht.
+export const spielrundeSkripte = () => [...SDK, SDK_DATABASE, ...GEMEINSAM, "kids.js", "tiefstapler-logik.js", "zwoelferturm-logik.js",
+  "spielrunde-werk.js", "spielrunde-tiefstapler.js", "spielrunde-zwoelferturm.js", "spielrunde-tisch.js", "spielrunde.js", "pwa.js"];
 // Ein Spiel zu zweit: das Fundament, die Realtime Database (für das Duell),
 // kids.js (Ton-Knopf, Konfetti, kein Zoom), das Vorlesen (vorlesen.js: ein
 // Lautsprecher neben den Texten), der gemeinsame Rahmen (zwei.js) und das
@@ -982,9 +988,10 @@ export const eigeneSkripte = (spiel) => ["vollbild.js", "kids.js", ...spiel.js, 
 /*
  * Der Kopf jeder Seite. Dazu die Vorschau, wenn jemand den Link teilt: Titel,
  * ein kurzer Satz (kurz – so wenig Text wie möglich) und das Logo als Bild
- * (icons/vorschau.jpg, 1200 × 630, entsteht mit npm run icons).
+ * (icons/vorschau.jpg, 1200 × 630, entsteht mit npm run icons). Die Spielrunde
+ * hat ein eigenes Bild (vorschau, gleich gross).
  */
-const kopf = ({ titel, text, kurz = text, viewport, manifest = true, farbe = DUNKEL }) => `    <meta charset="UTF-8" />
+const kopf = ({ titel, text, kurz = text, viewport, manifest = true, farbe = DUNKEL, vorschau = "icons/vorschau.jpg" }) => `    <meta charset="UTF-8" />
     <meta name="viewport" content="${viewport}" />
     <meta name="application-name" content="arcade" />
     <meta name="description" content="${text}" />
@@ -997,7 +1004,7 @@ const kopf = ({ titel, text, kurz = text, viewport, manifest = true, farbe = DUN
     <meta property="og:site_name" content="arcade" />
     <meta property="og:title" content="${titel}" />
     <meta property="og:description" content="${kurz}" />
-    <meta property="og:image" content="${ADRESSE}/icons/vorschau.jpg" />
+    <meta property="og:image" content="${ADRESSE}/${vorschau}" />
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
@@ -1148,6 +1155,38 @@ ${kopf({
     </main>
 
 ${skripte(liveSkripte())}
+  </body>
+</html>
+`;
+}
+
+export function spielrundeSeite() {
+  return `<!doctype html>
+<!--
+  Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
+
+  Die Spielrunde: /spielrunde?b=K7QMX2PA9Z, der geschlossene Bereich einer
+  Gruppe. Was darauf steht, baut spielrunde.js; die Tische spielrunde-tisch.js.
+
+  Nicht für Suchmaschinen und nirgends verlinkt: Hierher führt nur der Link.
+-->
+<html lang="de">
+  <head>
+${kopf({
+    titel: "Spielrunde",
+    text: "Kartenspiele online, nur mit Einladungslink. Ohne Konto.",
+    kurz: "Kartenspiele online, nur mit Einladungslink.",
+    viewport: SPIELVIEWPORT,
+    farbe: "#17100c",
+    vorschau: "bilder/spielrunde/vorschau.jpg",
+  })}
+    <link rel="stylesheet" href="${v("spielrunde.css")}" />
+    <meta name="robots" content="noindex, nofollow" />
+  </head>
+  <body data-page="spielrunde">
+    <main class="sr" data-spielrunde></main>
+
+${skripte(spielrundeSkripte())}
   </body>
 </html>
 `;
@@ -1459,7 +1498,7 @@ ${skripte(adminSkripte())}
  * Turniers – geteilt wird diese Seite fast nur als eigener Link.
  */
 export function weiterSeite() {
-  const seiten = ["turnier", "live", "admin", ...ZWEI.map((z) => z.seite), ...[...EIGENE, ...EIGENE_ZWEI].map((e) => e.seite), ...SPIELE.map((s) => s.seite)];
+  const seiten = ["turnier", "live", "spielrunde", "admin", ...ZWEI.map((z) => z.seite), ...[...EIGENE, ...EIGENE_ZWEI].map((e) => e.seite), ...SPIELE.map((s) => s.seite)];
   return `<!doctype html>
 <!--
   Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
@@ -1634,6 +1673,7 @@ export function alleDateien() {
   for (const spiel of SPIELE) raus.set(`${spiel.seite}.html`, spielSeite(spiel));
   raus.set("turnier.html", turnierSeite());
   raus.set("live.html", liveSeite());
+  raus.set("spielrunde.html", spielrundeSeite());
   for (const z of ZWEI) raus.set(`${z.seite}.html`, zweiSeite(z));
   for (const e of EIGENE) raus.set(`${e.seite}.html`, eigeneSeite(e));
   for (const e of EIGENE_ZWEI) raus.set(`${e.seite}.html`, zweiSeite(e));

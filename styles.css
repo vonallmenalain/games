@@ -10473,6 +10473,13 @@ p.tn-verdeckt:not(.mini-hinweis) {
 .adm-turnier-stand { font-size: 0.85rem; font-weight: 700; color: #d4d0e2; }
 .adm-turnier .adm-kopf-aktionen { margin-top: 4px; }
 
+/* Die beiden Links einer Spielrunde (admin-spielrunde.js). */
+.adm-spielrunden .adm-werkzeug { margin: 12px 0; }
+.adm-sr-link { display: grid; gap: 8px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); }
+.adm-sr-link strong { font-weight: 900; color: var(--ar-text); }
+.adm-sr-link .adm-klein { margin: 0; }
+.adm-sr-link .adm-feld { width: 100%; min-width: 0; font-size: 0.85rem; text-overflow: ellipsis; }
+
 /* Die eigenen Multiplayer (admin.js, meineMultiplayer): der Weg zurück in die
    Lobby und der Link – einer nur mit Link steht sonst nirgends. */
 .adm-multiplayer { display: flex; flex-direction: column; gap: 8px; margin: 0 0 14px; }

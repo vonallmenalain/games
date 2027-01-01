@@ -97,18 +97,18 @@ export async function werkstatt({ port = Number(process.env.PORT || 4310) } = {}
   const fehler = [];
   const QUER = { width: 1180, height: 820 };
 
-  async function geraet(name, { viewport = QUER, schaerfe = 1, sterne = null, spiel = "" } = {}) {
+  async function geraet(name, { viewport = QUER, schaerfe = 1, sterne = null, spiel = "", test = null } = {}) {
     const kontext = await browser.newContext({ viewport, serviceWorkers: "block", deviceScaleFactor: schaerfe, hasTouch: true });
     await kontext.route("https://www.gstatic.com/firebasejs/**", (route) => { const teil = (route.request().url().match(/firebase-(\w+)-compat\.js/) || [])[1]; route.fulfill({ contentType: "text/javascript; charset=utf-8", body: SDK.get(teil) || "/* unbekannt */" }); });
     await kontext.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
-    await kontext.addInitScript(({ name, emulator, sterne, spiel }) => {
-      if (emulator) window.__zweiTest = { emulator };
+    await kontext.addInitScript(({ name, emulator, sterne, spiel, test }) => {
+      if (emulator) window.__zweiTest = { emulator, ...test };
       try {
-        if (!localStorage.getItem("mini.name")) localStorage.setItem("mini.name", name);
+        if (name && !localStorage.getItem("mini.name")) localStorage.setItem("mini.name", name);
         localStorage.setItem("lernapp.audioFeedback", "0");
         if (sterne && !localStorage.getItem(`vier.${spiel}.sterne`)) localStorage.setItem(`vier.${spiel}.sterne`, JSON.stringify(sterne));
       } catch { /* egal */ }
-    }, { name, emulator: EMULATOR || "", sterne, spiel });
+    }, { name, emulator: EMULATOR || "", sterne, spiel, test });
     const seite = await kontext.newPage();
     seite.on("pageerror", (f) => { fehler.push(`${name}: ${f.message || f}`); if (process.env.LAUT) console.log("!", name, f.stack || f); });
     // ERR_INTERNET_DISCONNECTED: Das Netz zieht check-vier.mjs selbst aus.

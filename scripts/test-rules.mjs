@@ -34,6 +34,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
+import { pruefeSpielrunde } from "./regeln-spielrunde.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const WURZEL = path.resolve(HIER, "..");
@@ -1670,6 +1671,9 @@ await darfNicht("Live an einem Ort, der kein Stück einer Partie ist", () => liv
 await darfNicht("Live als etwas anderes als Text", () => live.gast().ref(`${RAUM3}/live/0-2`).set({ x: 1 }));
 await darfNicht("Ist der Raum voll, wartet niemand mehr darin", () => live.gast().ref(WARTET).set({ ...mia, seit: 2 }));
 await darf("Der Eintrag darf weg", () => live.gast().ref(WARTET).remove());
+
+// Die Spielrunde: Was darf ihre Leitung, die kein Konto hat?
+await pruefeSpielrunde({ darf, darfNicht, gast: live.gast, admin: live.admin, fremder: live.fremder });
 
 await env.cleanup();
 

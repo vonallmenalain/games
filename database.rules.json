@@ -244,6 +244,174 @@
         }
       }
     },
+    "bereich": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'alain.sc2@gmail.com' || auth.token.email == 'Alain.sc2@gmail.com')",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'alain.sc2@gmail.com' || auth.token.email == 'Alain.sc2@gmail.com')",
+      "$id": {
+        ".read": "$id.matches(/^[A-Z2-9]{10}$/)",
+        ".validate": "$id.matches(/^[A-Z2-9]{10}$/)",
+        "info": {
+          ".write": "data.exists() && newData.exists() && newData.parent().parent().parent().child('bereichBeweis').child($id).val() != root.child('bereichBeweis').child($id).val()",
+          ".validate": "newData.hasChildren(['name', 'erstellt', 'max', 'spiele', 'aufnahme', 'tische', 'offen'])",
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+          "text": { ".validate": "newData.isString() && newData.val().length <= 240" },
+          "erstellt": { ".validate": "newData.isNumber() && (!data.exists() || newData.val() == data.val())" },
+          "max": { ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 60" },
+          "spiele": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3,20}(,[a-z]{3,20}){0,19}$/)" },
+          "aufnahme": { ".validate": "newData.isBoolean()" },
+          "tische": { ".validate": "newData.isString() && newData.val().matches(/^(alle|leitung)$/)" },
+          "offen": { ".validate": "newData.isBoolean()" },
+          "rangAb": { ".validate": "newData.isNumber()" },
+          "$anderes": { ".validate": false }
+        },
+        "gesperrt": {
+          "$kennung": {
+            ".write": "newData.parent().parent().parent().parent().child('bereichBeweis').child($id).val() != root.child('bereichBeweis').child($id).val()",
+            ".validate": "$kennung.matches(/^mini_[A-Za-z0-9_-]{8,48}$/) && newData.isString() && newData.val().length > 0 && newData.val().length <= 24"
+          }
+        },
+        "leute": {
+          "$kennung": {
+            ".write": "$kennung.matches(/^mini_[A-Za-z0-9_-]{8,48}$/) && root.child('bereich').child($id).child('info').exists() && ((newData.exists() && !root.child('bereich').child($id).child('gesperrt').child($kennung).exists() && (data.exists() || root.child('bereich').child($id).child('info').child('aufnahme').val() == true)) || newData.parent().parent().parent().parent().child('bereichBeweis').child($id).val() != root.child('bereichBeweis').child($id).val())",
+            ".validate": "newData.hasChildren(['name', 'online', 'seit'])",
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+            "online": { ".validate": "newData.isBoolean()" },
+            "seit": { ".validate": "newData.isNumber()" },
+            "tisch": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{10}$/)" },
+            "$anderes": { ".validate": false }
+          }
+        },
+        "runde": {
+          ".write": "newData.parent().parent().parent().child('bereichBeweis').child($id).val() != root.child('bereichBeweis').child($id).val()",
+          ".validate": "newData.hasChildren(['nr', 'spiel', 'regel', 'ms', 'sitze'])",
+          "nr": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10000" },
+          "spiel": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3,20}$/)" },
+          "regel": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{1,8}$/)" },
+          "ms": { ".validate": "newData.isNumber()" },
+          "sitze": {
+            "$kennung": { ".validate": "$kennung.matches(/^mini_[A-Za-z0-9_-]{8,48}$/) && newData.isString() && newData.val().matches(/^[A-Z2-9]{10}$/)" }
+          },
+          "$anderes": { ".validate": false }
+        },
+        "tische": {
+          "$raum": {
+            ".write": "root.child('tisch').child($raum).child('info').child('bereich').val() == $id || newData.parent().parent().parent().parent().child('tisch').child($raum).child('info').child('bereich').val() == $id",
+            ".validate": "newData.hasChildren(['spiel', 'name', 'da', 'leute', 'laeuft', 'seit'])",
+            "spiel": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3,20}$/)" },
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+            "da": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60" },
+            "leute": { ".validate": "newData.isString() && newData.val().length <= 300" },
+            "laeuft": { ".validate": "newData.isBoolean()" },
+            "seit": { ".validate": "newData.isNumber()" },
+            "$anderes": { ".validate": false }
+          }
+        },
+        "ergebnis": {
+          "$eintrag": {
+            ".write": "(!data.exists() && newData.exists()) || newData.parent().parent().parent().parent().child('bereichBeweis').child($id).val() != root.child('bereichBeweis').child($id).val()",
+            ".validate": "$eintrag.matches(/^[A-Z2-9]{10}-[0-9]{1,4}$/) && newData.hasChildren(['raum', 'spiel', 'ms', 'liste']) && root.child('tisch').child(newData.child('raum').val()).child('info').child('bereich').val() == $id && $eintrag.beginsWith(newData.child('raum').val())",
+            "raum": { ".validate": "newData.isString()" },
+            "spiel": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3,20}$/)" },
+            "ms": { ".validate": "newData.isNumber() && newData.val() <= now + 600000" },
+            "liste": {
+              "$platz": {
+                ".validate": "$platz.matches(/^[0-9]$/) && newData.hasChildren(['n', 'p', 'z'])",
+                "k": { ".validate": "newData.isString() && newData.val().matches(/^mini_[A-Za-z0-9_-]{8,48}$/)" },
+                "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+                "p": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10" },
+                "z": { ".validate": "newData.isNumber() && newData.val() >= -1000 && newData.val() <= 10000" },
+                "$anderes": { ".validate": false }
+              }
+            },
+            "$anderes": { ".validate": false }
+          }
+        },
+        "$anderes": { ".validate": false }
+      }
+    },
+    "bereichGeheim": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'alain.sc2@gmail.com' || auth.token.email == 'Alain.sc2@gmail.com')",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'alain.sc2@gmail.com' || auth.token.email == 'Alain.sc2@gmail.com')",
+      "$id": { ".validate": "$id.matches(/^[A-Z2-9]{10}$/) && newData.isString() && newData.val().matches(/^[A-Za-z0-9]{24}$/)" }
+    },
+    "bereichBeweis": {
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'alain.sc2@gmail.com' || auth.token.email == 'Alain.sc2@gmail.com')",
+      "$id": {
+        ".write": "newData.exists() && root.child('bereichGeheim').child($id).exists() && newData.isString() && newData.val().beginsWith(root.child('bereichGeheim').child($id).val() + '|')",
+        ".validate": "newData.isString() && newData.val().length <= 80"
+      }
+    },
+    "tisch": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'alain.sc2@gmail.com' || auth.token.email == 'Alain.sc2@gmail.com')",
+      ".write": "auth != null && auth.token.email_verified == true && (auth.token.email == 'alain.sc2@gmail.com' || auth.token.email == 'Alain.sc2@gmail.com')",
+      ".indexOn": ["info/bereich"],
+      "$raum": {
+        ".read": "$raum.matches(/^[A-Z2-9]{10}$/)",
+        ".validate": "$raum.matches(/^[A-Z2-9]{10}$/)",
+        "info": {
+          ".write": "!data.exists() && newData.exists() && root.child('bereich').child(newData.child('bereich').val()).child('info').child('offen').val() == true && (root.child('bereich').child(newData.child('bereich').val()).child('info').child('tische').val() == 'alle' || newData.parent().parent().parent().child('bereichBeweis').child(newData.child('bereich').val()).val() != root.child('bereichBeweis').child(newData.child('bereich').val()).val())",
+          ".validate": "newData.hasChildren(['spiel', 'erstellt', 'bereich', 'name'])",
+          "spiel": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3,20}$/)" },
+          "erstellt": { ".validate": "newData.isNumber()" },
+          "bereich": { ".validate": "newData.isString() && newData.val().matches(/^[A-Z2-9]{10}$/)" },
+          "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+          "$anderes": { ".validate": false }
+        },
+        "wahl": {
+          ".write": "newData.exists() && newData.parent().child('info').exists()",
+          ".validate": "newData.hasChildren(['regel', 'bots'])",
+          "regel": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{1,8}$/)" },
+          "bots": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 9" },
+          "$anderes": { ".validate": false }
+        },
+        "spieler": {
+          "$kennung": {
+            ".write": "$kennung.matches(/^mini_[A-Za-z0-9_-]{8,48}$/) && newData.parent().parent().child('info').exists() && (!newData.exists() || !root.child('bereich').child(newData.parent().parent().child('info').child('bereich').val()).child('gesperrt').child($kennung).exists())",
+            ".validate": "newData.hasChildren(['name', 'online', 'seit'])",
+            "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+            "online": { ".validate": "newData.isBoolean()" },
+            "seit": { ".validate": "newData.isNumber()" },
+            "$anderes": { ".validate": false }
+          }
+        },
+        "partie": {
+          ".write": "newData.exists() && newData.parent().child('info').exists()",
+          ".validate": "newData.hasChildren(['nr', 'saat', 'regel', 'ms', 'sitze']) && ((!data.exists() && newData.child('nr').val() == 1) || newData.child('nr').val() == data.child('nr').val() + 1)",
+          "nr": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000" },
+          "saat": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 4294967295" },
+          "regel": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{1,8}$/)" },
+          "ms": { ".validate": "newData.isNumber()" },
+          "sitze": {
+            ".validate": "newData.hasChildren(['0', '1'])",
+            "$platz": {
+              ".validate": "$platz.matches(/^[0-9]$/) && newData.hasChildren(['k', 'n'])",
+              "k": { ".validate": "newData.isString() && newData.val().matches(/^(mini_[A-Za-z0-9_-]{8,48}|bot[1-9])$/)" },
+              "n": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+              "$anderes": { ".validate": false }
+            }
+          },
+          "$anderes": { ".validate": false }
+        },
+        "zuege": {
+          "$nr": {
+            "$n": {
+              ".write": "!data.exists() && newData.exists() && $n.matches(/^[0-9]{1,5}$/) && $nr == '' + newData.parent().parent().parent().child('partie').child('nr').val()",
+              ".validate": "newData.isString() && newData.val().matches(/^[a-j][A-Za-z0-9*+]{1,6}$/)"
+            }
+          }
+        },
+        "erinnern": {
+          "$kennung": {
+            ".write": "$kennung.matches(/^mini_[A-Za-z0-9_-]{8,48}$/) && newData.parent().parent().child('info').exists()",
+            ".validate": "newData.hasChildren(['an', 't'])",
+            "an": { ".validate": "newData.isString() && newData.val().matches(/^(mini_[A-Za-z0-9_-]{8,48}|bot[1-9])$/)" },
+            "t": { ".validate": "newData.isNumber()" },
+            "$anderes": { ".validate": false }
+          }
+        },
+        "$anderes": { ".validate": false }
+      }
+    },
     "zuschauer": {
       "$spieler": {
         ".read": "$spieler.matches(/^mini_[A-Za-z0-9_-]{8,48}$/)",

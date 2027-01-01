@@ -14,6 +14,7 @@
     "pruefen:einhorninsel": "node scripts/check-einhorninsel.mjs",
     "pruefen:himmelzweit": "node scripts/check-himmelzweit.mjs",
     "pruefen:vier": "node scripts/check-vier.mjs",
+    "pruefen:spielrunde": "node scripts/check-spielrunde.mjs",
     "pruefen:lesen": "node scripts/check-lesen.mjs",
     "bilder": "node scripts/filme-aufnehmen.mjs --standbild",
     "icons": "node scripts/icons-bauen.mjs",
