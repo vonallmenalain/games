@@ -1062,7 +1062,8 @@ async function kernSpiel({ pfad, name, id, global, vor, art, fassung, kurve, ste
     pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === fassung && gespielt.zeichen > 100, `${name}: Der Lauf wird nicht mit Saat und Eingaben hinterlegt: ${JSON.stringify(gespielt)}`);
     await seite.goto(`${BASIS}/${pfad}?zuschauen=${gespielt.kennung}`, { waitUntil: "load" });
     await seite.waitForFunction((wo) => window[wo]?.state?.phase === "zuschauen", global, { timeout: 20000 }).catch(() => {});
-    const damals = new Map(spur.map((p) => [p[0], JSON.stringify(p)]));
+    // Beendet eine Handlung den Lauf, steht derselbe Schritt zweimal in der Spur: kurz davor und danach. Beides darf man beim Zuschauen sehen.
+    const damals = new Map(); for (const p of spur) damals.set(p[0], [...(damals.get(p[0]) || []), JSON.stringify(p)]);
     for (const wie of ["erste", "zweite"]) {
       if (wie === "zweite") { await seite.click(".gz-nochmal").catch(() => {}); await seite.waitForFunction((wo) => window[wo].state.phase === "zuschauen" && !window[wo].state.endet, global, { timeout: 6000 }).catch(() => {}); }
       await seite.evaluate((wo) => {
@@ -1073,7 +1074,7 @@ async function kernSpiel({ pfad, name, id, global, vor, art, fassung, kurve, ste
       await seite.mouse.move(160, 400); await seite.mouse.down(); await seite.mouse.move(260, 300); await seite.mouse.up(); await seite.keyboard.press("Space");
       await seite.waitForSelector(".gz-tafel:not([hidden]) .gz-nochmal", { timeout: 90000 }).catch(() => {});
       const a = await seite.evaluate((wo) => { window.__schau.aus = true; const st = window[wo].state; return { phase: st.phase, lauf: [...window[wo].kern.abdruck(st.S), st.S.grund], tafel: Boolean(document.querySelector(".gz-tafel:not([hidden]) .gz-nochmal")), weg: window.__schau.weg }; }, global);
-      const beide = a.weg.filter((q) => damals.has(q[0])), anders = beide.filter((q) => JSON.stringify(q) !== damals.get(q[0])).length;
+      const beide = a.weg.filter((q) => damals.has(q[0])), anders = beide.filter((q) => !damals.get(q[0]).includes(JSON.stringify(q))).length;
       pruefe(a.phase === "zuschauen" && a.tafel && JSON.stringify(a.lauf) === JSON.stringify(gespielt.lauf) && beide.length > 5 && anders === 0,
         `${name}: Beim ${wie}n Zuschauen geschieht nicht dasselbe wie gespielt: ${JSON.stringify({ gespielt: gespielt.lauf, angeschaut: a.lauf, tafel: a.tafel, verglichen: beide.length, anders })}`);
     }
@@ -40436,30 +40437,49 @@ try {
   // --- 4g137. Gruppenfoto ----
   // Hochzeitsbilder: antippen, wer nicht schaut, und abdrücken, solange alle in
   // die Kamera sehen. Geprüft wird das Gemeinsame (kernSpiel), dann jede Regel
-  // am Kern – wie lange wer hinschaut, das Lachen, der Regen, Hut, Zwillinge,
+  // am Kern – wie lange wer hinschaut, das Lachen, wer beleidigt ist, der Regen, Hut, Zwillinge,
   // Niesen, Blinzeln, Vogel, Schaf, Kellner, Rakete – und zuletzt Finger, Maus
   // und Tasten im Browser, das Schlussfoto und ob jedes Gesicht gross genug ist.
   {
     const tipp = (p) => [{ art: 1, p }], ab = [{ art: 2, p: 0 }];
     const reihum = (rueck) => () => { let i = 0, n = 0; return (S) => { const m = S.leute.length; if (n !== S.nr) { n = S.nr; i = 0; } if (S.tick % 18) return []; if (i < m) { i += 1; return tipp(rueck ? m - i : i - 1); } i = 0; return ab; }; };
+    // Im Eiltempo alle antippen (die Zappeligen zuletzt), ohne hinzusehen, dann abdrücken, sofort oder wenn sie lachen müssten: Bis
+    // zum 1.1.2027 brachte das gut 1000 Punkte, mehr als jeder, der hinschaut.
+    const eilig = (je, warte) => () => { let n = 0, plan = [], dann = 0; return (S) => { if (n !== S.nr) { n = S.nr; plan = S.leute.map((q, i) => i).sort((a, b) => S.leute[b].halt - S.leute[a].halt); dann = S.tick + 14; } if (S.tick < dann) return []; if (!plan.length) return S.spann > 0 ? [] : ab; dann = S.tick + je + (plan.length > 1 ? 0 : warte); return tipp(plan.shift()); }; };
     const { kern } = await kernSpiel({
-      pfad: "gruppenfoto", name: "Gruppenfoto", id: "groupPhoto", global: "LernappGruppenfoto", vor: "gfo", art: "z", fassung: "z1",
-      kurve: { neuling: [25, 70], geuebt: [40, 100], koenner: [65, 150], perfekt: [90, 240] },
+      pfad: "gruppenfoto", name: "Gruppenfoto", id: "groupPhoto", global: "LernappGruppenfoto", vor: "gfo", art: "z", fassung: "z2",
+      kurve: { neuling: [25, 85], geuebt: [40, 100], koenner: [65, 150], perfekt: [90, 240] },
       blind: {
-        nichts: () => () => [], dauernd: () => () => ab, reihum: reihum(false), rueckwaerts: reihum(true),
+        nichts: () => () => [], dauernd: () => () => ab, reihum: reihum(false), rueckwaerts: reihum(true), eilig: eilig(9, 4), rasend: eilig(5, 4), eiligLachen: eilig(7, 60),
         zufall: (nr, k) => { const z = k.wuerfel(nr * 31 + 7); return (S) => (S.tick % 15 ? [] : z() < 0.1 ? ab : tipp(Math.floor(z() * S.leute.length))); },
-      }, blindAnteil: 0.6, laeufe: 31,
+      }, blindAnteil: 0.15, laeufe: 31,
     });
     const { K, TU, miene } = kern, sag = JSON.stringify;
     // Das Bild nr, wie es anfängt (bis dahin spielt der Pilot), ohne das, was dazwischenkommt
     const bild = (nr, ruhe = true) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(11))), P = kern.pilotNeu({ guete: "perfekt", saat: 3 }); while (S.nr < nr && !S.aus) { for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); if (!S.aus) kern.schritt(S); S.ereignis.length = 0; } if (ruhe) S.stAb = 0; S.spann = 0; S.regen = 9e5; return S; };
-    const alle = (S, ausser = -1) => { for (let k = 0; k < 2; k += 1) S.leute.forEach((q, i) => { if (i !== ausser && (k || !q.schaut)) kern.tu(S, TU.TIPP, i); }); };
+    // Alle (bis auf einen) antippen, als hätte vorher niemand geschaut; und wer schon schaut, fängt noch einmal an.
+    const alle = (S, ausser = -1) => { S.leute.forEach((q, i) => { if (i !== ausser) Object.assign(q, { schaut: false, seit: S.tick - 99, tipp: -99 }); }); for (let k = 0; k < 2; k += 1) S.leute.forEach((q, i) => { if (i !== ausser && !q.schaut) kern.tu(S, TU.TIPP, i); }); };
+    const frisch = (S, ausser) => S.leute.forEach((q, i) => { if (i !== ausser) Object.assign(q, { schaut: true, seit: S.tick }); });
     const bis = (S, f, n = 2000) => { const l = []; for (let i = 0; i < n && !S.aus && !f(S); i += 1) { kern.schritt(S); l.push(...S.ereignis.map((e) => e.art)); S.ereignis.length = 0; } return l; };
     {
       // Wer angetippt wird, schaut, lacht, hat bald genug und ist wieder weg: das Paar lange, der Hund kurz.
-      const S = bild(21), dauer = {}; for (const typ of ["paar", "gast", "kind", "baby", "hund"]) { const i = S.leute.findIndex((q) => q.typ === typ), q = S.leute[i], folge = []; kern.tu(S, TU.TIPP, i); const t0 = S.tick; bis(S, () => { const m = miene(S, q); if (folge.at(-1) !== m) folge.push(m); return !q.schaut; }); dauer[typ] = { s: (S.tick - t0) / 60, folge: folge.join("") }; }
+      const S = bild(21), dauer = {}; for (const typ of ["paar", "gast", "kind", "baby", "hund"]) { const i = S.leute.findIndex((q) => q.typ === typ), q = S.leute[i], folge = []; q.schaut = false; q.tipp = -99; kern.tu(S, TU.TIPP, i); const t0 = S.tick; bis(S, () => { const m = miene(S, q); if (folge.at(-1) !== m) folge.push(m); return !q.schaut; }); dauer[typ] = { s: (S.tick - t0) / 60, folge: folge.join("") }; }
       const d = Object.values(dauer); pruefe(d.every((x, i) => x.folge.startsWith("123") && x.s > 0.8 && (!i || x.s < d[i - 1].s)), `Gruppenfoto: Wer angetippt ist, schaut nicht der Reihe nach kürzer, oder er lacht dazwischen nicht: ${sag(dauer)}`);
       pruefe([2, 9, 15, 30, 45].every((n, i, l) => !i || kern.haltMal(n) < kern.haltMal(l[i - 1])), "Gruppenfoto: Die Leute halten mit der Zeit nicht kürzer still.");
+    }
+    {
+      // Wer schon schaut, ist beleidigt, wenn man ihn antippt; ein Doppeltipp zählt als einer, und danach kommt er wieder. Wer bald genug hat, nimmt sich zusammen.
+      const S = bild(5), i = S.leute.findIndex((q) => q.typ === "gast"), q = S.leute[i]; Object.assign(q, { schaut: false, seit: S.tick - 99, tipp: -99 });
+      const erst = kern.tu(S, TU.TIPP, i) && q.schaut, doppelt = kern.tu(S, TU.TIPP, i); bis(S, () => false, 30); const da = q.schaut, weg = kern.tu(S, TU.TIPP, i) && !q.schaut && q.tut; const gleich = kern.tu(S, TU.TIPP, i); bis(S, () => false, 30); const wieder = kern.tu(S, TU.TIPP, i) && q.schaut;
+      bis(S, () => miene(S, q) === 3); const halt = q.schaut && kern.tu(S, TU.TIPP, i) && q.schaut && miene(S, q) === 1;
+      const ohne = ["hut", "baby", "hund"].map((typ) => { const T = bild(typ === "hut" ? 8 : typ === "baby" ? 9 : 6), j = T.leute.findIndex((o) => o.typ === typ), o = T.leute[j]; Object.assign(o, { schaut: true, seit: T.tick, tipp: -99 }); kern.tu(T, TU.TIPP, j); return o.schaut ? "schaut" : o.tut; }).join();
+      pruefe(erst && !doppelt && da && weg === "beleidigt" && !gleich && wieder && halt && S.gestoert === 1 && ohne === "hut,quengelt,wurst", `Gruppenfoto: Wer schon schaut, dreht sich auf einen Tipp nicht weg, oder er kommt nicht wieder: ${sag({ erst, doppelt, da, weg, gleich, wieder, halt, gestoert: S.gestoert, ohne })}`);
+      // Nach dem ersten Foto schaut in jeder Gruppe schon jemand, aber nie alle; mal wenige, mal die meisten.
+      const anteil = [], falsch = []; for (let nr = 1; nr <= 12; nr += 1) { const T = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr))), P = kern.pilotNeu({ guete: "perfekt", saat: nr }); let n = 0; while (!T.aus && T.nr < 30) { if (T.nr !== n) { n = T.nr; const s = T.leute.filter((o) => o.schaut).length, m = T.leute.length; if (n === 1 ? s !== 0 : s < 1 || m - s < 2) falsch.push([nr, n, s, m]); if (n > 3) anteil.push(s / m); } for (const e of kern.pilot(T, P)) kern.tu(T, e.art, e.p); if (!T.aus) kern.schritt(T); T.ereignis.length = 0; } }
+      pruefe(!falsch.length && anteil.length > 200 && Math.min(...anteil) < 0.36 && Math.max(...anteil) > 0.62, `Gruppenfoto: Zu Beginn schaut niemand, oder es schauen schon alle: ${sag({ falsch: falsch.slice(0, 5), zahl: anteil.length, von: Math.min(...anteil), bis: Math.max(...anteil) })}`);
+      // Zuerst blind alle antippen und dann die Beleidigten zurückholen lohnt sich auch nicht.
+      const lauf = (nr, guete, vorab) => { const T = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr))), P = kern.pilotNeu({ guete, saat: nr }); let n = 0, plan = [], dann = 0; while (!T.aus && T.tick < 24000) { if (vorab && T.nr !== n) { n = T.nr; plan = T.leute.map((o, j) => j).sort((a, b) => T.leute[b].halt - T.leute[a].halt); dann = T.tick + 14; } if (plan.length) { if (T.tick >= dann) { kern.tu(T, TU.TIPP, plan.shift()); dann = T.tick + 8; P.warte = P.sieht; } } else for (const e of kern.pilot(T, P)) kern.tu(T, e.art, e.p); if (!T.aus) kern.schritt(T); T.ereignis.length = 0; } return T.punkte; };
+      const mitte = (...a) => Array.from({ length: 61 }, (_, j) => lauf(j + 1, ...a)).sort((a, b) => a - b)[30], gegen = ["geuebt", "koenner", "perfekt"].map((x) => [mitte(x, false), mitte(x, true)]); pruefe(gegen.every(([a, b]) => b < a), `Gruppenfoto: Zuerst blind alle anzutippen bringt mehr als hinzuschauen: ${sag(gegen)}`);
     }
     {
       // Jeder Kopf ein Punkt; lachen alle, drei. Gleich nach einem Foto ist der Auslöser gesperrt.
@@ -40473,17 +40493,17 @@ try {
     }
     {
       // Hinter dem Hut: Zuerst muss der Hut weg, auch wenn man den dahinter antippt.
-      const S = bild(8), i = S.leute.findIndex((q) => q.hinter >= 0), h = S.leute[i]?.hinter; if (i >= 0) { S.leute[i].schaut = false; kern.tu(S, TU.TIPP, i); } const erst = i >= 0 && S.leute[h].typ === "hut" && S.leute[h].schaut && !S.leute[i].schaut; if (i >= 0) kern.tu(S, TU.TIPP, i);
+      const S = bild(8), i = S.leute.findIndex((q) => q.hinter >= 0), h = S.leute[i]?.hinter; if (i >= 0) { S.leute[i].schaut = S.leute[h].schaut = false; kern.tu(S, TU.TIPP, i); } const erst = i >= 0 && S.leute[h].typ === "hut" && S.leute[h].schaut && !S.leute[i].schaut; if (i >= 0) kern.tu(S, TU.TIPP, i);
       pruefe(erst && S.leute[i].schaut, `Gruppenfoto: Der Hut lässt sich nicht über den Hintermann wegbitten: ${sag([i, h])}`);
       // Schaut ein Zwilling weg, schaut auch der andere weg.
       const Z = bild(12), zw = Z.leute.filter((q) => q.typ === "zwilling"); alle(Z); bis(Z, () => zw.some((q) => !q.schaut)); pruefe(zw.length === 2 && zw.every((q) => !q.schaut), "Gruppenfoto: Die Zwillinge stecken sich nicht an.");
     }
     {
       // Niesen: vorher angekündigt, dann erschrecken die Nachbarn; mitten drin abgedrückt, ist es aus.
-      const N = bild(14), i = N.leute.findIndex((q) => q.typ === "nies"); alle(N); const l = bis(N, () => !N.leute[i].schaut); const E = bild(14); alle(E); bis(E, () => miene(E, E.leute[i]) === 4); E.leute.forEach((q, j) => { if (j !== i) kern.tu(E, TU.TIPP, j); }); kern.tu(E, TU.KLICK, 0);
+      const N = bild(14), i = N.leute.findIndex((q) => q.typ === "nies"); alle(N); const l = bis(N, () => !N.leute[i].schaut); const E = bild(14); alle(E); bis(E, () => miene(E, E.leute[i]) === 4); frisch(E, i); kern.tu(E, TU.KLICK, 0);
       pruefe(l.includes("haa") && l.includes("hatschi") && l.indexOf("haa") < l.indexOf("hatschi") && N.leute.some((q) => q.tut === "erschrickt") && E.grund === "niesen" && E.schuld === i, `Gruppenfoto: Das Niesen kündigt sich nicht an, erschreckt niemanden oder zählt nicht: ${sag([l, E.grund])}`);
       // Blinzeln: kurz zu, dann wieder offen.
-      const B = bild(13), b = B.leute.findIndex((q) => q.typ === "blinz"); alle(B); bis(B, () => miene(B, B.leute[b]) === 5); const t = B.tick; bis(B, () => miene(B, B.leute[b]) !== 5); const zu = B.tick - t; bis(B, () => miene(B, B.leute[b]) === 5); B.leute.forEach((q, j) => { if (j !== b) kern.tu(B, TU.TIPP, j); }); kern.tu(B, TU.KLICK, 0);
+      const B = bild(13), b = B.leute.findIndex((q) => q.typ === "blinz"); alle(B); bis(B, () => miene(B, B.leute[b]) === 5); const t = B.tick; bis(B, () => miene(B, B.leute[b]) !== 5); const zu = B.tick - t; bis(B, () => miene(B, B.leute[b]) === 5); frisch(B, b); kern.tu(B, TU.KLICK, 0);
       pruefe(zu >= 8 && zu <= 20 && B.grund === "augen" && B.schuld === b, `Gruppenfoto: Das Blinzeln dauert ${zu} Schritte, oder zugekniffene Augen zählen nicht: ${B.grund}`);
     }
     {
@@ -40504,8 +40524,11 @@ try {
       // Gleich noch einmal gedrückt: Der Auslöser ist noch gesperrt. Dann jedes Gesicht, ein wenig daneben.
       await seite.touchscreen.tap(...a.knopf); await warte(45); const gesperrt = !(await lage()).aus; a = await lage(); for (const q of a.leute) await seite.touchscreen.tap(q.x + 14, q.y + 16); const schauen = (await lage()).leute.every((q) => q.schaut); await seite.touchscreen.tap(a.knopf[0] + a.r, a.knopf[1]); const eins = await lage();
       pruefe(los && gesperrt && schauen && eins.nr === 2 && eins.punkte === 2, `Gruppenfoto: Mit dem Finger gelingt das erste Foto nicht: ${sag({ los, gesperrt, schauen, nr: eins.nr, punkte: eins.punkte, grund: eins.grund })}`);
-      await warte(45); a = await lage(); for (const q of a.leute) await seite.mouse.click(q.x, q.y); await seite.keyboard.press("Space"); const zwei = await lage(); pruefe(zwei.nr === 3 && zwei.punkte === 6, `Gruppenfoto: Maus und Leertaste machen kein Foto: ${sag([zwei.nr, zwei.punkte, zwei.grund])}`);
-      await warte(45); a = await lage(); const faul = a.leute.findIndex((q) => !q.schaut); for (const [i, q] of a.leute.entries()) if (i !== faul) await seite.touchscreen.tap(q.x, q.y); await seite.keyboard.press("Enter"); const aus = await lage(); await warte(110);
+      await warte(45); a = await lage(); for (const q of a.leute) if (!q.schaut) await seite.mouse.click(q.x, q.y); await seite.keyboard.press("Space"); const zwei = await lage(); pruefe(zwei.nr === 3 && zwei.punkte === 6, `Gruppenfoto: Maus und Leertaste machen kein Foto: ${sag([zwei.nr, zwei.punkte, zwei.grund])}`);
+      // Einer schaut schon: Angetippt dreht er sich weg und sagt beim ersten Mal, warum. Dann lässt er sich wieder holen.
+      await warte(45); a = await lage(); const brav = a.leute.findIndex((q) => q.schaut), sagt = () => seite.evaluate(() => { const st = window.LernappGruppenfoto.state; return [Boolean(st.blase), st.S.gestoert]; }), vorher = await sagt(); await seite.touchscreen.tap(a.leute[brav].x, a.leute[brav].y); const nachher = await sagt(), beleidigt = !(await lage()).leute[brav].schaut; await warte(25); await seite.touchscreen.tap(a.leute[brav].x, a.leute[brav].y); const zurueck = (await lage()).leute[brav].schaut; await warte(100); const still2 = await sagt();
+      pruefe(sag([vorher, nachher, beleidigt, zurueck, still2]) === sag([[false, 0], [true, 1], true, true, [false, 1]]), `Gruppenfoto: Wer schon schaut, sagt nicht, dass er beleidigt ist: ${sag([vorher, nachher, beleidigt, zurueck, still2])}`);
+      a = await lage(); const faul = a.leute.findIndex((q) => !q.schaut); for (const [i, q] of a.leute.entries()) if (i !== faul && !q.schaut) await seite.touchscreen.tap(q.x, q.y); await seite.keyboard.press("Enter"); const aus = await lage(); await warte(110);
       const satz = await seite.evaluate(() => { const G = window.LernappGruppenfoto; return { satz: G.satz(), wer: G.state.S.leute[G.state.S.schuld]?.wer }; });
       await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {}); const tafel = await seite.evaluate(() => document.querySelector(".cm-panel")?.innerText || "");
       pruefe(aus.aus && aus.grund === "blick" && aus.schuld === faul && satz.satz.length > 8 && tafel.includes(satz.satz), `Gruppenfoto: Foto und Tafel sagen nicht dasselbe: ${sag({ grund: aus.grund, schuld: aus.schuld, faul, ...satz, tafel })}`);
@@ -44838,7 +44861,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1461, `klang.js kennt nicht alle 1461 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1462, `klang.js kennt nicht alle 1462 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

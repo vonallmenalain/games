@@ -4,9 +4,10 @@
  * Du fotografierst eine Hochzeit. Wer abgelenkt ist, bleibt es, bis du ihn
  * antippst; dann schaut er eine Weile in die Kamera – die Braut lange, das
  * Baby zwei Sekunden, der Hund noch kürzer –, beginnt zu lachen, hat bald
- * genug und ist wieder weg. Schauen alle, drückst du ab: Jeder Kopf zählt
- * einen Punkt, und lachen im selben Augenblick alle, zählt jeder drei.
- * Darum tippt man die Zappeligen zuletzt an. Aus ist es, wenn auf dem Bild einer
+ * genug und ist wieder weg. Ein paar schauen von Anfang an; wer so einen
+ * trotzdem antippt, beleidigt ihn, und er dreht sich weg. Schauen alle, drückst
+ * du ab: Jeder Kopf zählt einen Punkt, und lachen im selben Augenblick alle,
+ * zählt jeder drei. Darum tippt man die Zappeligen zuletzt an. Aus ist es, wenn auf dem Bild einer
  * nicht schaut, oder wenn der Regen kommt: Er rückt ständig näher, und jedes
  * Foto verschafft etwas Vorsprung. Neue Leute und neue Orte kommen dazu, und
  * alle halten immer kürzer still.
@@ -55,7 +56,8 @@
     // Mass der Welt: ein Kopf ist ungefähr 1 hoch. AB, REIHE: Abstand der Köpfe
     // nebeneinander und hintereinander. SPANNEN: So lange zieht die Kamera den
     // Film weiter (Schritte). GNADE: So lange gilt noch, wer eben erst wegschaut.
-    const K = { TAKT_MS, AB: 1.42, REIHE: 1.3, SPANNEN: 40, GNADE: 7, HIMMEL: 24 * 60, LACHT: 3 };
+    // DOPPELT: So lange zählt ein zweiter Tipp auf denselben nicht.
+    const K = { TAKT_MS, AB: 1.42, REIHE: 1.3, SPANNEN: 40, GNADE: 7, DOPPELT: 21, HIMMEL: 24 * 60, LACHT: 3 };
 
     // Wie lange jemand in die Kamera schaut, wenn man ihn antippt (Sekunden), und
     // womit er sich sonst beschäftigt. Wer gleich aussieht, verhält sich gleich.
@@ -107,7 +109,7 @@
       const S = {
         W, z: wuerfel(W.saat), tick: 0, punkte: 0, aus: false, grund: "", ereignis: [],
         nr: 0, leute: [], breit: 1, reihen: 1, seit: 0, regen: K.HIMMEL, st: null, stAb: 0, spann: 0,
-        fotos: 0, koepfe: 0, lachende: 0, froh: 0, schuld: -1, getippt: 0,
+        fotos: 0, koepfe: 0, lachende: 0, froh: 0, schuld: -1, getippt: 0, gestoert: 0,
       };
       neueGruppe(S); return S;
     }
@@ -154,25 +156,34 @@
       const mitte = (Math.min(...lx.map((q) => q.x[0])) + Math.max(...lx.map((q) => q.x[q.x.length - 1]))) / 2;
       lx.forEach((q, i) => q.reihe.forEach((l, c) => {
         const x = q.x[c] - mitte, T = TYP[l.typ], mal = l.typ === "baby" || l.typ === "hund" ? 0.45 + 0.55 * haltMal(nr) : haltMal(nr), halt = Math.round(HZ * T.halt * mal * (0.95 + 0.1 * S.z()));
-        S.leute.push({ nr: l.nr, wer: l.wer, typ: l.typ, r: i, x, y: -i * K.REIHE + (l.typ === "kind" || l.typ === "zwilling" ? 0.22 : l.typ === "baby" ? 0.42 : l.typ === "hund" ? 0.5 : 0), halt, schaut: false, seit: S.tick - 99, tut: "umher", seite: 1, hinter: -1 });
+        S.leute.push({ nr: l.nr, wer: l.wer, typ: l.typ, r: i, x, y: -i * K.REIHE + (l.typ === "kind" || l.typ === "zwilling" ? 0.22 : l.typ === "baby" ? 0.42 : l.typ === "hund" ? 0.5 : 0), halt, schaut: false, seit: S.tick - 99, tipp: -99, tut: "umher", seite: 1, hinter: -1 });
         rand = Math.max(rand, Math.abs(x));
       }));
       S.breit = rand; const L = S.leute;
       L.forEach((h, i) => { if (h.typ === "hut") L.forEach((q) => { if (q.r === h.r + 1 && Math.abs(q.x - h.x) < 0.4) q.hinter = i; }); });
-      L.forEach((q, i) => { lenkAb(S, i, "", true); if (nr > 3 && nr !== 10 && (q.typ === "gast" || q.typ === "paar" || q.typ === "alt") && S.z() < 0.34) { q.schaut = true; q.seit = S.tick - Math.round(q.halt * 0.3 * S.z()); } });
-      if (!L.some((q) => !q.schaut)) L[0].schaut = false;
+      L.forEach((q, i) => lenkAb(S, i, "", true));
+      for (const q of schonBrav(S, nr)) { q.schaut = true; q.seit = S.tick + 24 - Math.round(q.halt * 0.2 * S.z()); }
       S.ereignis.push({ art: "gruppe", nr });
     }
 
+    // Wer schon in die Kamera schaut, wenn die Gruppe dasteht: mal ein paar, mal
+    // fast alle, und nach dem ersten Foto immer jemand. Wer alle antippt, ohne
+    // hinzusehen, erwischt darum jedes Mal einen, der beleidigt ist.
+    function schonBrav(S, nr) {
+      const L = S.leute, n = L.length, soll = nr < 2 ? 0 : nr < 4 ? 1 : clamp(Math.round(n * (0.3 + 0.4 * S.z())), 2, n - 2), l = [];
+      for (const q of mische(S, L)) { if (l.length >= soll) break; if (l.includes(q)) continue; l.push(q); if (q.typ === "zwilling") l.push(L.find((o) => o.typ === "zwilling" && o !== q)); }
+      return l;
+    }
+
     // Jemand ist abgelenkt: womit, steht in tut; seite: wohin er schaut.
-    function lenkAb(S, i, tut, leise) {
+    function lenkAb(S, i, tut, leise, stumm) {
       const q = S.leute[i], war = q.schaut; q.schaut = false; if (!leise) q.seit = S.tick;
       const T = TYP[q.typ]; let was = tut || T.tut[Math.floor(S.z() * T.tut.length)], seite = S.z() < 0.5 ? -1 : 1;
       const nah = (f) => { let b = -1; S.leute.forEach((o, j) => { if (j !== i && o.r === q.r && f(o) && (b < 0 || Math.abs(o.x - q.x) < Math.abs(S.leute[b].x - q.x))) b = j; }); return b; };
       if (was === "verliebt" || was === "zankt") { const j = nah((o) => o.typ === q.typ); if (j >= 0) seite = S.leute[j].x < q.x ? -1 : 1; else was = "umher"; }
       if (was === "schwatzt") { const j = nah((o) => !KLEIN[o.typ]); if (j >= 0) seite = S.leute[j].x < q.x ? -1 : 1; else was = "umher"; }
       if (was === "umher" && Math.abs(q.x) > 0.9 && S.z() < 0.7) seite = q.x < 0 ? -1 : 1;
-      q.tut = was; q.seite = seite; if (war && !leise) S.ereignis.push({ art: "weg", i });
+      q.tut = was; q.seite = seite; if (war && !leise && !stumm) S.ereignis.push({ art: "weg", i });
       // Zwillinge stecken sich an.
       if (war && q.typ === "zwilling") S.leute.forEach((o, j) => { if (j !== i && o.typ === "zwilling" && o.schaut) lenkAb(S, j, "zankt"); });
     }
@@ -191,6 +202,9 @@
     // Steht etwas davor? Das Schaf verdeckt die vorderste Reihe, der Kellner zwei.
     function verdeckt(S, q) { const s = S.st; if (!s || (s.art !== "schaf" && s.art !== "kellner")) return false; return s.art === "schaf" ? q.r === 0 && Math.abs(s.x - q.x) < 0.95 : q.r <= 1 && Math.abs(s.x - q.x) < 0.5; }
 
+    // Was jemand tut, den man antippt, obwohl er schon schaut. Die meisten sind beleidigt.
+    const BELEIDIGT = { hut: "hut", baby: "quengelt", hund: "wurst" };
+
     // Eine Handlung. p ist eine ganze Zahl (0 bis 16 777 215). Falsch heisst:
     // Hier ging das nicht – dann steht sie auch nicht in der Aufzeichnung.
     function tu(S, art, p) {
@@ -199,7 +213,10 @@
       if (art === TU.STOER) { const s = S.st; if (!s || s.art === "rakete" || s.weg) return false; s.weg = S.tick; S.ereignis.push({ art: "weggejagt", was: s.art, x: s.x }); return true; }
       if (art === TU.TIPP) {
         let i = p; const L = S.leute; if (!L[i]) return false; if (L[i].hinter >= 0 && !L[L[i].hinter].schaut) i = L[i].hinter; // Der Hut ist davor.
-        const q = L[i], war = miene(S, q); q.schaut = true; q.seit = S.tick; S.getippt += 1; S.ereignis.push({ art: "tipp", i, war }); return true;
+        const q = L[i], war = miene(S, q); if (S.tick - q.tipp < K.DOPPELT) return false; q.tipp = S.tick; S.getippt += 1;
+        // Er schaut doch schon! Nur wer bald genug hat oder gleich niest, nimmt sich auf einen Tipp hin noch einmal zusammen.
+        if (war === 1 || war === 2) { S.gestoert += 1; lenkAb(S, i, BELEIDIGT[q.typ] || "beleidigt", false, true); S.ereignis.push({ art: "gestoert", i }); return true; }
+        q.schaut = true; q.seit = S.tick; S.ereignis.push({ art: "tipp", i, war }); return true;
       }
       if (art === TU.KLICK) { if (S.spann > 0) return false; klick(S); return true; }
       return false;
@@ -259,14 +276,14 @@
     // Der eingebaute Pilot: für Vorführung und Prüfung, und mit Verzug und
     // zittriger Hand als nachgebildeter Mensch. verzug: Schritte von einem Tipp
     // zum nächsten, sieht: so spät merkt er, dass jemand wegschaut, irr: so oft
-    // trifft er den Falschen, uebersieht: so oft entgeht ihm beim Abdrücken einer
+    // trifft er den Falschen, stoert: so oft tippt er einen an, der schon schaut, uebersieht: so oft entgeht ihm beim Abdrücken einer
     // (je zehn Leute), plan: so oft tippt er die Zappeligen zuletzt an, gier: so
     // lange wartet er aufs Lachen (Schritte), hand: vom Entschluss zum Klick.
     const GUETE = {
-      neuling: { verzug: 42, sieht: 36, irr: 0.1, uebersieht: 0.13, plan: 0.35, gier: 14, hand: 17 },
-      geuebt: { verzug: 25, sieht: 24, irr: 0.05, uebersieht: 0.035, plan: 0.7, gier: 30, hand: 12 },
-      koenner: { verzug: 17, sieht: 16, irr: 0.025, uebersieht: 0.012, plan: 0.93, gier: 40, hand: 9 },
-      perfekt: { verzug: 11, sieht: 6, irr: 0, uebersieht: 0, plan: 1, gier: 50, hand: 3 },
+      neuling: { verzug: 42, sieht: 36, irr: 0.06, stoert: 0.08, uebersieht: 0.13, plan: 0.35, gier: 14, hand: 17 },
+      geuebt: { verzug: 25, sieht: 24, irr: 0.03, stoert: 0.03, uebersieht: 0.035, plan: 0.7, gier: 30, hand: 12 },
+      koenner: { verzug: 17, sieht: 16, irr: 0.015, stoert: 0.012, uebersieht: 0.012, plan: 0.93, gier: 40, hand: 9 },
+      perfekt: { verzug: 11, sieht: 6, irr: 0, stoert: 0, uebersieht: 0, plan: 1, gier: 50, hand: 3 },
     };
     function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 30, nr: 0, blind: -1, lauert: 0, klick: 0, H: { a: 0, b: 0, c: 0 } }; }
     // Gibt die Handlungen dieses Schritts: [{ art, p }]
@@ -280,8 +297,9 @@
       const offen = []; L.forEach((q, i) => { if (i === P.blind || (q.hinter >= 0 && !L[q.hinter].schaut)) return; const t = S.tick - q.seit; if (!q.schaut ? t > P.sieht || t < 0 : q.typ === "nies" && t > muedeAb(q) + P.sieht) offen.push(i); });
       const brauch = (offen.length + 1) * P.verzug * 1.1;
       if (offen.length) {
-        // Wer bald genug hat, bevor die anderen so weit sind, kommt auch dran – zuletzt die Zappeligen.
-        if (P.z() < P.plan) { L.forEach((q, i) => { if (q.schaut && i !== P.blind && !offen.includes(i) && S.tick - q.seit > P.sieht && q.halt - (S.tick - q.seit) < brauch && q.halt > brauch * 1.1) offen.push(i); }); let b = offen[0]; for (const i of offen) if (L[i].halt > L[b].halt) b = i; return tipp(b); }
+        if (P.z() < P.stoert) { const da = []; L.forEach((q, i) => { if (q.schaut) da.push(i); }); if (da.length) return tipp(da[Math.floor(P.z() * da.length)]); }
+        // Wem man ansieht, dass er bald genug hat, kommt auch dran – zuletzt die Zappeligen.
+        if (P.z() < P.plan) { L.forEach((q, i) => { if (q.schaut && i !== P.blind && !offen.includes(i) && S.tick - q.seit > muedeAb(q) + P.sieht * 0.6 && miene(S, q) === 3 && q.halt > brauch * 1.1) offen.push(i); }); let b = offen[0]; for (const i of offen) if (L[i].halt > L[b].halt) b = i; return tipp(b); }
         return tipp(offen[Math.floor(P.z() * offen.length)]);
       }
       if (S.spann > 0) return [];
@@ -289,6 +307,8 @@
       if (!P.geprueft) { P.geprueft = true; if (P.z() < P.uebersieht * L.length / 10) { P.blind = Math.floor(P.z() * L.length); } }
       P.lauert += 1; const M = L.map((q) => miene(S, q)), lacht = M.filter((m) => m === 2).length, eilt = L.some((q) => q.schaut && q.halt - (S.tick - q.seit) < P.hand + 6 + P.sieht * 0.5) || (s && s.art === "rakete" && S.tick - s.seit > 30) || S.regen < 150;
       const zu = L.some((q) => q.typ === "blinz" && [0.8, 1, 1.25].some((m) => blinzT(q, S.tick - q.seit + Math.round(P.hand * m)) >= BLINZ - ZU)), davor = L.some((q) => verdeckt(S, q));
+      // Wer sich gleich wegdreht (oder eben weggedreht hat), wird vor dem Abdrücken noch einmal angetippt.
+      const knapp = L.findIndex((q, i) => i !== P.blind && (!q.schaut || (miene(S, q) > 2 && (q.typ === "nies" || q.halt - (S.tick - q.seit) < P.hand * 1.3 + 4) && miene(S, q) < 5))); if (knapp >= 0 && P.achtet) return tipp(knapp);
       if (!davor && !(zu && P.achtet) && (lacht === L.length || P.lauert > P.gier || M.includes(3) || eilt)) P.klick = Math.max(1, Math.round(P.hand * (0.7 + 0.6 * P.z())));
       return [];
     }
@@ -807,7 +827,7 @@
   // Was auf der Tafel und unter dem Foto steht, wenn er nicht geschaut hat
   const TAT = {
     umher: "schaute weg", schwatzt: "schwatzte", verliebt: "hatte nur Augen für jemand anderen", gaehnt: "gähnte", spielt: "spielte noch", schlaeft: "war eingenickt", hut: "hatte den Hut auf", handy: "schaute aufs Handy", zankt: "zankte",
-    grimasse: "schnitt eine Grimasse", nase: "bohrte in der Nase", quengelt: "brüllte", wurst: "schaute zur Wurst", hinterher: "schaute dem Vogel nach", hinauf: "schaute der Rakete nach", haeppchen: "schaute den Häppchen nach", erschrickt: "war erschrocken", geniest: "hatte geniest",
+    grimasse: "schnitt eine Grimasse", nase: "bohrte in der Nase", quengelt: "brüllte", wurst: "schaute zur Wurst", hinterher: "schaute dem Vogel nach", hinauf: "schaute der Rakete nach", haeppchen: "schaute den Häppchen nach", erschrickt: "war erschrocken", geniest: "hatte geniest", beleidigt: "war beleidigt",
   };
   const RUHE = { yaw: 0, pitch: 0, gx: 0, gy: 0, lid: 0, kneif: 0, braue: 0, mund: 0.6, auf: 0, o: 0, neig: 0, hoch: 0, zorn: 0, bang: 0 }, FELDER = Object.keys(RUHE);
   // Wohin die Haltung will. t: Sekunden, seit sie begann; u: Uhr des Bildes.
@@ -837,6 +857,7 @@
     else if (was === "wurst") { Z.yaw = d * 0.95; Z.gx = d; Z.pitch = -0.15; Z.auf = 0.5 + 0.3 * Math.sin(w * 8); Z.neig = d * 0.08; }
     else if (was === "spielt") { const k = Math.sin(u * 7 + i); Z.lid = 1; Z.braue = 0.5 + 0.4 * k; Z.pitch = 0.2; Z.neig = Math.sin(u * 3.5 + i) * 0.07; Z.rot = 1; Z.yaw = d * 0.14; Z.mund = 0; }
     else if (was === "erschrickt") { Z.yaw = d * 0.8; Z.gx = d * 0.7; Z.braue = 1.3; Z.o = 0.5; Z.neig = -d * 0.15; Z.bang = 1; }
+    else if (was === "beleidigt") { Z.yaw = d * 0.78; Z.pitch = -0.5; Z.lid = 1; Z.zorn = 1; Z.braue = -0.2; Z.mund = -1; Z.neig = -d * 0.1; Z.hoch = 0.02; } // Nase hoch, Arme verschränkt
     else if (was === "geniest") { Z.lid = 1; Z.zorn = 1; Z.pitch = 0.9; Z.o = t < 0.4 ? 0.7 : 0.1; Z.neig = d * 0.1; Z.rot = 1; }
     else { const s = S.st, x = s && !s.weg ? clamp((s.x - q.x) * 0.5, -1, 1) : d * 0.5, auf = was !== "haeppchen"; Z.yaw = x * 0.85; Z.gx = x; if (auf) { Z.pitch = -1; Z.gy = -0.95; Z.o = 0.35; Z.braue = 0.8; } else { Z.gy = 0.2; Z.pitch = 0.1; Z.zunge = 0; Z.auf = 0.25; Z.mund = 0.7; } }
     return Z;
@@ -872,7 +893,7 @@
   }
   function koerperBild(i, L, H, haltung) { return bildchen(`r${i}${haltung}`, koerperMass(L, H), "da", (c) => { if (L.hund) hundKoerper(c, L, H); else rumpf(c, L, H, true, haltung); }); }
   // Hält er etwas in den Händen, hängen die Arme nicht im Bildchen.
-  const HAENDE = { handy: 1, nase: 1, spielt: 1, grimasse: 1, geniest: 1, hut: 1 };
+  const HAENDE = { handy: 1, nase: 1, spielt: 1, grimasse: 1, geniest: 1, hut: 1, beleidigt: 1 };
   function malePerson(S, i) {
     const q = S.leute[i], A = HALT[i], L = aussehen(S.W, q.wer), s = view.s, H = 3.35 - (q.y + q.r * K.REIHE), t = (S.tick - S.seit) / HZ, da = S.nr > 1 || t > 0 ? 1 - Math.pow(1 - clamp(t / 0.34, 0, 1), 3) : 1;
     const tut = q.schaut ? "" : q.tut, hu = A.huepf > 0 ? Math.sin(A.huepf * Math.PI) : 0, u = state.zeit, atem = Math.sin(u * 1.9 + i * 1.7) * 0.012, x = view.ox + (q.x + (1 - da) * (q.x < -0.01 ? -2.4 : q.x > 0.01 ? 2.4 : 0)) * s, y = view.oy + (q.y - Math.abs(Math.sin(t * 15 + i)) * 0.07 * (1 - da)) * s;
@@ -880,7 +901,7 @@
     const k = koerperBild(i, L, H, haltung), kh = A.hoch * 0.55, gerade = Math.abs(A.neig) < 0.05 && hu === 0;
     g.save(); if (gerade) { legeGerade(k, x, y - kh * s, s); g.translate(x, y); } else { g.translate(x, y + H * s); g.rotate(A.neig * 0.28); g.scale(1 + hu * 0.05, 1 - hu * 0.06); g.translate(0, -H * s); legeAuf(k, -kh, s); }
     if (L.hund) { g.strokeStyle = HUND[L.hund].f; g.lineWidth = 0.13 * s; g.lineCap = "round"; const w = q.schaut ? Math.sin(u * 17) * 0.24 : Math.sin(u * 9) * 0.1; g.beginPath(); g.moveTo(0.42 * s, 1.34 * s); g.quadraticCurveTo(0.78 * s, 1.24 * s, (0.8 + w * 0.4) * s, (0.78 + w) * s); g.stroke(); }
-    const hut2 = q.typ === "hut" && q.schaut; if (tut || hut2) { g.save(); g.scale(s, s); g.translate(0, -kh); if (hut2) { const c = Math.min(1, (S.tick - q.seit) / 5); hut(g, L, lerp(0, 0.3, c), lerp(-0.4, 1.62, c), lerp(1, 0.56, c), lerp(0, -0.25, c)); arm(g, L, -0.5, 0.82, -0.72, 1.4, 0, 1.72, HAUT[L.h], 0.17); arm(g, L, 0.5, 0.82, 0.74, 1.3, 0.46, 1.66, HAUT[L.h], 0.17); } else dingVor(L, q, A, u, i); g.restore(); }
+    const hut2 = q.typ === "hut" && q.schaut; if (tut || hut2) { g.save(); g.scale(s, s); g.translate(0, -kh); if (hut2) { const c = Math.min(1, (S.tick - q.tipp) / 5); hut(g, L, lerp(0, 0.3, c), lerp(-0.4, 1.62, c), lerp(1, 0.56, c), lerp(0, -0.25, c)); arm(g, L, -0.5, 0.82, -0.72, 1.4, 0, 1.72, HAUT[L.h], 0.17); arm(g, L, 0.5, 0.82, 0.74, 1.3, 0.46, 1.66, HAUT[L.h], 0.17); } else dingVor(L, q, A, u, i); g.restore(); }
     // Der Kopf nickt und neigt sich um den Hals.
     g.translate(0, (0.42 - A.hoch - atem + A.pitch * 0.03 - hu * 0.09) * s); const kb = kopfBild(i, L, A); if (Math.abs(A.neig) < 0.012 && hu === 0) { g.translate(0, -0.42 * s); legeGerade(kb, 0, 0, s); } else { g.rotate(A.neig * 0.9); g.translate(0, -0.42 * s); legeAuf(kb, 0, s); }
     if (tut) { g.scale(s, s); dingDrauf(L, q, A, u, i); } g.restore();
@@ -888,14 +909,20 @@
   // Was jemand vor der Brust hält
   function dingVor(L, q, A, u, i) {
     const f = nackt(L), B = L.dick ? 0.58 : L.kind ? 0.4 : 0.5, y0 = L.kind ? 0.72 : 0.82; if (q.tut === "handy") {
-      arm(g, L, -B, y0, -B - 0.18, 1.5, -0.12, 1.22, f); arm(g, L, B, y0, B + 0.18, 1.5, 0.14, 1.24, f); g.fillStyle = "rgba(170,210,255,.22)"; g.beginPath(); g.moveTo(-0.14, 0.98); g.lineTo(-0.5, 0.1); g.lineTo(0.5, 0.1); g.lineTo(0.16, 0.98); g.fill(); g.fillStyle = "#1c1d24"; g.beginPath(); g.roundRect(-0.17, 0.86, 0.34, 0.5, 0.05); g.fill(); g.fillStyle = "#3a3d4a"; kugeln(g, [[-0.09, 0.94, 0.035]], "#6a7088"); kugeln(g, [[-0.15 + 0.02 * Math.sin(u * 9 + i), 1.2, 0.07], [0.16, 1.24, 0.07]], HAUT[L.h]);
+      // In den hinteren Reihen hält er es vors Kinn, sonst verdeckt es der Vordermann.
+      const h = q.r ? 0.5 : 0; arm(g, L, -B, y0, -B - 0.18, 1.5 - h * 0.6, -0.12, 1.22 - h, f); arm(g, L, B, y0, B + 0.18, 1.5 - h * 0.6, 0.14, 1.24 - h, f); if (!h) telefon(L, u, i, 0.86);
     } else if (q.tut === "spielt") instrument(L, u, i, B, f);
     else if (q.tut === "hut") { arm(g, L, -B, y0, -B - 0.16, 1.36, -0.16, 1.5, f, 0.17); g.fillStyle = L.kz; g.beginPath(); g.roundRect(-0.26, 1.42, 0.56, 0.42, 0.1); g.fill(); g.strokeStyle = dunkel(L.kz, 0.3); g.lineWidth = 0.04; g.beginPath(); g.arc(0.02, 1.42, 0.16, Math.PI, 0); g.stroke(); arm(g, L, B, y0, B + 0.16, 1.3, 0.12 + 0.05 * Math.sin(u * 8), 1.44, f, 0.17); }
     else if (q.tut === "geniest") arm(g, L, -B, y0, -B - 0.1, 1.3, -B * 0.7, 1.6, f);
+    else if (q.tut === "beleidigt") { const y = y0 + 0.5; for (const s of [-1, 1]) { const h = s < 0 ? 0 : 0.13, v = s < 0 ? f : hell(f, 0.1); arm(g, L, s * B, y0, s * (B + 0.16), y0 + 0.3, s * B * 0.94, y + 0.1, v, 0.21, false); arm(g, L, s * B * 0.94, y + 0.1, 0, y + 0.06 - h * 0.4, -s * B * 0.62, y - 0.07 + h * 0.5, v, 0.19); } }
+  }
+  function telefon(L, u, i, y) {
+    g.fillStyle = "rgba(170,210,255,.22)"; g.beginPath(); g.moveTo(-0.14, y + 0.12); g.lineTo(-0.5, y - 0.76); g.lineTo(0.5, y - 0.76); g.lineTo(0.16, y + 0.12); g.fill(); g.fillStyle = "#1c1d24"; g.beginPath(); g.roundRect(-0.17, y, 0.34, 0.5, 0.05); g.fill(); kugeln(g, [[-0.09, y + 0.08, 0.035]], "#6a7088"); kugeln(g, [[-0.15 + 0.02 * Math.sin(u * 9 + i), y + 0.34, 0.07], [0.16, y + 0.38, 0.07]], HAUT[L.h]);
   }
   // … und was er vors Gesicht oder auf den Kopf nimmt
   function dingDrauf(L, q, A, u, i) {
     const f = nackt(L), d = A.yaw; if (q.tut === "hut") hut(g, L, 0, -0.34, 1.02, 0.02 + Math.sin(u * 1.3 + i) * 0.03);
+    else if (q.tut === "handy") { if (q.r) telefon(L, u, i, 0.38); }
     else if (q.tut === "nase") { arm(g, L, 0.36, 0.78, 0.66, 0.86, d * 0.33 + 0.06, 0.28, f, 0.17); g.strokeStyle = HAUT[L.h]; g.lineWidth = 0.06; g.beginPath(); g.moveTo(d * 0.33 + 0.05, 0.26); g.lineTo(d * 0.33 + 0.012 + 0.012 * Math.sin(u * 7), 0.16); g.stroke(); }
     else if (q.tut === "grimasse") { for (const s of [-1, 1]) { arm(g, L, s * 0.38, 0.8, s * 0.86, 0.5, s * 0.5, 0.02, f, 0.16); g.strokeStyle = HAUT[L.h]; g.lineWidth = 0.055; for (const w of [-0.5, 0, 0.5]) { g.beginPath(); g.moveTo(s * 0.5, 0); g.lineTo(s * (0.56 + 0.1 * Math.cos(w)), -0.1 - 0.1 * Math.cos(w * 1.4) + w * 0.1 + 0.03 * Math.sin(u * 9 + w * 4)); g.stroke(); } } }
     else if (q.tut === "geniest") { g.fillStyle = "#fbfaf4"; g.beginPath(); g.moveTo(-0.24, 0.1); g.quadraticCurveTo(0, -0.02, 0.24, 0.08); g.lineTo(0.3, 0.42); g.quadraticCurveTo(0, 0.5, -0.27, 0.4); g.closePath(); g.fill(); g.strokeStyle = "rgba(120,120,150,.4)"; g.lineWidth = 0.02; g.beginPath(); g.moveTo(-0.1, 0.1); g.lineTo(-0.14, 0.38); g.moveTo(0.1, 0.1); g.lineTo(0.12, 0.4); g.stroke(); arm(g, L, 0.5, 0.82, 0.82, 0.74, 0.18, 0.34, f, 0.19); }
@@ -965,7 +992,7 @@
     if (dunkelSoll() !== dunkelStufe) { dunkelStufe = dunkelSoll(); grundMalen(S); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(grund, 0, 0); g.save(); g.setTransform(d, 0, 0, d, Math.sin(state.zeit * 71) * wackel * d, Math.cos(state.zeit * 57) * wackel * d); g.beginPath(); g.rect(0, 0, view.x1, view.y1); g.clip();
     maleHimmel(S); maleSzene(S, f); if (S.aus && S.grund === "regen") maleSchirme(S, state.zeit - state.endet); maleRegen(S); maleTeile(); sucher(S); g.restore();
-    g.setTransform(d, 0, 0, d, 0, 0); maleKamera(S); maleAbzuege(); maleZahlen(); maleHinweis(S);
+    g.setTransform(d, 0, 0, d, 0, 0); maleKamera(S); maleAbzuege(); maleZahlen(); maleHinweis(S); maleBlase(S);
     if (abzug) maleSchluss(S); if (state.blitz > 0) { g.fillStyle = `rgba(255,253,244,${Math.min(0.96, state.blitz)})`; g.fillRect(0, 0, view.cssW, view.cssH); }
   }
   // Die Ecken des Suchers
@@ -993,6 +1020,17 @@
   function maleHinweis(S) {
     if (!state.neuling || state.phase !== "spiel" || S.aus || S.nr > 1) return; const i = S.leute.findIndex((q) => !q.schaut); let x, y, t; if (i >= 0) { if (S.getippt > 1) return; [x, y] = zuBild(S.leute[i].x, 0.86); t = "antippen"; } else { x = view.knopf.x; y = view.knopf.y - view.knopf.r * 1.62; t = "abdrücken"; } y += Math.sin(state.zeit * 5) * 3;
     g.font = `800 ${view.seitlich ? 17 : 20}px ${schriftArt()}`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineWidth = 5; g.strokeStyle = "rgba(30,18,34,.75)"; g.strokeText(t, x, y); g.fillStyle = "#fff"; g.fillText(t, x, y);
+  }
+
+  // «Ich schaue ja schon!» – vorn unter dem Gesicht, sonst über der ganzen
+  // Gruppe: So verdeckt die Blase niemanden.
+  const BLASE_S = 1.9;
+  function maleBlase(S) {
+    const B = state.blase; if (!B) return; const a = state.zeit - B.t0; if (a > BLASE_S || S.aus || S.leute[B.i] !== B.q) { state.blase = null; return; }
+    const q = B.q, s = view.s, text = "Ich schaue ja schon!", gr = clamp(s * 0.3, 14, 20), h = gr * 1.9, vorn = q.r === 0, [x, y] = zuBild(q.x, q.y); g.save(); g.font = `800 ${gr}px ${schriftArt()}`; const b = g.measureText(text).width + gr * 1.5;
+    const bx = clamp(x, b / 2 + 8, view.x1 - b / 2 - 8), by = vorn ? Math.min(y + 1.28 * s, view.y1 - h / 2 - 4) : Math.max(view.frei + h / 2 + 4, view.oy - ((S.reihen - 1) * K.REIHE + 1.15) * s - h / 2), zu = clamp(a / 0.13, 0, 1), k = 0.6 + 0.4 * zu * (2 - zu), sy = y + (vorn ? 0.62 : -0.74) * s, kante = by + (vorn ? -h / 2 + 2 : h / 2 - 2), fx = clamp(x, bx - b / 2 + gr, bx + b / 2 - gr);
+    g.globalAlpha = Math.min(zu, clamp((BLASE_S - a) / 0.2, 0, 1)); g.translate(x, sy); g.scale(k, k); g.translate(-x, -sy); const form = () => { g.beginPath(); g.roundRect(bx - b / 2, by - h / 2, b, h, h * 0.46); g.moveTo(fx - gr * 0.42, kante); g.lineTo(x, sy); g.lineTo(fx + gr * 0.42, kante); g.closePath(); };
+    g.lineJoin = "round"; g.lineWidth = 3; g.strokeStyle = "rgba(51,39,58,.5)"; form(); g.stroke(); g.fillStyle = "#fffdf6"; g.fill(); g.fillStyle = "#33273a"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, bx, by + gr * 0.05); g.restore();
   }
 
   // ---------------------------------------------------------------------------
@@ -1025,10 +1063,18 @@
   // ---------------------------------------------------------------------------
   // Jede und jeder antwortet mit eigener Stimme.
   function stimme(L, i) { if (L.hund) { ton("gruppenfoto.wuff", { hoehe: L.hund === "baeri" ? 0.8 : 1.3 }, 30); return; } const h = L.baby ? 1.9 : L.kind ? 1.55 : L.lippen ? 1.18 : 0.78; ton("gruppenfoto.he", { hoehe: h * (0.93 + streu(i * 3.1 + L.n.length) * 0.16) }, 30); }
+  // Er schaut doch schon! Warum er sich wegdreht, sagt in jeder Runde nur der erste.
+  function gestoert(S, q, i) {
+    const L = aussehen(S.W, q.wer), A = HALT[i]; if (A) A.huepf = 1; zittern(12);
+    if (q.tut === "quengelt") ton("gruppenfoto.baby", { hoehe: 1 }, 300); else if (L.hund) stimme(L, i); else ton("gruppenfoto.hmpf", { hoehe: (L.kind ? 1.6 : L.lippen ? 1.25 : 0.85) * (0.95 + streu(i * 2.3) * 0.1) }, 60);
+    if (!state.gesagt && !state.stumm && !state.demo && !KLEINLAUT[q.typ]) { state.gesagt = true; state.blase = { q, i, t0: state.zeit }; }
+  }
+  const KLEINLAUT = { baby: 1, hund: 1 };
   function ereignisse(S) {
     if (!S.ereignis.length) return; const l = S.ereignis.slice(); S.ereignis.length = 0;
     for (const e of l) {
-      if (e.art === "tipp") { const A = HALT[e.i], q = S.leute[e.i]; if (A) { A.huepf = 1; } if (q) stimme(aussehen(S.W, q.wer), e.i); zittern(6); }
+      if (e.art === "gestoert") { const q = S.leute[e.i]; if (!q) continue; gestoert(S, q, e.i); }
+      else if (e.art === "tipp") { const A = HALT[e.i], q = S.leute[e.i]; if (A) { A.huepf = 1; } if (q) stimme(aussehen(S.W, q.wer), e.i); zittern(6); }
       else if (e.art === "klick") { state.druck = Math.max(state.druck, 0.12); ton("gruppenfoto.klick"); zittern(14); if (e.gut) { bildGemacht(e); state.blitz = ruhig() ? 0.5 : 0.92; } else state.blitz = ruhig() ? 0.5 : 1; }
       else if (e.art === "gruppe") { if (!state.stumm && view.cssW) { einstellen(S); stand = S; haltungen(S, 0); } }
       else if (e.art === "weg") { const q = S.leute[e.i]; if (q.tut === "quengelt") ton("gruppenfoto.baby", { hoehe: 1 }, 400); else if (q.tut === "spielt") ton("gruppenfoto.tuba", { hoehe: 0.8 + streu(e.i) * 0.6 }, 250); else if (q.tut !== "hinauf") ton("gruppenfoto.weg", { hoehe: q.typ === "kind" ? 1.4 : 1 }, 90); }
@@ -1094,12 +1140,13 @@
   const finger = { id: null, x: 0, y: 0 };
   const allesLos = () => { finger.id = null; };
   const ortIm = (event) => { const r = (feld || host).getBoundingClientRect(); return [event.clientX - r.left, event.clientY - r.top]; };
-  // Was liegt unter dem Finger? Das nächste Gesicht gewinnt, daneben gibt es nicht.
+  // Was liegt unter dem Finger? Das nächste Gesicht gewinnt, daneben gibt es
+  // nicht. Genau zwischen zweien ist eher gemeint, wer nicht schaut.
   function werDa(x, y) {
     const S = state.S, B = view.knopf; if (Math.hypot(x - B.x, y - B.y) < B.r * 1.35) return { art: TU.KLICK, p: 0 }; if (x > view.x1 || y > view.y1) return null;
     const [X, Y] = zuWelt(x, y), s = S.st; let best = 9, wer = null;
     if (s && !s.weg && s.art !== "rakete") { const d = s.art === "vogel" ? laenge(s.x - X, -(S.reihen - 1) * K.REIHE - 1.02 - Y) * 0.8 : s.art === "schaf" ? (Y > -0.7 ? Math.abs(s.x + s.d * 0.3 - X) * 0.45 : 9) : Y > -1.3 ? Math.abs(s.x + s.d * 0.3 - X) * 0.9 : 9; if (d < 0.75) { best = d; wer = { art: TU.STOER, p: 0 }; } }
-    S.leute.forEach((q, i) => { const unten = q.r === 0 ? 2.6 : 0.55, d = laenge(q.x - X, Y < q.y ? Y - q.y : Math.max(0, Y - q.y - unten)); if (d < best) { best = d; wer = { art: TU.TIPP, p: i }; } });
+    S.leute.forEach((q, i) => { const unten = q.r === 0 ? 2.6 : 0.55, m = kern.miene(S, q), d = laenge(q.x - X, Y < q.y ? Y - q.y : Math.max(0, Y - q.y - unten)) * (m === 1 || m === 2 ? 1.15 : 1); if (d < best) { best = d; wer = { art: TU.TIPP, p: i }; } });
     return best < 1.5 ? wer : null;
   }
   function fingerAn(id, x, y) { finger.id = id; finger.x = x; finger.y = y; const w = werDa(x, y); if (!w) return; if (w.art === TU.KLICK) state.druck = 0.12; handle(w.art, w.p); }
@@ -1198,7 +1245,7 @@
   }
   function startRun() {
     clearStep(); stopLoop(); kulissenAus(); shell.closeOverlay(); zufall.neu(); shell.setPhase("intro"); state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
-    Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, ms: 0, halt: 0, ruck: 0, blitz: 0, druck: 0, zugNr: 0, zugVor: null, stumm: false });
+    Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, ms: 0, halt: 0, ruck: 0, blitz: 0, druck: 0, zugNr: 0, zugVor: null, stumm: false, gesagt: false, blase: null });
     state.neuling = (Number(store.read()?.runs) || 0) < NEULING; if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {}); allesLos(); shell.setCount(0); gegner?.runde(); shell.clear();
     promptEl = shell.el("p", "cm-prompt gfo-prompt", PROMPT); shell.play.append(promptEl, buildPlatz()); view.cssW = 0; messen(); anfang(state.S);
     last = performance.now(); frame = window.requestAnimationFrame(loop);
@@ -1208,7 +1255,7 @@
     const weiter = (now) => { if (!zahlEl.isConnected) return; const k = Math.min(1, (now - start) / dauer); zahlEl.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) window.requestAnimationFrame(weiter); }; window.requestAnimationFrame(weiter);
   }
   // Der Satz vor dem Start: die ganze Regel.
-  const PROMPT = "Tipp an, wer nicht schaut, und drück ab, wenn alle in die Kamera sehen. Lachen alle, zählt das Foto dreifach. Beeil dich: Es kommt Regen.";
+  const PROMPT = "Tipp nur an, wer nicht schaut – die anderen sind sonst beleidigt. Drück ab, wenn alle in die Kamera sehen. Lachen alle, zählt das Foto dreifach. Aber es kommt Regen.";
   // Woran es lag: derselbe Satz, der unter dem Foto steht.
   const grundText = (S) => (S.grund === "regen" ? "Es begann zu regnen" : S.grund && S.grund !== "zeit" ? satzVon(S) : "");
   function finish() {
@@ -1236,8 +1283,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "groupPhoto", fassung: "z1", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "groupPhoto", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "groupPhoto", fassung: "z2", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "groupPhoto", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null; }
   startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });

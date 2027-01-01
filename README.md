@@ -12470,6 +12470,19 @@ Sehen alle in die Kamera, steht sofort die nächste Gruppe da. Schaut einer
 nicht, ist die Runde aus, und das Foto füllt das Bild, zeigt ihn und nennt ihn:
 «Tante Edith hatte die Augen zu». Derselbe Satz steht auf der Tafel.
 
+- **Wer schon schaut, will nicht angetippt werden:** Er ist beleidigt,
+  verschränkt die Arme und dreht sich weg; der Erste in jeder Runde sagt dazu
+  «Ich schaue ja schon!». Eine Tante setzt den Hut wieder auf, das Baby weint,
+  der Hund sucht die Wurst. Nur wer sichtbar bald genug hat oder gleich niest,
+  nimmt sich auf einen Tipp hin noch einmal zusammen. Ein Doppeltipp (innert
+  0,35 s, `DOPPELT`) zählt als einer. Ein weiterer Tipp holt ihn zurück.
+- **Ein paar schauen von Anfang an** (`schonBrav`): auf dem ersten Foto niemand,
+  auf dem zweiten und dritten einer, danach ein Viertel bis drei Viertel der
+  Gruppe. Man muss also hinsehen. Vorher schaute anfangs kaum jemand, und wer
+  blind alle antippte und abdrückte, holte bei 150 ms je Tipp gut 1000 Punkte,
+  mehr als ein fast fehlerloser Spieler. Jetzt gelingt so nur noch das erste
+  Foto. Auch zuerst blind alle anzutippen und dann die Beleidigten
+  zurückzuholen bringt weniger als hinzuschauen.
 - **Punkte:** Jeder Kopf zählt einen Punkt. Lachen im selben Augenblick alle,
   zählt jeder drei. Darum lohnt sich die Reihenfolge: Das Brautpaar hält neun
   Sekunden still, ein Gast sieben, ein Kind knapp vier, das Baby zwei und der
@@ -12489,14 +12502,16 @@ nicht, ist die Runde aus, und das Foto füllt das Bild, zeigt ihn und nennt ihn:
 - **Sieben Orte**, je drei Fotos: Kirche, Garten, See, Alp, Rebberg, Dorf, Nacht.
 - **Schwieriger** wird es, weil alle immer kürzer still halten (`haltMal`) und
   ein Foto immer weniger Vorsprung gibt (`vorsprung`).
-- **Tippen:** Das nächste Gesicht gewinnt, daneben gibt es nicht. Auch bei 320 px
+- **Tippen:** Das nächste Gesicht gewinnt, daneben gibt es nicht; zwischen zweien
+  ist eher gemeint, wer nicht schaut. Auch bei 320 px
   Breite liegen zwei Gesichter nie näher als 44 px beisammen. Nach jedem Foto ist
   der Auslöser zwei Drittel einer Sekunde gesperrt (der Hebel zieht den Film
   weiter), damit ein Doppeldruck nicht die nächste Gruppe trifft.
 - **Aufzeichnung:** Züge TIPP (p ist der Platz in der Gruppe), KLICK und STOER.
-- **Lernkurve** (Median des Piloten): Neuling 48 s und 112 Punkte, geübt 62 s und
-  237, Könner 104 s und 541, fast fehlerlos 130 s und 980. Alle der Reihe nach
-  antippen und abdrücken, ohne hinzusehen, bringt 63.
+  Fassung z2 seit den Beleidigten; ältere Läufe lassen sich nicht mehr ansehen.
+- **Lernkurve** (Median des Piloten): Neuling 63 s und 137 Punkte, geübt 83 s und
+  309, Könner 108 s und 576, fast fehlerlos 148 s und 1248. Alle antippen und
+  abdrücken, ohne hinzusehen, bringt 2, mit Warten aufs Lachen 6.
 - **Bild:** Alles ist gezeichnet. Köpfe und Körper sind kleine Bilder, die nur
   neu gemalt werden, wenn sich die Haltung ändert (`kopfBild`, `koerperBild`);
   der Hintergrund wird je Ort einmal klein gemalt und weich vergrössert, darum

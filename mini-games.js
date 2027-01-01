@@ -1094,7 +1094,7 @@
     snowFight: { fassung: "z1" },
     // Gruppenfoto: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // gruppenfoto.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
-    groupPhoto: { fassung: "z1" },
+    groupPhoto: { fassung: "z2" },
     // Kofferraum: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // kofferraum.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     carTrunk: { fassung: "z1" },
