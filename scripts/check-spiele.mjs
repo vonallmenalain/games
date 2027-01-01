@@ -39676,7 +39676,7 @@ try {
       ["schwarzes-loch", "LernappSchwarzesLoch", 14, "st.S.g === 0"], ["trychler", "LernappTrychler", 25, "!st.ort"], ["tunnelflug-2", "LernappTunnelflug2", 18, "st.S.ai === 0"],
       ["rundlauf", "LernappRundlauf", 12, "true"],
       ["laserpunkt", "LernappLaserpunkt", 12, "st.S.nr === 0 && st.S.spruenge === 0"],
-      ["kreisel", "LernappKreisel", 12, "true"],
+      ["kreisel", "LernappKreisel", 24, "st.S.rein === 0 && st.S.offen.filter(Boolean).length === 1"],
       ["schneeballschlacht", "LernappSchneeballschlacht", 14, "st.S.platz === 0 && st.S.punkte === 0"],
       ["gruppenfoto", "LernappGruppenfoto", 20, "st.S.nr === 1"],
       ["hochwasser", "LernappHochwasser", 12, "true"],
@@ -40108,15 +40108,97 @@ try {
   // Laserpunkt: Ende.
 
   // --- 4g135. Kreisel ----
-  // PLATZHALTER: was das Spiel ausmacht und was hier geprüft wird.
+  // Ein Tipp lässt das vorderste Fahrzeug in den Kreisverkehr; es zählt so viel,
+  // wie gerade kreisen. Geprüft: die Regeln einzeln am Kern (Punkte, Vortritt,
+  // Schlange, voller Kreisel, Krankenwagen, Hochzeit, Einfahrten, Wetter), dass
+  // im Kreis nie zwei ineinanderfahren, und die Hand: Finger, Maus und Tasten.
   {
-    await kernSpiel({
+    const { kern, rein } = await kernSpiel({
       pfad: "kreisel", name: "Kreisel", id: "roundabout", global: "LernappKreisel", vor: "ksl", art: "z", fassung: "z1",
       // Sekunden (Median) von bis, je Güte des Piloten
-      kurve: { neuling: [1, 200], geuebt: [1, 300], koenner: [1, 400] },
-      // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
-      blind: { nichts: () => () => [] }, blindAnteil: 1,
+      kurve: { neuling: [22, 52], geuebt: [50, 100], koenner: [100, 165] },
+      // Ohne Plan: gar nicht, im Takt, doppelt, irgendwann, irgendwo – die Einfahrten reihum
+      blind: {
+        nichts: () => () => [],
+        imTakt: () => { let i = 0; return (S) => (S.tick % 210 === 30 ? [{ art: 1, p: (i += 1) % 4 }, { art: 1, p: (i + 1) % 4 }] : []); },
+        schnell: () => (S) => (S.tick % 73 === 10 ? [0, 1, 2, 3].map((p) => ({ art: 1, p })).filter((e) => S.offen[e.p]).slice(0, 1) : []),
+        reihum: () => { let i = 0; return (S) => { if (S.tick % 150 !== 20) return []; do i = (i + 1) % 4; while (!S.offen[i]); return [{ art: 1, p: i }]; }; },
+        irgendwann: (nr, k) => { const z = k.wuerfel(nr * 31); return (S) => { if (z() > 1 / 140) return []; const l = [0, 1, 2, 3].filter((e) => S.offen[e]); return [{ art: 1, p: l[Math.floor(z() * l.length)] }]; }; },
+      }, blindAnteil: 0.6, laeufe: 25, saat: 51,
     });
+    const { K, TU, HZ, ARTEN } = kern;
+    // Ein Lauf ohne Nachschub. rein(S, art, e): eines, das schon ganz im Kreis ist, weit genug vor oder nach der Einfahrt.
+    const leer = () => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))); S.f = []; S.dazu = [1e9, 1e9, 1e9, 1e9]; S.premiere = 0; return S; };
+    const warte = (S, art, e = 0, s = 0) => { const v = kern.neu(S, e, art); v.s = v.ps = s; v.v = 0; return v; };
+    const kreist = (S, art, e, s, m = 7) => { const v = kern.neu(S, e, art); v.ph = 2; v.m = m; v.weg = kern.wegZu(m); v.s = v.ps = s; v.v = 2; v.da2 = 1e9; return v; };
+    const lauf = (S, n) => { const l = []; for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S); S.dazu = [1e9, 1e9, 1e9, 1e9]; l.push(...S.ereignis); S.ereignis.length = 0; } return l; };
+    // Eins, zwei, drei: Jedes zählt so viel, wie dann kreisen.
+    { const S = leer(); for (let i = 0; i < 3; i += 1) warte(S, "auto", 0, -i * 1.2); for (const v of S.f) { v.m = 7; v.weg = kern.wegZu(7); } const l = []; for (let i = 0; i < 3; i += 1) { kern.tu(S, TU.LOS, 0); l.push(...lauf(S, 60)); }
+      const n = l.filter((e) => e.art === "drin").map((e) => e.n); pruefe(JSON.stringify(n) === "[1,2,3]" && S.punkte === 6 && S.drin === 3, `Kreisel: Ein Fahrzeug zählt nicht so viel, wie gerade kreisen: ${JSON.stringify({ n, punkte: S.punkte, drin: S.drin })}`); }
+    // Der Tipp wirkt sofort, und wo zu ist oder niemand steht, geschieht nichts.
+    { const S = leer(), v = warte(S, "auto"); const zu = [1, 2, 3, 4, -1].map((p) => kern.tu(S, TU.LOS, p)); const ja = kern.tu(S, TU.LOS, 0); lauf(S, 6); const weg = v.s; const nochmal = kern.tu(S, TU.LOS, 0);
+      pruefe(!zu.some(Boolean) && ja && !nochmal && weg > 0.08 && !S.aus && S.punkte === 0, `Kreisel: Das Auto fährt nicht sofort an, oder ein Tipp ins Leere bewirkt etwas: ${JSON.stringify({ zu, ja, nochmal, weg })}`); }
+    // Vortritt: Wer jemandem vor die Nase fährt, verursacht den Unfall – und die Tafel nennt den anderen.
+    { const unfaelle = []; let gut = 0; for (const meins of ["laster", "auto"]) for (const art of ["traktor", "post", "auto", "kuehe"]) for (let s = 12; s < 23; s += 0.2) { const S = leer(); warte(S, meins); kreist(S, art, 0, s); kern.tu(S, TU.LOS, 0); lauf(S, 200); if (S.aus) unfaelle.push([S.grund, S.unfall.was === meins, S.unfall.womit === art]); else gut += 1; }
+      pruefe(unfaelle.length >= 40 && gut >= 200 && unfaelle.every(([g, was, w]) => (g === "rein" || g === "auf") && was && w) && ["rein", "auf"].every((g) => unfaelle.some((u) => u[0] === g)), `Kreisel: Wer jemandem den Vortritt nimmt, stösst nicht mit ihm zusammen: ${JSON.stringify(unfaelle.slice(0, 12))}`); }
+    // Die Schlange: Ohne Tipp ist nach 12 bis 25 Sekunden Schluss, ohne einen Punkt.
+    { const S = rein(5, () => []), s = S.tick / HZ; pruefe(S.grund === "schlange" && s > 12 && s < 25 && S.punkte === 0 && S.unfall?.e === 0, `Kreisel: Wer nur wartet, verliert nicht an der Schlange: ${JSON.stringify([S.grund, s, S.punkte])}`); }
+    // Voll: fünfmal so viel, alle fahren hinaus, und danach braucht es eines mehr. Gleich noch einmal voll geht nicht.
+    { const S = leer(), soll = S.soll; for (let i = 0; i < soll - 1; i += 1) kreist(S, "toeffli", 0, 3.2 + i * 1.75); warte(S, "toeffli"); kern.tu(S, TU.LOS, 0); const l = lauf(S, 50), v = l.find((e) => e.art === "voll"), teile = { ...S.teile }, neuSoll = S.soll; lauf(S, 420);
+      pruefe(v && v.n === soll && v.punkte === K.BONUS * soll && teile.voll === v.punkte && teile.fahrt === soll && neuSoll === K.ZIEL[1] && S.voll === 1 && S.drin === 0 && !S.aus, `Kreisel: Der volle Kreisel zählt nicht, oder er leert sich danach nicht: ${JSON.stringify({ v, teile, neuSoll, drin: S.drin, grund: S.grund })}`); }
+    // Der Krankenwagen: rasch hinein gibt 20 dazu, zu spät nichts – aber auch keine Strafe.
+    { const fahrt = (n) => { const S = leer(); warte(S, "rettung"); lauf(S, n); kern.tu(S, TU.LOS, 0); const l = lauf(S, 90); return [S.punkte, l.some((e) => e.art === "gerettet"), S.aus]; }, rasch = fahrt(60), spaet = fahrt(K.RETTUNG_S + 20);
+      pruefe(JSON.stringify(rasch) === JSON.stringify([1 + K.RETTUNG, true, false]) && JSON.stringify(spaet) === "[1,false,false]", `Kreisel: Der Krankenwagen zählt nicht, wie er soll: ${JSON.stringify({ rasch, spaet })}`); }
+    // Die Hochzeit: ein Tipp, drei Wagen.
+    { const S = leer(), b = warte(S, "braut"); b.zug = b.nr; for (let i = 1; i < 3; i += 1) { const u = warte(S, "gast", 0, -i * 1.25); u.zug = b.nr; } kern.tu(S, TU.LOS, 0); const l = lauf(S, 200).filter((e) => e.art === "drin"); pruefe(l.length === 3 && S.punkte === 6, `Kreisel: Die Hochzeit fährt nicht mit einem Tipp zu dritt hinein: ${JSON.stringify(l)}`); }
+    // Die Einfahrten gehen der Reihe nach auf, jede vier Sekunden vorher angesagt.
+    { const P = kern.pilotNeu({ guete: "perfekt", saat: 3 }), S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3 * 7919))), auf = [], bau = [], wetter = new Set(), arten = new Set(); let nah = 9, ab = "";
+      while (!S.aus && S.tick < 20000) { for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); kern.schritt(S); for (const e of S.ereignis) { if (e.art === "offen") auf.push([e.e, S.tick / HZ]); if (e.art === "bau") bau.push([e.e, S.tick / HZ + K.BAU]); if (e.art === "wetter") wetter.add(e.was); if (e.art === "kommt") arten.add(e.was); } S.ereignis.length = 0;
+        // Im Kreis bleibt immer Abstand: die Scheiben zweier Fahrzeuge berühren sich nie.
+        if (S.tick % 6 === 0) { const R = S.f.filter((v) => v.ph === 2).map((v) => [v, ARTEN[v.art].kreise.map((k) => [...kern.ort(v, v.s - k)]), ARTEN[v.art].r]); for (let i = 0; i < R.length; i += 1) for (let j = i + 1; j < R.length; j += 1) for (const a of R[i][1]) for (const b of R[j][1]) { const d = kern.laenge(a[0] - b[0], a[1] - b[1]) - R[i][2] - R[j][2]; if (d < nah) { nah = d; ab = `${R[i][0].art} ${R[j][0].art} ${S.tick}`; } } } }
+      pruefe(JSON.stringify(auf) === JSON.stringify(bau) && JSON.stringify(auf) === JSON.stringify([1, 2, 3].map((i) => [K.FOLGE[i], K.AUF[i]])), `Kreisel: Die Einfahrten gehen nicht der Reihe nach und angesagt auf: ${JSON.stringify({ auf, bau })}`);
+      pruefe(nah > 0, `Kreisel: Im Kreis fahren zwei ineinander: ${nah.toFixed(3)} (${ab})`);
+      pruefe(["regen", "abend", "nacht"].every((w) => wetter.has(w)) && arten.size >= 9, `Kreisel: Unterwegs kommt zu wenig dazu: ${JSON.stringify([[...wetter], [...arten]])}`);
+      pruefe(S.aus && S.teile.fahrt + S.teile.voll + S.teile.rettung === S.punkte && S.voll >= 2, `Kreisel: Auch der beste Pilot kommt nie ans Ende, oder die Teile geben nicht die Punkte: ${JSON.stringify([S.tick, S.punkte, S.teile])}`); }
+    // Bei Regen und Schnee wird der Bremsweg länger.
+    { const weg = Object.fromEntries(kern.WETTER.map((w) => [w[1], w[2]])); pruefe(weg.regen < weg.morgen * 0.8 && weg.schnee < weg.regen, `Kreisel: Auf nasser und verschneiter Strasse bremst man gleich gut wie im Trockenen: ${JSON.stringify(weg)}`); }
+
+    // Die Hand: Finger, Maus und Tasten
+    for (const [width, height, finger] of [[320, 568, true], [844, 390, true], [1280, 800, false]]) {
+      const { kontext, seite } = await neueSeite({ width, height }, { handy: finger });
+      await seite.goto(`${BASIS}/kreisel`, { waitUntil: "load" });
+      await seite.waitForFunction(() => window.LernappKreisel?.bereit?.(), null, { timeout: 30000 });
+      const tipp = (x, y) => (finger ? seite.touchscreen.tap(x, y) : seite.mouse.click(x, y)), wo = `Kreisel (${width} × ${height})`;
+      // Was zählt, ist frei: der Ring und alle vier Fussgängerstreifen unter der Leiste und im Bild, die Autos gross genug
+      const bild = await seite.evaluate(() => { const G = window.LernappKreisel, v = G.view, l = [0, 1, 2, 3].flatMap((e) => [0, 1].map((k) => G.fahrOrt({ e, m: 0, weg: 9, ph: 0 }, -G.K.ZEBRA - k * G.K.ZEBRA_B))).map(([x, y]) => G.ort2(x, y)); return { links: Math.min(...l.map((p) => p[0])), rechts: v.cssW - Math.max(...l.map((p) => p[0])), oben: Math.min(...l.map((p) => p[1])) - v.oben, unten: v.cssH - Math.max(...l.map((p) => p[1])), s: v.s }; });
+      pruefe(bild.links >= 4 && bild.rechts >= 4 && bild.oben >= 4 && bild.unten >= 4 && bild.s >= 28, `${wo}: Ein Fussgängerstreifen liegt nicht frei im Bild, oder alles ist zu klein: ${JSON.stringify(bild)}`);
+      const stand = () => seite.evaluate(() => { const G = window.LernappKreisel, S = G.state.S; return { phase: G.state.phase, los: [0, 1, 2, 3].map((e) => S.f.filter((v) => v.e === e && v.ph > 0).length) }; });
+      // Solange nur eine Einfahrt offen ist, gilt jeder Tipp – auch der allererste, und ganz woanders. Gefahren wird sofort.
+      await tipp(width * 0.3, height * 0.6); await seite.waitForTimeout(60); const a = await stand();
+      pruefe(a.phase === "spiel" && a.los[0] <= 1, `${wo}: Der erste Tipp beginnt die Runde nicht: ${JSON.stringify(a)}`);
+      await seite.evaluate(() => { const G = window.LernappKreisel; G.stopLoop(); for (let i = 0; i < 90; i += 1) G.takt(1 / 60); });
+      const b0 = await stand(); await tipp(width * 0.25, height * 0.55); const b1 = await stand();
+      pruefe(b1.los[0] === b0.los[0] + 1, `${wo}: Mit einer Einfahrt gilt nicht jeder Tipp: ${JSON.stringify([b0, b1])}`);
+      // Alle vier offen: Das Viertel des Bildes zählt; am Computer auch Q, W, A, S.
+      const alle = () => seite.evaluate(() => { const S = window.LernappKreisel.state.S, k = window.LernappKreisel.kern; S.f = []; S.offen = [true, true, true, true]; for (let e = 0; e < 4; e += 1) { const v = k.neu(S, e, "auto"); v.s = v.ps = 0; v.v = 0; } });
+      const ecken = [[0.8, 0.8], [0.8, 0.3], [0.2, 0.3], [0.2, 0.8]], getippt = [], taste = [];
+      for (const [x, y] of ecken) { await alle(); await tipp(width * x, height * y); getippt.push((await stand()).los.join("")); }
+      for (const t of ["KeyS", "KeyW", "KeyQ", "KeyA"]) { await alle(); await seite.keyboard.press(t); taste.push((await stand()).los.join("")); }
+      const richtig = "1000 0100 0010 0001"; pruefe(getippt.join(" ") === richtig && taste.join(" ") === richtig, `${wo}: Es fährt nicht dort los, wo getippt wird: ${JSON.stringify({ getippt, taste })}`);
+      // Ist die Einfahrt im getippten Viertel noch zu, gilt die andere derselben Hälfte.
+      const zwei = []; for (const [x, y] of ecken) { await alle(); await seite.evaluate(() => { window.LernappKreisel.state.S.offen = [true, false, true, false]; }); await tipp(width * x, height * y); zwei.push((await stand()).los.join("")); }
+      pruefe(zwei.join(" ") === (width > height ? "1000 1000 0010 0010" : "1000 0010 0010 1000"), `${wo}: Mit zwei Einfahrten gilt nicht die nächste: ${JSON.stringify(zwei)}`);
+      // Die Leertaste genügt, solange nur eine offen ist.
+      await alle(); await seite.evaluate(() => { window.LernappKreisel.state.S.offen = [true, false, false, false]; }); await seite.keyboard.press("Space"); const leertaste = (await stand()).los.join(""); pruefe(leertaste === "1000", `${wo}: Mit einer Einfahrt genügt die Leertaste nicht: ${leertaste}`);
+      // Der Unfall: Die Tafel nennt das Fahrzeug, das Vortritt hatte; danach geht es mit «Nochmal» von vorn los.
+      if (finger && width < height) {
+        await seite.evaluate(() => { const G = window.LernappKreisel, S = G.state.S, k = G.kern; S.f = []; S.offen = [true, false, false, false]; const t = k.neu(S, 0, "traktor"); Object.assign(t, { ph: 2, m: 7, weg: k.wegZu(7), s: 19.3, ps: 19.3, v: 1.8 }); const v = k.neu(S, 0, "auto"); v.s = v.ps = 0; v.v = 0; });
+        await tipp(width * 0.7, height * 0.8); await seite.evaluate(() => { const G = window.LernappKreisel; for (let i = 0; i < 200 && !G.state.endet; i += 1) G.takt(1 / 60); });
+        await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {}); const text = await seite.evaluate(() => document.querySelector(".cm-panel")?.innerText || "");
+        pruefe(/Ein Traktor (hatte Vortritt|konnte nicht mehr bremsen)/.test(text), `${wo}: Die Tafel sagt nicht, woran es lag: ${JSON.stringify(text)}`);
+      }
+      await kontext.close();
+    }
   }
   // Kreisel: Ende.
 

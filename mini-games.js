@@ -560,7 +560,7 @@
     // Laserpunkt: Der Finger führt den roten Punkt, beim Loslassen springt die Katze hin und fegt alles vom Regal, was
     // auf der Linie steht. Ein Sprung macht einmal Lärm, egal wie viel fällt; nebenan laufen die Schafe aus dem Traum.
     laserCat: 9,
-    // Kreisel: PLATZHALTER roundabout
+    // Kreisel: ein Tipp, ein Auto; je voller der Kreisverkehr, desto mehr zählt jedes – seit 1.1.2027 dabei
     roundabout: 9,
     // Schneeballschlacht: im Stehen werfen, hinter der Mauer ducken und formen – seit 1.1.2027 dabei
     snowFight: 9,
