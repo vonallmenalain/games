@@ -276,6 +276,7 @@ const CORE_ASSETS = [
   "./reitplatz-spiel.js?v=2027-01-01-3",
   "./reitplatz-abenteuer.js?v=2027-01-01-3",
   "./reitplatz-weite.js?v=2027-01-01-3",
+  "./reitplatz-alltag.js?v=2027-01-01-3",
   "./reitplatz-stuben.js?v=2027-01-01-3",
   "./reitplatz-haus.js?v=2027-01-01-3",
   "./reitplatzferien.js?v=2027-01-01-3",
@@ -2620,6 +2621,7 @@ const GROSSE_DATEIEN = {
     "ordner": "/bilder/reitplatzferien/",
     "stand": "?v=2",
     "dateien": [
+      "./bilder/reitplatzferien/a-alltag.webp",
       "./bilder/reitplatzferien/a-boese.webp",
       "./bilder/reitplatzferien/a-fern.webp",
       "./bilder/reitplatzferien/a-haus.webp",

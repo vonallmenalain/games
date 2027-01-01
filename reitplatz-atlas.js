@@ -1,5 +1,5 @@
 /* Erzeugt beim Zuschneiden der Bogen: wo jedes Bild liegt – [Blatt, x, y, Breite, Höhe]. */
-window.ReitplatzAtlas = {"blatt":[["a-puppe",2048,1872],["a-kinder",2048,1720],["a-natur",2048,1936],["a-haus",2048,1976],["a-leute",2048,2000],["a-schatz",2048,1824],["a-boese",2048,1688],["a-fern",2048,1992],["a-sachen",2048,1344]],
+window.ReitplatzAtlas = {"blatt":[["a-puppe",2048,1872],["a-kinder",2048,1720],["a-natur",2048,1936],["a-haus",2048,1976],["a-leute",2048,2000],["a-schatz",2048,1824],["a-boese",2048,1688],["a-fern",2048,1992],["a-sachen",2048,1344],["a-alltag",1024,512]],
 "plan":{"koerper":[0,3,3,699,592],
 "mhn":[0,708,3,453,489],
 "fluegel":[0,1167,3,424,437],
@@ -223,5 +223,13 @@ window.ReitplatzAtlas = {"blatt":[["a-puppe",2048,1872],["a-kinder",2048,1720],[
 "e-pilz":[8,1090,1140,183,199],
 "e-apfel":[8,1535,1139,161,195],
 "e-kaese":[8,1279,1141,180,168],
-"e-fisch":[8,685,1144,223,154]}};
+"e-fisch":[8,685,1144,223,154],
+"strick":[9,3,3,189,290],
+"halfter":[9,198,3,198,264],
+"glitzersack":[9,402,3,224,236],
+"schaufel":[9,632,3,220,210],
+"m-nebel":[9,3,299,206,206],
+"m-faehrte":[9,215,299,206,206],
+"m-punkte":[9,427,299,206,206],
+"glitzerhaufen":[9,639,299,303,150]}};
 window.ReitplatzAtlas.zeichen = {"einhorn":[2,2,260,260],"zwei":[266,2,260,248],"z-glocke":[530,2,160,190],"z-tablet":[694,2,142,190],"z-kiste":[840,2,187,190],"z-pinsel":[2,266,189,190],"z-kleid":[195,266,141,190],"z-eis":[340,266,167,190],"z-pflanzen":[511,266,181,190],"z-wasser":[696,266,190,190],"z-sonne":[890,266,190,190],"z-herbst":[2,460,184,190],"hufeisen":[190,460,153,190],"schwert":[347,460,185,190],"z-fruehling":[536,460,190,189],"messer":[730,460,190,188],"z-spirale":[924,460,190,186],"z-fluegel":[2,654,190,183],"z-gewitter":[196,654,190,182],"z-bett":[390,654,190,175],"z-regen":[584,654,190,172],"z-telefon":[778,654,190,167],"z-kamera":[972,654,190,159],"z-krone":[2,841,190,153],"z-stecher":[196,841,190,146],"z-regenbogen":[390,841,190,125]};

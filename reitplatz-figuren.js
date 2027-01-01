@@ -80,6 +80,31 @@
     B.ton(null);
   }
 
+  /* Der Führstrick: rosa und crème gedreht. pt sind Punkte [x, y, …] */
+  function strick(B, pt, breite) {
+    B.ton("#8e3560", 0.5); B.band(pt.map((v, i) => (i % 2 ? v + breite * 0.28 : v)), breite);
+    B.ton("#e76aa0"); B.band(pt, breite);
+    B.ton("#fff0dc");
+    let rest = breite * 0.5;
+    for (let i = 2; i < pt.length; i += 2) {
+      const ax = pt[i - 2], ay = pt[i - 1], dx = pt[i] - ax, dy = pt[i + 1] - ay, l = Math.hypot(dx, dy) || 1, ux = dx / l, uy = dy / l, b = breite * 0.46;
+      for (; rest < l; rest += breite * 1.15) { const x = ax + ux * rest, y = ay + uy * rest; B.band([x - ux * b * 0.7 - uy * b, y - uy * b * 0.7 + ux * b, x + ux * b * 0.7 + uy * b, y + uy * b * 0.7 - ux * b], breite * 0.5); }
+      rest -= l;
+    }
+    B.ton(null);
+  }
+  /* Halfter aus rosa Papier; hält niemand den Strick, hängt er über dem Hals */
+  function halfter(B, f) {
+    if (!f.zaum) {
+      const riemen = (pt, b = 20) => { B.ton("#a33566"); B.band(pt.map((v, i) => (i % 2 ? v + 4 : v)), b); B.ton("#f07aae"); B.band(pt, b - 3); B.ton("#ffd3e4", 0.7); B.band(pt.map((v, i) => (i % 2 ? v - 4 : v)), 2.5); };
+      riemen([700, 200, 712, 262, 748, 326, 800, 372, 838, 396]);
+      riemen([904, 340, 888, 362, 862, 388, 838, 402, 824, 432]);
+      for (const [x, y, g] of [[838, 400, 42], [702, 204, 28], [904, 342, 22]]) { B.ton("#b8791e"); B.bild("~ring", x, y + 2, g, 0.5, 0.5); B.ton("#ffd34e"); B.bild("~ring", x, y, g, 0.5, 0.5); }
+    }
+    if (f.strick === 1) strick(B, [838, 412, 822, 486, 776, 548, 716, 572, 654, 548, 610, 486, 590, 410], 22);
+    B.ton(null);
+  }
+
   /* Das Einhorn. o: { dir, gang (Schrittphase), tempo 0..2, luft 0..1, flug 0..1, horn 0..1, beuge 0..1, zeit, reiterin, … } */
   function einhorn(B, f, x, y, z, s, o) {
     const dir = o.dir === undefined ? 1 : o.dir;
@@ -133,6 +158,7 @@
     B.keineHaare();
     if (f.sattel) { B.ton(null); B.bild("sattel", 440, 452, 300, 0.5, 0.14, -1, -0.02); }
     if (f.zaum) zaumzeug(B, Boolean(o.reiterin));
+    if (f.strick) halfter(B, f); // 1: Strick über dem Hals, 2: jemand führt
     if (o.reiterin && !o.reiterinHinten) reiterin(B, o.reiterin, o, zeit, g, t);
     // naher Flügel
     if (fluegel > 0.02) {
@@ -253,5 +279,5 @@
   }
 
   R.mischeFarbe = (a, b, t) => { const p = R.farbe(a), q = R.farbe(b); return [0, 1, 2].map((i) => Math.round(p[i] + (q[i] - p[i]) * t)); };
-  Object.assign(R, { KINDER, KIND, BOGEN, einhorn, maedchen, kopfAllein: kopf });
+  Object.assign(R, { KINDER, KIND, BOGEN, strick, einhorn, maedchen, kopfAllein: kopf });
 })();

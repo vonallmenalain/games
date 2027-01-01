@@ -19717,13 +19717,16 @@ body[data-page="reitplatzferien"] { padding: 0; overflow: hidden; background: #3
 .rpf-taten { position: absolute; bottom: calc(var(--safe-bottom) + var(--rand) + 4px); display: grid; grid-template-columns: auto auto; align-items: end; justify-items: center; gap: clamp(8px, 2vmin, 16px); }
 .rpf-taten.ist-rechts { right: calc(var(--safe-right) + var(--rand) + 4px); }
 .rpf-taten.ist-links { left: calc(var(--safe-left) + var(--rand) + 4px); direction: rtl; }
+.rpf-hud.ist-stube .rpf-taten { bottom: calc(var(--safe-bottom) + var(--rand) + 4px + var(--leiste, 0px)); }
 .rpf .rpf-tat { position: relative; display: grid; place-items: center; width: var(--tat); height: var(--tat); padding: calc(var(--tat) * 0.1); border-radius: 50%; background: var(--papier); border: 4px solid #fff; box-shadow: 0 5px 0 rgba(74, 53, 80, 0.28), 0 10px 20px rgba(40, 20, 60, 0.32); touch-action: none; transition: transform 0.08s; }
 .rpf .rpf-tat.ist-unten { transform: translateY(4px) scale(0.95); box-shadow: 0 1px 0 rgba(74, 53, 80, 0.28), 0 4px 10px rgba(40, 20, 60, 0.32); }
-.rpf .rpf-magie { grid-column: 2; grid-row: 2; width: calc(var(--tat) * 1.16); height: calc(var(--tat) * 1.16); background: radial-gradient(circle at 40% 32%, #fff, color-mix(in srgb, var(--farbe) 34%, #fff)); }
+.rpf .rpf-magie { grid-column: 2; grid-row: 3; width: calc(var(--tat) * 1.16); height: calc(var(--tat) * 1.16); background: radial-gradient(circle at 40% 32%, #fff, color-mix(in srgb, var(--farbe) 34%, #fff)); }
 .rpf .rpf-magie.ist-stumm { filter: grayscale(1) brightness(0.8); }
-.rpf .rpf-sprung { grid-column: 1; grid-row: 2; background: #e3f3fb; }
-.rpf .rpf-ab { grid-column: 2; grid-row: 1; width: calc(var(--tat) * 0.8); height: calc(var(--tat) * 0.8); padding: 9px; background: conic-gradient(#f0564f, #f79a3c, #f8d648, #6cc76a, #4aa6e0, #9a6ad0, #f0564f); }
-.rpf .rpf-spirale { grid-column: 1; grid-row: 1; width: calc(var(--tat) * 0.8); height: calc(var(--tat) * 0.8); background: #eee2ff; }
+.rpf .rpf-sprung { grid-column: 1; grid-row: 3; background: #e3f3fb; }
+.rpf .rpf-ab { grid-column: 2; grid-row: 2; width: calc(var(--tat) * 0.8); height: calc(var(--tat) * 0.8); padding: 9px; background: conic-gradient(#f0564f, #f79a3c, #f8d648, #6cc76a, #4aa6e0, #9a6ad0, #f0564f); }
+.rpf .rpf-spirale { grid-column: 1; grid-row: 2; width: calc(var(--tat) * 0.8); height: calc(var(--tat) * 0.8); background: #eee2ff; }
+.rpf .rpf-strick { grid-column: 2; grid-row: 1; width: calc(var(--tat) * 0.8); height: calc(var(--tat) * 0.8); background: #ffe3ef; }
+.rpf .rpf-strick.ist-an { background: #ffb3d1; box-shadow: 0 0 0 5px #ff7fb0, 0 5px 0 rgba(74, 53, 80, 0.28), 0 10px 20px rgba(40, 20, 60, 0.32); }
 .rpf-tat .rpf-foto { border-radius: 50%; }
 .rpf-abpferd { display: block; width: 100%; height: 100%; padding: 10%; border-radius: 50%; background: var(--papier); }
 .rpf-stock { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity 0.15s; }

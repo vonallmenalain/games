@@ -184,11 +184,13 @@
       q.sprung = el("button", "rpf-tat rpf-sprung", null, { "aria-label": "Springen und fliegen" });
       q.ab = el("button", "rpf-tat rpf-ab", null, { "aria-label": "Absteigen und aufsteigen" });
       q.spirale = el("button", "rpf-tat rpf-spirale", zeichen("z-spirale"), { "aria-label": "Aufheben" });
+      q.strick = el("button", "rpf-tat rpf-strick", null, { "aria-label": "Führstrick in die Hand nehmen oder loslassen" });
       druck(q.magie, () => { stopPuls("magie"); if (h()) { h().halt = true; W.zaubere(h()); } }, () => { if (h()) h().halt = false; });
       druck(q.sprung, () => { stopPuls("sprung"); if (!h()) return; h().taste.sprung = true; W.springe(h()); }, () => { if (h()) h().taste.sprung = false; });
       druck(q.ab, () => { stopPuls("ab"); if (h()) { W.steigAbAuf(h()); R.hudNeu(); } });
       druck(q.spirale, () => { if (h()) { W.hebe(h()); R.hudNeu(); } });
-      q.feld = el("div", `rpf-taten ${S.zwei && i === 0 ? "ist-links" : "ist-rechts"}`, [q.ab, q.spirale, q.sprung, q.magie]);
+      druck(q.strick, () => { stopPuls("strick"); if (ansicht === "stube") { if (ST.raum && ST.raum().strickTipp) ST.raum().strickTipp(i); } else if (h()) A.strickTipp(h()); R.hudNeu(); });
+      q.feld = el("div", `rpf-taten ${S.zwei && i === 0 ? "ist-links" : "ist-rechts"}`, [q.strick, q.ab, q.spirale, q.sprung, q.magie]);
       hud.append(q.feld);
       return q;
     });
@@ -215,10 +217,16 @@
     leeren(H.haus); H.haus.append(zeichnung(stube ? "raus" : "haus")); H.haus.setAttribute("aria-label", stube ? "Hinaus" : "Zum Titelbild");
     H.spieler.forEach((q, i) => {
       const h = W.helden[i];
-      q.feld.hidden = stube;
-      q.magie.hidden = !k.magie || Boolean(A.rennen);
-      q.sprung.hidden = !k.sprung || Boolean(A.rennen);
-      q.ab.hidden = !k.ab || Boolean(A.rennen) || Boolean(W.helden[i] && W.helden[i].wartet);
+      // Im Stall gibt es nur den Führstrick
+      const imStall = stube && ST.an === "stall" && !ST.opt.schlafen && !ST.opt.satteln;
+      q.feld.hidden = stube && !imStall;
+      q.magie.hidden = stube || !k.magie || Boolean(A.rennen);
+      q.sprung.hidden = stube || !k.sprung || Boolean(A.rennen);
+      q.ab.hidden = stube || !k.ab || Boolean(A.rennen) || Boolean(h && h.wartet);
+      q.strick.hidden = !k.ab || !S.horn || Boolean(A.rennen) || Boolean(h && (h.wartet || h.imLoch || h.gefangen));
+      if (stube) q.spirale.hidden = true;
+      setzBild(q.strick, "horn", "foto");
+      q.strick.classList.toggle("ist-an", Boolean(h && h.strick));
       if (!h) return;
       setzBild(q.sprung, S.horn ? "z-fluegel" : "stange-1", S.horn ? "" : "foto");
       const zu = h.reitet ? `kopf-${h.kind}-${JSON.stringify(S.looks[h.kind] || {})}` : "einhorn";
@@ -229,10 +237,10 @@
     H.glitzer.querySelector("b").textContent = String(S.glitzer);
   };
   function hudTakt() { // was von der Lage abhängt
-    H.spieler.forEach((q, i) => { const h = W.helden[i]; if (!h) return; const an = !A.rennen && S.horn && (h.traegt || (!h.imLoch && W.nahHeb(h))); if (q.spirale.hidden === Boolean(an)) { q.spirale.hidden = !an; if (an && !S.merk.spirale) { S.merk.spirale = 1; R.sprich("spirale-1"); q.spirale.classList.add("ist-puls"); window.setTimeout(() => q.spirale.classList.remove("ist-puls"), 6000); } } const reit = h.reitet ? "1" : "0"; if (q.reit !== reit) { q.reit = reit; R.hudNeu(); } });
+    H.spieler.forEach((q, i) => { const h = W.helden[i]; if (!h) return; const an = !A.rennen && S.horn && (h.traegt || (!h.imLoch && W.nahHeb(h))); if (q.spirale.hidden === Boolean(an)) { q.spirale.hidden = !an; if (an && !S.merk.spirale) { S.merk.spirale = 1; R.sprich("spirale-1"); q.spirale.classList.add("ist-puls"); window.setTimeout(() => q.spirale.classList.remove("ist-puls"), 6000); } } const reit = `${h.reitet ? 1 : 0}${h.strick ? 1 : 0}${h.imLoch || h.gefangen ? 1 : 0}`; if (q.reit !== reit) { q.reit = reit; R.hudNeu(); } });
   }
   const pulse = {};
-  const pulsKnoepfe = (name) => (["sprung", "magie", "ab"].includes(name) ? H.spieler.map((q) => q[name]) : [H[name]]);
+  const pulsKnoepfe = (name) => (["sprung", "magie", "ab", "strick"].includes(name) ? H.spieler.map((q) => q[name]) : [H[name]]);
   R.hudPuls = (name) => { if (!H.spieler) return; for (const n of pulsKnoepfe(name)) if (n) { n.classList.remove("ist-puls"); void n.offsetWidth; n.classList.add("ist-puls"); } window.clearTimeout(pulse[name]); pulse[name] = window.setTimeout(() => stopPuls(name), 14000); };
   function stopPuls(name) { window.clearTimeout(pulse[name]); if (H.spieler) for (const n of pulsKnoepfe(name)) if (n) n.classList.remove("ist-puls"); }
 
@@ -298,7 +306,7 @@
 
   /* ---- Leiste unten in den Stuben: Sachen, Kleider, Farben ---- */
   let leisteFeld = null;
-  R.leisteZu = () => { if (leisteFeld) { leisteFeld.remove(); leisteFeld = null; } ST.leisteHoch = 0; };
+  R.leisteZu = () => { if (leisteFeld) { leisteFeld.remove(); leisteFeld = null; } ST.leisteHoch = 0; hud.style.setProperty("--leiste", "0px"); };
   R.leiste = (liste, tu, o = {}) => {
     const alt = leisteFeld?.querySelector(".rpf-band"); const war = alt ? alt.scrollLeft : 0; const key = (o.reiter || []).find((r) => r.an)?.id || ""; const gleich = leisteFeld?.dataset.art === key;
     if (leisteFeld) leisteFeld.remove();
@@ -313,7 +321,7 @@
     leisteFeld = el("div", "rpf-leiste", teile); leisteFeld.dataset.art = key;
     hud.append(leisteFeld);
     if (gleich) band.scrollLeft = war;
-    ST.leisteHoch = leisteFeld.getBoundingClientRect().height;
+    ST.leisteHoch = leisteFeld.getBoundingClientRect().height; hud.style.setProperty("--leiste", `${Math.round(ST.leisteHoch)}px`); // der Knopf mit dem Horn steht darüber
   };
 
   /* ---------------------------------------------------------------- *
@@ -409,8 +417,10 @@
   R.raus = (grund) => {
     if (ST.an === "film" && ST.opt.zurueck) { R.stube(ST.opt.zurueck); return; }
     umblaettern(async () => {
+      const stall = ST.an === "stall";
       R.wahlZu(); ST.zu(); ansicht = "welt"; tastenLos();
-      if (S.tag !== W.tagDa && W.land.id === "hof") { const t = W.tueren.find((q) => q.stube === "zimmer"), a = grund === "schlafen" && t ? { x: t.x, y: t.y + 80 } : W.helden[0].a; W.tagDa = S.tag; A.betrete("hof", a.x, a.y); tuerenRuhe(); }
+      if (stall) A.ausDemStall();
+      if (S.tag !== W.tagDa && W.land.id === "hof") { const t = W.tueren.find((q) => q.stube === "zimmer"), a = grund === "schlafen" && t ? { x: t.x, y: t.y + 80 } : W.helden[0].a; W.tagDa = S.tag; S.uhr = 0; A.betrete("hof", a.x, a.y); A.ausDemHaus(); tuerenRuhe(); }
       if (grund === "schlafen" && A.kap && (A.kap.id === "regen" || A.kap.id === "nacht")) A.weiter(); else A.raus(grund);
       R.hudNeu();
     });
@@ -425,7 +435,7 @@
       t.drin = (t.drin || 0) + dt;
       if (t.drin < 0.22) continue;
       t.ruhe = true; t.drin = 0;
-      if (t.stube) { let opt = {}; let name = t.stube; if (A.kap && A.kap.stube) { const s = A.kap.stube(name); if (s === "schlafen") { opt = { schlafen: 1 }; name = "stall"; } } Object.assign(opt, A.stubeWunsch(name)); opt.ding = t.ding; R.klang("tuer"); R.stube(name, opt); return; }
+      if (t.stube) { let opt = {}; let name = t.stube; if (A.kap && A.kap.stube) { const s = A.kap.stube(name); if (s === "schlafen") { opt = { schlafen: 1 }; name = "stall"; } } if (A.zuerstStall(name)) return; Object.assign(opt, A.stubeWunsch(name)); opt.ding = t.ding; R.klang("tuer"); R.stube(name, opt); return; }
       const preis = t.preis ? t.preis() : 0;
       if (preis) { if (S.glitzer < preis) { R.klang("stumpf"); R.sprich(`preis-${preis}`); return; } R.verdiene(-preis); S.tore[t.tor] = 1; R.klang("schatz"); R.sprich("preis-auf"); R.sichern(); }
       reise(t.tor);
@@ -504,6 +514,7 @@
     if (h.traegt) { W.hebe(h); return; }
     // ein Haus
     for (const t of W.tueren) if (!(t.aus && t.aus()) && abs(p.x - t.x) < min(150, t.h * 0.42) && p.y > t.oben && p.y < t.y + 34) { t.ruhe = false; h.ziel = { x: t.x, y: t.y, r: 24 }; marke(t.x, t.y); return; }
+    if (!h.reitet && !h.strick && h.stall !== 2 && S.knopf.ab && hypot(p.x - h.p.x, p.y - (h.p.y - 100)) < 74) { W.steigAbAuf(h); return; } // auf das eigene Einhorn getippt: aufsteigen
     if (h.reitet && hypot(p.x - k.x, p.y - (k.y - 100)) < 80) { R.klang("wieher"); for (let i = 0; i < 4; i++) W.P.wurf({ x: k.x + W.rnd(-40, 40), y: k.y, z: k.z + 210, vx: W.rnd(-30, 30), vz: 80, form: "~herz", f: "#ff7fa8", s: W.rnd(18, 32), dauer: 1.1, licht: 0 }); return; }
     h.ziel = { x: p.x, y: p.y, r: 26 }; marke(p.x, p.y);
   }
@@ -513,7 +524,7 @@
   const PFEILE = [{ ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }, { a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1] }];
   const taste = (k) => (k.length === 1 ? k.toLowerCase() : k);
   // allein: beide Tastenfelder; zu zweit: links WASD + Leertaste, rechts Pfeile + Enter
-  const TAT = () => (S.zwei ? { " ": [0, "magie"], x: [0, "sprung"], q: [0, "ab"], e: [0, "heb"], Enter: [1, "magie"], Shift: [1, "sprung"], "-": [1, "ab"], ".": [1, "heb"] } : { " ": [0, "magie"], Enter: [0, "magie"], Shift: [0, "sprung"], x: [0, "sprung"], q: [0, "ab"], e: [0, "heb"] });
+  const TAT = () => (S.zwei ? { " ": [0, "magie"], x: [0, "sprung"], q: [0, "ab"], e: [0, "heb"], f: [0, "strick"], Enter: [1, "magie"], Shift: [1, "sprung"], "-": [1, "ab"], ".": [1, "heb"], ",": [1, "strick"] } : { " ": [0, "magie"], Enter: [0, "magie"], Shift: [0, "sprung"], x: [0, "sprung"], q: [0, "ab"], e: [0, "heb"], f: [0, "strick"] });
   function pfeilTakt() {
     W.helden.forEach((h, i) => {
       let x = 0, y = 0; const felder = S.zwei ? [PFEILE[1 - i]] : PFEILE;
@@ -530,9 +541,9 @@
     const t = TAT()[k];
     if (!t || e.repeat) return;
     e.preventDefault(); R.tonWecken();
-    const h = W.helden[t[0]]; const zu = { magie: S.knopf.magie, sprung: S.knopf.sprung, ab: S.knopf.ab, heb: S.horn }[t[1]];
+    const h = W.helden[t[0]]; const zu = { magie: S.knopf.magie, sprung: S.knopf.sprung, ab: S.knopf.ab, heb: S.horn, strick: S.knopf.ab && S.horn }[t[1]];
     if (!h || !zu || A.rennen) return;
-    if (t[1] === "magie") { h.halt = true; W.zaubere(h); } else if (t[1] === "sprung") { h.taste.sprung = true; W.springe(h); } else if (t[1] === "ab") W.steigAbAuf(h); else W.hebe(h);
+    if (t[1] === "magie") { h.halt = true; W.zaubere(h); } else if (t[1] === "sprung") { h.taste.sprung = true; W.springe(h); } else if (t[1] === "ab") W.steigAbAuf(h); else if (t[1] === "strick") A.strickTipp(h); else W.hebe(h);
   });
   window.addEventListener("keyup", (e) => { const k = taste(e.key); tasten.delete(k); const t = TAT()[k]; const h = t && W.helden[t[0]]; if (h && t[1] === "sprung") h.taste.sprung = false; if (h && t[1] === "magie") h.halt = false; });
 

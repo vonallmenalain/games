@@ -469,6 +469,9 @@ void main(){
     let ton = 0xffffffff, haar = 0, str = 0, blitz = 0;
     let ax = 1, bx = 0, cx = 0, dx = 1, ex = 0, fx = 0; // Grundlage (Kamera): Welt -> Bildpunkte
     let nurRiss = false;
+    let deck = 1; // ganze Figuren durchsichtig machen: gilt für alles, bis es wieder auf 1 steht
+    const matt = (c) => ((Math.round((c >>> 24) * deck) << 24) | (Math.round(((c >>> 16) & 255) * deck) << 16) | (Math.round(((c >>> 8) & 255) * deck) << 8) | Math.round((c & 255) * deck)) >>> 0;
+    B.deck = (a) => { deck = Math.min(1, Math.max(0, a)); };
     const paar = (r, g, b, a) => ((Math.round(Math.min(1, Math.max(0, a)) * 255) << 24) | (Math.min(255, b) << 16) | (Math.min(255, g) << 8) | Math.min(255, r)) >>> 0;
     B.norm = () => { ton = 0xffffffff; haar = str = blitz = 0; };
     /* Ton: Farbe (Hex), Deckkraft, leuchtend (0 = Papier, 1 = reines Licht) */
@@ -514,7 +517,7 @@ void main(){
     for (const [name, q] of Object.entries(FORMEN)) S[`~${name}`] = { t: MAL, u0: q[0] / 1024, v0: q[1] / 1024, u1: (q[0] + q[2]) / 1024, v1: (q[1] + q[3]) / 1024, w: q[2], h: q[3] };
     S["#stube"] = { t: STUBE, u0: 0, v0: 0, u1: 1, v1: 1, w: 1600, h: 1200 };
     B.mass = (name) => S[name];
-    const ecke = (i, x, y, u, v, t) => { const o = i * WERTE; F[o] = x; F[o + 1] = y; F[o + 2] = u; F[o + 3] = v; U[o + 4] = nurRiss ? 0xff000000 : ton; U[o + 5] = haar; U[o + 6] = str; U[o + 7] = blitz; F[o + 8] = t; };
+    const ecke = (i, x, y, u, v, t) => { const o = i * WERTE; F[o] = x; F[o + 1] = y; F[o + 2] = u; F[o + 3] = v; U[o + 4] = nurRiss ? 0xff000000 : deck < 1 ? matt(ton) : ton; U[o + 5] = haar; U[o + 6] = str; U[o + 7] = blitz; F[o + 8] = t; };
     function vier(q, x0, y0, x1, y1, u0, v0, u1, v1) {
       if (n >= MAX) B.schwung();
       const t = holFach(q.t);

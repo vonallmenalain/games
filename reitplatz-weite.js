@@ -227,11 +227,12 @@
     glocke() { sprich("glocke-1"); },
     gut: () => "raeuber-4",
   };
-  /* Es wird Abend, und die Lehrerin ruft: ab ins Bett – oder heimlich hinaus */
+  /* Es wird Abend, und die Lehrerin ruft: ab ins Bett – oder heimlich hinaus. Wer draussen bleibt, erlebt die Nacht */
   E.abend = {
-    ort: () => O.hof, still: 1, hier: 1, darf: () => W.land.id === "hof" && !W.nacht && held().a.x < 5200,
-    start() { abendAn(); return "nacht-1"; },
-    ziel: () => zimmerTuer(), tick: (e) => e.t > 75, gut: () => { abendAus(); return "nacht-0"; }, weg() { abendAus(); },
+    ort: () => ({ x: held().a.x, y: held().a.y }), still: 1, hier: 1, darf: () => W.land.id === "hof" && !W.nacht,
+    start() { abendAn(); return st().merk.abend ? "abend-1" : ((st().merk.abend = 1), ["abend-1", "abend-2"]); },
+    ziel: () => (A.stallZuerst ? O.stall : zimmerTuer()), tick: (e) => e.t > A.TAGESLAUF.ABEND,
+    gut: () => { abendAus(); A.nachtStart("reiten"); return null; }, weg() { abendAus(); },
   };
   function abendAn() { A.abend = true; W.dunkelZiel = 0.36; klang("lehrton"); }
   function abendAus() { A.abend = false; if (!W.nacht) W.dunkelZiel = W.land.dunkel; }
@@ -288,7 +289,7 @@
     if (A.ereignis) A.beende(false);
     if (A.nacht || W.land.id !== "hof") return;
     A.abend = false; A.wunsch = null; A.hilfe = null;
-    W.nacht = 1; W.dunkelZiel = 0.56; W.regenZiel = 0; W.windZiel = 0.2;
+    W.nacht = 1; W.dunkelZiel = art === "schleichen" ? 0.56 : 0.68; W.regenZiel = 0; W.windZiel = 0.2;
     R.musik("schlaf"); klang("eule");
     A.nacht = { phase: art === "schleichen" ? "schleichen" : "reiten", t: 0, n: 0, erwischt: 0 };
     for (const f of echte()) { f.fort = true; f.folgt = 0; f.ki = ((alt) => (h, dt) => (h.folgt > 0 || h.renn ? alt(h, dt) : [0, 0]))(f.ki); }
@@ -297,12 +298,12 @@
       anDieTuer();
       sprich("schleich-1");
       spaeter(4, () => { if (A.nacht && A.nacht.phase === "schleichen") sprich("schleich-2"); });
-    } else { mondsterne(); einmal("nachtfrei", "nacht-frei"); }
+    } else { mondsterne(true); if (!einmal("nachtVonSelbst", "nacht-frei2") && !R.redet()) sprich("nacht-da"); }
     R.hudNeu();
   };
   function anDieTuer() {
     const t = zimmerTuer() || O.hof;
-    W.helden.forEach((h, i) => { h.reitet = false; h.wartet = true; h.ziel = null; h.aufsteigen = 0; h.taste.x = h.taste.y = 0; Object.assign(h.m, { x: t.x + (i ? 70 : -30), y: t.y + 70, z: 0, vx: 0, vy: 0, vz: 0, dir: -1 }); Object.assign(h.p, { x: O.stall.x - 60 + i * 130, y: O.stall.y - 70, z: 0, vx: 0, vy: 0, vz: 0, fliegt: false }); });
+    W.helden.forEach((h, i) => { h.reitet = false; h.stall = 2; h.strick = false; h.wartet = true; h.ziel = null; h.aufsteigen = 0; h.taste.x = h.taste.y = 0; Object.assign(h.m, { x: t.x + (i ? 70 : -30), y: t.y + 70, z: 0, vx: 0, vy: 0, vz: 0, dir: -1 }); Object.assign(h.p, { x: O.stall.x - 60 + i * 130, y: O.stall.y - 70, z: 0, vx: 0, vy: 0, vz: 0, fliegt: false }); });
     A.nacht.t = 0;
     for (const w of W.tueren) if (hypot(w.x - t.x, w.y - t.y) < 200) w.ruhe = true;
   }
@@ -317,22 +318,41 @@
     sprich(s.lehrerin ? "schleich-3b" : "schleich-3a");
     spaeter(2.3, () => { if (!A.nacht || A.nacht.phase !== "schleichen") return; const alt = A.nacht.erwischt; anDieTuer(); A.nacht.erwischt = alt; P.stoss(held().a.x, held().a.y, 60, GOLD, 12, 140); });
   }
-  function mondsterne() {
+  /* Fünf freie Plätze rund um die Reiterin, auf ihrer Seite der Berge */
+  function sternplaetze() {
+    const h = held().a, l = W.land, west = h.x < 5250, aus = [];
+    for (let v = 0; v < 400 && aus.length < 5; v++) {
+      const w = rnd(0, 6.28), r = rnd(460, 1700), x = h.x + cos(w) * r, y = h.y + sin(w) * r * 0.85;
+      if (x < 240 || y < 300 || x > l.breit - 240 || y > l.hoch - 240 || (x < 5250) !== west) continue;
+      if (l.lage(4, x, y) < 56 || l.lage(1, x, y) > -50 || aus.some((q) => hypot(q[0] - x, q[1] - y) < 430)) continue;
+      if (l.dinge.some((d) => d.r > 20 && hypot(d.x - x, d.y - y) < d.r + 70)) continue;
+      aus.push([x, y]);
+    }
+    return aus.length === 5 ? aus : MONDSTERNE;
+  }
+  function mondsterne(nah) {
     const n = A.nacht;
+    n.n = 0; n.runde = (n.runde || 0) + 1;
     R.zaehler(0, 5, "~stern");
-    MONDSTERNE.forEach(([x, y], i) => {
-      const s = { x, y, t: i, mondstern: 1 };
+    (nah ? sternplaetze() : MONDSTERNE).forEach(([x, y], i) => {
+      const s = { x, y, t: i, mondstern: 1, hoch: nah ? 900 + i * 260 : 0 };
       s.tick = (dt) => {
         s.t += dt;
+        if (s.hoch > 0) { // ein neuer Mondstern fällt vom Himmel
+          s.hoch = max(0, s.hoch - dt * 640);
+          if (s.hoch < 900 && Math.random() < dt * 26) P.wurf({ x: x + s.hoch * 0.3 + rnd(-14, 14), y, z: 70 + s.hoch, vz: 60, f: wahl(["#fff6c2", "#bcd2ff", "#ffffff"]), s: rnd(14, 30), dauer: 0.9, licht: 0.25 });
+          if (!s.hoch) { klang("ton", { hoehe: i + 2, laut: 0.6 }); W.ringe.push({ x, y, t: 0, d: 0.9, r: 260, f: "#bcd2ff" }); P.stoss(x, y, 60, ["#fff6c2", "#bcd2ff"], 16, 240); }
+          return;
+        }
         if (Math.random() < dt * 9) P.wurf({ x: x + rnd(-40, 40), y, z: rnd(20, 130), vz: rnd(20, 90), f: wahl(["#fff6c2", "#bcd2ff", "#ffffff"]), s: rnd(12, 24), dauer: 1.3 });
         if (!nahe(s, 86) || W.nacht !== 1) return;
         s.weg = true; n.n += 1; klang("ton", { hoehe: n.n + 1 }); klang("schatz"); R.zaehler(n.n, 5, "~stern"); W.streue(x, y, 3); W.ringe.push({ x, y, t: 0, d: 0.9, r: 340, f: "#bcd2ff" });
         P.stoss(x, y, 90, ["#fff6c2", "#bcd2ff", "#ffffff"], 40, 380, "~funke", 30);
-        if (n.n === 1 && !n.liesli) { n.liesli = 1; st().merk.liesli = 1; liesli(); }
-        if (n.n === 5) { n.phase = "heim"; R.verdiene(15, x, y - 160); for (let k = 0; k < 7; k++) spaeter(k * 0.35, () => A.feuerwerk(held().a.x + rnd(-380, 380), held().a.y - 120, rnd(280, 460))); sprich("nacht-5"); spaeter(5, () => R.zaehler(0, 0)); }
+        if (n.n === 1 && !n.liesli && W.land.id === "hof") { n.liesli = 1; st().merk.liesli = 1; liesli(); }
+        if (n.n === 5) { const heim = A.kap && A.kap.id === "nacht" && n.runde === 1; if (heim) n.phase = "heim"; else spaeter(11, () => { if (A.nacht === n && n.phase === "reiten" && !n.graut) mondsterne(true); }); R.verdiene(15, x, y - 160); for (let k = 0; k < 7; k++) spaeter(k * 0.35, () => A.feuerwerk(held().a.x + rnd(-380, 380), held().a.y - 120, rnd(280, 460))); if (heim) sprich("nacht-5"); else if (n.runde === 1) sprich("nacht-mehr"); spaeter(5, () => R.zaehler(0, 0)); }
       };
-      s.malen = (B) => { B.norm(); B.ton("#fff3b0"); B.bild("~stern", x, y - 70 - sin(s.t * 2) * 10, 92, 0.5, 0.5, 0.55 + 0.45 * abs(cos(s.t * 1.2)), sin(s.t) * 0.15); };
-      s.glanz = (B) => { B.schein(x, y - 70, 170, "#cfe0ff", 0.7); B.ton("#dfe8ff", 0.4, 1); B.bild("~strahl", x, y, 620, 0.5, 1, 0.4); };
+      s.malen = (B) => { B.norm(); B.ton("#fff3b0"); B.bild("~stern", x + s.hoch * 0.3, y - 70 - s.hoch - sin(s.t * 2) * 10, 92, 0.5, 0.5, 0.55 + 0.45 * abs(cos(s.t * 1.2)), sin(s.t) * 0.15); };
+      s.glanz = (B) => { B.schein(x + s.hoch * 0.3, y - 70 - s.hoch, 170, "#cfe0ff", s.hoch > 0 ? 0.5 : 0.34); if (s.hoch > 0) return; B.ton("#dfe8ff", 0.4, 1); B.bild("~strahl", x, y, 620, 0.5, 1, 0.4); };
       s.licht = (B, k) => B.schein(x, y - 60, 420, "#cfe0ff", k);
       sache(s);
     });
@@ -347,23 +367,25 @@
   }
   A.nachtEnde = () => {
     if (!W.nacht) return;
+    const erlebt = A.nacht && (A.nacht.lang > 60 || A.nacht.n > 0); // oder gleich wieder Tag gezaubert?
     W.nacht = 0; A.nacht = null; W.dunkelZiel = W.land.dunkel; W.blitzlicht = 0.7; R.zaehler(0, 0); R.musik("hof"); klang("hahn");
-    for (const h of W.helden) { h.wartet = false; if (!h.reitet) { h.reitet = true; h.p.x = h.m.x; h.p.y = h.m.y; } }
+    for (const h of W.helden) { h.wartet = false; h.look = null; } // wer zu Fuss ist, bleibt zu Fuss
+    st().uhr = 0;
     for (const s of W.sachen) if (s.mondstern) s.weg = true;
     for (let i = W.freunde.length - 1; i >= 0; i--) if (W.freunde[i].liesli) W.freunde.splice(i, 1);
     for (const f of echte()) f.fort = false;
     for (const t of W.tiere) if (t.wart > 1e6) t.wart = rnd(0, 4);
     sprich("nacht-tag"); R.hudNeu();
+    const k = A.kap; if (k && k.id === "nacht" && erlebt) spaeter(3.6, () => { if (A.kap === k) A.weiter(); });
   };
   A.nachtZiel = () => {
     const n = A.nacht;
     if (n.phase === "schleichen") return { x: O.stall.x, y: O.stall.y };
-    if (n.phase === "heim") return zimmerTuer();
+    if (n.phase === "heim") return A.stallZuerst ? O.stall : zimmerTuer();
     const h = held().a; return W.sachen.filter((s) => s.mondstern && !s.weg).sort((a, b) => weit(a, h) - weit(b, h))[0] || null;
   };
   /* Welche Stube öffnet sich wie? (gefragt, bevor man eintritt) */
   A.stubeWunsch = (name) => {
-    if (name === "stall") for (const h of W.helden) if (h.traegt && h.traegt.futter) inKrippe(h.traegt, h); // Rüebli gleich in die Krippe
     if (A.nacht) {
       if (A.nacht.phase === "schleichen" && name === "stall") return { satteln: 1 };
       if (name === "zimmer") return { schlafen: 1, ausNacht: 1 };
@@ -375,8 +397,8 @@
   A.raus = (grund) => {
     if (grund === "hinaus") { A.nachtStart("schleichen"); return; }
     if (grund === "gesattelt" && A.nacht) {
-      A.nacht.phase = "reiten";
-      W.helden.forEach((h, i) => { h.wartet = false; h.reitet = true; h.look = null; Object.assign(h.p, { x: O.stall.x + i * 110, y: O.stall.y + 60, z: 0, vx: 0, vy: 0, dir: 1 }); h.p.vz = 300; });
+      A.nacht.phase = "reiten"; W.dunkelZiel = 0.68;
+      W.helden.forEach((h, i) => { W.sitzt(h); h.wartet = false; h.look = null; Object.assign(h.p, { x: O.stall.x + i * 110, y: O.stall.y + 60, z: 0, vx: 0, vy: 0, dir: 1 }); h.p.vz = 300; });
       klang("wieher"); sprich("nacht-3"); mondsterne(); R.hudNeu(); return;
     }
     if (grund === "schatten") { schattenFrei(); return; }
@@ -429,17 +451,21 @@
   }
 
   /* Rüebli und Äpfel: mit der Spirale aufheben, zur Krippe tragen */
-  A.abgelegt = (d, h) => { if (d.futter && weit(d, O.krippe) < 230) inKrippe(d, h); };
+  A.abgelegt = (d, h) => { if (weit(d, O.krippe) < 230) inKrippe(d, h); };
   function inKrippe(d, h) {
-    d.weg = true; d.getragen = false; if (h.traegt === d) h.traegt = null;
-    st().futter = min(24, (st().futter || 0) + 1); R.verdiene(2, O.krippe.x, O.krippe.y - 90); klang("mampf");
-    P.stoss(O.krippe.x, O.krippe.y - 60, 40, ["#f2872e", "#7fc24a", "#e8504f"], 18, 260, "~schnitz", 18);
-    h.eile = max(h.eile || 0, 16); einmal("futter", "futter-1"); R.sichern(); R.hudNeu();
-    spaeter(50, () => { W.land.versetze(d, d.hx, d.hy); d.weg = false; d.auf = 0; d.va = 0; });
+    d.getragen = false; if (h.traegt === d) h.traegt = null;
+    A.sacheWeg(d); A.krippeRein(d.art); R.verdiene(2, O.krippe.x, O.krippe.y - 90);
+    if (d.art === "glitzersack") { klang("funkeln"); P.stoss(O.krippe.x, O.krippe.y - 60, 60, R.BOGEN.map((f) => f[0]), 46, 330, ["~stern", "~scheibe", "~funke"], 18); h.funkelt = max(h.funkelt, 45); einmal("futterglitzer", "glitzer-krippe"); } else { klang("mampf"); P.stoss(O.krippe.x, O.krippe.y - 60, 40, ["#f2872e", "#7fc24a", "#e8504f"], 18, 260, "~schnitz", 18); einmal("futter", "futter-1"); }
+    h.eile = max(h.eile || 0, 16); R.hudNeu();
   }
   function krippenInhalt() {
     const s = { x: O.krippe.x, y: O.krippe.y + 1, tiefe: O.krippe.y + 1 };
-    s.malen = (B) => { const n = min(7, st().futter || 0); for (let i = 0; i < n; i++) { B.norm(); B.bild(i % 3 === 1 ? "e-apfel" : "e-rueebli", O.krippe.x - 54 + i * 18, O.krippe.y - 128 + (i % 2) * 9, 44, 0.5, 0.5, 1, 0.5 - i * 0.2); } };
+    s.malen = (B) => {
+      const g = A.krippenGlitzer(), l = A.krippe().filter((a) => a !== "glitzersack").slice(-7);
+      if (g) { B.norm(); B.bild("glitzerhaufen", O.krippe.x, O.krippe.y - 104, 30 + min(4, g) * 7, 0.5, 1); }
+      l.forEach((a, i) => { B.norm(); B.bild(a, O.krippe.x - 54 + i * 18, O.krippe.y - 128 + (i % 2) * 9, 44, 0.5, 0.5, 1, 0.5 - i * 0.2); });
+      if (g && Math.random() < 0.12 && R.B.sicht(O.krippe.x, O.krippe.y, 0)) P.wurf({ x: O.krippe.x + rnd(-60, 60), y: O.krippe.y, z: 120, vz: 50, f: wahl(wahl(R.BOGEN)), s: rnd(10, 20), dauer: 1 });
+    };
     return sache(s);
   }
 
@@ -562,8 +588,8 @@
     },
   };
   K.nacht = {
-    ziel: () => zimmerTuer(), start(k) { if (A.ereignis) A.beende(false); spaeter(2.5, () => { if (A.kap !== k) return; k.los = 1; abendAn(); sprich("nacht-1", "nacht-2"); }); },
-    tick(k) { if (k.los && !A.abend && !A.nacht) { k.los = 0; spaeter(20, () => { if (A.kap === k && !A.nacht) { k.los = 1; abendAn(); sprich("nacht-1"); } }); } },
+    ziel: () => (A.stallZuerst ? O.stall : zimmerTuer()), start(k) { if (A.ereignis) A.beende(false); spaeter(2.5, () => { if (A.kap !== k) return; k.los = 1; k.t = 0; abendAn(); sprich("nacht-1", "nacht-2"); }); },
+    tick(k, dt) { if (A.abend && !A.nacht && (k.t = (k.t || 0) + dt) > 80 && !R.redet()) { k.los = 0; k.t = 0; abendAus(); A.nachtStart("reiten"); return; } if (k.los && !A.abend && !A.nacht) { k.los = 0; spaeter(20, () => { if (A.kap === k && !A.nacht) { k.los = 1; abendAn(); sprich("nacht-1"); } }); } },
   };
   K.pokal = {
     ziel: () => O.ring, start() { sprich("pokal-1"); },
@@ -608,13 +634,13 @@
     }
     if (W.land.id !== "hof" || !W.helden.length) return;
     // Rüebli zur Krippe
-    for (const h of W.helden) if (h.traegt && h.traegt.futter) { if (weit(h.a, O.krippe) < 150) inKrippe(h.traegt, h); if (!st().merk.krippe) { st().merk.krippe = 1; sprich("futter-0"); } }
+    for (const h of W.helden) if (h.traegt && h.traegt.futter) { if (weit(h.a, O.krippe) < 150) inKrippe(h.traegt, h); if (h.traegt && h.traegt.art === "glitzersack") einmal("glitzersack", "glitzer-futter"); else einmal("krippe", "futter-0"); }
     // Im Dornenwald hausen die Bösen
     const h = held();
     if (imDorn(h.a) && !(A.kap && A.kap.id === "raeuber") && !A.ereignis && !A.hilfe && !A.nacht) {
       einmal("dorn", "dorn-1");
       A.wache -= dt;
-      if (A.wache < 0 && W.feinde.length < 3) { A.wache = rnd(6, 11); const [x, y] = kante(h.a.x, h.a.y); const a = wahl(kapitelSchon("raeuber") ? ["kobold", "ork", "raeuber", "raeuberin", "kobold", "reiter"] : ["kobold", "ork", "kobold", "ritter"]); if (a.startsWith("raeuber")) raeuber(a, x, y, [6640, 900, 1000]); else W.feind(a, x, y); }
+      if (A.wache < 0 && W.feinde.filter((f) => !f.streuner).length < 3) { A.wache = rnd(6, 11); const [x, y] = kante(h.a.x, h.a.y); const a = wahl(kapitelSchon("raeuber") ? ["kobold", "ork", "raeuber", "raeuberin", "kobold", "reiter"] : ["kobold", "ork", "kobold", "ritter"]); if (a.startsWith("raeuber")) raeuber(a, x, y, [6640, 900, 1000]); else W.feind(a, x, y); }
     }
     if (!A.meerT && W.land.lage(1, h.a.x, h.a.y) > 60 && h.a.x > 7000) { A.meerT = 1; einmal("meer", "meer-2"); }
   };
