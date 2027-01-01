@@ -13750,8 +13750,15 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
 **Im Adminbereich** ist der Wochencup der erste Bereich (`admin.js`,
 `baueWochencup`):
 
-- **Vorgaben**: Spiele je Woche (1 bis 10, Standard 5; `config/miniGames`,
-  Feld `wochencup.anzahl`, `cloud.js`, `wochencupVorgaben`).
+- **Spiele im Vorschlag**: wie viele Spiele vorgeschlagen werden (1 bis 10,
+  Standard 5; `config/miniGames`, Feld `wochencup.anzahl`, `cloud.js`,
+  `wochencupVorgaben`). Das gilt nur für den Vorschlag: Eine Woche darf
+  beliebig wenige oder viele haben, mindestens eines (seit dem 1. Januar
+  2027 steht das auch so da).
+- **Zuweisen unter «Spiele»** (seit dem 1. Januar 2027, siehe «Spiele»
+  weiter unten): Jedes Spiel lässt sich dort in eine Woche setzen, als Spiel
+  der Woche oder als ihr Bonusspiel. Hier steht es sogleich
+  (`stand.wocheZeigen`).
 - **Der Plan**: die laufende Woche und die nächsten acht – je die Spiele als
   Bildchen, ob sie läuft, geplant oder ausgesetzt ist, wer vorne liegt.
   «Spiele ändern» (nach Tier, wie im Turnierformular), «Neu würfeln»,
@@ -13775,7 +13782,8 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
   nichts. «Spiele ändern» lässt sie stehen; was neu dazukommt, steht
   dahinter.
 - **Von selbst angelegt**: Fehlt die laufende Woche oder eine der nächsten
-  drei, legt der Adminbereich sie beim Öffnen an, mit einem Vorschlag
+  drei ganz, legt der Adminbereich sie beim Öffnen an, mit einem Vorschlag –
+  eine, in der schon ein Spiel steht, füllt er nicht auf
   (`wochenVorschlag`): keines der Spiele aus den vier Wochen davor und
   danach, zuerst ein neues Spiel (SEIT in mini-games.js, zwei Wochen), dann
   was noch nie im Wochencup war – Top, ohne Tier, Tier 1 bis 3 –, erst danach
@@ -16179,8 +16187,10 @@ verlor es seine Einstufung, und der Admin schob ständig hin und her. Jetzt:
     Tier       wie gut es ist: Top, 1 bis 5 oder ohne
     Stand      was noch zu tun ist: Neu, Testen, Überarbeiten, Fertig,
                Löschen? (`STAENDE`)
-    Wochencup  wann es dabei war oder kommt («KW 2 geplant») – das trägt
-               niemand ein, es steht in den Wochen selbst (`cupVon`)
+    Wochencup  in welcher Woche es steht, normal oder als Bonusspiel
+               («KW 2», «Bonus KW 2»), und wann es schon dabei war. Es steht
+               in den Wochen selbst (`cupVon`) – wer es hier ändert, ändert
+               die Woche
 
 Gespeichert ist weiter eine Zahl je Spiel (`config/miniGames`, `tiers`): 8 und
 1 bis 5 sind das Tier; ohne Tier sagt die Zahl den Stand (9 neu, 11 testen,
@@ -16196,10 +16206,10 @@ Tier hat.
 in der Notiz, auch ohne Umlaute («toepfer»), und bleibt beim Scrollen stehen;
 «/» springt hinein, Enter öffnet den ersten Treffer. Daneben die Darstellung:
 
-    Liste      je Spiel eine Zeile; Tier, Stand und Startseite lassen sich
-               darin ändern. Unter 1180 Pixeln Breite stehen die Zahlen klein
-               unter dem Namen, und die Startseite ändert man im Fenster oder
-               über die Auswahl
+    Liste      je Spiel eine Zeile; Tier, Stand, Startseite und Wochencup
+               lassen sich darin ändern. Unter 1180 Pixeln Breite stehen die
+               Zahlen klein unter dem Namen, und die Startseite ändert man im
+               Fenster oder über die Auswahl
     Bilder     zum Durchsehen
     Tafel      je Stand eine Spalte, oder je Tier («Spalten: Nach Tier»): am
                Computer ein Spiel hinüberziehen. (`mini-games.js` fängt das
@@ -16216,11 +16226,38 @@ und «Gruppieren». Am Handy stehen zuerst nur die letzten zwei, «Mehr Filter»
 zeigt den Rest. Alles gilt für alle vier Darstellungen.
 
 Die Kästchen vorne wählen mehrere Spiele aus; unten erscheint eine Leiste, die
-bei allen auf einmal Tier, Stand oder Startseite setzt. Jede Änderung gilt
+bei allen auf einmal Tier, Stand, Startseite oder Woche setzt. Jede Änderung gilt
 sofort und speichert von selbst (`spieleAendern`). Eine Meldung unten sagt, was
 geschah, mit «Rückgängig» (auch Ctrl+Z, mehrmals). Was dazukommt, während noch
 gespeichert wird, geht mit dem nächsten Mal hinaus. Lehnt die Datenbank ab,
 steht wieder da, was gespeichert ist, und die Meldung sagt, warum.
+
+**Einem Wochencup zuweisen** (seit dem 1. Januar 2027; `cupPlan`, `cupUmbau`,
+`stelleCupWahl`). Die Auswahl in der Spalte «Wochencup» zeigt, wo ein Spiel
+steht: «KW 2» als Spiel der Woche, golden «Bonus KW 2» als ihr Bonusspiel.
+Darunter klein, wann es sonst dabei war. Zur Wahl stehen die laufende Woche
+und die nächsten acht, je mit der Zahl ihrer Spiele, und darunter dieselben
+Wochen für das Bonusspiel. Dabei gilt:
+
+- Ein Spiel zieht um: Es geht aus der Woche weg, in der es geplant war. Ist es
+  in mehreren geplant, geht es um die früheste.
+- Es kommt hinter die anderen Spiele der Woche. Ein Bonusspiel löst das
+  bisherige ab und beginnt zur selben Zeit wie dieses, sonst am Freitag um
+  18 Uhr.
+- In eine Woche, die es noch nicht gibt: Sie ist damit geplant. Geht ihr
+  letztes Spiel, ist sie es nicht mehr. Nur mit einem Bonusspiel gibt es keine
+  Woche, und die laufende wird nie leer.
+- Wurde in der laufenden Woche schon gespielt, bleiben ihre Spiele; das
+  Bonusspiel lässt sich ändern, solange es niemand gespielt hat.
+- Gespeichert wird eine Woche immer ganz. Deshalb schaut `sichereWoche` vorher
+  nach, ob sie noch so dasteht wie hier: Hat sie ein anderes Gerät geändert
+  oder wurde inzwischen gespielt, bleibt sie, und die Meldung sagt es.
+
+Die Leiste für mehrere setzt alle in dieselbe Woche oder nimmt sie heraus; das
+Bonusspiel geht nur einzeln, denn jede Woche hat höchstens eines. Der Filter
+«Wochencup» kennt auch «Als Bonusspiel». Sortieren und Gruppieren gehen nach
+der letzten Woche eines Spiels, so stehen die Spiele einer geplanten Woche
+beisammen.
 
 Was von Spielen übrig ist, die es nicht mehr gibt, steht am Schluss («Kein
 Spiel mehr»), ohne Angaben – aber mit Fenster, damit es sich wegräumen lässt.
@@ -16228,7 +16265,8 @@ Spiel mehr»), ohne Angaben – aber mit Fenster, damit es sich wegräumen läss
 **Das Fenster eines Spiels** (`zeigeSpielFenster`), über dem Adminbereich wie
 die Auswertung eines Spielers: oben «▶ Spielen», dann als Knöpfe «Wie gut ist
 es?» (Tier) und «Was ist noch zu tun?» (Stand), der Haken für die Startseite,
-wann es im Wochencup war, und eine Notiz («Steuerung zu schwammig»;
+die Woche im Wochencup (dieselbe Auswahl wie in der Liste, darunter alle
+Wochen, in denen es dabei ist), und eine Notiz («Steuerung zu schwammig»;
 `spielAngaben`). Die Notiz ist gespeichert, sobald man das Feld verlässt oder
 das Fenster schliesst; sie liegt in `config/miniNotizen`, nur für den Admin zu
 lesen – `config/miniGames` liest jede Startseite. Dann Spieler, Runden,

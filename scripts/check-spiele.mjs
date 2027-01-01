@@ -538,7 +538,8 @@ const ATTRAPPE = `
       pSichern();
     },
     setzeTurnier: async (id, daten) => {
-      const t = { ...daten, id, spiele: [...new Set(daten.spiele)] };
+      if (window.__miniSpeichernScheitert) throw Object.assign(new Error("Missing or insufficient permissions."), { code: "permission-denied" });
+      const t = { ...daten, id, spiele: [...new Set(daten.spiele)], updatedAtMs: Date.now() };
       turniere.set(id, t);
       tSichern();
       return { ...t };
@@ -41172,8 +41173,8 @@ try {
       titel: b.querySelector(".adm-klapp-name")?.textContent || "",
       offen: b.classList.contains("ist-offen") || !b.querySelector(".adm-klapp-inhalt").hidden,
     })));
-    pruefe(zu.length === 7 && zu.every((b) => !b.offen) && JSON.stringify(zu.map((b) => b.titel)) === JSON.stringify(["Aktivität", "Wochencup", "Turniere", "Spiele", "Spieler", "Android-Widget", "Anti-Cheat"]),
-      `Der Adminbereich steht nicht zugeklappt da, oder nicht mit den Bereichen Aktivität, Wochencup, Turniere, Spiele, Spieler, Android-Widget, Anti-Cheat: ${JSON.stringify(zu)}`);
+    pruefe(zu.length === 8 && zu.every((b) => !b.offen) && JSON.stringify(zu.map((b) => b.titel)) === JSON.stringify(["Aktivität", "Wochencup", "Turniere", "Spielrunden", "Spiele", "Spieler", "Android-Widget", "Anti-Cheat"]),
+      `Der Adminbereich steht nicht zugeklappt da, oder nicht mit den Bereichen Aktivität, Wochencup, Turniere, Spielrunden, Spiele, Spieler, Android-Widget, Anti-Cheat: ${JSON.stringify(zu)}`);
     // Zugeklappt sagt der Kopf der Aktivität schon, wer zuletzt gespielt hat.
     await seite.waitForFunction(() => /niemand gespielt/.test(document.querySelector("#adm-aktivitaet .adm-aktiv-lage")?.textContent || ""), null, { timeout: 8000 }).catch(() => {});
     pruefe(/In den letzten 14 Tagen hat niemand gespielt/.test(await seite.locator("#adm-aktivitaet > .adm-block-kopf .adm-aktiv-lage").innerText().catch(() => "")),
@@ -42421,8 +42422,9 @@ try {
       `${wo}: Zuerst stehen nicht alle Spiele da, das neueste zuoberst: ${alle.length}, ${alle.slice(0, 5).join(", ")}`);
     pruefe(JSON.stringify([await gewaehlt("towerStack"), await gewaehlt("fishPond"), await gewaehlt("leafFlow")]) === JSON.stringify([["1", "fertig"], ["0", "weg"], ["0", "fertig"]]),
       `${wo}: Die Tiers von früher zeigen nicht Tier und Stand: ${JSON.stringify([await gewaehlt("towerStack"), await gewaehlt("fishPond"), await gewaehlt("leafFlow")])}`);
-    const wocheText = await zeile("leafFlow").locator(".adm-sp-cup").innerText();
-    pruefe(wocheText === `KW ${w.kw} läuft` && await zeile("towerStack").locator(".adm-sp-cup").innerText() === "nie",
+    const cupGewaehlt = (id) => zeile(id).locator('[data-rolle="cup"]').evaluate((s) => s.selectedOptions[0].textContent);
+    const wocheText = await cupGewaehlt("leafFlow");
+    pruefe(wocheText === `KW ${w.kw}` && await cupGewaehlt("towerStack") === "–",
       `${wo}: Wann ein Spiel im Wochencup war, steht nicht von selbst da: «${wocheText}»`);
 
     // Tier und Stand stehen für sich: Das eine zu ändern lässt das andere.
@@ -42654,6 +42656,152 @@ try {
     await seite.locator(".adm-sp-mehr").click();
     pruefe(!breiten.length && zuerst === 2 && await felderDa() === 7, `${wo}: Auf einem Bildschirm ragt etwas hinaus, oder «Mehr Filter» fehlt: ${breiten.join(" | ")}, Felder ${zuerst} / ${await felderDa()}`);
     pruefe(!fehlerHier.length, `${wo}: Fehler – ${fehlerHier.join(" | ")}`);
+    await kontext.close();
+  }
+
+  // --- 4j0b. Ein Spiel unter «Spiele» einer Woche zuweisen ---------------------------
+  // In der Liste, in der Leiste für mehrere und im Fenster (admin.js, cupPlan,
+  // cupUmbau): als Spiel der Woche oder als ihr Bonusspiel, und man sieht,
+  // welches von beiden es ist. Eine Woche darf weniger als fünf Spiele haben.
+  {
+    const wo = "Adminbereich, Spiele, Wochencup zuweisen";
+    const w = wocheIn(Date.now());
+    const in_ = (k) => wocheIn((w.startMs + w.endeMs) / 2 + k * 7 * TAG);
+    const baue = (k, spiele, bonus = "") => {
+      const x = in_(k);
+      return { ...turnierVorlage(x.id), name: `Wochencup KW ${x.kw}`, spiele, startMs: x.startMs, endeMs: x.endeMs, versuche: 0, wertung: "punkte", sichtbar: "link", woche: true,
+        ...(bonus ? { bonus: { spiel: bonus, abMs: x.startMs + 3 * TAG } } : {}) };
+    };
+    // Die laufende Woche: «Blätter im Strom» ist gespielt, das Bonusspiel noch
+    // nicht. In zwei Wochen steht ein einziges Spiel.
+    const { kontext, seite } = await wochenAdmin({
+      turniere: [baue(-1, ["towerStack"]), baue(0, ["leafFlow", "iceAxe"], "iceAxe"), baue(1, ["planetHop", "towerStack", "noBrakes"], "noBrakes"), baue(2, ["fishPond"]), baue(3, ["potteryWheel"])],
+      eintraege: [{ turnier: w.id, game: "leafFlow", spieler: "mini_leoleoleoleo", name: "Leo", punkte: 25, versuche: 1, offen: false, updatedAtMs: 1100 }],
+    }, { viewport: { width: 1300, height: 900 } });
+    seite.setDefaultTimeout(5000);
+    const fehlerHier = [];
+    seite.on("pageerror", (fehler) => fehlerHier.push(String(fehler.message || fehler)));
+    await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await bereichAuf(seite, "wochencup");
+    await bereichAuf(seite, "spiele");
+    const kw = (k) => `KW ${in_(k).kw}`;
+    const wahl = (id) => seite.locator(`#adm-spiele .adm-sp-zeile[data-spiel="${id}"] [data-rolle="cup"]`);
+    await seite.waitForFunction((id) => document.querySelector('#adm-spiele .adm-sp-zeile[data-spiel="leafFlow"] .adm-sp-cup-sonst')?.textContent && window.__miniTurniere.has(id), w.id, { timeout: 8000 }).catch(() => {});
+    const zelle = (id) => wahl(id).evaluate((s) => [s.value, s.selectedOptions[0]?.textContent, s.classList.contains("ist-bonus"), s.parentElement.querySelector(".adm-sp-cup-sonst").textContent]);
+    const woche = (k) => seite.evaluate((id) => { const t = window.__miniTurniere.get(id); return t ? [t.spiele.join(" "), t.bonus?.spiel || ""] : null; }, in_(k).id);
+    const meldung = () => seite.locator(".adm-sp-meldung").evaluate((m) => (m.hidden ? "" : m.querySelector(".adm-sp-meldung-text").textContent));
+    // Bis es gespeichert ist – oder abgelehnt.
+    const fertig = () => seite.waitForFunction(() => { const m = document.querySelector(".adm-sp-meldung"); return m.classList.contains("ist-fehler") || m.querySelector(".adm-sp-meldung-stand").textContent === "gespeichert"; }, null, { timeout: 4000 }).catch(() => {});
+    const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+    // Was dasteht: normal, als Bonusspiel, gar nicht – und klein darunter die
+    // Wochen, an denen sich nichts mehr ändern lässt.
+    const zuerst = Object.fromEntries(await Promise.all(["planetHop", "noBrakes", "iceAxe", "leafFlow", "towerStack", "numberLine"].map(async (id) => [id, await zelle(id)])));
+    pruefe(gleich(zuerst, {
+      planetHop: [`n:${in_(1).id}`, kw(1), false, ""], noBrakes: [`b:${in_(1).id}`, `Bonus ${kw(1)}`, true, ""], iceAxe: [`b:${w.id}`, `Bonus ${kw(0)}`, true, ""],
+      leafFlow: ["", "–", false, `${kw(0)} läuft`], towerStack: [`n:${in_(1).id}`, kw(1), false, kw(-1)], numberLine: ["", "–", false, ""],
+    }), `${wo}: Man sieht nicht, in welcher Woche ein Spiel steht und ob als Bonusspiel: ${JSON.stringify(zuerst)}`);
+    // Zur Wahl: die laufende Woche nur noch für das Bonusspiel, dann acht
+    // weitere; ein Bonusspiel erst, wo schon ein anderes Spiel steht.
+    const optionen = await wahl("numberLine").evaluate((s) => [...s.options].map((o) => [o.value, o.disabled]));
+    pruefe(optionen.length === 18 && !optionen.some(([v]) => v === `n:${w.id}`) && optionen.some(([v, zu]) => v === `b:${w.id}` && !zu)
+      && gleich(optionen.filter(([, zu]) => zu).map(([v]) => v), [4, 5, 6, 7, 8].map((k) => `b:${in_(k).id}`)),
+      `${wo}: Zur Wahl stehen nicht die Wochen, die sich noch ändern lassen: ${JSON.stringify(optionen)}`);
+    pruefe(gleich(await woche(2), ["fishPond", ""]), `${wo}: Eine Woche mit einem einzigen Spiel bleibt nicht, wie sie ist: ${JSON.stringify(await woche(2))}`);
+
+    // In eine Woche, die es noch nicht gibt: Sie ist damit geplant, mit einem
+    // Spiel – und im Bereich «Wochencup» steht sie gleich da.
+    await wahl("numberLine").selectOption(`n:${in_(4).id}`);
+    await fertig();
+    const neueWoche = await seite.evaluate((id) => { const t = window.__miniTurniere.get(id); return t && [t.spiele.join(" "), t.startMs, t.endeMs, t.woche, t.wertung, t.versuche, t.sichtbar]; }, in_(4).id);
+    const karte = (k) => seite.locator(`#adm-wochencup .adm-woche[data-woche="${in_(k).id}"]`);
+    pruefe(gleich(neueWoche, ["numberLine", in_(4).startMs, in_(4).endeMs, true, "punkte", 0, "link"]) && gleich(await zelle("numberLine"), [`n:${in_(4).id}`, kw(4), false, ""])
+      && await meldung() === `Wo hält der Zug?: in ${kw(4)}.` && /Wo hält der Zug\?/.test(await karte(4).innerText().catch(() => "")),
+      `${wo}: Ein Spiel in eine neue Woche geht nicht: ${JSON.stringify({ neueWoche, zelle: await zelle("numberLine"), meldung: await meldung(), karte: await karte(4).innerText().catch(() => "") })}`);
+
+    // Als Bonusspiel: Es zieht um, die leere Woche ist wieder ungeplant, und
+    // es beginnt am Freitag um 18 Uhr. Das nächste löst es ab.
+    await wahl("numberLine").selectOption(`b:${in_(2).id}`);
+    await fertig();
+    const umgezogen = [await woche(4), await woche(2), await seite.evaluate((id) => window.__miniTurniere.get(id).bonus.abMs, in_(2).id), await zelle("numberLine")];
+    await wahl("towerStack").selectOption(`b:${in_(2).id}`);
+    await fertig();
+    pruefe(gleich(umgezogen, [null, ["fishPond numberLine", "numberLine"], in_(2).bonusMs, [`b:${in_(2).id}`, `Bonus ${kw(2)}`, true, ""]])
+      && gleich([await woche(1), await woche(2), await zelle("numberLine"), await zelle("towerStack")], [["planetHop noBrakes", "noBrakes"], ["fishPond towerStack", "towerStack"], ["", "–", false, ""], [`b:${in_(2).id}`, `Bonus ${kw(2)}`, true, kw(-1)]])
+      && /Bonus · Turmbau/.test(await karte(2).innerText().catch(() => "")),
+      `${wo}: Als Bonusspiel zuweisen stimmt nicht: ${JSON.stringify({ umgezogen, woche1: await woche(1), woche2: await woche(2), meldung: await meldung() })}`);
+
+    // Nur mit einem Bonusspiel gibt es keine Woche: Das wird abgelehnt, und
+    // die Auswahl zeigt wieder, was gilt.
+    await wahl("fishPond").selectOption("");
+    pruefe(/nur noch ihr Bonusspiel \(Turmbau\)/.test(await meldung()) && gleich(await woche(2), ["fishPond towerStack", "towerStack"]) && (await zelle("fishPond"))[0] === `n:${in_(2).id}`,
+      `${wo}: Eine Woche bleibt nur mit ihrem Bonusspiel zurück: «${await meldung()}», ${JSON.stringify(await woche(2))}`);
+
+    // Mehrere auf einmal, und mit einem Mal zurück. Aus einer Woche, die
+    // dabei leer würde, wird wieder eine ungeplante – und zurück.
+    for (const id of ["potteryWheel", "numberLine", "planetHop"]) await seite.locator(`#adm-spiele .adm-sp-zeile[data-spiel="${id}"] [data-rolle="wahl"]`).check();
+    await seite.locator('.adm-sp-sammel [data-rolle="cup-alle"]').selectOption(`n:${in_(5).id}`);
+    await fertig();
+    const abgelehnt = [await meldung(), await woche(5)];
+    for (const id of ["potteryWheel", "numberLine"]) await seite.locator(`#adm-spiele .adm-sp-zeile[data-spiel="${id}"] [data-rolle="wahl"]`).check();
+    await seite.locator('.adm-sp-sammel [data-rolle="cup-alle"]').selectOption(`n:${in_(5).id}`);
+    await fertig();
+    const beide = [await meldung(), await woche(5), await woche(3)];
+    await seite.locator(".adm-sp-zurueck").click();
+    await fertig();
+    pruefe(/nur noch ihr Bonusspiel \(Ohne Bremsen\)/.test(abgelehnt[0]) && abgelehnt[1] === null
+      && gleich(beide, [`2 Spiele: in ${kw(5)}.`, ["potteryWheel numberLine", ""], null]) && gleich([await woche(5), await woche(3)], [null, ["potteryWheel", ""]]),
+      `${wo}: Mehrere zuweisen und zurück geht nicht: ${JSON.stringify({ abgelehnt, beide, danach: [await woche(5), await woche(3)] })}`);
+
+    // Im Fenster dasselbe – und die Zeile darunter sagt alle Wochen.
+    await seite.locator('#adm-spiele .adm-sp-zeile[data-spiel="towerStack"] [data-rolle="feld"]').click();
+    const fenster = seite.locator(".adm-dash.adm-dash-spiel");
+    const vorher = [await fenster.locator('[data-rolle="cup"]').inputValue(), await fenster.locator(".adm-sp-cup-zeile").innerText()];
+    await fenster.locator('[data-rolle="cup"]').selectOption("");
+    await fertig();
+    const nachher = [await fenster.locator('[data-rolle="cup"]').inputValue(), await fenster.locator(".adm-sp-cup-zeile").innerText(), await woche(2)];
+    const ohneRegel = await klassenOhneRegel(seite);
+    await seite.keyboard.press("Escape");
+    pruefe(gleich(vorher, [`b:${in_(2).id}`, `Dabei: ${kw(-1)}, ${kw(2)} geplant (Bonus).`]) && gleich(nachher, ["", `Dabei: ${kw(-1)}.`, ["fishPond", ""]]),
+      `${wo}: Im Fenster lässt sich die Woche nicht ändern: ${JSON.stringify({ vorher, nachher })}`);
+
+    // Der Filter: nur, was Bonusspiel ist oder war.
+    await seite.locator('#adm-spiele [data-filter="cup"]').selectOption("bonus");
+    const alsBonus = (await seite.$$eval("#adm-spiele .adm-sp-zeile", (z) => z.map((x) => x.dataset.spiel))).sort();
+    await seite.locator("#adm-spiele .adm-filter-weg").click();
+    pruefe(gleich(alsBonus, ["iceAxe", "noBrakes"]), `${wo}: Der Filter «Als Bonusspiel» zeigt: ${alsBonus.join(", ")}`);
+
+    // Hat ein anderes Gerät die Woche geändert, wird nichts überschrieben, und
+    // da steht, was gilt. Ebenso, wenn inzwischen gespielt wurde – und wenn
+    // die Datenbank ablehnt.
+    await seite.evaluate((id) => { const t = window.__miniTurniere.get(id); window.__miniTurniere.set(id, { ...t, spiele: [...t.spiele, "juggler"], updatedAtMs: t.updatedAtMs + 1 }); }, in_(3).id);
+    await wahl("numberLine").selectOption(`n:${in_(3).id}`);
+    await fertig();
+    const anderswo = [await meldung(), await woche(3), (await zelle("juggler"))[0], (await zelle("numberLine"))[0]];
+    await seite.evaluate((id) => window.__miniTurnierEintraege.set(`${id}/iceAxe_mini_leoleoleoleo`, { turnier: id, id: "iceAxe_mini_leoleoleoleo", game: "iceAxe", spieler: "mini_leoleoleoleo", name: "Leo", punkte: 5, versuche: 1, offen: false, updatedAtMs: Date.now() }), w.id);
+    await wahl("iceAxe").selectOption("");
+    await fertig();
+    const gespielt = [await meldung(), await woche(0), (await zelle("iceAxe"))[0]];
+    await seite.evaluate(() => { window.__miniSpeichernScheitert = true; });
+    await wahl("numberLine").selectOption(`n:${in_(3).id}`);
+    await fertig();
+    const scheitert = [await meldung(), await woche(3), (await zelle("numberLine"))[0]];
+    await seite.evaluate(() => { window.__miniSpeichernScheitert = false; });
+    pruefe(/inzwischen anderswo geändert/.test(anderswo[0]) && gleich(anderswo.slice(1), [["potteryWheel juggler", ""], `n:${in_(3).id}`, ""]),
+      `${wo}: Was ein anderes Gerät an der Woche geändert hat, geht verloren: ${JSON.stringify(anderswo)}`);
+    pruefe(/wurde inzwischen gespielt/.test(gespielt[0]) && gleich(gespielt.slice(1), [["leafFlow iceAxe", "iceAxe"], `b:${w.id}`]),
+      `${wo}: Ein Bonusspiel, das inzwischen gespielt wurde, lässt sich herausnehmen: ${JSON.stringify(gespielt)}`);
+    pruefe(/^Nicht gespeichert/.test(scheitert[0]) && gleich(scheitert.slice(1), [["potteryWheel juggler", ""], ""]),
+      `${wo}: Lehnt die Datenbank ab, steht nicht wieder da, was gilt: ${JSON.stringify(scheitert)}`);
+
+    // Und neu geladen: Die Wochen mit wenig Spielen sind geblieben, und die
+    // Startseite zeigt eine Woche mit einem Spiel und dem Bonus.
+    await seite.goto(`${BASIS}/`, { waitUntil: "load" });
+    await seite.waitForSelector(".wc-titel", { timeout: 8000 }).catch(() => {});
+    const startseite = await seite.evaluate(() => [...document.querySelectorAll(".ar-kachel")].map((k) => k.dataset.spiel));
+    pruefe(gleich(startseite, ["leafFlow", "iceAxe"]) && gleich([await woche(1), await woche(2)], [["planetHop noBrakes", "noBrakes"], ["fishPond", ""]]),
+      `${wo}: Eine Woche mit wenig Spielen steht nicht so auf der Startseite, oder sie wurde aufgefüllt: ${JSON.stringify({ startseite, wochen: [await woche(1), await woche(2)] })}`);
+    pruefe(!ohneRegel.length && !fehlerHier.length, `${wo}: Klassen ohne Regel – ${ohneRegel.join(", ")}; Fehler – ${fehlerHier.join(" | ")}`);
     await kontext.close();
   }
 
