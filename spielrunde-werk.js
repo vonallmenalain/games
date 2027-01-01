@@ -345,7 +345,9 @@
       if (!z) return;
       const alt = z;
       z = null;
-      knoten.removeEventListener("pointermove", bewegt);
+      window.removeEventListener("pointermove", bewegt, true);
+      window.removeEventListener("pointerup", hoch, true);
+      window.removeEventListener("pointercancel", abgebrochen, true);
       alt.ziel?.classList.remove("ist-ueber");
       if (!alt.geist) { if (!abbruch) tipp?.(); return; }
       alt.bild.classList.remove("ist-gezogen");
@@ -385,14 +387,22 @@
         z.ziel = ziel;
       }
     };
+    const hoch = (e) => { if (z && e.pointerId === z.id) ende(false); };
+    const abgebrochen = (e) => { if (z && e.pointerId === z.id) ende(true); };
+    // Losgelassen wird am Fenster gehört, nicht am Knoten: Rutscht die Karte
+    // unter dem Finger weg (die Hand rückt nach, sobald die vorige Karte
+    // liegt), käme das Ende sonst nie bei ihr an.
     knoten.addEventListener("pointerdown", (e) => {
-      if (e.button > 0 || z) return;
+      if (e.button > 0) return;
+      // Der erste Finger, der neu aufsetzt: Ein alter kann nicht mehr da sein.
+      if (z && e.isPrimary) ende(true);
+      if (z) return;
       z = { id: e.pointerId, x: e.clientX, y: e.clientY, geist: null, ziel: null, stumm: false };
       try { knoten.setPointerCapture(e.pointerId); } catch { /* dann ohne */ }
-      knoten.addEventListener("pointermove", bewegt);
+      window.addEventListener("pointermove", bewegt, true);
+      window.addEventListener("pointerup", hoch, true);
+      window.addEventListener("pointercancel", abgebrochen, true);
     });
-    knoten.addEventListener("pointerup", (e) => { if (z && e.pointerId === z.id) ende(false); });
-    knoten.addEventListener("pointercancel", (e) => { if (z && e.pointerId === z.id) ende(true); });
     // Mit der Tastatur wie ein Tipp.
     knoten.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tipp?.(); } });
   }

@@ -3,7 +3,7 @@
  * Ausfälle, eine Runde an mehreren Tischen.
  * ---------------------------------------------------------------------------
  * Aufruf:  node scripts/check-spielrunde.mjs           (alles, rund 3 Minuten)
- *          TEIL=2 node scripts/check-spielrunde.mjs    (nur ein Teil, 1–8)
+ *          TEIL=2 node scripts/check-spielrunde.mjs    (nur ein Teil, 1–9)
  *   1  Zugang: beide Links, falsche Leitung, gleicher Name, geschlossen,
  *      hinausgenommen, Spielrunde aufgelöst
  *   2  Tiefstapler: vier Leute, eine ganze Partie, alle sehen dasselbe
@@ -13,6 +13,8 @@
  *   6  Runde an zwei Tischen mit acht Leuten, danach die Rangliste
  *   7  Zehn an einem Tisch, der elfte schaut zu
  *   8  Adminbereich: anlegen, beide Links, Leitungs-Link erneuern, löschen
+ *   9  Schnelle Finger: die nächste Karte schon antippen, während die vorige
+ *      noch fliegt und die Hand nachrutscht
  *
  * Läuft ganz im Emulator der Realtime Database mit den echten Regeln.
  */
@@ -22,7 +24,7 @@ mitEmulator(import.meta.url);
 const TEIL = Number(process.env.TEIL || 0);
 const H = await werkstatt();
 const { pruefe } = H;
-const ID = ["K7QMX2PA9Z", "K7QMX2PA9Y", "K7QMX2PA9X", "K7QMX2PA9W", "K7QMX2PA9V", "K7QMX2PA9U", "K7QMX2PA9T", ""];
+const ID = ["K7QMX2PA9Z", "K7QMX2PA9Y", "K7QMX2PA9X", "K7QMX2PA9W", "K7QMX2PA9V", "K7QMX2PA9U", "K7QMX2PA9T", "", "K7QMX2PA9S"];
 const GEHEIM = "abcdefghijklmnopqrstuvwx";
 const HANDY = { width: 390, height: 664 };
 const COMPUTER = { width: 1280, height: 760 };
@@ -390,6 +392,63 @@ await teil(8, "Adminbereich", async (neu) => {
   await a.seite.getByRole("button", { name: "Löschen" }).click();
   pruefe(await bis(async () => (await lies(`bereich/${id}`)) === null && (await lies(`bereichGeheim/${id}`)) === null && !Object.values((await lies("tisch")) || {}).some((t) => t.info?.bereich === id), { ms: 5000 }), "Gelöscht ist alles, samt Tischen");
   pruefe(await bis(async () => /gibt es nicht|aufgelöst|nicht mehr/i.test(await text(chefin)), { ms: 6000 }), "Wer noch da ist, erfährt es");
+});
+
+// Am 1.1.2027 blieb in der ersten echten Partie eine Handkarte liegen, obwohl
+// sie passte: Der Finger lag schon auf ihr, als die vorige ankam und die Hand
+// nachrutschte. Das Loslassen kam nie an, und die Karte war danach taub.
+await teil(9, "Schnelle Finger", async (neu, id) => {
+  await anlegen(id);
+  const g = await neu("Nils", { schnell: false, test: {} });
+  const s = g.seite;
+  const cdp = await s.context().newCDPSession(s);
+  const finger = (type, o) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: o ? [{ x: o.x, y: o.y, id: 1 }] : [] });
+  const mitte = (u) => s.evaluate((u) => { const r = window.SpielrundeSeite.stand().tisch.innen.brett.innen.hand.get(u)?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; }, u);
+  const kurz = async (o) => { await finger("touchStart", o); await warte(30); await finger("touchEnd"); };
+  await oeffne(g, id); await drin(g);
+  let versuche = 0; let taub = 0; let gespielt = 0;
+  for (const wartezeit of [0, 60, 140, 240]) for (const saat of [3, 8, 21]) {
+    // Ein Stand mitten im Spiel: Ich bin dran, und zwei Handkarten passen.
+    const plan = await s.evaluate((saat) => {
+      const L = window.ZwoelferturmLogik;
+      for (let mehr = 0; mehr < 400; mehr += 1) {
+        const st = L.neu({ saat: saat * 1000 + mehr, anzahl: 4, regel: "15" }); const zuege = [];
+        for (let n = 0; n < 120 && !st.ende; n += 1) {
+          if (st.am === 1) {
+            const h = st.hand[1];
+            for (let i = 0; i < h.length; i += 1) for (let t = 0; t < 4; t += 1) {
+              if (h.length < 3 || h[i].w === 0 || !L.passt(st, h[i], t) || t !== [0, 1, 2, 3].find((x) => L.passt(st, h[i], x))) continue;
+              const probe = JSON.parse(JSON.stringify(st)); L.zug(probe, `bH${i}${t}`);
+              if (probe.letzter.fuenf || probe.letzter.voll) continue;
+              const k = probe.hand[1].find((x) => x.w && [0, 1, 2, 3].some((y) => L.passt(probe, x, y)));
+              if (!k) continue;
+              const sitze = { 0: { k: "bot1", n: "PC 1" }, 1: { k: "mini_ich", n: "Nils" }, 2: { k: "bot2", n: "PC 2" }, 3: { k: "bot3", n: "PC 3" } };
+              localStorage.setItem("spielrunde.ueben", JSON.stringify({ spiel: "zwoelferturm", partie: { nr: 1, saat: saat * 1000 + mehr, regel: "15", ms: 1, sitze }, zuege }));
+              return { erste: h[i].u, zweite: k.u };
+            }
+          }
+          const z = L.computer(st, st.am); L.zug(st, z); zuege.push(z);
+        }
+      }
+      return null;
+    }, saat);
+    if (!plan) continue;
+    await s.goto(`${H.BASIS}/spielrunde?b=${id}&ueben=zwoelferturm`);
+    await bis(() => mitte(plan.erste).catch(() => null), { ms: 8000 }); await warte(700);
+    const a = await mitte(plan.erste); const b = await mitte(plan.zweite);
+    await kurz(a); await warte(60); await kurz(a); // zweimal tippen baut sie ein
+    await warte(wartezeit);
+    await finger("touchStart", b); await warte(700); await finger("touchEnd"); await warte(150);
+    versuche += 1;
+    // Danach muss die Karte auf einen gewöhnlichen Tipp hören.
+    const wahl = () => s.evaluate(() => window.SpielrundeSeite.stand().tisch.innen.brett.innen.wahl()?.u ?? null);
+    if (await wahl() !== plan.zweite) { await kurz(await mitte(plan.zweite)); await warte(120); }
+    if (await wahl() !== plan.zweite) { taub += 1; continue; }
+    await kurz(await mitte(plan.zweite)); await warte(900);
+    if (!await mitte(plan.zweite)) gespielt += 1;
+  }
+  pruefe(versuche === 12 && taub === 0, `Keine Karte bleibt taub (${taub} von ${versuche})`);
+  pruefe(gespielt === versuche, `Jede lässt sich danach ausspielen (${gespielt} von ${versuche})`);
 });
 
 await H.schluss("Spielrunde");

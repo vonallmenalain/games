@@ -144,6 +144,9 @@
       const da = new Set(hand.map((k) => k.u));
       handKarten.forEach((e, u) => { if (!da.has(u)) { e.remove(); handKarten.delete(u); } });
       const neue = [];
+      // Was schon am richtigen Platz steht, bleibt unberührt: Eine Karte neu
+      // einzuhängen, auf der gerade ein Finger liegt, nähme sie ihm weg.
+      let platz = handFeld.firstElementChild;
       (offen ? sortiert(hand) : hand.map((k, i) => ({ k, i }))).forEach(({ k, i }) => {
         let e = handKarten.get(k.u);
         if (!e) {
@@ -156,7 +159,7 @@
         }
         e.dataset.i = String(i);
         e.setAttribute("aria-label", offen ? (k.w ? `Handkarte ${k.w}` : "Handkarte Joker") : "Verdeckte Handkarte");
-        handFeld.append(e);
+        if (e === platz) platz = platz.nextElementSibling; else handFeld.insertBefore(e, platz);
       });
       if (!W.ruhig()) {
         handKarten.forEach((e, u) => {
