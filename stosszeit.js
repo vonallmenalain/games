@@ -925,7 +925,7 @@
       } else if (e.art === "rein") ton("stosszeit.rein", { hoehe: 0.92 + (e.p.wer % 5) * 0.04 }, 30);
       else if (e.art === "auf") ton("stosszeit.auf"); else if (e.art === "ab") { if (e.war > 6) ton("stosszeit.zu", {}, 120); }
       else if (e.art === "kran") ton("stosszeit.kran"); else if (e.art === "stock") { ton("stosszeit.stock"); ruck(0.5); for (let i = 0; i < 16; i += 1) teil(zufallig(Math.max(view.x0, HAUS.links), Math.min(view.x1, HAUS.rechts)), e.f + 0.02, zufallig(-0.5, 0.5), zufallig(0.05, 0.5), 0.9, 0.09, "rgba(236,226,208,.75)", { bremse: 2 }); zittern(18); }
-      else if (e.art === "kommt" && e.p.art !== "normal") ton(`stosszeit.${{ velo: "velo", chefin: "chefin", kind: "kinder", putz: "putz", pizza: "pizza", klavier: "klavier", paar: "rein" }[e.p.art]}`, {}, 1200);
+      else if (e.art === "kommt" && e.p.art !== "normal") ton({ velo: "stosszeit.velo", chefin: "stosszeit.chefin", kind: "stosszeit.kinder", putz: "stosszeit.putz", pizza: "stosszeit.pizza", klavier: "stosszeit.klavier", paar: "stosszeit.rein" }[e.p.art], {}, 1200);
     }
     S.ereignis.length = 0;
   }
