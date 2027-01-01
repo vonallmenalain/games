@@ -15638,6 +15638,13 @@ sich nicht überschreiben. Jedes Gerät rechnet daraus denselben Stand. Kommen
 zwei Züge zugleich, gilt der erste, der andere wird an der neuen Stelle noch
 einmal versucht oder verfällt.
 
+**Das Bild hinkt dem Stand nach.** Solange Karten fliegen, zeigt das Bild noch
+einen früheren Stand, und getippt wird trotzdem schon. Ein Brett fragt darum für
+jeden Zug den gerechneten Stand (`U.stand()`), eine Handkarte ist ihre Nummer
+`u` und nicht ihr Platz, und eine Karte, deren Wert man noch nicht sieht, lässt
+sich nicht nehmen. Die Teile 9 bis 11 von `scripts/check-spielrunde.mjs` prüfen
+das mit schnellen Fingern.
+
 **Wenn jemand fehlt.** Ist ein Gerät weg, kann nach 10 Sekunden jemand «Computer
 spielt weiter» drücken, nach 40 Sekunden geschieht es von selbst. Ist es da,
 aber niemand zieht, erinnert der Tisch und übergibt nach 90 Sekunden. Kommt die
@@ -16805,7 +16812,7 @@ die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
     npm run pruefen:spielrunde  die Spielrunde mit bis zu elf Geräten: beide
                               Links, ganze Partien beider Kartenspiele,
                               Tippen und Ziehen, Netz weg, zwei Tische,
-                              Zuschauer, Adminbereich (TEIL=1..9 nur ein
+                              Zuschauer, Adminbereich (TEIL=1..11 nur ein
                               Teil). Wie pruefen:live.
     npm run pruefen:zuschauen in jedem Spiel, in dem man ausscheidet, eine
                               Runde mit drei Robotern: Wer draussen ist,

@@ -220,6 +220,8 @@
         if (ueben) { T.logik.zug(T.basis, text); T.n += 1; merkeUeben(text); } else T.aus.push(text);
         dazu(text, T.stand.letzter);
       } else if (ueben) return false;
+      // Dieselbe Marke ist schon unterwegs (zweimal getippt).
+      else if (T.aus.includes(text)) return true;
       else T.aus.push(text);
       if (!ueben) pumpe();
       return true;
@@ -446,7 +448,7 @@
         satz, feld,
         sitz: () => T.sitz, stand: () => T.stand, person, namen, n: T.partie.sitze.length,
         amZug: () => binDran() && !T.zu,
-        schicke: (rest) => schicke(`${buchstabe(T.sitz)}${rest}`),
+        schicke: (rest) => binDran() && schicke(`${buchstabe(T.sitz)}${rest}`),
         anfaenger: () => Number(W.liesJson(`spielrunde.gespielt.${T.spiel.id}`, 0)) < 2,
         zurueckHolen: () => { if (T.sitz >= 0 && T.ersetzt.has(T.sitz) && laeuft()) { schicke(`${buchstabe(T.sitz)}+`); return true; } return false; },
       });

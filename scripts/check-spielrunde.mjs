@@ -2,8 +2,8 @@
  * Die Spielrunde auf vielen Geräten: Zugang, ganze Partien beider Spiele,
  * Ausfälle, eine Runde an mehreren Tischen.
  * ---------------------------------------------------------------------------
- * Aufruf:  node scripts/check-spielrunde.mjs           (alles, rund 3 Minuten)
- *          TEIL=2 node scripts/check-spielrunde.mjs    (nur ein Teil, 1–9)
+ * Aufruf:  node scripts/check-spielrunde.mjs           (alles, rund 5 Minuten)
+ *          TEIL=2 node scripts/check-spielrunde.mjs    (nur ein Teil, 1–11)
  *   1  Zugang: beide Links, falsche Leitung, gleicher Name, geschlossen,
  *      hinausgenommen, Spielrunde aufgelöst
  *   2  Tiefstapler: vier Leute, eine ganze Partie, alle sehen dasselbe
@@ -15,6 +15,11 @@
  *   8  Adminbereich: anlegen, beide Links, Leitungs-Link erneuern, löschen
  *   9  Schnelle Finger: die nächste Karte schon antippen, während die vorige
  *      noch fliegt und die Hand nachrutscht
+ *  10  Unruhige Finger: beide Spiele mit schnellen, halben und doppelten
+ *      Tipps; danach muss das Bild dem Stand entsprechen und jeder Zug gehen,
+ *      auch wenn zwischendurch das Netz weg war
+ *  11  Zu früh getippt: drei Karten in einem Zug ohne Pause, eine Karte
+ *      wählen oder die Ablage nehmen, während die anderen noch legen
  *
  * Läuft ganz im Emulator der Realtime Database mit den echten Regeln.
  */
@@ -24,7 +29,7 @@ mitEmulator(import.meta.url);
 const TEIL = Number(process.env.TEIL || 0);
 const H = await werkstatt();
 const { pruefe } = H;
-const ID = ["K7QMX2PA9Z", "K7QMX2PA9Y", "K7QMX2PA9X", "K7QMX2PA9W", "K7QMX2PA9V", "K7QMX2PA9U", "K7QMX2PA9T", "", "K7QMX2PA9S"];
+const ID = ["K7QMX2PA9Z", "K7QMX2PA9Y", "K7QMX2PA9X", "K7QMX2PA9W", "K7QMX2PA9V", "K7QMX2PA9U", "K7QMX2PA9T", "", "K7QMX2PA9S", "K7QMX2PA9R", "K7QMX2PA9Q"];
 const GEHEIM = "abcdefghijklmnopqrstuvwx";
 const HANDY = { width: 390, height: 664 };
 const COMPUTER = { width: 1280, height: 760 };
@@ -449,6 +454,276 @@ await teil(9, "Schnelle Finger", async (neu, id) => {
   }
   pruefe(versuche === 12 && taub === 0, `Keine Karte bleibt taub (${taub} von ${versuche})`);
   pruefe(gespielt === versuche, `Jede lässt sich danach ausspielen (${gespielt} von ${versuche})`);
+});
+
+// Ein Mensch tippt, bevor das Bild steht: Die Karten fliegen noch, die anderen
+// haben kaum abgelegt. Der Affe tut das mit Absicht, mit echten Fingern, und
+// schaut nach jedem Schwung: Zeigt das Bild, was gilt? Spielt jeder Tipp genau
+// die Karte, auf der er lag? Und geht danach ein ganz gewöhnlicher Zug?
+await teil(10, "Unruhige Finger", async (neu, id) => {
+  await anlegen(id);
+  const SAAT = Number(process.env.AFFE_SAAT || 1);
+  const ms = Number(process.env.AFFE_MS || 38000);
+  const summe = { schwuenge: 0, netz: 0, zuege: 0, falsch: [], bild: [], stumm: [] };
+  // Zwei Affen und ein Computer an einem echten Tisch.
+  const affenTisch = async (spiel, saat, raum) => {
+    const g = await Promise.all(["Nils", "Mara"].map((n) => neu(n, { schnell: false, test: { tempo: 0.05 } })));
+    await Promise.all(g.map(async (x) => { await oeffne(x, id); await drin(x); }));
+    const k = await Promise.all(g.map((x) => x.seite.evaluate(() => window.LernappMini.kennung())));
+    await setze(`tisch/${raum}`, {
+      info: { spiel, bereich: id, name: "Tisch 1", erstellt: Date.now() }, wahl: { regel: "100", bots: 1 },
+      partie: { nr: 1, saat, regel: spiel === "zwoelferturm" ? "30" : "100", ms: Date.now(), sitze: { 0: { k: k[0], n: "Nils" }, 1: { k: k[1], n: "Mara" }, 2: { k: "bot1", n: "PC 1" } } },
+    });
+    await Promise.all(g.map((x) => x.seite.goto(`${H.BASIS}/spielrunde?b=${id}&tisch=${raum}`)));
+    await Promise.all(g.map((x) => bis(async () => (await tisch(x))?.ansicht === "spiel")));
+    await Promise.all(g.map((x, i) => affe(x, spiel, saat + i, i)));
+    pruefe(await bis(() => allesGleich(g), { ms: 6000 }), `${spiel}: Beide Geräte haben am Schluss denselben Stand`);
+    const alle = await verlauf(raum, 1);
+    const schlecht = await g[0].seite.evaluate(({ spiel, saat, alle }) => { const L = spiel === "zwoelferturm" ? window.ZwoelferturmLogik : window.TiefstaplerLogik; const st = L.neu({ saat, anzahl: 3, regel: spiel === "zwoelferturm" ? "30" : "100" }); return alle.filter((t) => !/[*+]/.test(t) && !L.zug(st, t)).length; }, { spiel, saat, alle });
+    pruefe(alle.length > 20 && schlecht <= 2, `${spiel}: ${alle.length} Züge im Verlauf, ${schlecht} davon ungültig`);
+  };
+  const affe = async (g, spiel, saat, sitz) => {
+    const s = g.seite;
+    let h = saat * 7919;
+    const zufall = () => { h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x6d2b79f5) >>> 0; let t = h; t = Math.imul(t ^ (t >>> 13), 3266489909); return ((t ^ (t >>> 16)) >>> 0) / 4294967296; };
+    const einer = (l) => l[Math.floor(zufall() * l.length)];
+    // Welche Karte lag unter dem Finger, welche wurde gespielt?
+    await s.evaluate(() => {
+      const T = window.SpielrundeSeite.stand().tisch.innen;
+      const w = window.__affe = { getippt: [], falsch: [], schon: new Set() };
+      const oben = (l) => l[l.length - 1];
+      const ich = String.fromCharCode(97 + T.sitz);
+      document.addEventListener("pointerdown", (e) => {
+        const B = T.brett.innen;
+        if (B.tuerme) {
+          B.hand.forEach((k, u) => { if (k.contains(e.target)) w.getippt.push(u); });
+          if (B.vorrat.contains(e.target)) w.getippt.push(`V${B.vorrat.querySelector(".sk:not(.ist-unten)").dataset.w}`);
+          B.ablagen.forEach((a, j) => { if (a.p.contains(e.target)) w.getippt.push(`A${j}${oben(a.karten)?.dataset.w}`); });
+        } else if (e.target.closest(".tb-eigen .sk, .tb-stelle.ist-ablage")) w.getippt.push(`T${document.querySelector(".tb-stelle.ist-ablage .sk:not(.ist-unten)").dataset.w}`);
+        if (w.getippt.length > 40) w.getippt.splice(0, 20);
+      }, true);
+      const zug = T.logik.zug;
+      T.logik = { ...T.logik, zug: (st, text) => {
+        const ab = st.ablage ? oben(st.ablage) : null;
+        const ok = zug(st, text);
+        const nr = `${st.nr}:${text}`;
+        if (ok && st === T.stand && text[0] === ich && !w.schon.has(nr) && !T.ersetzt.has(T.sitz)) {
+          w.schon.add(nr);
+          const l = st.letzter;
+          const passt = { H: () => w.getippt.includes(l.karte.u), E: () => w.getippt.includes(l.karte.u), V: () => w.getippt.includes(`V${l.karte.w}`), A: () => w.getippt.includes(`A${l.von}${l.karte.w}`), T: () => w.getippt.at(-1) === `T${ab}` }[l.art];
+          if (passt && !passt()) w.falsch.push(`${text} (${l.karte ? l.karte.w : ab}) nach ${w.getippt.slice(-6).join(" ")}`);
+        }
+        return ok;
+      } };
+    });
+    const cdp = await s.context().newCDPSession(s);
+    const fass = (type, ...o) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: o.map((p, i) => ({ x: p.x, y: p.y, id: p.id ?? i + 1 })) });
+    const orte = () => s.evaluate(() => {
+      const B = window.SpielrundeSeite.stand().tisch.innen.brett.innen;
+      const m = (k) => { const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+      if (B.tuerme) return { karten: [...B.hand.values()].map(m), vorrat: [m(B.vorrat)], ablagen: B.ablagen.map((a) => m(a.p)), ziele: B.tuerme.map((t) => m(t.p)) };
+      return { karten: [...document.querySelectorAll(".tb-eigen .sk")].map(m), vorrat: [m(document.querySelector(".tb-stelle.ist-stapel"))], ablagen: [m(document.querySelector(".tb-stelle.ist-ablage"))], ziele: [m(document.querySelector(".tb-stelle.ist-hand"))] };
+    });
+    const tipp = async (o, halte = 20) => { await fass("touchStart", o); if (halte) await warte(halte); await fass("touchEnd"); };
+    const zieh = async (a, b) => { await fass("touchStart", a); for (let i = 1; i <= 5; i += 1) { await fass("touchMove", { x: a.x + (b.x - a.x) * i / 5, y: a.y + (b.y - a.y) * i / 5 }); await warte(8); } await fass("touchEnd"); };
+    const schwung = async () => {
+      const wie = 3 + Math.floor(zufall() * 6);
+      for (let i = 0; i < wie; i += 1) {
+        const o = await orte();
+        if (!o.karten.length) return;
+        const z = zufall();
+        if (z < 0.34) { const k = einer(o.karten); await tipp(k); await warte(25); await tipp(k); }
+        else if (z < 0.46) await tipp(einer(o.karten), einer([0, 30, 180, 420]));
+        else if (z < 0.6) await tipp(einer(o.ziele));
+        else if (z < 0.72) { const v = einer(o.vorrat); await tipp(v); if (spiel === "zwoelferturm") await tipp(v); }
+        else if (z < 0.8) await tipp(einer(o.ablagen));
+        else if (z < 0.93) await zieh(einer([...o.karten, ...o.vorrat, ...o.ablagen, ...(spiel === "zwoelferturm" ? [] : o.ziele)]), einer([...o.ziele, ...o.karten, ...o.ablagen]));
+        else { const a = einer(o.karten); const b = { ...einer([...o.karten, ...o.ablagen]), id: 2 }; await fass("touchStart", { ...a, id: 1 }); await fass("touchStart", { ...a, id: 1 }, b); await warte(30); await fass("touchEnd", { ...a, id: 1 }); await fass("touchEnd"); }
+        await warte(einer([0, 0, 15, 40, 90, 200]));
+      }
+    };
+    // Was zeigt das Bild – und was gilt?
+    const vergleiche = () => s.evaluate(() => {
+      const T = window.SpielrundeSeite.stand().tisch.innen;
+      const B = T.brett.innen;
+      const st = T.stand;
+      const fehler = [];
+      const wert = (k) => (k.classList.contains("ist-zu") ? null : Number(k.dataset.w));
+      const oben = (l) => l[l.length - 1];
+      const gleich = (was, a, b) => { if (JSON.stringify(a) !== JSON.stringify(b)) fehler.push(`${was}: Bild ${JSON.stringify(a)}, Stand ${JSON.stringify(b)}`); };
+      if (document.querySelector(".sr-flieger, .ist-inhand")) fehler.push("Eine Karte hängt in der Luft");
+      if (document.querySelector(".ist-gezogen, .ist-ueber")) fehler.push("Eine Karte gilt noch als gezogen");
+      if ([...document.querySelectorAll(".st .sk")].some((k) => k.style.visibility === "hidden")) fehler.push("Eine Karte ist unsichtbar");
+      if (B.tuerme) {
+        const ich = T.sitz;
+        const sortiert = [...st.hand[ich]].sort((a, b) => (a.w || 99) - (b.w || 99) || a.u - b.u);
+        gleich("Hand", [...document.querySelectorAll(".zb-hand .sk")].map(wert), sortiert.map((k) => k.w));
+        gleich("Türme", B.tuerme.map((t) => (t.k.classList.contains("ist-leer") ? null : wert(t.k))), st.tuerme.map((t) => oben(t)?.w ?? null));
+        gleich("Vorrat", wert(B.vorrat.querySelector(".sk:not(.ist-unten)")), oben(st.vorrat[ich])?.w ?? null);
+        gleich("Ablagen", B.ablagen.map((a) => (a.karten.length ? wert(oben(a.karten)) : null)), st.ablagen[ich].map((l) => oben(l)?.w ?? null));
+      } else {
+        const z = [...document.querySelectorAll(".tb-eigen .sk")];
+        gleich("Meine Karten", z.map((k) => (k.classList.contains("ist-weg") ? "weg" : wert(k))), st.karten[T.sitz].map((k) => (k.weg ? "weg" : k.offen ? k.w : null)));
+        gleich("Ablage", document.querySelector(".tb").dataset.modus === "weg" ? st.ablage.at(-1) : wert(document.querySelector(".tb-stelle.ist-ablage .sk:not(.ist-unten)")), st.ablage.at(-1));
+        gleich("Gezogen", document.querySelector(".tb-stelle.ist-hand").classList.contains("hat"), st.hand !== null);
+      }
+      return fehler;
+    });
+    // Ist die Zeit um, hört vielleicht das andere Gerät gerade auf: Auf dessen
+    // Zug wartet niemand mehr.
+    const t0 = Date.now();
+    const vorbei = () => Date.now() - t0 >= ms;
+    const ruhe = () => bis(async () => vorbei() || s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch?.innen; return Boolean(T && !T.still && !T.ersetzt.has(T.sitz) && !T.zeigt && !T.schritte.length && !T.aus.length && (T.stand.ende || T.stand.phase === "runde" || (T.logik.dran(T.stand).includes(T.sitz)))); }), { ms: 30000, schritt: 25 });
+    // Ein gewöhnlicher Zug, ganz ohne Eile.
+    const zugGeht = async () => {
+      const t = await s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; return T.stand.ende || T.stand.phase === "runde" ? "" : T.logik.computer(T.stand, T.sitz)?.slice(1) || ""; });
+      if (!t) return;
+      const nr = await s.evaluate(() => window.SpielrundeSeite.stand().tisch.innen.stand.nr);
+      const o = await orte();
+      const an = async (...w) => { for (const x of w) { await tipp(x, 30); await warte(140); } };
+      if (spiel === "zwoelferturm") {
+        // Zuerst nichts mehr gewählt: Ein Schwung kann eine Karte gewählt lassen.
+        const quelle = t[0] === "V" ? { art: "V", ort: o.vorrat[0] } : t[0] === "A" ? { art: "A", i: +t[1], ort: o.ablagen[+t[1]] } : { art: "H", i: +t[1], ort: await s.evaluate((i) => { const r = document.querySelector(`.zb-hand .sk[data-i="${i}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, +t[1]) };
+        const wahl = await s.evaluate(() => window.SpielrundeSeite.stand().tisch.innen.brett.innen.wahl());
+        if (wahl && quelle.art !== "H") { const e = await s.evaluate((u) => { const k = window.SpielrundeSeite.stand().tisch.innen.brett.innen.hand.get(u); if (!k) return null; const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, wahl.u); if (e && wahl.art === "H") { const passt = await s.evaluate((u) => { const T = window.SpielrundeSeite.stand().tisch.innen; const k = T.stand.hand[T.sitz].find((x) => x.u === u); return [0, 1, 2, 3].some((i) => T.logik.passt(T.stand, k, i)); }, wahl.u); if (passt) return; await an(e); } }
+        const schon = wahl && wahl.art === quelle.art && (quelle.art === "V" || wahl.i === quelle.i);
+        if (!schon) await an(quelle.ort);
+        await an(t[0] === "E" ? o.ablagen[+t[2]] : o.ziele[+t.at(-1)]);
+      } else {
+        const modus = await s.evaluate(() => document.querySelector(".tb").dataset.modus);
+        if (modus) await an(o.ablagen[0]);
+        if (t === "Z") await an(o.vorrat[0]);
+        else if (t[0] === "O" || t[0] === "S") await an(o.karten[+t.slice(1)]);
+        else await an(o.ablagen[0], o.karten[+t.slice(1)]);
+      }
+      summe.zuege += 1;
+      if (!await bis(() => s.evaluate((nr) => window.SpielrundeSeite.stand().tisch.innen.stand.nr > nr, nr), { ms: 1500, schritt: 30 })) { summe.stumm.push(`${spiel} ${t}`); if (process.env.BILDER) await g.foto(`10-stumm-${saat}-${summe.stumm.length}`); }
+    };
+    const phase = () => s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; return T.stand.ende ? "ende" : T.stand.phase; });
+    while (!vorbei()) {
+      // Meist beginnt ein Schwung, sobald man dran ist – auch wenn die Karten
+      // der anderen noch fliegen.
+      if (zufall() < 0.6) await bis(() => s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; return T.stand.ende || T.stand.phase === "runde" || T.logik.dran(T.stand).includes(T.sitz); }), { ms: 30000, schritt: 8 });
+      else if (!await ruhe()) { if (vorbei()) break; summe.stumm.push(`${spiel}: Der Tisch kommt nicht zur Ruhe ${JSON.stringify(await tisch(g))?.slice(0, 200)}`); break; }
+      if (vorbei()) break;
+      const p = await phase();
+      if (p === "ende") break;
+      if (p === "runde") { await s.locator(".st-runde button:visible").first().click({ timeout: 800 }).catch(() => {}); await warte(150); continue; }
+      // Ab und zu ist mittendrin kurz das Netz weg.
+      const weg = zufall() < 0.15;
+      if (weg) await g.kontext.setOffline(true);
+      await schwung();
+      if (weg) { await warte(einer([0, 400, 1500])); await g.kontext.setOffline(false); summe.netz += 1; }
+      summe.schwuenge += 1;
+      if (!await ruhe()) { if (vorbei()) break; summe.stumm.push(`${spiel}: Der Tisch steht nach einem Schwung ${JSON.stringify(await tisch(g))?.slice(0, 200)}`); break; }
+      await warte(260);
+      if (!await ruhe() || vorbei()) break;
+      const a = await vergleiche();
+      // Am echten Tisch kann genau jetzt ein fremder Zug kommen: nochmals schauen.
+      if (a.length) { await warte(500); if (!await ruhe() || vorbei()) break; summe.bild.push(...(await vergleiche()).filter((x) => a.includes(x)).map((x) => `${spiel} ${x}`)); }
+      summe.falsch.push(...(await s.evaluate(() => window.__affe.falsch.splice(0))).map((x) => `${spiel} ${x}`));
+      if (zufall() < 0.5 && await ruhe() && !vorbei() && await phase() !== "ende") await zugGeht();
+    }
+    // Auch der letzte Schwung muss zu Ende gespielt sein.
+    if (!await bis(() => s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; return !T.zeigt && !T.schritte.length && !T.aus.length; }), { ms: 12000, schritt: 40 })) summe.stumm.push(`${spiel}: Am Schluss bleibt etwas in der Luft`);
+  };
+  await Promise.all([affenTisch("zwoelferturm", SAAT, "CCCCCCCCCC"), affenTisch("tiefstapler", SAAT + 50, "DDDDDDDDDD")]);
+  const zeige = (l) => (l.length ? `: ${[...new Set(l)].slice(0, 6).join(" | ")}` : "");
+  pruefe(summe.schwuenge > 20 && summe.zuege > 6, `${summe.schwuenge} Schwünge (${summe.netz}-mal das Netz weg), ${summe.zuege} gewöhnliche Züge dazwischen`);
+  pruefe(!summe.bild.length, `Das Bild stimmt immer mit dem Stand überein (${summe.bild.length} Abweichungen)${zeige(summe.bild)}`);
+  pruefe(!summe.falsch.length, `Gespielt wird immer die Karte unter dem Finger (${summe.falsch.length} falsche)${zeige(summe.falsch)}`);
+  pruefe(!summe.stumm.length, `Danach geht jeder gewöhnliche Zug (${summe.stumm.length} nicht)${zeige(summe.stumm)}`);
+});
+
+// Wer am Zug ist, entscheidet der Stand – und der ist dem Bild voraus. Wer
+// tippt, bevor die Karten der anderen liegen, bekommt trotzdem genau, was er
+// angetippt hat; im Zweifel geschieht nichts.
+await teil(11, "Zu früh getippt", async (neu, id) => {
+  await anlegen(id);
+  const MS = Number(process.env.FRUEH_MS || 40000);
+  const erg = {
+    "Drei Karten ohne Pause": [], "Die Wahl bleibt, während die anderen noch legen": [],
+    "Die Ablage wird erst genommen, wenn zu sehen ist, was dort liegt": [],
+  };
+  const lauf = async (spiel, saat) => {
+    const g = await neu("Nils", { schnell: false, test: { tempo: 0.05 } });
+    const s = g.seite;
+    await oeffne(g, id); await drin(g);
+    const cdp = await s.context().newCDPSession(s);
+    const fass = (type, ...o) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: o.map((p) => ({ x: p.x, y: p.y, id: 1 })) });
+    const tipp = async (o) => { await fass("touchStart", o); await fass("touchEnd"); };
+    let nr = 0;
+    const beginne = async () => {
+      nr += 1;
+      await s.evaluate(({ spiel, saat }) => {
+        const sitze = { 0: { k: "bot1", n: "PC 1" }, 1: { k: "mini_ich", n: "Nils" }, 2: { k: "bot2", n: "PC 2" } };
+        const regel = spiel === "zwoelferturm" ? "30" : "100";
+        const L = spiel === "zwoelferturm" ? window.ZwoelferturmLogik : window.TiefstaplerLogik;
+        // Wie viele Karten aus der Hand gehen jetzt hintereinander?
+        const geht = (st0) => {
+          const st = JSON.parse(JSON.stringify(st0));
+          for (let n = 0; ; n += 1) {
+            let f = "";
+            st.hand[1].forEach((k, i) => { for (let t = 0; t < 4 && !f; t += 1) if (k.w && L.passt(st, k, t)) f = `bH${i}${t}`; });
+            if (!f || st.hand[1].length < 2 || n === 3) return n;
+            L.zug(st, f);
+          }
+        };
+        let zuege;
+        for (;; saat += 1) {
+          const st = L.neu({ saat, anzahl: 3, regel });
+          zuege = [];
+          while (zuege.length < 12 || !L.dran(st).includes(1)) { const z = L.computer(st, L.dran(st)[0]); L.zug(st, z); zuege.push(z); }
+          if (spiel !== "zwoelferturm" || geht(st) === 3) break;
+        }
+        localStorage.setItem("spielrunde.ueben", JSON.stringify({ spiel, partie: { nr: 1, saat, regel, ms: 1, sitze }, zuege }));
+      }, { spiel, saat: saat * 100 + nr });
+      await s.goto(`${H.BASIS}/spielrunde?b=${id}&ueben=${spiel}`);
+      await bis(() => s.evaluate(() => Boolean(window.SpielrundeSeite?.stand()?.tisch?.innen?.brett?.innen && window.SpielrundeSeite.stand().tisch.innen.stand)).catch(() => false), { ms: 8000 });
+      await s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; const z = T.logik.zug; window.__g = []; T.logik = { ...T.logik, zug: (st, t) => { const ab = st.ablage?.at(-1); const ok = z(st, t); if (ok && st === T.stand && st.letzter.sitz === 1) window.__g.push({ t, u: st.letzter.karte?.u, w: st.letzter.karte?.w, ab }); return ok; } }; });
+    };
+    const ruhe = () => bis(() => s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; return !T.zeigt && !T.schritte.length && (T.stand.ende || T.logik.dran(T.stand).includes(1)); }), { ms: 14000, schritt: 15 });
+    await beginne();
+    const ende = Date.now() + MS;
+    while (Date.now() < ende) {
+      await ruhe();
+      if (await s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; return T.stand.ende || T.stand.phase === "runde"; })) { await beginne(); continue; }
+      if (spiel === "zwoelferturm") {
+        // Drei Karten, je zweimal angetippt, ohne Pause
+        const plan = await s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; const L = T.logik; const B = T.brett.innen; const st = JSON.parse(JSON.stringify(T.stand)); window.__g = []; const raus = [];
+          for (let r = 0; r < 3; r += 1) { let f = null; st.hand[1].forEach((k, i) => { for (let t = 0; t < 4 && !f; t += 1) if (k.w && L.passt(st, k, t)) f = { u: k.u, w: k.w, i, t }; }); if (!f || st.hand[1].length < 2) break; const b = B.hand.get(f.u).getBoundingClientRect(); raus.push({ u: f.u, w: f.w, x: b.left + b.width / 2, y: b.top + b.height / 2 }); window.ZwoelferturmLogik.zug(st, `bH${f.i}${f.t}`); }
+          window.__g = []; return raus; });
+        if (plan.length === 3) { for (const p of plan) { await tipp(p); await tipp(p); } await ruhe(); const ge = await s.evaluate(() => window.__g.splice(0)); const soll = plan.map((p) => p.w).join(","); const ist = ge.map((x) => x.w).join(","); erg["Drei Karten ohne Pause"].push(soll === ist ? "" : `getippt ${soll}, gespielt ${ist}`); }
+        // Ablegen, damit die anderen kommen
+        const ab = await s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; if (T.stand.ende) return null; const B = T.brett.innen; const m = (k) => { const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }; const z = T.logik.computer(T.stand, 1); return { k: m(document.querySelector(".zb-hand .sk")), a: m(B.ablagen[z[1] === "E" ? +z[3] : 0].p) }; });
+        if (!ab) continue;
+        if (!await s.evaluate(() => window.SpielrundeSeite.stand().tisch.innen.brett.innen.wahl()?.art === "H")) await tipp(ab.k);
+        await warte(40); await tipp(ab.a);
+        // Sobald ich dran bin, aber noch Karten fliegen: eine Karte wählen
+        await warte(30);
+        await bis(() => s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; return T.stand.ende || (T.logik.dran(T.stand).includes(1) && T.stand.letzter?.sitz !== 1); }), { ms: 14000, schritt: 5 });
+        const w = await s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; if (T.stand.ende) return null; const k = [...T.brett.innen.hand][2] || [...T.brett.innen.hand][0]; const r = k[1].getBoundingClientRect(); return { u: k[0], x: r.left + r.width / 2, y: r.top + r.height / 2, hinkt: T.zeigt || T.schritte.length > 0, still: T.schritte.length }; });
+        if (w?.hinkt) { await tipp(w); await ruhe(); await warte(50); const da = await s.evaluate(() => window.SpielrundeSeite.stand().tisch.innen.brett.innen.wahl()?.u ?? null); erg["Die Wahl bleibt, während die anderen noch legen"].push(da === w.u ? "" : `gewählt ${w.u}, danach ${da}`); }
+      } else {
+        // Erst den eigenen Zug ganz gewöhnlich fertig spielen …
+        const zug = await s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; const z = T.logik.computer(T.stand, 1); return z.slice(1); });
+        const o = await s.evaluate(() => { const m = (k) => { const r = k.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }; return { st: m(document.querySelector(".tb-stelle.ist-stapel")), ab: m(document.querySelector(".tb-stelle.ist-ablage")), k: [...document.querySelectorAll(".tb-eigen .sk")].map(m) }; });
+        if (await s.evaluate(() => document.querySelector(".tb").dataset.modus)) await tipp(o.ab);
+        if (zug === "Z") { await tipp(o.st); await ruhe(); continue; }
+        if (zug[0] === "O" || zug[0] === "S") await tipp(o.k[+zug.slice(1)]); else { await tipp(o.ab); await warte(40); await tipp(o.k[+zug.slice(1)]); }
+        await warte(30);
+        await bis(() => s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; return T.stand.ende || T.stand.phase !== "zug" || (T.logik.dran(T.stand).includes(1) && T.stand.letzter?.sitz !== 1); }), { ms: 14000, schritt: 5 });
+        const w = await s.evaluate(() => { const T = window.SpielrundeSeite.stand().tisch.innen; window.__g = []; if (T.stand.ende || T.stand.phase !== "zug") return null; const i = T.stand.karten[1].findIndex((k) => !k.weg); return { i, hinkt: T.zeigt || T.schritte.length > 0, sieht: Number(document.querySelector(".tb-stelle.ist-ablage .sk:not(.ist-unten)").dataset.w), gilt: T.stand.ablage.at(-1) }; });
+        // … dann nach der Ablage greifen, während dorthin noch Karten fliegen.
+        if (w?.hinkt) { await tipp(o.ab); await tipp(o.k[w.i]); await ruhe(); const ge = (await s.evaluate(() => window.__g.splice(0)))[0]; erg["Die Ablage wird erst genommen, wenn zu sehen ist, was dort liegt"].push(ge?.t[1] === "T" && ge.ab !== w.sieht ? `gesehen ${w.sieht}, bekommen ${ge.ab}` : ""); }
+      }
+    }
+  };
+  await Promise.all([lauf("zwoelferturm", 1), lauf("zwoelferturm", 2), lauf("tiefstapler", 3)]);
+  Object.entries(erg).forEach(([k, l]) => {
+    const schlecht = l.filter(Boolean);
+    pruefe(l.length && !schlecht.length, `${k} (${l.length} Fälle, ${schlecht.length} falsch)${schlecht.length ? `: ${schlecht.slice(0, 3).join(" | ")}` : ""}`);
+  });
 });
 
 await H.schluss("Spielrunde");
