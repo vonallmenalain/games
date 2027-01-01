@@ -568,7 +568,8 @@
     floodDam: 9,
     // Kofferraum: PLATZHALTER carTrunk
     carTrunk: 9,
-    // Stosszeit: PLATZHALTER liftRush
+    // Stosszeit: Mit dem Finger den Lift durchs Hochhaus ziehen – die Farbe der Leute ist ihr Stock; steigen mehrere
+    // zusammen aus, zählt jeder mehr; das Haus wächst von vier auf acht Stöcke (Canvas 2D, alles von Hand gemalt).
     liftRush: 9,
   };
   // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
