@@ -9,6 +9,7 @@
  *
  *   regeln()   der Ablauf aus Zügen (lage, darf): [[Satz, stimmt es?], …]
  *   leitung()  der gemeinsame Himmel und jeder Zauber: ebenso
+ *   felsen()   der Felsen, der kleine Knallwolken schiesst, allein und zu zweit
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -92,7 +93,8 @@ export function leitung() {
   const setze = (f, dinge) => dinge.map((d) => { nr += 2; const o = { nr, w: 240, h: 200, rx: 90, ry: 80, vx: 0, vy: 0, dreh: 0, vd: 0, t: 0, takt: 0, strahl: 400, ...d }; f.fl.forEach((fl) => fl.R.dinge.push({ ...o })); return nr; });
   const stand = (fl) => new Map(fl.R.dinge.filter((o) => !o.geloest && o.x > -150).map((o) => [o.nr, o]));
 
-  // Derselbe Himmel, auch wenn ein Tablet quer und das andere hochkant liegt.
+  // Derselbe Himmel, auch wenn ein Tablet quer und das andere hochkant liegt. Was gerade
+  // geschossen kam, ist drüben um die Laufzeit der Nachricht später – das zählt hier nicht.
   for (const stufe of [1, 5]) {
     const f = paar(w, { stufe }); const [a, b] = f.fl; let gleich = 0; let anders = 0; let arten = new Set();
     f.lauf(45, (i) => {
@@ -100,10 +102,10 @@ export function leitung() {
       a.R.P[0].ty = 300 + 200 * Math.sin(i / 70); b.R.P[1].ty = 640 + 180 * Math.sin(i / 90);
       if (i % 90 || i < 120) return;
       const [x, y] = [stand(a), stand(b)];
-      for (const [n, o] of x) { if (o.x < 150 || o.x > 1300) continue; const q = y.get(n); arten.add(o.art); if (!q) { anders += 1; continue; } if (q.art === o.art && Math.abs(q.x + b.R.weg - o.x - a.R.weg) < 90 && Math.abs(q.y - o.y) < 70) gleich += 1; else anders += 1; }
+      for (const [n, o] of x) { if (o.x < 150 || o.x > 1300 || o.flug || o.klein) continue; const q = y.get(n); arten.add(o.art); if (!q) { anders += 1; continue; } if (q.art === o.art && Math.abs(q.x + b.R.weg - o.x - a.R.weg) < 90 + Math.abs(o.art === "fels" ? o.vx : 0) * 0.15 && Math.abs(q.y - o.y) < 70) gleich += 1; else anders += 1; }
     });
     p(`Stufe ${stufe}: Auf beiden Tablets fliegt dasselbe am selben Ort (${gleich} gleich, ${anders} verschieden, ${arten.size} Arten)`, gleich > 40 && anders <= gleich * 0.06 && arten.size >= 3);
-    f.fl.forEach((fl) => { fl.R.dinge = []; fl.R.naechstes = 1e9; fl.R.warnungen = []; }); f.lauf(2);
+    f.fl.forEach((fl) => { fl.R.dinge = []; fl.R.naechstes = 1e9; fl.R.warnungen = []; }); f.lauf(1); f.fl.forEach((fl) => { fl.R.dinge = []; }); f.lauf(1);
     p(`Stufe ${stufe}: Die Punkte stimmen überein (${a.R.punkte} und ${b.R.punkte})`, a.R.punkte > 5 && a.R.punkte === b.R.punkte && a.R.meine === b.R.deine);
     p(`Stufe ${stufe}: Eine Nachricht bleibt klein (höchstens ${f.laengste()} Zeichen)`, f.laengste() < 6000);
   }
@@ -114,7 +116,7 @@ export function leitung() {
     for (const k of [0, 1]) {
       const f = paar(w, { magien: [m.id, m.id === "eis" ? "feuer" : "eis"] }); f.fl[0].R.naechstes = 1e9;
       f.lauf(1.5, () => f.fl.forEach((fl, i) => { fl.R.P[i].ty = i === k ? 450 : 760; }));
-      setze(f, [{ bild: "wolke-1", art: "wolke", x: 900, y: 400 }, { bild: "stein-1", art: "stein", x: 1150, y: 520 }, { bild: "wolke-2", art: "wolke", x: 1350, y: 300 }, { bild: "stein-3", art: "stein", x: 1500, y: 620 }, { bild: "gewitter", art: "gewitter", x: 1750, y: 300 }]);
+      setze(f, [{ bild: "wolke-1", art: "wolke", x: 900, y: 400 }, { bild: "stein-1", art: "stein", x: 1150, y: 520 }, { bild: "wolke-2", art: "wolke", x: 1350, y: 300 }, { bild: "stein-3", art: "stein", x: 1500, y: 620 }, { bild: "schuetze", art: "schuetze", x: 1750, y: 300 }]);
       const da = f.fl[1 - k].R; let sah = false; const ging = f.fl[k].zaubern(0, n);
       f.lauf(2.8, () => { f.heil(); if (da.effekte.length || da.bahn || da.turbo > 0 || da.P[k].schutz) sah = true; });
       const [x, y] = f.fl.map(stand);
@@ -152,8 +154,67 @@ export function leitung() {
   // Lädt ein Tablet neu, bekommt es Himmel und Punkte vom anderen.
   for (const k of [0, 1]) {
     const f = paar(w); f.lauf(20, () => f.heil()); const alt = f.fl.map((fl) => ({ weg: fl.R.weg, meine: fl.R.meine }));
-    f.fl[k] = paar(w).fl[k]; f.lauf(3, () => f.heil());
+    f.fl[k] = paar(w).fl[k]; f.lauf(3, () => f.heil()); f.fl.forEach((fl) => { fl.R.dinge = []; }); f.fl[0].R.naechstes = 1e9; f.lauf(1, () => f.heil());
     p(`Lädt das ${k ? "zweite" : "erste"} Tablet neu, geht der Flug dort weiter, wo er war`, f.fl[k].R.weg > alt[k].weg && Math.abs(f.fl[0].R.weg - f.fl[1].R.weg) < 250 && f.fl[k].R.meine >= alt[k].meine && f.fl[0].R.punkte === f.fl[1].R.punkte);
+  }
+  return raus;
+}
+
+export function felsen() {
+  const w = laden(); const raus = []; const p = (wort, stimmt) => raus.push([wort, Boolean(stimmt)]);
+  const allein = (stufe, magien = ["regenbogen", "sturm"], bild = [1180, 820]) => {
+    const fl = w.F.starten(w.leinwand(...bild), { spieler: [{ tier: "pegasus", magien, name: "", look: { maehne: "blau", schweif: "blau", leder: "rot", sattel: false, zaum: false, reiter: 0 } }], stufe, himmel: stufe, bei: new Proxy({}, { get: () => () => false }) });
+    return { fl, R: fl.R, tier: fl.R.P[0], lauf(sekunden, dabei) { for (let i = 0; i < sekunden * 60; i += 1) { dabei?.(i); fl.schritt(1 / 60); } } };
+  };
+  const fels = (f, mehr = {}) => { const { W, H } = f.fl.groesse(); f.R.naechstes = 1e9; f.R.dinge = []; const o = { bild: "schuetze", art: "schuetze", x: W + 100, y: H / 2, y0: H / 2, w: 290, h: 234, rx: 110, ry: 84, vx: 0, vy: 0, dreh: 0, vd: 0, t: 0, welle: 40, schuesse: 2, takt: -0.3, ...mehr }; f.R.dinge.push(o); return o; };
+  const kugeln = (R) => R.dinge.filter((o) => o.klein && o.art === "knall" && !o.geloest);
+
+  // Er kommt in jeder Stufe, und Blitze gibt es keine mehr.
+  for (const stufe of [1, 2, 3, 4, 5]) {
+    const f = allein(stufe); const arten = new Set(); let felsen = 0; let schuesse = 0; let steil = 0;
+    f.lauf(120, () => { f.tier.heil = 9; f.tier.herzen = 3; for (const o of f.R.dinge) { if (o.gesehen) continue; o.gesehen = true; arten.add(o.art); if (o.art === "schuetze") felsen += 1; if (o.klein) { schuesse += 1; if (Math.abs(o.vy) > Math.abs(o.vx - f.R.v)) steil += 1; } } });
+    p(`Stufe ${stufe}: Felsen schiessen (${felsen} Felsen, ${schuesse} Schüsse), immer von vorn, und keine Wolke blitzt`, felsen >= 2 && schuesse >= felsen && !steil && !arten.has("gewitter"));
+  }
+  // Hochkant wie quer: Wer bleibt, wo er ist, wird getroffen. Wer ausweicht, nicht.
+  for (const [wort, bild] of [["quer", [1180, 820]], ["hochkant", [390, 780]]]) for (const stufe of [1, 5]) {
+    const still = allein(stufe, undefined, bild); fels(still, { schuesse: 1 }); still.tier.heil = 0; let warnt = 0;
+    still.lauf(7, () => { if (kugeln(still.R).length) warnt += 1 / 60; });
+    const weg = allein(stufe, undefined, bild); fels(weg, { schuesse: 3 }); weg.tier.heil = 0; let geschossen = 0; const H = weg.fl.groesse().H;
+    weg.lauf(12, () => { for (const o of kugeln(weg.R)) if (!o.gesehen) { o.gesehen = true; geschossen += 1; weg.tier.ty = weg.tier.y > H * 0.48 ? weg.tier.y - 260 : weg.tier.y + 260; } for (const o of weg.R.dinge) if (o.art === "schuetze" && !o.schuesse && !kugeln(weg.R).length && o.x < weg.tier.x + 620) weg.tier.ty = H * 0.84; });
+    p(`Stufe ${stufe}, ${wort}: Wer stehen bleibt, den trifft die kleine Knallwolke (${still.tier.herzen} Herzen); wer ausweicht, den nicht (${weg.tier.herzen}) – sie ist ${warnt.toFixed(1)} s lang zu sehen`, still.tier.herzen === 2 && weg.tier.herzen === 3 && geschossen === 3 && warnt > 0.65);
+  }
+  // Jeder Schild wehrt sie ab: Sie fliegt zurück und zerlegt ihren Felsen.
+  for (const [m, n] of [["regenbogen", 2], ["wasser", 3], ["feuer", 3], ["eis", 3]]) {
+    const f = allein(2, [m, "sturm"]); const o = fels(f, { schuesse: 1 }); f.tier.heil = 0; let knall = null; let mal = 0;
+    f.lauf(7, () => { const k = kugeln(f.R)[0]; if (k && !knall) { knall = k; f.fl.zaubern(0, n); } if (knall?.geloest === "prallt") mal += 1; });
+    p(`${w.F.MAGIEN.find((q) => q.id === m).zauber[n - 1].name.replace("\u00ad", "")}: wehrt die kleine Knallwolke ab, und der Felsen zerfällt`, f.tier.herzen === 3 && knall?.geloest === "prallt" && mal > 5 && o.geloest === "platzt");
+  }
+  // Was gegen Wolken hilft, hilft auch gegen die kleinen; was gegen Steine hilft, gegen den Felsen.
+  for (const m of w.F.MAGIEN) for (const n of [1, 2]) {
+    if (m.zauber[n - 1].hilft === "alles") continue;
+    const f = allein(2, [m.id, "sturm"]); const o = fels(f, { schuesse: 2 }); f.tier.heil = 0; f.tier.ty = 420; let an = false; let schuesse = 0;
+    f.lauf(9, () => { for (const k of kugeln(f.R)) if (!k.gesehen) { k.gesehen = true; schuesse += 1; } const los = n === 1 ? kugeln(f.R).some((k) => k.x < f.fl.groesse().K * 0.72) : o.da && o.takt > 0.1; if (los && !an) { an = true; f.fl.zaubern(0, n); } if (an && n === 1) { o.schuesse = 0; f.tier.ty = o.x < 700 ? 850 : f.tier.ty; } });
+    p(`${m.name}, ${m.zauber[n - 1].name}: hilft gegen ${n === 1 ? "die kleine Knallwolke" : "den Felsen, bevor er schiesst"} (${f.tier.herzen} Herzen, ${schuesse} Schüsse)`, an && f.tier.herzen === 3 && (n === 1 ? schuesse === 1 : schuesse === 0));
+  }
+
+  // Der Wirbelwind saugt auch ein, was auf und ab schwebt – früher warf er es aus dem Bild.
+  {
+    const f = allein(2, ["sturm", "eis"]); f.R.naechstes = 1e9; f.R.dinge = []; f.tier.heil = 99; const o = { bild: "stein-1", art: "stein", x: 1150, y: 520, y0: 520, w: 230, h: 200, rx: 87, ry: 80, vx: 0, vy: 0, dreh: 0, vd: 0, t: 0, welle: 75 }; f.R.dinge.push(o); f.tier.ty = 440; f.fl.zaubern(0, 2); let weit = 0;
+    f.lauf(2.5, () => { if (!o.geloest) weit = Math.max(weit, Math.abs(o.y - 480)); });
+    p(`Der Wirbelwind saugt auch einen schwebenden Stein ein (${Math.round(weit)} daneben)`, o.geloest === "wirbelt" && weit < 160);
+  }
+
+  // Zu zweit: Er zielt abwechselnd auf beide. Der Schutz wehrt ab, auf beiden Tablets ist danach dasselbe da.
+  for (const k of [0, 1]) {
+    const f = paar(w, { stufe: 2 }); const [A, D] = [f.fl[k], f.fl[1 - k]]; const wer = k ? "zweites Tablet" : "erstes Tablet"; f.fl[0].R.naechstes = 1e9;
+    f.fl.forEach((fl, i) => { fl.R.P[i].ty = i ? 800 : 200; }); f.lauf(1.5); let nr = 800000;
+    const setzen = (schuesse, auf = 0) => { nr += 4; while (((nr >> 1) + schuesse - 1) % 2 !== auf) nr += 2; f.fl.forEach((fl) => fl.R.dinge.push({ nr, bild: "schuetze", art: "schuetze", x: 1500, y: 500, y0: 500, w: 290, h: 234, rx: 110, ry: 84, vx: 0, vy: 0, dreh: 0, vd: 0, t: 0, welle: 40, schuesse, takt: -0.3 })); return nr; };
+    setzen(2); const hin = new Set(); f.lauf(7, () => { f.heil(); for (const o of kugeln(f.fl[0].R)) if (!o.gesehen) { o.gesehen = true; hin.add(Math.sign(o.vy)); } });
+    p(`Der Felsen schiesst abwechselnd auf beide Tiere (${wer})`, hin.size === 2);
+    f.fl.forEach((fl) => { fl.R.dinge = []; }); f.lauf(1); f.fl.forEach((fl, i) => { fl.R.P[i].ty = i === k ? 480 : 850; }); f.lauf(1.5);
+    const n = setzen(1, k); const dort = () => D.R.dinge.find((o) => o.nr === n); let sahFels = false; let sahKugel = false; let rueck = false; A.R.P[k].heil = 0; A.R.P[k].herzen = 3; D.R.P[1 - k].heil = 9;
+    f.lauf(7, () => { if (!A.R.P[k].schutz) A.schuetzen(); D.R.P[1 - k].heil = 9; if (dort()?.geloest === "platzt") sahFels = true; if (kugeln(D.R).length) sahKugel = true; if (D.R.dinge.some((o) => o.klein && o.geloest === "prallt")) rueck = true; });
+    p(`Mit der Schutz-Magie abgewehrt: Auch das andere Tablet sieht die Wolke zurückfliegen und den Felsen zerfallen (${wer}: ${[sahKugel, rueck, sahFels]})`, sahKugel && rueck && sahFels && A.R.P[k].herzen === 3 && A.R.punkte === D.R.punkte);
   }
   return raus;
 }

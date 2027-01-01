@@ -10,7 +10,7 @@
  *      andere tippt auf «Mit … spielen». Auswählen, Stufe, ändern, bereit.
  *   2. Im Flug haben beide denselben Himmel und dieselben Punkte – auch wenn das
  *      eine Tablet quer und das andere hochkant liegt. Schutz, Zauber und
- *      Knallwolken kommen drüben an; Blase und Befreien.
+ *      Knallwolken kommen drüben an; Blase und Befreien; der Felsen, der schiesst.
  *   3. Ziel, weiterfliegen, eine Stufe höher, Ende, nochmal, neu aussuchen.
  *   4. Neu laden mitten im Flug (beide Rollen), das andere Tablet fehlt und
  *      kommt zurück – und fehlt es, gibt es immer einen Ausweg.
@@ -197,7 +197,7 @@ async function waehlen(g, tier, magien) {
   pruefe(JSON.stringify((await an()).sort()) === JSON.stringify([...magien].sort()), `${g.name}: Die zwei Magien sind gewählt`);
 }
 
-const fertig = { geschafft: 3, gelernt: { steuern: 1, zauber: 1, wand: 1, fels: 1, gewitter: 1, knall: 1, abgeprallt: 1, schutz2: 1, blase: 1, "blase-ich": 1 } };
+const fertig = { geschafft: 3, gelernt: { steuern: 1, zauber: 1, wand: 1, fels: 1, schuetze: 1, knall: 1, abgeprallt: 1, schutz2: 1, blase: 1, "blase-ich": 1 } };
 const T = { a: `/himmelzweit?turnier=${TURNIER_ID}`, b: `/turnier?t=${TURNIER_ID}` };
 
 async function hauptpaar() {
@@ -248,7 +248,9 @@ async function hauptpaar() {
   await a.foto("flug-quer"); await b.foto("flug-hoch");
   // Eine Weile fliegen (niemand passt auf, aber die Herzen bleiben voll) und
   // immer wieder vergleichen: Was wo ist, und wie viele Punkte es sind.
-  const schau = (f) => ({ weg: f.R.weg, punkte: f.R.punkte, dinge: f.R.dinge.filter((o) => !o.geloest && !o.flug && o.x > 100 && o.x < 1500).map((o) => [o.nr, o.art, Math.round(o.x + f.R.weg), Math.round(o.y)]) });
+  // Sterne, die ein Tier gerade anzieht oder die am Schutz abrutschten, rechnet jedes
+  // Tablet für sich: Die zählen hier nicht, bis drüben steht, wem sie gehören.
+  const schau = (f) => ({ weg: f.R.weg, punkte: f.R.punkte, dinge: f.R.dinge.filter((o) => !o.geloest && !o.flug && !o.ab && !o.haengt && !o.klein && o.x > 100 && o.x < 1500).map((o) => [o.nr, o.art, Math.round(o.x + f.R.weg), Math.round(o.y)]) });
   let gleich = 0; let verschieden = []; let wegWeit = 0; let punkteWeit = 0;
   for (let i = 0; i < 14; i += 1) {
     await beide(a, b, (f, p, i) => { p.heil = 3; p.herzen = 3; p.ty = 250 + ((i * 37 + p.nr * 50) % 60) * 9; f.R.lehre = 0; }, i);
@@ -285,6 +287,19 @@ async function hauptpaar() {
   await a.flug((f, p) => { p.heil = 0; p.herzen = 3; }); await b.flug((f, p) => { p.heil = 9; });
   const nr = await a.flug((f, p) => { f.R.naechstes = 0; return p.herzen; });
   pruefe(nr === 3 && await bis(() => a.flug((f) => f.R.dinge.some((o) => !o.geloest)), { ms: 6000 }), "Es kommen wieder neue Dinge");
+
+  // Der Felsen schiesst auf Bo, Bo hält die Schutz-Magie offen: Die kleine Knallwolke
+  // kommt über die Leitung, prallt ab und zerlegt den Felsen – auf beiden Tablets.
+  await a.flug((f, p) => { f.R.naechstes = 1e9; p.ty = 820; p.heil = 99; }); await b.flug((f, p) => { p.ty = 420; p.heil = 0; p.herzen = 3; });
+  const leer = () => beide(a, b, (f) => { f.R.warnungen = []; f.R.dinge.forEach((o) => { o.x = -9999; }); });
+  await leer(); await warte(700); await leer(); // was noch über die Leitung kam, auch weg
+  await beide(a, b, (f) => { f.R.dinge.push({ bild: "schuetze", art: "schuetze", nr: 990006, x: 1250, y: 420, y0: 420, w: 290, h: 234, rx: 110, ry: 84, vx: 0, vy: 0, dreh: 0, vd: 0, t: 0, welle: 30, schuesse: 2, takt: -0.3 }); });
+  const klein = (x) => x.flug((f) => f.R.dinge.some((o) => o.klein && !o.geloest));
+  const [sahA, sahB] = await Promise.all([bis(() => klein(a)), bis(() => klein(b))]);
+  await Promise.all([a.foto("felsen-quer"), b.foto("felsen-hoch")]);
+  const weg = (x) => x.flug((f) => { const o = f.R.dinge.find((q) => q.nr === 990006); return !o || o.geloest === "platzt"; });
+  const zerfiel = bis(async () => { await b.flug((f, p) => { if (!p.schutz || p.schutz.t > 2) f.schuetzen(); }); return await weg(a) && await weg(b); }, { ms: 5000 });
+  pruefe(sahA && sahB && await zerfiel && await b.flug((f, p) => p.herzen) === 3, "Der Felsen schiesst eine kleine Knallwolke; am Schutz prallt sie ab, und der Felsen zerfällt auf beiden Tablets");
 
   await Promise.all([a.kontext.close(), b.kontext.close()]);
 }
