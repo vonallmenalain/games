@@ -15345,6 +15345,15 @@ einem oder zwei Einhörnern, ob man allein oder zu zweit fliegt.
 * **Knallwolken** (`KNALL`) glühen und zischen, wenn man in die Nähe kommt; der
   Kreis zeigt, wie weit der Knall reicht. Wegfliegen, wegzaubern oder ein
   Schild hilft; aus dem Knall fliegen Sterne.
+* **Der Felsen, der schiesst** (`SCHUSS`, `schiessen`) kam an die Stelle der
+  Blitzwolken, die das Kind nicht mochte. Er bleibt vorn stehen, holt sichtbar
+  Luft und spuckt kleine Knallwolken (`klein`, `KNALLKLEIN`) dorthin, wo das
+  Tier gerade ist; nach 1 bis 1,7 Sekunden knallen sie. Wer ausweicht, dem
+  bleiben Sterne. An jedem Schild prallen sie ab, fliegen zurück und zerlegen
+  den Felsen (`abwehren`, `zurueck`). Ausserdem hilft gegen die Wölkchen, was
+  gegen Wolken hilft, und gegen den Felsen, was gegen Steine hilft. Solange er
+  steht, kommt kein anderes Hindernis nach. Zu zweit zielt er abwechselnd auf
+  beide; den Schuss setzt nur das erste Tablet.
 * **Fair bleiben.** Alles kommt von vorn und ist rechtzeitig zu sehen. Von
   oben fällt nichts mehr herunter: Feuersteine gab es einmal, das Kind wollte
   sie nicht. Ein Schild hält 5 Sekunden und lädt 18: Mit zwei Schilden im

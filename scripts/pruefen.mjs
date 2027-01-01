@@ -18,7 +18,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, ZWEI, zweiSkripte, VIER, EIGENE, EIGENE_ZWEI, eigeneSkripte } from "./seiten-bauen.mjs";
-import { regeln as himmelRegeln, leitung as himmelLeitung } from "./himmel-probe.mjs";
+import { regeln as himmelRegeln, leitung as himmelLeitung, felsen as himmelFelsen } from "./himmel-probe.mjs";
 import { logikLaden as vierLogik, stimmeOffen as vierStimme, VIER_SEITEN } from "./vier-stimme.mjs";
 import { probeSpiel as vierProbe } from "./vier-probe.mjs";
 import vm from "node:vm";
@@ -220,7 +220,9 @@ for (const s of SPIELE) {
   for (const [, id] of quellen.matchAll(/\blernen\("([\w-]+)"\)/g)) if (id !== "himmel") pruefe(`Himmelszauber: «${id}» wird beim ersten Mal erklärt`, id in SAETZE);
   for (const id of ["schutz2", "blase", "blase-ich", "warten", "wo-tablet"]) pruefe(`Himmelszauber: der Satz «${id}» für zwei Tablets wird gebraucht und ist geschrieben`, quellen.includes(`"${id}"`) && id in SAETZE);
   for (const id of ["hundert", "alle", "rekord", "ende"]) pruefe(`Himmelszauber: der Satz «${id}» hat auch eine Fassung für zwei`, `${id}2` in SAETZE);
-  for (const n of ["magie-schutz", "knallwolke"]) pruefe(`Himmelszauber: das Bild ${n} liegt da`, da.has(`${n}.webp`));
+  // Die Blitzwolken sind weg, auf Wunsch – auch keine Reste davon.
+  pruefe("Himmelszauber: keine Blitzwolke mehr, kein Bild, kein Satz, kein Donner", !da.has("gewitter.webp") && !da.has("s-gewitter.mp3") && !("gewitter" in SAETZE) && !/\bgewitter\b|donner/.test(quellen));
+  for (const n of ["magie-schutz", "knallwolke", "schuetze"]) pruefe(`Himmelszauber: das Bild ${n} liegt da`, da.has(`${n}.webp`));
   for (const m of ["wasser", "sturm", "feuer", "eis", "regenbogen"]) {
     pruefe(`Himmelszauber: das Bild der Magie ${m} liegt da`, da.has(`magie-${m}.webp`));
     for (const nr of [1, 2, 3]) pruefe(`Himmelszauber: das Bild zauber-${m}-${nr} liegt da`, da.has(`zauber-${m}-${nr}.webp`));
@@ -2294,6 +2296,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   // --- Himmelmagie an zwei Tablets (himmelzweit.js, himmelszauber-flug.js) ---
   // Zwei Flüge nebeneinander, durch eine träge Leitung verbunden (himmel-probe.mjs).
   for (const [satz, stimmt] of [...himmelRegeln(), ...himmelLeitung()]) pruefe(`Himmelmagie zu zweit: ${satz}`, stimmt);
+  for (const [satz, stimmt] of himmelFelsen()) pruefe(`Himmelmagie, der Felsen: ${satz}`, stimmt);
   pruefe("Himmelmagie: An einem Tablet fliegt nur eines – zu zweit führt der Knopf auf die Seite für zwei Tablets",
     /karte\("ist-zweit", "Zu zweit", "an zwei Tablets", \(\) => zuSeite\("himmelzweit"\)\)/.test(lies("himmelszauber.js")) && !/hmz-haelfte|Z\.paar\b/.test(lies("himmelszauber.js")) && !/\.hmz-haelfte\b/.test(css));
 
