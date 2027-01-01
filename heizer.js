@@ -839,8 +839,6 @@
     host,
     title: "Der Heizer",
     area: "konzentration",
-    accent: "#00A5B5",
-    accentDark: "#00707c",
     onRestart: () => (zuschauer ? zuschauenStarten() : showIntro()),
     // Live-Modus: Die Schicht beginnt zum gemeinsamen Start, ohne «Starten»,
     // und endet, wenn die Zeit des Live-Abends um ist.

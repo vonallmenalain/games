@@ -1873,8 +1873,6 @@
     host,
     title: "Bienenflug",
     area: "geschwindigkeit",
-    accent: "#F5A623",
-    accentDark: "#b9741a",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },

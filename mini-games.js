@@ -1084,18 +1084,6 @@
     planetSoup: { zug: true },
   };
 
-  // Die Farbe des Bereichs, dieselbe wie in der App: Gedächtnis violett,
-  // Konzentration türkis, Geschwindigkeit orange, Problemlösen grün, Zahlen
-  // und Buchstaben rot. highscore.js sagt, welches Spiel zu welchem Bereich
-  // gehört.
-  const FARBEN = {
-    gedaechtnis: { hell: "#7C5CE6", dunkel: "#5a41b8" },
-    konzentration: { hell: "#00A5B5", dunkel: "#00707c" },
-    geschwindigkeit: { hell: "#F5A623", dunkel: "#b9741a" },
-    problemloesen: { hell: "#3FA34D", dunkel: "#2c7337" },
-    zahlbuchstabe: { hell: "#E8543F", dunkel: "#a8321f" },
-  };
-
   const NACH_ID = new Map(SPIELE.map((s) => [s.id, s]));
 
   // Die Spiele zu zweit (zwei.js, je ein Skript): ohne Bestenliste, auf einer
@@ -2325,11 +2313,6 @@
     return hs()?.spiel?.(id)?.einheit || "Punkte";
   }
 
-  function farbe(id) {
-    const bereich = hs()?.spiel?.(id)?.bereich || "geschwindigkeit";
-    return FARBEN[bereich] || FARBEN.geschwindigkeit;
-  }
-
   // ---------------------------------------------------------------------------
   // Die Ergebnisse
   // ---------------------------------------------------------------------------
@@ -3552,9 +3535,6 @@
       zeile.type = "button";
       zeile.dataset.spiel = spiel;
       zeile.setAttribute("aria-haspopup", "dialog");
-      const f = farbe(spiel);
-      zeile.style.setProperty("--mini-farbe", f.hell);
-      zeile.style.setProperty("--mini-farbe-dunkel", f.dunkel);
       const bild = el("img", "mini-spiel-bild");
       bild.alt = "";
       bild.loading = "lazy";
@@ -4206,9 +4186,6 @@
     function regalKachel(spiel) {
       const k = el("div", "ar-regal-kachel");
       k.dataset.spiel = spiel;
-      const f = farbe(spiel);
-      k.style.setProperty("--mini-farbe", f.hell);
-      k.style.setProperty("--mini-farbe-dunkel", f.dunkel);
       const rahmen = el("button", "ar-regal-bild");
       rahmen.type = "button";
       const bild = el("img", "ar-regal-foto");
@@ -4631,9 +4608,6 @@
       const k = el("button", "ar-kachel");
       k.type = "button";
       k.dataset.spiel = spiel;
-      const f = farbe(spiel);
-      k.style.setProperty("--mini-farbe", f.hell);
-      k.style.setProperty("--mini-farbe-dunkel", f.dunkel);
       const bild = el("img", "ar-kachel-bild");
       bild.alt = "";
       bild.loading = "lazy";
@@ -4888,10 +4862,6 @@
       if (spiel === aktuell && !sofort) return;
       const vorher = aktuell;
       aktuell = spiel;
-      const f = farbe(spiel);
-      wirt.style.setProperty("--ar-farbe", f.hell);
-      wirt.style.setProperty("--mini-farbe", f.hell);
-      wirt.style.setProperty("--mini-farbe-dunkel", f.dunkel);
       kacheln.forEach((k, s) => {
         k.classList.toggle("ist-aktiv", s === spiel);
         k.setAttribute("aria-current", s === spiel ? "true" : "false");
@@ -6152,7 +6122,6 @@
     ZWEI_SPIELER,
     EIGENE_SPIELE,
     zweiSpiel,
-    FARBEN,
     NAME_MAX,
     spielId,
     spielLink,
@@ -6169,7 +6138,6 @@
     stammVon,
     titel,
     einheit,
-    farbe,
     listeFuer,
     TIERS, TIERS_VORGABE, TIERS_FERTIG, TIERS_FAVORITEN, tierVon, tierName, tierKurz, tierRang,
     listeBauen, gezeigteEintraege, abspielbareLaeufe, ansehbareLaeufe, ansehenFuer, ansehArt, passtFassung, fassungsFrage, ANSEHBAR, ANSEHBAR_ZUEGE, ZUSCHAUBAR,

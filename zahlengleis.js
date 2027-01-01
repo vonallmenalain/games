@@ -638,8 +638,6 @@
     host,
     title: "Wo hält der Zug?",
     area: "zahlbuchstabe",
-    accent: "#E8543F",
-    accentDark: "#a8321f",
     clock: false,
     // Es gibt nur eine Schwierigkeit – neu starten heisst neue Zahlen.
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),

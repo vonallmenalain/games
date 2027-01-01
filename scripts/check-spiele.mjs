@@ -40274,7 +40274,7 @@ try {
     pruefe(/\d+ von \d+ angehakt/.test(auswahlText) && !/Angehakt heisst/.test(auswahlText) && !/Mit ▶ spielst du/.test(auswahlText),
       `Über der Spielauswahl steht noch der erklärende Absatz, oder die Zahl fehlt: ${auswahlText.slice(0, 200)}`);
     const tierZahlen = () => seite.locator(".adm-tiers .adm-tier-titel").allInnerTexts();
-    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 40 Spiele", "Tier Neu Testen 0 Spiele", "Tier Neu Fertig 0 Spiele", "Tier Neu EDIT 0 Spiele", "Tier Neu DEL 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
+    pruefe(JSON.stringify((await tierZahlen()).map((t) => t.replace(/\s+/g, " "))) === JSON.stringify(["Tier Top 0 Spiele", "Tier Neu 41 Spiele", "Tier Neu Testen 0 Spiele", "Tier Neu Fertig 0 Spiele", "Tier Neu EDIT 0 Spiele", "Tier Neu DEL 0 Spiele", "Tier 1 83 Spiele", "Tier 2 4 Spiele", "Tier 3 5 Spiele", "Tier 4 0 Spiele", "Tier 5 0 Spiele", "EDIT 0 Spiele", "DEL 0 Spiele"])
       && await seite.locator(".adm-tiers .adm-tier-wahl").count() === SPIELE.length
       && await seite.locator(".adm-tiers .adm-tier-leer").count() === 9
       && JSON.stringify(await seite.locator(".adm-tiers .adm-tier-wahl").first().locator("option").allInnerTexts()) === JSON.stringify(["TTop", "TNeu", "TTesten", "TFertig", "Neu EDIT", "Neu DEL", "T1", "T2", "T3", "T4", "T5", "EDIT", "DEL"]),
@@ -40308,7 +40308,7 @@ try {
       };
     });
     pruefe(imTop.gespeichert === 8 && imTop.wert === "8"
-      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*40 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Testen\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[3]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[6])
+      && /^Tier Top\s*1 Spiel$/.test(imTop.titel[0]) && /^Tier Neu\s*41 Spiele$/.test(imTop.titel[1]) && /^Tier Neu Testen\s*0 Spiele$/.test(imTop.titel[2]) && /^Tier Neu Fertig\s*0 Spiele$/.test(imTop.titel[3]) && /^Tier 1\s*83 Spiele$/.test(imTop.titel[6])
       && JSON.stringify(imTop.drin) === JSON.stringify(["Tier von Turmbau"])
       && JSON.stringify(imTop.chips) === JSON.stringify(["Alle Tiers", "Tier Top", "Tier Neu", "Tier Neu Testen", "Tier Neu Fertig", "Tier Neu EDIT", "Tier Neu DEL", "Tier 1"])
       && JSON.stringify(imTop.namen) === JSON.stringify(["Tier Top", "TTop", 0, 6, 12, 8])
@@ -40333,7 +40333,7 @@ try {
         drin: [...(kopf?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
       };
     });
-    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*41 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 41 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
+    pruefe(imNeu.gespeichert === 9 && imNeu.neueste === 9 && /^Tier Neu\s*42 Spiele$/.test(imNeu.titel) && imNeu.drin.length === 42 && imNeu.drin.includes("Tier von Turmbau") && imNeu.drin.includes("Tier von Klavierzügler"),
       `Tier Neu nimmt kein Spiel auf, oder steht nicht zwischen TTop und Tier 1: ${JSON.stringify(imNeu)}`);
     for (const [i, [tier, name]] of [[11, "Tier Neu Testen"], [10, "Tier Neu Fertig"], [12, "Tier Neu EDIT"], [13, "Tier Neu DEL"]].entries()) {
       await seite.locator('.adm-tiers .adm-tier-wahl[aria-label="Tier von Turmbau"]').selectOption(String(tier));
@@ -40346,7 +40346,7 @@ try {
           drin: [...(koepfe[stelle]?.nextElementSibling?.querySelectorAll(".adm-tier-wahl") || [])].map((w) => w.getAttribute("aria-label")),
         };
       }, i + 2);
-      pruefe(imTier.gespeichert === tier && /^Tier Neu\s*40 Spiele$/.test(imTier.titel[0]) && imTier.titel[1].replace(/\s+/g, "") === `${name}1 Spiel`.replace(/\s+/g, "") && /^Tier 1\s*83 Spiele$/.test(imTier.titel[2])
+      pruefe(imTier.gespeichert === tier && /^Tier Neu\s*41 Spiele$/.test(imTier.titel[0]) && imTier.titel[1].replace(/\s+/g, "") === `${name}1 Spiel`.replace(/\s+/g, "") && /^Tier 1\s*83 Spiele$/.test(imTier.titel[2])
         && JSON.stringify(imTier.drin) === JSON.stringify(["Tier von Turmbau"]),
         `${name} nimmt kein Spiel auf, oder steht nicht an seinem Platz zwischen Tier Neu und Tier 1: ${JSON.stringify(imTier)}`);
     }
@@ -41000,8 +41000,12 @@ try {
     pruefe(JSON.stringify(Object.keys(zeilen).sort()) === JSON.stringify(["Yara", "Zeno"]),
       `Ein Tag zeigt nicht genau die, die an dem Tag gespielt haben: ${JSON.stringify(zeilen)}`);
     // Spalten: Name, Spiele, Runden, Spielzeit, Ø Platz, 1. Plätze, Zuletzt.
-    pruefe(zeilen.Zeno?.slice(1, 6).join("|") === "1|2|3 min|1.0|1" && /15:30/.test(zeilen.Zeno?.[6] || ""),
-      `Zeno an einem Tag: ${JSON.stringify(zeilen.Zeno)} (erwartet 1 Spiel, 2 Runden, 3 min, Platz 1.0, ein 1. Platz, zuletzt 15:30)`);
+    // In den ersten Januartagen liegt der Tag im alten Jahr – dann steht das
+    // Datum mit Jahr da, dafür ohne Uhrzeit (admin.js, wannKurz).
+    const altesJahr = Number(tagTest.tag.slice(0, 4)) !== new Date().getFullYear();
+    const zuletztZeno = altesJahr ? tagTest.tag.split("-").reverse().join(".") : "15:30";
+    pruefe(zeilen.Zeno?.slice(1, 6).join("|") === "1|2|3 min|1.0|1" && (zeilen.Zeno?.[6] || "").includes(zuletztZeno),
+      `Zeno an einem Tag: ${JSON.stringify(zeilen.Zeno)} (erwartet 1 Spiel, 2 Runden, 3 min, Platz 1.0, ein 1. Platz, zuletzt ${zuletztZeno})`);
     pruefe(zeilen.Yara?.slice(1, 6).join("|") === "2|2|3 min|1.5|1",
       `Yara an einem Tag: ${JSON.stringify(zeilen.Yara)} (erwartet 2 Spiele, 2 Runden, 3 min, Platz 1.5, ein 1. Platz)`);
     pruefe(/Nur/.test(streifen) && /4 Runden/.test(streifen) && streifen.includes(tagTest.tag.split("-").reverse().join(".")),

@@ -1101,8 +1101,6 @@
     host,
     title: "Fischteich",
     area: "konzentration",
-    accent: "#00A5B5",
-    accentDark: "#00707c",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     // Live-Modus: Die Runde beginnt zum gemeinsamen Start, nicht beim Laden.

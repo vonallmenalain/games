@@ -1408,8 +1408,6 @@
     host,
     title: "Schwerkraft-Läufer",
     area: "zahlbuchstabe",
-    accent: "#E8543F",
-    accentDark: "#a8321f",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },

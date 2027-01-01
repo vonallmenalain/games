@@ -419,8 +419,6 @@
     host,
     title: "Kacheln-Knobeln",
     area: "gedaechtnis",
-    accent: "#7C5CE6",
-    accentDark: "#5a41b8",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     // Live-Modus: Die Runde beginnt zum gemeinsamen Start, nicht beim Laden.

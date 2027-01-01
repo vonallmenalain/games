@@ -2977,8 +2977,6 @@
     host,
     title: "Holzfäller",
     area: "konzentration",
-    accent: "#00A5B5",
-    accentDark: "#00707c",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: () => losGehts(true), stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },

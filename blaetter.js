@@ -603,8 +603,6 @@
     host,
     title: "Blätter im Strom",
     area: "geschwindigkeit",
-    accent: "#F5A623",
-    accentDark: "#b9741a",
     onRestart: () => (zuschauer ? zuschauenStarten() : showIntro()),
     // Live-Modus: Die Runde beginnt zum gemeinsamen Start, ohne «Starten».
     live: { los: beginRound, stopp: () => finish() },
