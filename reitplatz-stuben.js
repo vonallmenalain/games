@@ -75,8 +75,10 @@
 
   ST.auf = async (name, opt = {}) => {
     if (!RAUM[name]) return false;
-    const bild = name === "malen" || name === "film" ? null : await R.lade(name === "stall" ? "s-box" : `s-${name}`);
-    if (name !== "malen" && name !== "film" && !bild) return false;
+    const ohne = name === "malen" || name === "film" || name === "bus"; // zeichnen sich ganz selber
+    const bild = ohne ? null : await R.lade(name === "stall" ? "s-box" : `s-${name}`);
+    if (!ohne && !bild) return false;
+    if (RAUM[name].filmblatt) R.B.filmblatt(await R.lade("f-film"));
     if (bild) R.B.stube(bild);
     ST.an = name; ST.opt = opt; ST.sicht = null; ST.blick = null; ST.weich = 1; ST.uhr.length = 0; ST.griff = null; ST.leisteHoch = 0; ST.wer = 0; ST.nacht = 0; ST.nachtZiel = 0;
     P.leer();
@@ -86,7 +88,7 @@
     return true;
   };
   ST.raum = () => RAUM[ST.an];
-  ST.zu = () => { const n = ST.an; if (n && RAUM[n].zu) RAUM[n].zu(); ST.an = null; R.leisteZu(); R.B.stube(null); R.sichern(); };
+  ST.zu = () => { const n = ST.an; if (n && RAUM[n].zu) RAUM[n].zu(); ST.an = null; R.leisteZu(); R.B.stube(null); if (n && RAUM[n].filmblatt) R.B.filmblatt(null); R.sichern(); };
   ST.tick = (dt) => {
     ST.zeit += dt;
     for (let i = ST.uhr.length - 1; i >= 0; i--) if (ST.zeit >= ST.uhr[i].t) { const u = ST.uhr.splice(i, 1)[0]; u.tu(); if (!ST.an) return; }
@@ -101,7 +103,8 @@
     const g = abbildung();
     B.setz(g.f, 0, 0, g.f, g.x, g.y);
     B.norm();
-    if (ST.an !== "film" && ST.an !== "malen" && ST.an !== "stall") B.teil("#stube", 0, 0, 1600, 1200, -1, 2, -1, 2);
+    if (RAUM[ST.an].hinten) { RAUM[ST.an].hinten(B); B.norm(); } // der Film läuft hinter der ausgeschnittenen Leinwand
+    if (ST.an !== "film" && ST.an !== "malen" && ST.an !== "stall" && ST.an !== "bus") B.teil("#stube", 0, 0, 1600, 1200, -1, 2, -1, 2);
     if (ST.an === "feen") for (const x of [-1600, 1600]) B.teil("#stube", x, 0, 1600, 1200, 0, 1, 0, 1, true); // neben dem Pilz geht der Wald weiter
     RAUM[ST.an].malen(B);
     if (ST.nacht > 0.01) { B.toenen(R.mischeFarbe("#ffffff", "#5e5eae", ST.nacht)); if (RAUM[ST.an].nacht) RAUM[ST.an].nacht(B); }

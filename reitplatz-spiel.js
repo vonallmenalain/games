@@ -46,7 +46,7 @@
       if (o.fliegt) k.ueberBerg = max(k.ueberBerg, d.h * 0.66);
       else if (k.z > 58) { k.x += dx * 14; k.y += dy * 14; }
     });
-    if (k.z > 58 || k.ueberBerg || o.geist) return randSchub(k);
+    if ((k.z > 58 && !l.art.zaeh) || k.ueberBerg || o.geist) return randSchub(k); // durch hohes Gras kommt man auch springend nicht
     l.umgebung(k.x, k.y, 210, (d) => {
       if (!d.r || d.auf < 0.3 || d === o.ausser) return;
       const a = d.r + k.r * 0.8, b = d.ry + k.r * 0.55;
@@ -200,7 +200,7 @@
 
   W.springe = (h) => {
     const k = h.a;
-    if (h.gefangen || h.imLoch) return;
+    if (h.gefangen || h.imLoch || (h.ninja === "dach" && W.abenteuer.dachSprung(h))) return;
     if (k.z < 6 && !k.fliegt) { k.vz = h.reitet ? 560 : 430; k.z = 1; k.gesprungen = W.zeit; k.vq = -4; klang("sprung"); }
   };
   /* Im Sattel: Wo das Einhorn vorher war – bei mir, am Strick oder im Stall –, zählt nicht mehr */
@@ -216,8 +216,8 @@
   W.steigAbAuf = (h, bleib) => {
     if (h.gefangen || h.imLoch || h.wartet) return;
     if (h.reitet) {
-      if (h.p.z > 10) return;
-      h.reitet = false; Object.assign(h.m, { x: h.p.x + 66 * h.p.dir, y: h.p.y + 22, z: 50, vz: 90, vx: 0, vy: 0, dir: h.p.dir, dirS: h.p.dir });
+      if (h.p.z > 10 && !h.mFlug) return;
+      h.reitet = false; Object.assign(h.m, { x: h.p.x + 66 * h.p.dir, y: h.p.y + 22, z: h.mFlug ? h.p.z + 30 : 50, fliegt: Boolean(h.mFlug), vz: 90, vx: 0, vy: 0, dir: h.p.dir, dirS: h.p.dir });
       klang("ab"); h.p.vx = h.p.vy = 0; h.stall = 0; h.strick = false;
       if (!bleib && W.abenteuer && W.abenteuer.abgestiegen) W.abenteuer.abgestiegen(h);
     } else {
@@ -255,20 +255,20 @@
       if (h.taste.sprung) h.taste.sprungT += dt; else h.taste.sprungT = 0;
       const hoch = kann && h.taste.sprung && h.taste.sprungT > 0.2;
       if (hoch && !k.fliegt) { k.fliegt = true; klang("fluegel"); }
-      bewege(k, dt, wx, wy, k.fliegt ? v * 1.12 : v, { glatt: k.fliegt ? 5 : eis, fliegt: kann, hoch: hoch ? 165 : h.hoch || 0 });
+      bewege(k, dt, wx, wy, k.fliegt ? v * 1.12 : v, { glatt: k.fliegt ? 5 : eis, fliegt: kann, hoch: hoch ? (h.mFlug ? 300 : 165) : h.hoch || 0 });
       if (hoch || (k.fliegt && k.ueberWasser)) { h.flT = (h.flT || 0) + dt; if (h.flT > 0.55) { h.flT = 0; klang("fluegel", { laut: 0.45 }); } }
       k.beuge = misch(k.beuge, h.beugt ? 1 : 0, 1 - exp(-dt * 6));
       if (k.tempo > 0.3 && k.z < 4) { h.hufT = (h.hufT || 0) + dt * (0.6 + k.tempo); if (h.hufT > 0.23) { h.hufT = 0; if (h.held !== undefined) klang("huf", { laut: 0.32 }); if (W.jahr === "winter" || W.land.lage(2, k.x, k.y) > 0) W.spuren.push({ x: k.x + rnd(-20, 20), y: k.y + rnd(-6, 6), t: 0, d: 3.5, f: "#8a6d4a", a: 0.16 }); } }
       h.m.x = k.x; h.m.y = k.y;
     } else {
-      bewege(k, dt, wx, wy, v, { glatt: 11, eile: 1.5, takt: 1.1 });
+      if (h.mFlug) { bewege(k, dt, wx, wy, 430, { glatt: 4.5, fliegt: true, hoch: h.taste.sprung ? 300 : h.hoch || 110 }); } else if (!(h.ninja === "dach" && W.abenteuer.dachTakt(h, dt, wx, wy))) bewege(k, dt, wx, wy, v, { glatt: 11, eile: 1.5, takt: 1.1 }); // über den Wolken fliegt auch, wer abgestiegen ist
       const p = h.p;
       const d = hypot(p.x - k.x, p.y - k.y);
       if (h.aufsteigen) {
         h.aufsteigen += dt;
         const [a, b] = richtung(p, k.x, k.y, false, h.fluegel > 0.5);
         bewege(p, dt, a, b, 520, { fliegt: h.fluegel > 0.5 });
-        if (d < 74 || h.aufsteigen > 2.2) { W.sitzt(h); p.x = k.x; p.y = k.y; p.vq = 5; klang("auf"); P.stoss(p.x, p.y, 90, h.K.farben, 10, 150); }
+        if (d < 74 || h.aufsteigen > 2.2) { W.sitzt(h); p.x = k.x; p.y = k.y; if (h.mFlug) { p.z = k.z; p.fliegt = true; } p.vq = 5; klang("auf"); P.stoss(p.x, p.y, 90, h.K.farben, 10, 150); }
       } else if (h.wartet || h.stall === 2) bewege(p, dt, 0, 0, 0, {}); else if (h.stall === 1) { // trabt allein zum Stall
         const o = R.ORTE.stall, [a, b, e] = richtung(p, o.x, o.y, false, h.fluegel > 0.5);
         h.heimT = (h.heimT || 0) + dt;
@@ -310,7 +310,9 @@
   }
   function maleKind(B, h, l) {
     const m = h.m;
+    if (h.dach) return; // der Ninja auf dem Dach kommt für sich, vor seinem Haus
     if (h.ninja) { W.abenteuer.maleNinja(B, h); return; }
+    if (h.mFlug) { const s = 0.62 + 0.38 * abs(sin(W.zeit * 9)); for (const [x, a] of [[-26, 0.9], [-4, 1]]) { B.ton(null, a); B.bild("falter", m.x + x * m.dirS, m.y - m.z - 96, 168, 0.5, 0.5, -m.dirS * s, -0.25 * m.dirS); } B.norm(); } // Flügel aus Papier
     R.maedchen(B, l.m, m.x, m.y, m.z, S, { dir: m.dirS, gang: m.gang, tempo: m.tempo, zeit: W.zeit + m.phase, quetsch: m.quetsch * 0.5, waffe: h.held !== undefined && R.stand.waffe && !h.strick ? R.stand.waffe : null, schwung: h.schwung || 0 });
   }
 
@@ -425,6 +427,7 @@
   }
   W.besteZiel = besteZiel;
   W.zaubere = (h, z) => {
+    if (W.land.art.zaeh && !h.imLoch && !h.gefangen) return W.abenteuer.grasWurf(h, z); // im Grasland fliegen immer die Messer
     if (h.zauberT > 0) return false;
     if (h.ninja && !h.imLoch && !h.gefangen && W.abenteuer.ninjaWurf) return W.abenteuer.ninjaWurf(h, z);
     if (h.pferd && W.abenteuer.sternTipp) W.abenteuer.sternTipp(h); // zum Zaubern wird es wieder ein Einhorn
@@ -466,6 +469,7 @@
     if (z.finster) { trefferHaus(z, magie, h); return; }
     if (z.leben === undefined || z.leben <= 0) return;
     if (z.nur && !z.nur.includes(magie)) return;
+    if (z.starr) kraft = 99; // vom Pokal erstarrt: ein einziger Treffer genügt
     z.leben -= kraft; z.blitz = 1; z.vq = 6; z.lahm = z.hart ? 0.45 : 0.7;
     if (z.leben < 0.01) z.leben = 0;
     if (z.getroffen) z.getroffen(h);
@@ -592,6 +596,13 @@
     f.da = min(1, f.da + dt * 2.2); f.blitz = max(0, (f.blitz || 0) - dt * 4); f.lahm = max(0, (f.lahm || 0) - dt);
     if (f.faellt) { f.faellt += dt; f.z = -f.faellt * f.faellt * 500; if (f.faellt > 0.7) { f.leben = 0; f.z = 0; verpuffe(f); } return; }
     if (f.klebtAn) { const p = f.klebtAn.p; f.x = p.x - p.dir * 20; f.y = p.y + 3; f.z = p.z + 84 + sin(W.zeit * 7) * 4; f.dirS = p.dirS; return; }
+    if ((W.starrBis || 0) > W.zeit && f.da >= 1) { // der Pokal leuchtet am Himmel: Kein Böser kann sich rühren
+      if (!f.starr) { f.starr = W.zeit + 0.001; P.stoss(f.x, f.y, f.z + f.h * 0.5, ["#dff3ff", "#ffe28a", "#ffffff"], 14, 190); }
+      f.vx = f.vy = 0; f.tempo = 0; f.schlagT = 1; f.hieb = 0; if (!f.schweb) f.z = 0;
+      if (Math.random() < dt * 5) P.wurf({ x: f.x + rnd(-f.r, f.r), y: f.y + 4, z: f.z + rnd(10, f.h), vz: 20, form: "~stern", f: wahl(["#dff3ff", "#ffe28a"]), s: rnd(10, 20), dauer: 0.8 });
+      return;
+    }
+    f.starr = 0;
     // dunkler Rauch steigt aus den Bösen; schwere Schritte lassen den Boden zittern
     if (f.bild !== f.art || f.hart) { if (Math.random() < dt * 9) P.wurf({ x: f.x + rnd(-f.r, f.r), y: f.y + 2, z: f.z + rnd(0, f.h * 0.5), vz: rnd(30, 80), vx: rnd(-20, 20), form: "~wolke", f: wahl(["#2c1c40", "#1a1026", "#4a2f6e"]), s: rnd(20, 44), sEnd: 6, dauer: 1, a: 0.5, licht: 0 }); if (f.r > 55 && f.tempo > 0.05) { const g = floor(f.gang / PI); if (g !== f.tritt) { f.tritt = g; if (R.B.sicht(f.x, f.y, 0)) { W.ruettel = max(W.ruettel, 2.6); klang("stampf", { laut: 0.5 }); } } } }
     if (f.tick && f.tick(f, dt) === false) return;
@@ -632,15 +643,16 @@
     if (n) { R.verdiene(-n); W.streue(k.x, k.y, n); }
   }
   function maleFeind(B, f) {
+    const zt = f.starr || W.zeit;
     const s = f.da < 1 ? 1 - (1 - f.da) ** 3 : 1;
     B.norm();
-    if (f.blitz) B.blitz("#ffffff", f.blitz * 0.7);
-    if (f.art === "sauger") { B.merk(); B.schieb(f.x, f.y - f.z); B.gross(-f.dirS, 1); const fl = sin(W.zeit * 9 + f.phase); B.bild(f.bild, 0, 0, f.h * s, 0.5, 0.5, 1, fl * 0.06, 1 + fl * 0.1); B.zurueck(); pips(B, f); return; }
-    if (f.art === "flieger") { B.bild(f.bild, f.x, f.y - f.z, f.h * s, 0.5, 0.5, -f.dirS, sin(W.zeit * 3 + f.phase) * 0.1); if (f.kette) maleKette(B, f.x - f.dirS * 10, f.y - f.z + 46, 46); pips(B, f); return; }
+    if (f.blitz) B.blitz("#ffffff", f.blitz * 0.7); else if (f.starr) B.blitz("#bfe2ff", 0.5);
+    if (f.art === "sauger") { B.merk(); B.schieb(f.x, f.y - f.z); B.gross(-f.dirS, 1); const fl = sin(zt * 9 + f.phase); B.bild(f.bild, 0, 0, f.h * s, 0.5, 0.5, 1, fl * 0.06, 1 + fl * 0.1); B.zurueck(); pips(B, f); return; }
+    if (f.art === "flieger") { B.bild(f.bild, f.x, f.y - f.z, f.h * s, 0.5, 0.5, -f.dirS, sin(zt * 3 + f.phase) * 0.1); if (f.kette) maleKette(B, f.x - f.dirS * 10, f.y - f.z + 46, 46); pips(B, f); return; }
     const t = min(1, f.tempo * 1.5);
-    const h = f.art === "gommeli" ? abs(sin(W.zeit * 5 + f.phase)) * 26 * (f.klebtAn ? 0.2 : 1) : abs(sin(f.gang)) * 12 * t;
-    const kipp = sin(f.gang) * 0.09 * t - (f.hieb || 0) * 0.35 * f.dirS + sin(W.zeit * 1.7 + f.phase) * 0.02;
-    const q = f.art === "gommeli" ? sin(W.zeit * 10 + f.phase) * 0.08 : f.quetsch * -0.3;
+    const h = f.art === "gommeli" ? abs(sin(zt * 5 + f.phase)) * 26 * (f.klebtAn ? 0.2 : 1) : abs(sin(f.gang)) * 12 * t;
+    const kipp = sin(f.gang) * 0.09 * t - (f.hieb || 0) * 0.35 * f.dirS + sin(zt * 1.7 + f.phase) * 0.02;
+    const q = f.art === "gommeli" ? sin(zt * 10 + f.phase) * 0.08 : f.quetsch * -0.3;
     if (f.faellt) { B.bild(f.bild, f.x, f.y - f.z * 0.2, f.h * max(0.05, 1 - f.faellt * 1.4), 0.5, 1, -f.dirS, f.faellt * 4); return; }
     B.bild(f.bild, f.x, f.y - f.z - h, f.h * s, 0.5, 0.98, -f.dirS || -1, kipp, 1 + q);
     pips(B, f);
@@ -695,7 +707,7 @@
   /* Jahreszeit: die neuen Farben breiten sich wie eine Welle aus */
   W.jahreszeit = (j, x, y) => {
     if (j === W.jahr) return;
-    W.altJahr = W.jahr; W.jahr = j; W.welle = { x, y, r: 0, v: 900 };
+    W.altJahr = W.jahr; W.jahr = j; W.welle = { x, y, r: 0, v: 1000 };
     klang("jahr");
   };
 
@@ -705,7 +717,7 @@
   W.tick = (dt) => {
     W.zeit += dt;
     const l = W.land;
-    if (W.welle.r < 12000) W.welle.r += W.welle.v * dt;
+    if (W.welle.r < 20000) W.welle.r += W.welle.v * dt;
     for (const h of W.helden) { tickReiter(h, dt); if (h.schwungT > 0) { h.schwungT -= dt; h.schwung = sin(klemm(h.schwungT / 0.35, 0, 1) * PI) * 1.3; } else h.schwung = 0; }
     for (const h of W.freunde) tickReiter(h, dt);
     for (let i = W.feinde.length - 1; i >= 0; i--) { const f = W.feinde[i]; if (f.tot) { W.feinde.splice(i, 1); continue; } if (f.leben > 0) tickFeind(f, dt); }
@@ -789,7 +801,7 @@
     const liste = [];
     for (const d of l.dinge) if (!d.weg && d.auf > 0.01 && (B.sicht(d.x, d.y - d.h * 0.5, d.h * 0.75 + 20) || d.getragen)) liste.push(d);
     const zu = (o, y, m) => { o.zy_ = y; o.zm_ = m; liste.push(o); };
-    for (const h of [...W.freunde, ...W.helden]) if (B.sicht(h.p.x, h.p.y - 100, 260) || B.sicht(h.m.x, h.m.y, 200)) { if ((h.imLoch && !h.imLoch.zeigt) || (h.fort && !(h.folgt > 0)) || h.klar < 0.03) continue; zu(h, h.reitet ? h.p.y + (h.p.z > 110 ? h.p.z : 0) : max(h.p.y, 0), maleReiter); }
+    for (const h of [...W.freunde, ...W.helden]) if (B.sicht(h.p.x, h.p.y - 100, 260) || B.sicht(h.m.x, h.m.y, 200)) { if ((h.imLoch && !h.imLoch.zeigt) || (h.fort && !(h.folgt > 0)) || h.klar < 0.03) continue; zu(h, h.reitet ? h.p.y + (h.p.z > 110 ? h.p.z : 0) : max(h.p.y, 0), maleReiter); if (h.dach) { h.dach.h = h; zu(h.dach, h.m.y, (B, o) => W.abenteuer.maleNinja(B, o.h)); } }
     for (const f of W.feinde) if (B.sicht(f.x, f.y - f.z, 240)) zu(f, f.klebtAn ? f.klebtAn.p.y + 2 : f.y, maleFeind);
     for (const t of W.tiere) if (B.sicht(t.x, t.y, 160)) zu(t, t.y, maleTier);
     for (const s of W.sachen) if (s.malen) zu(s, s.tiefe === undefined ? s.y : s.tiefe, s.malen);
@@ -825,7 +837,7 @@
         for (const s of W.sachen) if (s.licht) s.licht(B, kraft);
         for (const f of W.funkel) if (B.sicht(f.x, f.y, 80)) B.schein(f.x, f.y - f.z, 70, f.f || "#ffd76a", 0.4 * kraft);
         if (l.id === "hof" && B.sicht(4430, 1370, 600)) B.schein(4430, 1370, 560, "#58e6e0", 0.55 * kraft * auf);
-        if (l.id === "hof") for (const [x, y] of [[830, 1560], [1450, 1200], [2080, 1330], [2520, 1260], [2930, 1000], [3950, 920], [2700, 1860], [2560, 2440], [6790, 2330], [8650, 2560], [8650, 2300]]) if (B.sicht(x, y, 420)) B.schein(x, y, 330, "#ffcf8a", 0.5 * kraft);
+        if (l.id === "hof") for (const [x, y] of [[830, 1560], [1450, 1200], [2080, 1330], [2520, 1260], [2930, 1000], [3950, 920], [2700, 1860], [2560, 2440], [6790, 2330], [8650, 2560], [8650, 2300], [3700, 2230], [1150, 3900], [2900, 1980], [11590, 2250], [14420, 2740]]) if (B.sicht(x, y, 420)) B.schein(x, y, 330, "#ffcf8a", 0.5 * kraft);
       });
     }
     // 3. Boden
@@ -862,7 +874,7 @@
     maleTueren(B);
     for (const m of W.marken) { B.norm(); m.malen(B); }
     // 6. Wetter liegt vor allem
-    B.schirm(); wetter(B);
+    B.schirm(); if (l.art.rahmen) { W.abenteuer.grasRahmen(B); B.norm(); } wetter(B);
     B.norm();
   };
 
@@ -937,7 +949,7 @@
     B.norm();
   }
 
-  const TUERBILD = { hofstaat: "krone", stall: "ballen", zimmer: "z-bett", kamera: "z-kamera", baeckerei: "~herz", malen: "z-pinsel", stern: "i-stern", feen: "fee", bank: "bank-tier", basteln: "maske-1", kochen: "e-spaghetti", palast: "fee", dhaus: "lichtglas", thron: "krone" };
+  const TUERBILD = { hofstaat: "krone", stall: "ballen", zimmer: "z-bett", kamera: "z-kamera", baeckerei: "~herz", malen: "z-pinsel", stern: "i-stern", feen: "fee", bank: "bank-tier", basteln: "maske-1", kochen: "e-spaghetti", palast: "fee", dhaus: "lichtglas", thron: "krone", schule: "schulsack", show: "k-stern", kino: "filmrolle", internet: "filmrolle", bus: "bus" };
   function maleTueren(B) {
     for (const t of W.tueren) {
       const n = W.helden.reduce((b, h) => min(b, hypot(h.a.x - t.x, h.a.y - t.y)), 1e9);
@@ -946,7 +958,7 @@
       const x = t.x, y = t.y - 190 + sin(W.zeit * 2.6 + t.x) * 6;
       B.norm(); B.ton(null, 1); B.bild("~blase", x, y, 118 * t.zeig, 0.5, 0.5);
       const preis = t.preis && t.preis();
-      if (preis) { B.ton("#ffc83a"); B.bild("~stern", x, y - 10, 62 * t.zeig, 0.5, 0.5); R.zahl(B, preis, x, y - 8, 30 * t.zeig, "#5a3b10"); B.norm(); } else if (t.stube) { if (t.stube === "baeckerei") { B.ton("#e9a45a"); B.bild("h-baecker", x, y - 10, 62 * t.zeig, 0.5, 0.5); B.norm(); } else { B.norm(); B.bild(TUERBILD[t.stube], x, y - 9, 60 * t.zeig, 0.5, 0.5); } } else if (t.tor === "haus" || t.tor === "boese") { B.norm(); B.bild(t.tor === "haus" ? "z-bett" : "b-baum", x, y - 9, 64 * t.zeig, 0.5, 0.5); } else { B.ton("#8a63d8"); B.bild("~pfeil", x, y - 8, 46 * t.zeig, 0.5, 0.5, 1, PI); }
+      if (preis) { B.ton("#ffc83a"); B.bild("~stern", x, y - 10, 62 * t.zeig, 0.5, 0.5); R.zahl(B, preis, x, y - 8, 30 * t.zeig, "#5a3b10"); B.norm(); } else if (t.stube) { if (t.stube === "baeckerei") { B.ton("#e9a45a"); B.bild("h-baecker", x, y - 10, 62 * t.zeig, 0.5, 0.5); B.norm(); } else { B.norm(); B.bild(TUERBILD[t.stube], x, y - 9, 60 * t.zeig, 0.5, 0.5); } } else if (t.tor === "haus" || t.tor === "boese") { B.norm(); B.bild(t.tor === "haus" ? "z-bett" : "b-baum", x, y - 9, 64 * t.zeig, 0.5, 0.5); } else if (W.land.id === "hof" && (t.tor === "gras" || t.tor === "himmel")) { B.norm(); B.bild(t.tor === "gras" ? "gras-1" : "blumenring", x, y - 9, 62 * t.zeig, 0.5, 0.5); } else { B.ton("#8a63d8"); B.bild("~pfeil", x, y - 8, 46 * t.zeig, 0.5, 0.5, 1, PI); }
     }
     B.norm();
   }

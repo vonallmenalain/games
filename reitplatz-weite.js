@@ -230,7 +230,7 @@
   };
   /* Es wird Abend, und die Lehrerin ruft: ab ins Bett – oder heimlich hinaus. Wer draussen bleibt, erlebt die Nacht */
   E.abend = {
-    ort: () => ({ x: held().a.x, y: held().a.y }), still: 1, hier: 1, darf: () => W.land.id === "hof" && !W.nacht,
+    ort: () => ({ x: held().a.x, y: held().a.y }), still: 1, hier: 1, darf: () => W.land.id === "hof" && !W.nacht && !A.weitDraussen(),
     start() { abendAn(); return st().merk.abend ? "abend-1" : ((st().merk.abend = 1), ["abend-1", "abend-2"]); },
     ziel: () => (A.stallZuerst ? O.stall : zimmerTuer()), tick: (e) => e.t > A.TAGESLAUF.ABEND,
     gut: () => { abendAus(); A.nachtStart("reiten"); return null; }, weg() { abendAus(); },

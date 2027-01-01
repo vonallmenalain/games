@@ -216,6 +216,8 @@
     wolke: (c, a, t) => ton(c, a, 300, t, 0.4, 0.13, "sine", 900),
     eisknack: (c, a, t) => { [0, 0.05, 0.11].forEach((d) => wind(c, a, t + d, 0.06, 4600, 2200, 0.4, 1.6, 0.05)); glocke(c, a, 2093, t, 0.4, 0.05); },
     ofen: (c, a, t) => { wind(c, a, t, 1.8, 240, 700, 0.35, 0.7); ton(c, a, 196, t, 0.2, 0.12, "triangle", 150); },
+    klirr: (c, a, t) => [0, 0.11, 0.19, 0.34, 0.42].forEach((d, i) => { glocke(c, a, 1480 + (i % 3) * 310, t + d, 0.16, 0.05); wind(c, a, t + d, 0.05, 3200, 1800, 0.16, 1.8, 0.05); }), // eine Rüstung klappert
+    wind: (c, a, t) => { wind(c, a, t, 2.2, 300, 900, 0.3, 1.6, 0.4); wind(c, a, t + 1, 1.9, 800, 260, 0.24, 1.6, 0.4); },
     mampf: (c, a, t) => [0, 0.17, 0.34].forEach((d) => { wind(c, a, t + d, 0.09, 1700, 700, 0.42, 1.2, 0.08); ton(c, a, 200, t + d, 0.08, 0.10, "triangle", 130); }),
     wieher: (c, a, t) => { if (probe(c, a, "k-wieher", t, 0.7)) return; const o = c.createOscillator(), v = c.createOscillator(), vg = c.createGain(), g = c.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(620, t); o.frequency.linearRampToValueAtTime(980, t + 0.15); o.frequency.exponentialRampToValueAtTime(360, t + 0.9); v.frequency.value = 15; vg.gain.value = 90; v.connect(vg).connect(o.frequency); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.11, t + 0.08); g.gain.linearRampToValueAtTime(0.0001, t + 0.95); o.connect(g).connect(a); o.start(t); v.start(t); o.stop(t + 1); v.stop(t + 1); },
     gack: (c, a, t) => [0, 0.11, 0.2, 0.34].forEach((d, i) => ton(c, a, 620 + (i === 3 ? 260 : i * 30), t + d, i === 3 ? 0.18 : 0.06, 0.08, "triangle", i === 3 ? 560 : 480, 0.004)),

@@ -259,10 +259,10 @@ for (const s of SPIELE) {
   // Jedes Kapitel der Reihe gibt es, jede Stube hat ihr Bild, jeder Töggel redet.
   const reihe = JSON.parse(quellen.match(/const REIHE = (\[[^\]]+\])/)[1]);
   for (const id of reihe) pruefe(`Reitplatzferien: das Kapitel «${id}» ist geschrieben`, new RegExp(`\\bK\\.${id} = |^ {4}${id}: \\{`, "m").test(quellen));
-  for (const [, id] of quellen.matchAll(/\bRAUM\.(\w+) = \{/g)) if (id !== "film" && id !== "malen") pruefe(`Reitplatzferien: das Bild der Stube «${id}» liegt da`, da.has(id === "stall" ? "s-box.webp" : `s-${id}.webp`));
+  for (const [, id] of quellen.matchAll(/\bRAUM\.(\w+) = \{/g)) if (!["film", "malen", "bus"].includes(id)) pruefe(`Reitplatzferien: das Bild der Stube «${id}» liegt da`, da.has(id === "stall" ? "s-box.webp" : `s-${id}.webp`));
   for (const [, id] of quellen.match(/const TOEGGEL = \[([\s\S]*?)\n {2}\];/)[1].matchAll(/\["([\w-]+)"/g)) pruefe(`Reitplatzferien: der Töggel «${id}» redet`, `toeg-${id}` in SAETZE);
   // Was der Feldstecher vorschlägt, wird vorgelesen: Kein Kind muss lesen.
-  for (const id of ["springen", "rennen", "zimmer", "stall", "malen", "feen", "tunnel", "basteln", "bank", "futter", "nacht", "landschaft", "kochen", "meer", "palast", "toeggel", "dornen", "wild2", "duester", "bauernhof", "emiliana", "ninja", "altestor", "steintor"]) pruefe(`Reitplatzferien: der Vorschlag «${id}» wird vorgelesen`, `will-${id}` in SAETZE);
+  for (const id of ["springen", "rennen", "zimmer", "stall", "malen", "feen", "tunnel", "basteln", "bank", "futter", "nacht", "landschaft", "kochen", "meer", "palast", "toeggel", "dornen", "wild2", "duester", "bauernhof", "emiliana", "ninja", "altestor", "steintor", "schule", "bus", "show", "kino", "internet", "gras", "himmel", "grasinsel", "hausinsel", "dach"]) pruefe(`Reitplatzferien: der Vorschlag «${id}» wird vorgelesen`, `will-${id}` in SAETZE);
   const fenster = {};
   new Function("window", lies("reitplatz-atlas.js"))(fenster);
   const atlas = fenster.ReitplatzAtlas;
@@ -275,6 +275,23 @@ for (const s of SPIELE) {
   pruefe("Reitplatzferien: es gibt acht verschiedene Bösewichtländer", themen === 8);
   for (let i = 0; i < themen; i++) pruefe(`Reitplatzferien: das Bösewichtland ${i} sagt, wie es heisst`, `boese-land-${i}` in SAETZE);
   for (const teil of ["steintor", "altes-tor", "k-burg", "thron-leer", "k-ninja", "k-stern", "h-bauer", ...[1, 2, 3, 4, 5, 6, 7].map((n) => `hof-${n}`), ...[1, 2, 3].map((n) => `baby-${n}`)]) pruefe(`Reitplatzferien: das Teil «${teil}» ist im Atlas`, teil in atlas.plan);
+  // Schule, Show, Kino, Bus und die neuen Länder: Jeder Satz ist da, jede Frage hat ihre Erklärung und ihre Karten.
+  for (const [, id] of quellen.matchAll(/"((?:schule|rechnen|bus|daheim|pokal|ferne|gras|himmel|show|plakat|kino|staub|internet)-\w+(?:-\w+)*)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  for (const [name, art] of [["GEFAHR", "gefahr"], ["BABY", "baby"]]) {
+    const fragen = [...quellen.match(new RegExp(`const ${name} = \\[\\n([\\s\\S]*?)\\n {2}\\];`))[1].matchAll(/id: "(\w+)", bild: \["([\w-]+)".*?gut: "([\w-]+)", nein: "([\w-]+)"/g)];
+    pruefe(`Reitplatzferien: im Klassenzimmer gibt es mindestens sechs Fragen «${art}»`, fragen.length >= 6);
+    for (const [, id, ...bilder] of fragen) {
+      pruefe(`Reitplatzferien: die Frage «${art}-${id}» ist geschrieben und wird erklärt`, `${art}-${id}` in SAETZE && `${art}-${id}-gut` in SAETZE);
+      for (const b of bilder) pruefe(`Reitplatzferien: die Karte «${b}» ist im Atlas`, b in atlas.plan || b === "einhorn");
+    }
+  }
+  for (let n = 1; n <= 10; n++) pruefe(`Reitplatzferien: die Zahl ${n} wird gesagt`, `zahl-${n}` in SAETZE);
+  for (let n = 1; n <= 5; n++) pruefe(`Reitplatzferien: das Plakat sagt «in ${n} Minuten»`, `plakat-min-${n}` in SAETZE);
+  // Ein Film hat so viele Szenen wie Sätze.
+  for (const [, film, rest] of quellen.match(/const FILME = \{\n([\s\S]*?)\n {2}\};/)[1].matchAll(/^ {4}(\w+): \{ bild: .*szenen: \[\n([\s\S]*?)\n {4}\] \},?$/gm)) {
+    const szenen = rest.split("\n").filter((z) => z.startsWith(`      S("${film}-`)).length, saetze = Object.keys(SAETZE).filter((id) => new RegExp(`^${film}-\\d+$`).test(id)).length;
+    pruefe(`Reitplatzferien: der Film «${film}» hat zu jeder Szene einen Satz (${szenen} zu ${saetze})`, szenen > 0 && szenen === saetze);
+  }
   // Malvinas vier Einhörner: Jedes hat sein Zeichen und stellt sich in seiner Box vor.
   const drei = [...quellen.match(/const DREI = \{\n([\s\S]*?)\n {2}\};/)[1].matchAll(/^ {4}(\w+): \{.*zeichen: "([\w-]+)"/gm)];
   pruefe("Reitplatzferien: Malvina hat genau vier weitere Einhörner", drei.length === 4);
