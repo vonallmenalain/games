@@ -40199,6 +40199,21 @@ try {
         await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {}); const text = await seite.evaluate(() => document.querySelector(".cm-panel")?.innerText || "");
         pruefe(/Ein Traktor (hatte Vortritt|konnte nicht mehr bremsen)/.test(text), `${wo}: Die Tafel sagt nicht, woran es lag: ${JSON.stringify(text)}`);
       }
+      // Die Bilder: Jedes Fahrzeug hat alle 40 Richtungen, samt Lack und Schatten, alles liegt im Bogen; und die Tafel
+      // am Schluss rechnet vor, wie der Zuschlag entstand.
+      if (!finger) {
+        const fehlt = await seite.evaluate(() => {
+          const { ATLAS, BILD, modell, RICHTUNGEN } = window.LernappKreisel.bogen, l = [], wo = (n) => Object.keys(ATLAS).find((b) => ATLAS[b][n]);
+          for (const b in ATLAS) for (const [n, z] of Object.entries(ATLAS[b])) { const q = BILD.get(b); if (!q) { l.push(`${b} fehlt`); break; } if (z.length % 6) l.push(`${n}: ${z.length}`); for (let i = 0; i < z.length; i += 6) if (z[i] + z[i + 2] > q.naturalWidth || z[i + 1] + z[i + 3] > q.naturalHeight || z[i + 2] < 4) { l.push(`${n} ${i / 6} ausserhalb`); break; } }
+          for (const was of ["auto", "cabrio", "gast", "braut", "toeffli", "traktor0", "traktor1", "laster0", "laster1", "post", "rettung", "velos", "kuehe", "schranke"]) for (let f = 0; f < 12; f += 1) { const [n, lack] = modell(was, f), b = wo(n); if (!b || ATLAS[b][n].length !== RICHTUNGEN * 6 || (lack && !BILD.get(`${b}-l`))) l.push(`${was} ${f}: ${n}`); }
+          for (const s of ["auto", "bus", "cabrio", "toeffli", "traktor0", "traktor1", "laster0", "laster1", "post", "rettung", "velos0", "velos1", "kuehe", "schranke"]) if (ATLAS.schatten[`s-${s}`]?.length !== RICHTUNGEN * 6) l.push(`Schatten ${s}`);
+          for (const n of ["s-mensch", "s-bank", "s-kegel", "s-laterne", "kuh", "kegel", "laterne0", "laterne1", "bank0", "bank1", "bank2", "bank3", ...[0, 1, 2, 3, 4, 5].flatMap((i) => [`schirm${i}`, ...["steh", "geh1", "geh2", "hoch", "fuchtel1", "fuchtel2"].flatMap((h) => [0, 1, 2, 3].map((d) => `l${i}-${h}-${d}`))]), ...[0, 1, 2, 3].flatMap((d) => ["grosi-stock0", "grosi-stock1", "bau-schaufel0", "bau-schaufel1", "bau-huefte", "bauer-fuchtel1", "chauffeur-fuchtel1", "patient-geh1"].map((h) => `${h}-${d}`))]) if (!wo(n)) l.push(n);
+          return l;
+        });
+        const saetze = await seite.evaluate(() => [1, 2, 5].map(window.LernappKreisel.bogen.vollSatz));
+        pruefe(fehlt.length === 0, `${wo}: Bilder fehlen oder liegen ausserhalb ihres Bogens: ${JSON.stringify(fehlt.slice(0, 12))}`);
+        pruefe(JSON.stringify(saetze) === JSON.stringify(["8 × 5", "(8 + 9) × 5", "50 × 5"]), `${wo}: Die Tafel rechnet den vollen Kreisel falsch vor: ${JSON.stringify(saetze)}`);
+      }
       await kontext.close();
     }
   }
@@ -44292,7 +44307,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1462, `klang.js kennt nicht alle 1462 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1461, `klang.js kennt nicht alle 1461 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

@@ -12319,11 +12319,13 @@ klickt man ebenso, oder Q, W, A, S (sie liegen wie die vier Strassen und stehen
 dort auf Schildern); mit einer Einfahrt genügt die Leertaste.
 
 - **Punkte:** Wer ganz eingefädelt ist, zählt so viel, wie gerade kreisen, er
-  selbst dazu. Mit jedem brennt eine Laterne mehr rund um die Insel. Brennen alle
-  (erst 8, am Ende 12), ist der Kreisel voll: fünfmal so viel wie Fahrzeuge drin
-  sind, alle fahren bei der nächsten Gelegenheit hinaus, und die Gemeinde stellt
-  das nächste Kunstwerk auf die Insel (rostige Kuh, Giesskanne, Gartenzwerg,
-  Zirkel, Stahl, Caquelon, Badeente, Glocke). Der Krankenwagen gibt 20 dazu, wenn
+  selbst dazu. Die Tafel vor der Kuh zählt mit («6/8»), und mit jedem brennt eine
+  Laterne mehr rund um die Insel. Sind alle da (erst 8, dann 9, am Ende 12), ist
+  der Kreisel voll: Jedes Fahrzeug darin zählt noch einmal fünffach («Voll! 8 × 5
+  = +40»), und alle fahren bei der nächsten Gelegenheit hinaus. Die Tafel am
+  Schluss rechnet es vor: «2-mal voll (8 + 9) × 5». Auf der Insel steht immer
+  dieselbe Kuh; ein anderes Kunstwerk nach jedem Mal (so war es am Anfang)
+  verwirrte nur, weil es nichts bedeutete. Der Krankenwagen gibt 20 dazu, wenn
   er innert zehn Sekunden hineinkommt.
 - **Schluss** ist bei einem Zusammenstoss. Er ist immer die Folge des eigenen
   Tipps: Wer einmal eingefädelt ist, hält von selbst Abstand und stösst nie mit
@@ -12341,9 +12343,17 @@ dort auf Schildern); mit einer Einfahrt genügt die Leertaste.
   Gerechnet wird der Stoss mit Scheiben entlang der Wagen, die etwas schmaler sind
   als gemalt. Hoch- und Querformat zeigen denselben Kreisel, nur die Strassen
   biegen draussen anders ab.
-- **Das Bild** ist ganz gerechnet: Die Fahrzeuge sind Modelle aus Schichten, in 40
-  Richtungen vorgemalt; das Dorf wird je Wetter einmal gemalt, stückweise im
-  Voraus, und dann überblendet.
+- **Das Bild** ist ein Modellbau-Dorf im Massstab 1:87 (`bilder/kreisel/`). Die
+  Dörfer sind Higgsfield-Bilder nach dem genauen Strassenplan des Spiels, hoch und
+  quer, je für Morgen, Regen, Abend, Nacht und Schnee (`dorf-…`, 110 Punkte je
+  Einheit, die Mitte des Bildes ist die Mitte des Kreisels); auch die Kuh ist ein
+  solches Bild. Alles andere ist in Blender gebaut, mit derselben Kamera und
+  demselben Licht wie die Dörfer: die Fahrzeuge aus 40 Richtungen, die Leute aus
+  vier, Abschrankung, Kegel, Laternen, Bänkli und alle Schatten. Der Lack liegt
+  weiss in einem zweiten Bogen (`…-l`) und wird im Spiel eingefärbt, das Licht der
+  Stimmung (`STIMMUNG.licht`) kommt darüber (`faerben`). Geladen wird zuerst, was
+  man am Anfang sieht; der Rest kommt nach. Fehlt ein Bild, fährt so lange ein
+  gewöhnliches Auto. Wer ein Bild ändert, erhöht den `STAND`.
 
 ### Schneeballschlacht (Januar 2027)
 
