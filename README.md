@@ -11664,7 +11664,10 @@ von unten: So ist beim Scheitel wieder einer unter ihr, und dort hängt sie eine
 lang in der Luft: Zeit zum Zielen. Solange sie so hinaufschiesst (es raucht hinter
 ihr), fegt sie Raben und Satelliten weg (2 Punkte, volles Rohr); Blitze bleiben tödlich.
 
-Alle 56 Einheiten beginnt eine neue Gegend (5 Punkte): Dorffest, über den Wolken
+Alle 56 Einheiten beginnt eine neue Gegend. Jede gibt 5 Punkte mehr als die vorige: 10, 15,
+20, 25 und so weiter (`bonus`, `bonusBis`). Vorher gab jede 5, das waren nur etwa 5 % der
+Punkte, und wer unten blieb und Ballone abräumte, sammelte schneller als jemand, der hoch
+hinaufflog. Die Gegenden: Dorffest, über den Wolken
 (Wind), Rabenschlucht (Raben schauen erst am Rand herein, picken Ballone weg, geben
 abgeschossen 2 Punkte), Gewitter (Wolken laden gut eine Sekunde lang sichtbar auf,
 dann schlägt es senkrecht ein), Polarlicht (auf Heissluftballonen kann man landen, das
@@ -11688,6 +11691,11 @@ Figur, Ballone, Raben und Wolken stehen in `dinge` und `wolken`, Mündungsfeuer 
 `blitz` und `rauch`. Von jeder grossen Datei gibt es eine feinere (`-g`) für scharfe und
 grosse Bildschirme. Wer ein Bild tauscht, zählt `STAND` in `rueckstoss.js` hoch.
 
+**Der Rand** ist auf dem Handy der Bildschirmrand. Auf breiteren Schirmen (`view.breit` ab
+5,3) läuft auf beiden Seiten eine Lichterkette von den Masten des Dorffests bis zu den Sternen
+(`maleRand`), daneben ist es etwas dunkler. Prallt sie ab, schwingt die Kette dort aus, und die
+Lampen leuchten auf.
+
 Gewartet wird vor dem Start nur auf das, was gleich zu sehen ist (`ladeBilder`, mit
 Balken), der Rest kommt im Hintergrund. Fehlt eine Kachel noch, steht dort ein Verlauf in
 ihren Farben. Der Rechenkern weiss davon nichts: Das neue Bild hat keine Regel verändert.
@@ -11701,7 +11709,7 @@ brauchte ein Bild gut doppelt so lang. Gemalte Stücke sind darum auch eng zuges
 **Klänge** (`rueckstoss.*`, 21 Plätze): dreizehn erzeugte (`rks-*`), vier geteilte und
 vier Kulissen, die mit der Gegend wechseln (`kulissenTakt`).
 
-**Aufzeichnung** (Fassung `z2`; die Bestenlisten aus `z1` zählen nach den alten Regeln,
+**Aufzeichnung** (Fassung `z3`; die Bestenlisten aus `z1` und `z2` zählen nach den alten Regeln,
 der Admin leert sie beim Veröffentlichen): jeder Schuss als Zug, a der Schritt (60 je Sekunde),
 b die Richtung in 4096steln eines Kreises, c Nummer und Art. Ein Tipp mit leerem
 Rohr steht nicht darin.
@@ -11710,7 +11718,7 @@ Rohr steht nicht darin.
 einzeln am Kern (auch wie hoch 0 bis 5 Treffer tragen, dass eine Reihe über ihr sie
 nicht stärker hinabwirft und dass sie im Bild bleibt), nie lange ohne Ballon in
 Reichweite, kein Rabe aus dem Nichts, echte Finger, Maus und Leertaste auf vier
-Bildschirmen, der Vorrat an Kugeln überall gut zu sehen, alle Gegenden gemalt, jedes Ende mit Grund und Rechnung auf der Tafel,
+Bildschirmen, der Vorrat an Kugeln und der Rand überall gut zu sehen, alle Gegenden gemalt, jedes Ende mit Grund und Rechnung auf der Tafel,
 derselbe Lauf überall und beim Zuschauen.
 
 ### Lavaflucht (Dezember 2026)

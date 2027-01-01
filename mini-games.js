@@ -1009,7 +1009,7 @@
     rocketFlight: { fassung: "z2" },
     // Rückstoss: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // rueckstoss.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
-    recoil: { fassung: "z2" },
+    recoil: { fassung: "z3" },
     // Loch in der Wand: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // loch-in-der-wand.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     wallPose: { fassung: "z1" },
