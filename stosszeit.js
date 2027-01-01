@@ -597,7 +597,7 @@
     if (dach) q.fillRect(0, 0, b.w, b.h + 6);
     else {
       q.setTransform(kx, 0, 0, b.h, -b.x0 * kx, 3 + RAND_O * b.h); q.fillRect(-6, -1, 6 + HAUS.gang, 1.2); q.fillRect(-HAUS.schacht, -1, 2 * HAUS.schacht, 1.2); q.fillRect(HAUS.rechts, -1, 2, 1.2); q.fillStyle = misch("#ffffff", "#c9add0", N); q.fillRect(HAUS.gang, -1, -HAUS.schacht - HAUS.gang, 1.2); q.fillRect(HAUS.schacht, -1, HAUS.rechts - HAUS.schacht, 1.2);
-      q.globalCompositeOperation = "lighter"; q.globalAlpha = 0.5 * N; q.save(); q.beginPath(); q.rect(HAUS.gang, -RAND_O, -HAUS.schacht - HAUS.gang, 1); q.rect(HAUS.schacht, -RAND_O, HAUS.rechts - HAUS.schacht, 1); q.clip(); q.drawImage(L, -2.43, -0.97, 2.6, 0.95); q.drawImage(L, 0.4, -0.97, 3, 0.95); q.restore();
+      q.save(); q.globalCompositeOperation = "lighter"; q.globalAlpha = 0.5 * N; q.beginPath(); q.rect(HAUS.gang, -RAND_O, -HAUS.schacht - HAUS.gang, 1); q.rect(HAUS.schacht, -RAND_O, HAUS.rechts - HAUS.schacht, 1); q.clip(); q.drawImage(L, -2.43, -0.97, 2.6, 0.95); q.drawImage(L, 0.4, -0.97, 3, 0.95); q.restore();
     }
     q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "destination-in"; q.drawImage(b.c, 0, 0); q.globalCompositeOperation = "source-over";
     if (F && !dach) { const p = F.naturalHeight / K.STOECKE, w = F.naturalWidth / 2; q.setTransform(kx, 0, 0, b.h, -b.x0 * kx, 3 + RAND_O * b.h); q.imageSmoothingQuality = "high"; q.globalAlpha = Math.min(1, N * 1.1); for (let k = 0; k < 2; k += 1) if ((i * 3 + 1 - k) % 4) q.drawImage(F, k * w, i * p, w, p, HAUS_X + (90 + k * 150) / 256, -RAND_O, 150 / 256, 1); q.globalAlpha = 1; q.setTransform(1, 0, 0, 1, 0, 0); }
@@ -637,7 +637,7 @@
   let schrift = ""; const schriftArt = () => (schrift ||= getComputedStyle(host).fontFamily || "system-ui, sans-serif");
   // Was dieser Halt schon eingebracht hat: eine Zahl an der Tür, die mit jedem wächst, der aussteigt
   function maleZahlen() {
-    const q = fuhre; if (!q) return; const s = view.s, gr = Math.max(s * (0.25 + 0.032 * Math.min(7, q.nr)), 16 + 1.6 * q.nr), pop = 1 + 0.45 * Math.max(0, 1 - q.t / 0.13), [x, y] = zuBild(1.24, q.f + 0.72 + 0.2 * weich((q.t - 0.45) / 0.8)), text = `+${q.summe}`, knall = q.nr >= 4 ? "knall" : q.nr >= 2 ? "zack" : "", b = gr * (1.9 + 0.55 * text.length);
+    const q = fuhre; if (!q) return; const s = view.s, gr = Math.max(s * (0.25 + 0.032 * Math.min(7, q.nr)), 16 + 1.6 * q.nr), pop = 1 + 0.45 * Math.max(0, 1 - q.t / 0.13), [x, y] = zuBild(1.24, q.f + (q.nr >= 4 ? 1 : q.nr >= 2 ? 0.88 : 0.74) + 0.2 * weich((q.t - 0.45) / 0.8)), text = `+${q.summe}`, knall = q.nr >= 4 ? "knall" : q.nr >= 2 ? "zack" : "", b = gr * (1.6 + 0.52 * text.length);
     g.save(); g.globalAlpha = clamp((1.25 - q.t) * 3, 0, 1); g.translate(Math.min(x, view.cssW - b * 0.42), Math.max(y, view.oben + gr * 0.9)); g.rotate(-0.08); g.scale(pop, pop); if (knall) { const k = ding(knall, 1, Math.round(s * 1.5)); lege(k, 0, k.y / k.p * b / 2, b); }
     g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.font = `900 ${Math.round(gr)}px ${schriftArt()}`; g.lineWidth = gr * (knall ? 0.17 : 0.24); g.strokeStyle = TUSCHE; g.strokeText(text, 0, 0); g.fillStyle = q.nr >= 4 ? "#ff4a2e" : q.nr >= 2 ? "#ffc928" : "#fff"; g.fillText(text, 0, 0); g.restore();
   }
@@ -824,7 +824,7 @@
   function bildTakt(S, dt, gleich) {
     const z = zielHoch(S); if (Math.abs(view.n - z) > 0.001 || gleich) { const vor = view.s; view.n = gleich ? z : Math.abs(z - view.n) < 0.004 ? z : view.n + (z - view.n) * (1 - Math.exp(-dt * 3.4)); const h0 = zuWelt(0, finger.y)[1]; planen(); if (finger.id !== null && vor !== view.s) finger.versatz += h0 - zuWelt(0, finger.y)[1]; }
     lichtBei(S.tick / kern.HZ); const auf = S.halt >= 0 && !S.aus ? clamp(S.tuer / K.TUER, 0, 1) : S.aus && S.halt >= 0 ? 1 : 0; for (let i = 0; i < K.STOECKE; i += 1) { const zi = i === S.halt ? auf : 0; TUER[i] = gleich ? zi : zi > TUER[i] ? zi : Math.max(zi, TUER[i] - dt * 9); }
-    kranHoch = gleich ? (S.n < K.STOECKE ? 1 : 0) : clamp(kranHoch + (S.n < K.STOECKE ? dt : -dt * 0.35), 0, 1); leuteTakt(S, S.aus ? 0 : dt, gleich); if (S.aus && S.ende) endeTakt(S, dt);
+    kranHoch = gleich ? (S.n < K.STOECKE ? 1 : 0) : clamp(kranHoch + (S.n < K.STOECKE ? dt : -dt * 0.8), 0, 1); leuteTakt(S, S.aus ? 0 : dt, gleich); if (S.aus && S.ende) endeTakt(S, dt);
     if (fuhre) { fuhre.t += dt; if (fuhre.t > 1.25) fuhre = null; }
   }
 
@@ -1083,7 +1083,7 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappStosszeit = {
-    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, zuBild, zuWelt, anfang, schluss, grundText, LEUTE, FARBE, bogen: { BILD, DING, FIGUR, LOOKS, KLEID, SPRITE, figur, lookVon },
+    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, zuBild, zuWelt, anfang, schluss, grundText, LEUTE, FARBE, bogen: { BILD, DING, FIGUR, LOOKS, KLEID, SPRITE, STOCKBILD, figur, lookVon },
     bereit: () => Boolean(g && view.cssW > 0 && bereit && allesDa),
     // Der eingebaute Pilot spielt ({ guete, saat }) oder die Hände (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },

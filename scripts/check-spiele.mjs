@@ -40743,6 +40743,14 @@ try {
         return { bilder: BILD.size, raus, falsch, blass, doppelt };
       });
       pruefe(comic.bilder === 7 && !comic.raus.length && !comic.falsch.length && !comic.blass.length && !comic.doppelt, `Stosszeit: Mit den Zeichnungen stimmt etwas nicht: ${JSON.stringify(comic)}`);
+      // Auch nachts ist das Haus dicht: Kein Stock lässt den Himmel, die Wolken oder den Kran durchscheinen.
+      const dicht = await seite.evaluate(() => {
+        const G = window.LernappStosszeit, st = G.state; G.halte(84); document.querySelector(".cm-bar-left .cm-icon-again")?.click(); G.autopilot({ guete: "perfekt", saat: 84 }); G.losGehts(); G.stopLoop(); st.stumm = true;
+        for (let n = 0; n < 20000 && st.S.tick < 4500 && !st.S.aus; n += 1) G.takt(1 / 60); st.stumm = false; G.anfang(st.S); for (let n = 0; n < 40; n += 1) G.zeichnen();
+        const B = G.bogen.STOCKBILD, loch = []; let nachts = 0; for (let i = 0; i < 7; i += 1) { const b = B[i]; if (!b) { loch.push(`${i} fehlt`); continue; } if (b.nacht) nachts += 1; const c = b.nacht || b.c, q = c.getContext("2d"), kx = b.w / (b.x1 - b.x0); for (const x of [-2.2, -1, 0, 1.4]) for (const y of [0.3, 0.6]) { if (x < b.x0 || x > b.x1) continue; const a = q.getImageData(Math.round((x - b.x0) * kx), Math.round(y * c.height), 1, 1).data[3]; if (a < 250) loch.push([i, x, y, a]); } }
+        return { nachts, loch };
+      });
+      pruefe(dicht.nachts === 7 && !dicht.loch.length, `Stosszeit: Durch das Haus scheint nachts der Himmel: ${JSON.stringify(dicht)}`);
       // Jeder Grund ist ein kleiner ganzer Satz, für jede Art und jeden Stock.
       const saetze = await seite.evaluate(() => { const G = window.LernappStosszeit, l = new Set(); for (const a of Object.keys(G.kern.ARTEN)) for (let f = 0; f < 8; f += 1) for (const wer of [0, 1, 2, 3, 4, 5]) l.add(G.grundText({ ende: { f, p: { art: a, wer, nr: 1 } } })); return [...l]; });
       pruefe(saetze.length >= 60 && saetze.every((x) => /^(Ein|Eine|Der|Die|Das) \S.* nahm (\S+ .*)?die Treppe$/.test(x) && x.length <= 51 && !/undefined|ß/.test(x)), `Stosszeit: Ein Grund ist kein ganzer Satz: ${JSON.stringify(saetze)}`);
