@@ -15487,12 +15487,14 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   einen Kind, die rechte dem anderen. Der grosse Knopf zaubert auf das nächste
   Ziel (`W.besteZiel`), der Regenbogenknopf lässt auf- und absteigen, der
   Flügel springt und fliegt, der Knopf mit dem Horn nimmt den Führstrick in die
-  Hand. Tasten: Pfeile und WASD, `q` auf- und absteigen, `f` Führstrick.
+  Hand. Tasten: Pfeile und WASD, `q` auf- und absteigen, `f` Führstrick,
+  `r` Sternenglanz, `t` Ninja.
 * **Die Geschichte** (`REIHE` in `reitplatz-abenteuer.js`): springen → Teich
   (die Pferde werden Einhörner) → zaubern → Moosloch → Regen und Schlafen →
   Krone → Rennen (sechs Übungsrunden, dann das richtige) → Waffe → Grummoria →
   Fest → über die Berge → Meer (Kochen) → Insel (Feenpalast) → Magieräuber →
-  Nacht → Pokal (öffnet den goldenen Ring) → Düsterland → zweites Fest → frei.
+  Nacht → Pokal (öffnet den goldenen Ring) → Düsterland → zweites Fest → Bauernhof →
+  steinernes Tor → frei.
   Neue Kapitel kommen vor `frei`: Wer schon frei spielte, reitet dort weiter.
   Knöpfe kommen erst, wenn sie gebraucht werden (`stand.knopf`).
   Ein Kapitel braucht `start`, `tick` und `ziel`: Dorthin fliegen die
@@ -15518,10 +15520,27 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   Stall und Reitplatz; sie jagen nur, wer nahe kommt. Ab dem Rennen wird es von
   selbst Abend und Nacht (`A.TAGESLAUF`); in langen Nächten fallen neue
   Mondsterne vom Himmel.
-* **Malvinas drei Einhörner** (`R.DREI`) spielt das Spiel, und nur wer Malvina
+* **Malvinas vier Einhörner** (`R.DREI`) spielt das Spiel, und nur wer Malvina
   ist, hat sie: Schneewittli macht sich – und Malvina, wenn ihr jemand
   nachläuft – unsichtbar (`B.deck`), Carla liest Fährten zu Hufeisen und
   Schätzen, Elio löst sich in Punkte auf und taucht anderswo wieder auf.
+  Emiliana teleportiert: Wer in den einen ihrer zwei Glitzerringe geht, kommt
+  beim anderen heraus (`ringPaar`), möglichst nahe beim Ziel der Geschichte. Ein
+  Tipp auf sie macht gleich einen Ring.
+* **Bauernhof** (`reitplatz-bauernhof.js`) neben dem Einhornstall: Mit der
+  Spirale holt man Eier (in den Korb) und Milch von jeder Kuh (`A.melken`), die
+  drei Baby-Einhörnchen trinken sie. Ab und zu schlüpft ein Küken.
+* **Tore, Ninja, Sternenglanz** (`reitplatz-tore.js`): Der Knopf mit dem Stern
+  macht aus dem Einhorn ein gewöhnliches Pferd und zurück (`h.pferd`). Malvina
+  wird zum Ninja (`h.ninja`) und trägt den Sack vom Bösewichthaus zum netten
+  Haus; schaut ein Wächter hin, wird sie kurz zum Busch. Wen `W.getarnt` meldet,
+  den jagt niemand. Ein altes Tor führt aus jedem Land ins eigene Zimmer.
+* **Bösewichtländer** liegen hinter dem steinernen Tor mit dem bösen Baum und
+  nehmen kein Ende: `LAENDER.boese` in `reitplatz-land.js` baut sie aus
+  `stand.boese.nr`, acht Themen (`BOESE`) und vier Aufgaben im Wechsel. Ist alles
+  befreit, geht die Burg auf: Im Thronsaal (`RAUM.hofstaat`) saugt die
+  Königsfamilie die Magie weg, das Glöckchen holt sie zurück (nach 22 Sekunden
+  läutet es von selbst). Dann wird das Land bunt, und das nächste Tor wächst.
 * **Masken** aus dem Bastelhaus zieht man im Zimmer mit einem Tipp auf das
   Mädchen ab (`maskeUm`); sie hängen dann an der Kastentür, und ein Tipp darauf
   zieht sie wieder an. Zu zweit stehen beide Mädchen im Zimmer.
@@ -15534,7 +15553,7 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
 * **Frei spielen.** Der Feldstecher zeigt als Bilder, was man machen kann
   (`A.vorschlaege`); dazwischen kommen Ereignisse. Glitzer kauft Farben, Kleider
   und Sachen fürs Zimmer, die Krone bestimmt Wetter und Jahreszeit.
-* **Die Bilder** sind Papierteile auf zehn Bögen (`a-….webp`, Plan in
+* **Die Bilder** sind Papierteile auf elf Bögen (`a-….webp`, Plan in
   `reitplatz-atlas.js`), von `reitplatz-figuren.js` an Gelenken bewegt. Haar,
   Mähne und Kleider färbt die Zeichenfläche beim Malen um (`B.ton`). Ist ein
   Gerät zu langsam, sinkt die Auflösung (`B.guete`). Neue Bilder oder Klänge

@@ -33,6 +33,47 @@
     duester: reihe("#58ab8c #6cbf9c #8bd3b1 #f4d3e2 #d49dbb #f8e2ec #7560ae #8a74c4 #aeeaf0 #63c9e2 #3d95d0 #c59de2"),
   };
 
+  /* ---------------------------------------------------------------- *
+   *  Bösewichtländer: Hinter dem steinernen Tor kommt immer noch eines.
+   *  Jedes hat zwei Gesichter – so böse sieht es aus, so schön wird es,
+   *  sobald es befreit ist. Die Nummer bestimmt Art, Weg und Aufgabe.
+   * ---------------------------------------------------------------- */
+  const BOESE = [
+    { // Dornen
+      boese: "#3a2f45 #45384f #52435a #7d6473 #574552 #8a7480 #2c2438 #352b42 #6b3f5e #512a4a #3a1c38 #5a3a4a", gut: "#8fd07a #a5dc8c #bde9a2 #ffe0ea #f0b3c8 #fff0f4 #5fae8c #73c09c #bfeaf2 #83cfe6 #57aed6 #ffb3cf", gras: "#4d3f58",
+      streu: [["dorn-baum", 44, 230, 330, 30, 82, "baum-1", "#ff7a3a"], ["d-baum", 20, 230, 320, 26, 74, "baum-2"], ["dorn-fels", 20, 90, 150, 46, 60, "kristall", "#ff4a2a"]], feinde: ["kobold", "ritter", "ork", "kobold"],
+    },
+    { // Giftsumpf
+      boese: "#3b4a33 #47583a #556844 #77744f #565539 #8c8a5e #2b3a33 #33453b #c4ef62 #93d63c #5f9f28 #6a3f7a", gut: "#7fc760 #96d574 #b0e28c #f6e2b0 #dcc084 #fbeec4 #3f9e88 #52b09a #b5f0e0 #78d8cc #48b4b8 #c9a2ea", gras: "#5d7046",
+      streu: [["giftpilz", 46, 110, 240, 34, 66, "pilz-blau", "#9dff5a"], ["d-baum", 26, 230, 320, 26, 74, "baum-4"], ["busch-grau", 26, 80, 110, 0, 44, "farn"]], feinde: ["gommeli", "kobold", "gommeli", "ork"],
+    },
+    { // Feuerberge
+      boese: "#3a2a28 #473230 #553b36 #80604c #5c4138 #8f6a50 #2c1f20 #382728 #ffc24a #ff8a22 #e04a12 #7a2f1c", gut: "#e8b04a #f2c264 #f9d584 #fff0c8 #e8c890 #fff4d6 #b4684a #c67c5c #aef0f4 #6cd4e8 #3fb0dc #ff9e6a", gras: "#5c3f38",
+      streu: [["vulkan", 26, 150, 250, 74, 84, "i-brunnen", "#ff7a22"], ["d-fels", 26, 90, 150, 46, 56, "pilz-gelb"], ["d-baum", 22, 220, 300, 26, 74, "baum-3"]], feinde: ["oger", "ork", "kobold", "ork"],
+    },
+    { // Eisnacht
+      boese: "#4a5f86 #587099 #6a84ac #93a9c9 #6a82a8 #a9bcd6 #33466e #3d527d #a8dcf5 #6fb6e0 #3f86bd #7f95c4", gut: "#cfe8f6 #dff1fa #f0f9fd #ffe6f0 #eebfd2 #fff2f6 #8fc4e6 #a4d2ee #c4f4f8 #86dcee #54bce0 #d9c8f6", gras: "#7f97c0",
+      streu: [["eiskristall", 40, 100, 220, 40, 66, "kristall", "#9fe6ff"], ["d-baum", 26, 240, 320, 24, 70, "tanne-4"], ["d-kristall", 14, 110, 180, 40, 66, "schneemann", "#e05aff"]], feinde: ["ritter", "reiter", "ritter", "kobold"],
+    },
+    { // Spuknacht
+      boese: "#20403f #29504d #33605b #5a8078 #3b5c57 #6d928a #172f33 #1e3a3e #6adcc4 #3fb0a4 #268080 #3f5a3a", gut: "#7ccf8a #94dc9e #b0e9b6 #f4dcf6 #d6b0e0 #fbeefc #4a9ab0 #5eacc0 #bcf4e8 #7ce2d2 #46bebe #ffc0d8", gras: "#3a6a62",
+      streu: [["d-baum", 48, 230, 330, 26, 74, "sternbaum"], ["giftpilz", 20, 80, 130, 24, 50, "pilz-gelb", "#7dffe0"], ["busch-grau", 34, 80, 110, 0, 44, "farn"]], feinde: ["flieger", "kobold", "ritter", "flieger"],
+    },
+    { // Dunkle Kristalle
+      boese: "#35284d #41325c #4f3d6d #765f92 #523f6b #86709f #261c3c #302449 #e07ae8 #b04cc8 #742690 #5a3f8a", gut: "#b48ae0 #c4a0ea #d6b8f4 #ffe3f4 #eab8d8 #fff0fa #7a5cc0 #8e70d0 #c8f0ff #8cd2f8 #5eacec #ff9ede", gras: "#5a4678",
+      streu: [["d-kristall", 44, 120, 250, 44, 74, "kristall", "#ff4ae0"], ["dorn-fels", 20, 90, 140, 44, 60, "pilz-blau", "#ff4a8a"], ["d-baum", 18, 230, 310, 26, 74, "laternenbaum"]], feinde: ["ritter", "troll", "kobold", "ritter"],
+    },
+    { // Steinwüste
+      boese: "#8a6a44 #9a7850 #ab885c #cdaa7a #8f6f48 #d6b480 #6a4c34 #785840 #6fb0a8 #4a8d8c #2f6a70 #7a4a3a", gut: "#a8d46c #bce082 #d0ec9e #fbe3ae #e6c27c #fff0c8 #56b084 #6cc096 #b2f2ec #6edcdc #38b6cc #ffc766", gras: "#a8824f",
+      streu: [["d-fels", 40, 100, 190, 48, 62, "ufer-stein"], ["dorn-baum", 26, 220, 300, 28, 80, "palme", "#ff7a3a"], ["dorn-fels", 18, 90, 140, 44, 60, "sandburg", "#ff6a2a"]], feinde: ["kobold", "oger", "kobold", "reiter"],
+    },
+    { // Gewitter
+      boese: "#333d52 #3e495f #4a566d #6e7a92 #4b566b #7d889e #262f42 #2f394d #7a8fc0 #5468a0 #37487c #4d4470", gut: "#79c9a0 #90d7b2 #aae5c6 #fff2c2 #ead08c #fff8da #5a86d0 #6e9ade #c4e8ff #86c4fa #5a9cec #ffe07a", gras: "#525f7a", blitze: 1,
+      streu: [["d-baum", 38, 230, 330, 26, 74, "laternenbaum"], ["d-fels", 26, 100, 170, 46, 60, "wolke"], ["d-kristall", 14, 110, 180, 40, 66, "kristall", "#7aa0ff"]], feinde: ["reiter", "flieger", "ork", "ritter"],
+    },
+  ];
+  BOESE.forEach((t, i) => { FARBEN[`boese-${i}`] = reihe(t.boese); FARBEN[`boese-${i}-gut`] = reihe(t.gut); });
+
   /* ---- Formen: Abstand zum Rand, innen negativ ---- */
   const form = {
     kreis: (x, y, r) => ({ k: [x - r, y - r, x + r, y + r], d: (a, b) => Math.hypot(a - x, b - y) - r }),
@@ -112,6 +153,13 @@
     basteln: { x: 2560, y: 2650 },
     ring: { x: 640, y: 2190 },
     krippe: { x: 565, y: 1665 },
+    versteck: { x: 1000, y: 880 }, // das Bösewichthaus und das nette Haus: dazwischen schleicht der Ninja
+    nett: { x: 2330, y: 880 },
+    steintor: { x: 2150, y: 3800 },
+    altestor: { x: 4800, y: 3420 },
+    altestor2: { x: 5930, y: 3070 },
+    vorTor1: { x: 2150, y: 3950 }, vorTor2: { x: 2150, y: 4090 }, vorTor3: { x: 4800, y: 3560 }, vorTor4: { x: 4800, y: 3700 }, vorTor5: { x: 5930, y: 3200 }, vorTor6: { x: 5930, y: 3330 }, wiese1: { x: 330, y: 1960 }, wiese2: { x: 330, y: 1820 }, wiese3: { x: 180, y: 1950 }, // hier steht kein Baum im Weg
+    bauernhof: { x: 330, y: 1560 },
     beet: { x: 350, y: 1740 },
     berge: { x: 5830, y: 1960 }, // gleich hinter der Bergkette
     bambus: { x: 6790, y: 2560 },
@@ -143,6 +191,9 @@
         // die neuen Häuser und der goldene Ring
         zug(42, 2300, 2050, 2520, 2090, 2700, 2070), zug(40, 2240, 2400, 2400, 2620, 2560, 2650), zug(40, 830, 1690, 720, 1880, 640, 2060, 640, 2200),
         zug(40, 4500, 2850, 4900, 2500, 5080, 2150),
+        // Schleichweg vom Bösewichthaus zum netten Haus, Bauernhof, steinernes und altes Tor
+        zug(38, 560, 1020, 800, 960, 1000, 880, 1180, 690, 1480, 640, 1780, 690, 2040, 840, 2330, 880), zug(38, 2330, 880, 2300, 1120, 2300, 1440),
+        zug(36, 660, 1500, 500, 1540, 330, 1560), zug(38, 2560, 2650, 2490, 3050, 2420, 3450, 2390, 3760, 2150, 3850), kreis(2150, 3850, 90), zug(38, 4500, 2850, 4600, 3120, 4610, 3400, 4800, 3470), kreis(4800, 3470, 80), zug(34, 6060, 2900, 6090, 3060, 5930, 3120), kreis(5930, 3120, 74),
         // hinter den Bergen
         zug(46, 5700, 1960, 6000, 1930, 6350, 2060, 6640, 2330, 6790, 2560, 7040, 2690),
         zug(42, 6000, 1930, 6130, 2400, 6060, 2900, 6240, 3300, 6560, 3270), zug(38, 6240, 3300, 6300, 3560),
@@ -178,11 +229,20 @@
           { art: "laterne", x: 1040, y: 1650, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 3090, y: 1500, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 3480, y: 1490, h: 200, r: 14, licht: "#ffcf7a" },
           { art: "ballen", x: 1005, y: 1575, h: 80, r: 44, heb: 1 }, { art: "ballen", x: 640, y: 1840, h: 80, r: 44, heb: 1 }, { art: "ballen", x: 1080, y: 1580, h: 78, r: 44, heb: 1 },
           { art: "fass", x: 1230, y: 1360, h: 110, r: 38, heb: 1 }, { art: "fass", x: 1700, y: 1370, h: 110, r: 38, heb: 1 }, { art: "fass", x: 2260, y: 1420, h: 108, r: 38, heb: 1 },
-          { art: "kuh", x: 1090, y: 2700, h: 135, r: 50, tier: 1 }, { art: "kuh", x: 1400, y: 2990, h: 135, r: 50, tier: 1 },
+          { art: "kuh", x: 1090, y: 2700, h: 135, r: 50, tier: 1, milch: 1 }, { art: "kuh", x: 1400, y: 2990, h: 135, r: 50, tier: 1, milch: 1 },
           { art: "h-bank", x: 2700, y: 1960, h: 370, r: 160, ry: 55, tuer: "bank" },
           { art: "h-basteln", x: 2560, y: 2550, h: 380, r: 150, ry: 52, tuer: "basteln" },
           { art: "t-pokal", x: 640, y: 2120, h: 300, r: 74, ry: 28, tor: "duester", id: "ring" },
           { art: "krippe", x: 565, y: 1595, h: 118, r: 58, ry: 30, id: "krippe" },
+          // Bauernhof gleich neben dem Stall: Haus, Nester, Eierkorb, Kühe; die Milchkannen füllt erst die Kuh
+          { art: "h-bauer", x: 330, y: 1480, h: 350, r: 150, ry: 52, id: "bauer" }, { art: "eierkorb", x: 505, y: 1500, h: 84, r: 30, ry: 18, id: "korb" },
+          ...[[150, 1590], [205, 1655], [140, 1720]].map(([x, y], i) => ({ art: "nest", x, y, h: 46, r: 0, id: `nest${i}` })), ...[[150, 1592], [205, 1657], [140, 1722]].map(([x, y], i) => ({ art: "ei", x, y, h: 46, r: 0, heb: 1, ei: i })),
+          { art: "kuh", x: 480, y: 1930, h: 135, r: 50, tier: 1, milch: 1 }, { art: "kuh", x: 170, y: 1880, h: 135, r: 50, tier: 1, milch: 1, sp: -1 },
+          ...[0, 1, 2].map((i) => ({ art: "milchkanne", x: 380 + i * 30, y: 1900, h: 84, r: 0, heb: 1, kanne: i })),
+          // Schleichweg des Ninjas, das steinerne Tor mit dem bösen Baum, zwei alte Tore
+          { art: "h-versteck", x: 1000, y: 800, h: 360, r: 145, ry: 50, id: "versteck", licht: "#8dff6a" }, { art: "h-nett", x: 2330, y: 800, h: 360, r: 150, ry: 50, id: "nett", licht: "#ffb0c8" },
+          { art: "steintor", x: 2150, y: 3720, h: 400, r: 130, ry: 44, tor: "boese", id: "steintor", licht: "#ff8a2a" },
+          { art: "altes-tor", x: 4800, y: 3350, h: 290, r: 120, ry: 34, tor: "haus", id: "altestor", licht: "#ffd98a" }, { art: "altes-tor", x: 5930, y: 3000, h: 290, r: 120, ry: 34, tor: "haus", id: "altestor2", licht: "#ffd98a" },
           ...[[300, 1650], [390, 1670], [310, 1750], [400, 1770], [330, 1850]].map(([x, y]) => ({ art: "e-rueebli", x, y, h: 70, r: 0, heb: 1, futter: 1 })), ...[[400, 1580], [440, 1860], [500, 1810]].map(([x, y]) => ({ art: "e-apfel", x, y, h: 62, r: 0, heb: 1, futter: 1 })),
           { art: "futter", x: 700, y: 1740, h: 92, r: 34 },
           ...[[540, 2210], [1130, 2430], [2060, 1660], [2980, 1640], [2420, 2760], [6060, 2460]].map(([x, y]) => ({ art: "glitzersack", x, y, h: 78, r: 0, heb: 1, futter: 1 })), // Futterglitzer für die Krippe
@@ -235,6 +295,7 @@
         wald: [oval(620, 700, 420, 260), oval(1500, 2150, 520, 200), oval(3100, 2050, 380, 240)],
         dinge: [
           { art: "gang", x: 330, y: 1380, h: 330, r: 120, ry: 36, tor: "hof", id: "gang" },
+          { art: "altes-tor", x: 430, y: 1700, h: 250, r: 104, ry: 30, tor: "haus", id: "altestor", licht: "#ffd98a" },
           ...p.map(([x, y], i) => haus(x, y, i)),
           { art: "d-burg", x: 3010, y: 1200, h: 620, r: 290, ry: 70, id: "burg", finster: 1, hell: "h-hof" },
           ...BERGE(z, [[300, 480, 420], [900, 380, 440], [1500, 360, 420], [2100, 330, 440], [2750, 340, 430], [3300, 520, 460], [3560, 1050, 420], [3560, 1700, 420]]),
@@ -262,6 +323,7 @@
         wald: [oval(700, 1200, 380, 330), oval(1900, 900, 520, 260), oval(4700, 3150, 460, 260)],
         dinge: [
           { art: "t-duester", x: 420, y: 2880, h: 340, r: 96, ry: 34, tor: "hof", id: "raus" },
+          { art: "altes-tor", x: 620, y: 3200, h: 250, r: 104, ry: 30, tor: "haus", id: "altestor", licht: "#ffd98a" },
           ...[[900, 2660], [1020, 1420], [2080, 1590], [2620, 1640], [1900, 3180]].map(([x, y], i) => haus(x, y, i)),
           { art: "s-burg", x: 4120, y: 1090, h: 720, r: 330, ry: 74, id: "burg", finster: 1, licht: "#ff4a3a", hell: "h-palast", tuer: "thron" },
           { art: "statue", x: 3800, y: 1850, h: 230, r: 60, ry: 30, finster: 0 }, { art: "statue", x: 4440, y: 1850, h: 230, r: 60, ry: 30, sp: -1 },
@@ -275,6 +337,52 @@
           { art: "busch-grau", zahl: 34, h: [80, 110], r: 0, in: "wiese", frei: 44, finster: 1, hell: "farn" },
         ],
         blumen: 520, glitzer: 40, hufeisen: 3, tiere: [],
+      };
+    },
+
+    /* Das nächste Bösewichtland: Weg, Aufgaben und Burg werden aus der Nummer gewürfelt */
+    boese: () => {
+      const nr = (R.stand && R.stand.boese && R.stand.boese.nr) || 0;
+      const T_ = BOESE[nr % BOESE.length], z = R.zufall(4001 + nr * 97), um = (v) => (z() - 0.5) * 2 * v;
+      const aufgabe = ["haus", "baum", "einhorn", "kristall"][(nr + Math.floor(nr / BOESE.length)) % 4], zahl = aufgabe === "baum" || aufgabe === "kristall" ? 4 : 3;
+      const breit = 4300, hoch = 2900, by = 1000 + z() * 520;
+      let s = z() < 0.5 ? 1 : -1;
+      const y0 = 1500 + um(160), P_ = [[430, y0 + 60]];
+      for (const x of [1050, 1720, 2400, 3020]) { P_.push([x + um(70), 1500 + s * (230 + z() * 260)]); s = -s; }
+      const ende = [3600, by + 150];
+      const weg = [zug(48, ...P_.flat(), ...ende), kreis(ende[0], ende[1] + 20, 150)];
+      // Die Aufgaben stehen abseits vom Weg, dort wo er ausschwingt auf der anderen Seite
+      const orte = [];
+      for (let i = 0; i < zahl; i++) { const [px, py] = P_[1 + i], o = py > 1500 ? -1 : 1; const x = Math.max(1060, px + um(150)), y = Math.max(600, Math.min(2420, py + o * (560 + z() * 160))); orte.push([x, y]); weg.push(zug(38, px, py, (px + x) / 2 + um(60), (py + y) / 2 + 40, x, y + 110)); }
+      const naechstes = [3900, Math.min(2560, by + 560)];
+      weg.push(zug(40, ende[0], ende[1], 3800, by + 380, naechstes[0], naechstes[1] + 90));
+      const o1 = P_[1][1] > 1500 ? -1 : 1, alt = [600, y0 + o1 * 420];
+      weg.push(zug(34, 560, y0 + 40, 600, y0 + o1 * 200 + 40, alt[0], alt[1] + 70), kreis(410, y0 + 90, 95), kreis(alt[0], alt[1] + 95, 85), kreis(naechstes[0], naechstes[1] + 110, 95)); // vor jedem Tor bleibt ein Platz frei
+      const frei = (x, y, r) => weg.every((w) => w.d(x, y) > r) && orte.every(([a, b]) => Math.hypot(a - x, b - y) > r + 200) && Math.hypot(3600 - x, by - y) > r + 420 && Math.hypot(alt[0] - x, alt[1] - y) > r + 200 && Math.hypot(naechstes[0] - x, naechstes[1] - y) > r + 260;
+      const flaeche = (n, r, ab) => { const l = []; for (let v = 0; v < 160 && l.length < n; v++) { const x = 400 + z() * (breit - 800), y = 480 + z() * (hoch - 900), q = r * (0.8 + z() * 0.5); if (frei(x, y, q * ab) && l.every((a) => Math.hypot(a[0] - x, a[1] - y) > r * 2.6)) l.push([x, y, q]); } return l; };
+      const wasser = flaeche(4, 150, 1.25), wald = flaeche(3, 260, 0.8);
+      const HELL = ["h-rosen", "h-basteln", "h-baecker", "h-bambus", "h-feen", "h-nett"], q = Math.floor(z() * 6);
+      const ding = {
+        baum: () => ({ art: "b-baum", h: 380, r: 92, ry: 44, hell: "g-baum", licht: "#ffb02a", braucht: 4 }),
+        haus: (i) => ({ art: ["d-haus", "d-turm", "h-versteck"][(i + nr) % 3], h: (i + nr) % 3 === 1 ? 410 : 330, r: 110, ry: 50, hell: HELL[(q + i) % 6], licht: ["#a884ff", "#ff6a4a", "#8dff6a"][(i + nr) % 3], braucht: 4 }),
+        einhorn: () => ({ art: "d-kristall", h: 330, r: 88, ry: 46, hell: "kristall", licht: "#ff4ae0", braucht: 3 }),
+        kristall: () => ({ art: "d-kristall", h: 340, r: 88, ry: 46, hell: ["i-brunnen", "i-karussell", "festbaum", "laternenbaum"][nr % 4], licht: "#ff4ae0", braucht: 4 }),
+      }[aufgabe];
+      return {
+        breit, hoch, farben: `boese-${nr % BOESE.length}-gut`, farbenBoese: `boese-${nr % BOESE.length}`, saat: 401 + nr * 13, maske: 3, tuch: 1, dunkel: 0.3 + (nr % 3) * 0.06, grasFarbe: T_.gras,
+        boese: { nr, thema: nr % BOESE.length, aufgabe, zahl, feinde: T_.feinde, blitze: T_.blitze, orte, weg: P_, ende, kreuze: nr ? [P_[2], P_[4]].slice(0, 1 + (nr % 2)).map(([x, y]) => [x + 150, y + 10]) : [] },
+        weg, sand: [], moos: flaeche(2, 120, 1).map(([x, y, r]) => oval(x, y, r * 1.5, r * 0.8)),
+        wasser: wasser.map(([x, y, r]) => oval(x, y, r * 1.5, r * 0.85)), steg: [], wald: wald.map(([x, y, r]) => oval(x, y, r * 1.5, r)),
+        dinge: [
+          { art: "steintor", x: 410, y: y0 - 20, h: 400, r: 130, ry: 44, tor: "hof", id: "raus", licht: "#ff8a2a" },
+          { art: "altes-tor", x: alt[0], y: alt[1], h: 270, r: 112, ry: 32, tor: "haus", id: "altestor", licht: "#ffd98a" },
+          ...orte.map(([x, y], i) => ({ x, y, finster: 1, zeigt: 1, id: `aufgabe${i}`, ...ding(i) })),
+          { art: "k-burg", x: 3600, y: by, h: 680, r: 300, ry: 72, id: "burg", finster: 1, licht: "#ff4a3a", hell: nr % 2 ? "h-hof" : "h-palast", tuer: "hofstaat" },
+          { art: "steintor", x: naechstes[0], y: naechstes[1], h: 400, r: 130, ry: 44, tor: "boese", id: "weiter", licht: "#ff8a2a" },
+          ...BERGE(z, [[260, 430, 400], [820, 350, 420], [1450, 330, 440], [2080, 350, 400], [2700, 330, 430], [3050, 420, 400], [4160, 560, 420], [4190, 1500, 380], [160, 1050, 360]]),
+        ],
+        streu: T_.streu.map(([art, zahl_, h0, h1, r, frei_, hell, licht]) => ({ art, fest: art, zahl: zahl_, h: [h0, h1], r, in: "wiese", frei: frei_, finster: 1, hell, licht })),
+        blumen: 620, glitzer: 30, hufeisen: 2, tiere: [],
       };
     },
 
@@ -322,6 +430,7 @@
    *  Aus der Beschreibung wird ein Land
    * ---------------------------------------------------------------- */
   const fertig = {};
+  R.landNeu = (id) => { delete fertig[id]; }; // beim nächsten Besuch frisch gebaut (das nächste Bösewichtland)
   function baue(id) {
     if (fertig[id]) return fertig[id];
     const l = LAENDER[id]();
@@ -371,7 +480,7 @@
       s2[o * 4 + 2] = w8(moos[o] + n1);
       s2[o * 4 + 3] = 255;
     }
-    const land = { id, breit: l.breit, hoch: l.hoch, tb, th, s1, s2, farben: FARBEN[l.farben], jahreszeiten: Boolean(l.jahreszeiten), art: l, dunkel: l.dunkel || 0, tuch: l.tuch || 0 };
+    const land = { id, breit: l.breit, hoch: l.hoch, tb, th, s1, s2, farben: FARBEN[l.farben], farbenBoese: l.farbenBoese ? FARBEN[l.farbenBoese] : null, jahreszeiten: Boolean(l.jahreszeiten), art: l, dunkel: l.dunkel || 0, tuch: l.tuch || 0 };
     /* Lage in Einheiten an einem Ort: positiv = innen. e: 0 Weg, 1 Wasser, 2 Sand, 3 Wald; 4 Land, 6 Moos */
     land.lage = (e, x, y) => {
       const a = e < 4 ? s1 : s2;
@@ -480,5 +589,5 @@
   }
   const kastenRand = (x, y, b, h) => { const p = Math.abs(x - b / 2) - b / 2 + 40 + 260, q = Math.abs(y - h / 2) - h / 2 + 40 + 260; return Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0) - 260; };
 
-  Object.assign(R, { baueLand: baue, ORTE, FARBEN, JAHRESZEIT: NAMEN, rennbahn: { x: 1450, y: 3000, rx: 760, ry: 430 } });
+  Object.assign(R, { baueLand: baue, ORTE, FARBEN, BOESE, JAHRESZEIT: NAMEN, rennbahn: { x: 1450, y: 3000, rx: 760, ry: 430 } });
 })();

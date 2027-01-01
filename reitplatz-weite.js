@@ -35,7 +35,7 @@
    *  Magie weg – und wieder da
    * ---------------------------------------------------------------- */
   A.magieWeg = (h, satz) => {
-    if (h.entzaubert || h.imLoch || h.gefangen) return;
+    if (h.entzaubert || h.imLoch || h.gefangen || h.ninja || h.pferd) return; // ein gewöhnliches Pferd hat keine Magie zu stehlen
     h.entzaubert = 1; h.leucht = 0; h.halt = false;
     const k = h.a;
     klang("magieweg"); W.ruettel = 8;
@@ -114,7 +114,7 @@
         return;
       }
       if (s.ruhe || A.hilfe || W.zeit < W.sperre) return;
-      const h = W.helden.find((q) => hypot(q.a.x - x, (q.a.y - y) * 1.3) < 68 && q.a.z < 24 && !q.entzaubert && !q.imLoch && !q.gefangen);
+      const h = W.helden.find((q) => hypot(q.a.x - x, (q.a.y - y) * 1.3) < 68 && q.a.z < 24 && !W.getarnt(q) && !q.entzaubert && !q.imLoch && !q.gefangen);
       if (h) { s.strahl = 0.01; s.traf = 0; klang("strahlen"); W.ruettel = 5; }
     };
     s.malen = (B) => { if (!B.sicht(x, y, 160)) return; B.norm(); B.ton("#000000", 0.22); B.bild("~scheibe", x + 8, y + 14, 150, 0.5, 0.5, 1.1, 0, 0.42); B.norm(); if (s.ruhe) B.ton(null, 1, 0); B.bild("kreuz", x, y + 48, 112, 0.5, 0.95); };
@@ -180,6 +180,7 @@
     W.effekte.push(kreis);
   }
   A.blitz = blitz;
+  A.weite = { kreuz };
   const hierOrt = () => ({ x: held().a.x, y: held().a.y });
   E.blitze = {
     ort: hierOrt, hier: 1, darf: () => W.land.id === "hof" && !W.nacht,
