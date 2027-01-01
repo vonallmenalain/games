@@ -39674,12 +39674,12 @@ try {
       ["nicht-blinzeln", "LernappNichtBlinzeln", 12, "true"], ["planetensuppe", "LernappPlanetensuppe", 15, "st.S.wuerfe === 0"], ["primadonna", "LernappPrimadonna", 20, "!st.buehne"],
       ["ringkuh", "LernappRingkuh", 12, "true"], ["riss", "LernappRiss", 12, "st.S.welt === 0"], ["rueckstoss", "LernappRueckstoss", 12, "true"], ["schlafwandler", "LernappSchlafwandler", 50, "st.S.x < 12"],
       ["schwarzes-loch", "LernappSchwarzesLoch", 14, "st.S.g === 0"], ["trychler", "LernappTrychler", 25, "!st.ort"], ["tunnelflug-2", "LernappTunnelflug2", 18, "st.S.ai === 0"],
-      ["rundlauf", "LernappRundlauf", 12, "true"],
+      ["rundlauf", "LernappRundlauf", 12, "st.S.meine === 0 && st.S.punkte === 0"],
       ["laserpunkt", "LernappLaserpunkt", 12, "st.S.nr === 0 && st.S.spruenge === 0"],
       ["kreisel", "LernappKreisel", 24, "st.S.rein === 0 && st.S.offen.filter(Boolean).length === 1"],
       ["schneeballschlacht", "LernappSchneeballschlacht", 14, "st.S.platz === 0 && st.S.punkte === 0"],
       ["gruppenfoto", "LernappGruppenfoto", 20, "st.S.nr === 1"],
-      ["hochwasser", "LernappHochwasser", 12, "true"],
+      ["hochwasser", "LernappHochwasser", 12, "st.S.k === 0 && st.S.punkte === 0"],
       ["kofferraum", "LernappKofferraum", 30, "st.S.nr === 1 && st.S.auto.drin === 0 && st.S.warten === 2"],
       ["stosszeit", "LernappStosszeit", 50, "st.S.n === 4"],
       ["wunderkerzen", "LernappWunderkerzen", 45, "true"], ["zapping", "LernappZapping", 25, "!st.tag"],
@@ -44290,7 +44290,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1294, `klang.js kennt nicht alle 1294 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1462, `klang.js kennt nicht alle 1462 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
