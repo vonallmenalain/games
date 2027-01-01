@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-01-2";
+export const FASSUNG = "2027-01-01-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -853,6 +853,54 @@ export const SPIELE = [
     titel: "Loch", buehne: { id: "loc-stage", klasse: "cm-stage loc-stage" }, gross: "loch",
     text: "Ein Loch im Boden, das alles verschluckt, was schmaler ist als es selbst – erst Milchkannen, Schafe und Autos, dann Ställe und Kirchen, zuletzt die Wolkenkratzer der Stadt. Zieh es unter alles, was hineinpasst: Mit jedem Bissen brechen die Ränder weiter ab, und je knapper etwas hineinpasst, desto mehr Punkte gibt es. Wer rasch wächst, für den zählt alles bis zu fünfmal. Das geht nur so lange, wie die Erde bebt. Jeder Bissen verlängert das Beben, anfangs reichlich, später immer weniger: Am Schluss hält nur durch, wer sehr schnell wächst.",
     baut: "die Wiesen, Dörfer und Städte aus Zahlen, den Boden, der Scholle für Scholle abbricht, und alles, was hineinfällt; Bilder, Modelle, Klänge und three.js liegen in loch/",
+  },
+  {
+    seite: "rundlauf", spiel: "tableRun", page: "rundlauf", js: "rundlauf.js",
+    titel: "Rundlauf", buehne: { id: "rdl-stage", klasse: "cm-stage rdl-stage" },
+    text: "Rundlauf: Sechs rennen um den Pingpongtisch, jeder schlägt einmal – kurz getippt fliegt der Ball flach und schnell, länger gehalten hoch und langsam. Flach wirft die anderen hinaus, hoch lässt dir Zeit zum Rennen. Je weniger übrig bleiben, desto schneller bist du wieder dran.",
+    baut: "den Pausenplatz, den Pingpongtisch und die Kinder, die darum herum rennen",
+  },
+  {
+    seite: "laserpunkt", spiel: "laserCat", page: "laserpunkt", js: "laserpunkt.js",
+    titel: "Laserpunkt", buehne: { id: "lsp-stage", klasse: "cm-stage lsp-stage" },
+    text: "Laserpunkt: Dein Finger ist der rote Punkt, und die Katze jagt ihn – lass los, und sie springt genau dorthin und räumt ab, was auf dem Weg steht. Ein Sprung macht einmal Lärm, egal wie viel dabei herunterfällt. Wird es zu laut, wacht jemand auf.",
+    baut: "die Wohnung bei Nacht, die Regale voller Vasen und die Katze, die dem Punkt nachjagt",
+  },
+  {
+    seite: "kreisel", spiel: "roundabout", page: "kreisel", js: "kreisel.js",
+    titel: "Kreisel", buehne: { id: "ksl-stage", klasse: "cm-stage ksl-stage" },
+    text: "Kreisel: Ein Tipp, und das nächste Auto fährt in den Kreisel – je mehr gleichzeitig darin kreisen, desto mehr zählt jedes. Erst eine Einfahrt, dann vier, dazu Traktor, Lastwagen und Töffli, jedes mit seinem eigenen Tempo. Nach dem ersten Blechschaden ist Schluss.",
+    baut: "den Kreisel mit seinen Einfahrten, das Dorf rundherum und alles, was hineinfahren will",
+  },
+  {
+    seite: "schneeballschlacht", spiel: "snowFight", page: "schneeballschlacht", js: "schneeballschlacht.js",
+    titel: "Schneeballschlacht", buehne: { id: "sbs-stage", klasse: "cm-stage sbs-stage" },
+    text: "Schneeballschlacht: Finger drauf, und du duckst dich hinter die Mauer und formst Schneebälle – Finger weg, und du stehst auf und wirfst, wohin du tippst. Solange du stehst, zählt jeder Treffer mehr als der vorige. Der erste Treffer kostet dich die Mütze, der zweite die Schlacht.",
+    baut: "die Schneemauer, fünf verschneite Plätze und alle, die dort hinter etwas hervorschauen",
+  },
+  {
+    seite: "gruppenfoto", spiel: "groupPhoto", page: "gruppenfoto", js: "gruppenfoto.js",
+    titel: "Gruppenfoto", buehne: { id: "gfo-stage", klasse: "cm-stage gfo-stage" },
+    text: "Gruppenfoto: Du fotografierst eine Hochzeit, und immer schaut einer weg – tipp ihn an und drück ab, solange alle in die Kamera sehen. Zuerst ist es nur das Brautpaar, bald die ganze Verwandtschaft samt Baby und Hund, und lachen alle, zählt das Foto dreifach. Hat einer die Augen zu, ist die Hochzeit gelaufen, und das Foto zeigt, wer es war.",
+    baut: "die Kamera, das Brautpaar und die ganze Hochzeitsgesellschaft mit ihren Gesichtern",
+  },
+  {
+    seite: "hochwasser", spiel: "floodDam", page: "hochwasser", js: "hochwasser.js",
+    titel: "Hochwasser", buehne: { id: "hws-stage", klasse: "cm-stage hws-stage" },
+    text: "Hochwasser: Der Bergbach schwillt an, und dein Finger schüttet Dämme auf – leite das Wasser an den Häusern vorbei und auf die Mühlräder, denn nur die geben Punkte. Kein Damm hält ewig. Steht das erste Haus unter Wasser, ist die Runde aus.",
+    baut: "das Bergtal, das Dorf mit seinen Mühlen und das Wasser, das sich überall seinen Weg sucht",
+  },
+  {
+    seite: "kofferraum", spiel: "carTrunk", page: "kofferraum", js: "kofferraum.js",
+    titel: "Kofferraum", buehne: { id: "kfr-stage", klasse: "cm-stage kfr-stage" },
+    text: "Kofferraum: Ferienbeginn, und alles muss ins Auto – zieh das Gepäck hinein, dreh es, bis es passt, und Deckel zu. Halb voll geht es schnell, randvoll gibt es viel mehr Punkte. Aber hinten stellen sich immer mehr Autos an, und die Schlange darf nicht bis aufs Gleis reichen.",
+    baut: "den Parkplatz vor dem Bahnübergang, die Autos mit offenem Kofferraum und das ganze Gepäck",
+  },
+  {
+    seite: "stosszeit", spiel: "liftRush", page: "stosszeit", js: "stosszeit.js",
+    titel: "Stosszeit", buehne: { id: "stz-stage", klasse: "cm-stage stz-stage" },
+    text: "Stosszeit: Zieh den Lift durchs Hochhaus und bring alle dorthin, wo sie hinwollen – ihre Farbe ist die Farbe ihres Stockwerks. Steigen mehrere am selben Ort aus, zählt jeder mehr. Das Haus wächst, der Lift nicht, und ewig wartet niemand.",
+    baut: "das Hochhaus mit seinen farbigen Stockwerken, den Lift und alle, die davor warten",
   },
 ];
 

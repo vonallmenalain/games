@@ -12212,6 +12212,362 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
   Rechner beim Aufnehmen langsamer malt als das Spiel läuft, rechnet
   `vorMitBild(Sekunden)` die Einstürze mit; `vor(Sekunden)` überspringt sie.
 
+### Rundlauf (Januar 2027)
+
+**Rundlauf** (`rundlauf.js`, `tableRun`) ist der Pingpong-Rundlauf vom Pausenplatz:
+Sechs rennen um den Tisch, jeder schlägt einmal und rennt ans andere Ende. Die
+eigene Figur ist die rote, sonst trägt niemand Rot.
+
+- **Steuerung:** Drücken holt aus, Loslassen schlägt (Finger, Maus, Leertaste;
+  wo man drückt, ist gleich). Kurz getippt fliegt der Ball flach und schnell,
+  länger gehalten hoch. Gerannt wird von selbst, immer gleich schnell. Zu früh
+  geschlagen geht ins Leere und darf wiederholt werden; wer noch unterwegs ist
+  und rechtzeitig loslässt, trifft im Hechtsprung.
+- **Einspielen:** Solange man noch keinen Ball getroffen hat, kostet ein verpasster
+  nichts: Zweimal kommt gleich ein neuer, etwas gemütlicher geworfen (`GESCHENKT`).
+- **Die eine Regel, aus der alles folgt:** An jedem Ende steht man an. Steht
+  drüben niemand mehr, kommt der eigene Ball zu einem selbst. Zu zweit ist das
+  jeder zweite Schlag, allein jeder – dann reicht ein flacher Ball nicht mehr zum
+  Hinüberrennen. Von sechs Kindern bis zum Spiel gegen sich selbst braucht es
+  darum keine weitere Regel.
+- **Wartezeit:** Der erste eigene Ball ist keine zwei Sekunden nach dem Start da,
+  zu sechst ist man im Mittel alle 2,5 bis 3 Sekunden wieder dran. Dafür spielen die
+  andern unter sich zügig (`unter`), der Ball zu einem selbst bleibt am Anfang
+  gemütlich (`zuMir`).
+- **Punkte:** je Schlag 1 (ganz hoch) bis 4 (flach), mal die Hitze des
+  Ballwechsels, genau getroffen doppelt; je Hinauswurf 10, an jedem Ort 5 mehr;
+  allein 5, 10, 15 … Die Tafel zeigt die drei Teile einzeln.
+- **Kerze:** Wer allein ganz lange ausholt, schlägt den Ball in die Wolken. Er
+  kommt an einem andern Ort herunter, bei den nächsten fünf: Pausenplatz, Badi
+  (Pfützen bremsen den Ball), Dorffest (Wind, man sieht ihn an den Lampions),
+  Turnhalle, Pausenplatz bei Flutlicht (das Licht fällt manchmal aus),
+  Altersheim. Danach von vorn, schneller. Allein weiterzuspielen gibt mehr Punkte, wird aber
+  mit jedem Ball schneller.
+- **Die andern** schlagen verschieden: normal, als Schmetterer (flach und hart),
+  mit Anschnitt (zu einem selbst bleibt der Ball nach dem Aufsprung fast liegen)
+  oder gemächlich hoch.
+  Wer hoch schlagen will, geht sichtbar tief in die Knie.
+- **Der Kern** rechnet 60 Schritte in der Sekunde und hält nie an. Das kurze
+  Kleben des Balls am Schläger beim Treffer gibt es nur im Bild (`ballLage`),
+  sonst liefe beim Zuschauen etwas anderes als beim Spielen.
+- **Das Bild** ist von Hand gezeichnet: eine eigene Lochkamera (`pw`, `pk`),
+  hochkant der Länge nach, quer von der Seite; Figuren aus Gelenken mit Haltungen
+  (`haltungSpiel`, `haltungEnde`, `haltungAb`). Hochkant verdeckt der Tisch am
+  fernen Ende, was am Boden liegt: Dort hechtet und taumelt man nach hinten
+  hinaus (`hechten`, `taumeln`), damit man sieht, woran es lag. Die Orte sind vorgemalt
+  (`bildVon`), bewegt wird nur, was sich bewegt.
+- **Startbilder:** `node scripts/filme-aufnehmen.mjs --standbild rundlauf`.
+
+### Laserpunkt (Januar 2027)
+
+**Laserpunkt** (`laserpunkt.js`, `laserCat`) zeigt ein aufgeschnittenes Haus bei
+Nacht: unten ein Zimmer voller Vasen, nebenan jemand, der schläft und Schafe
+träumt. Der Finger ist der rote Punkt eines Laserzeigers. Die Katze schaut ihm
+nach, duckt sich, wackelt mit dem Hintern – und beim Loslassen springt sie in
+einer geraden Linie hin und fegt alles herunter, was darauf steht. Ein Sprung
+macht einmal Lärm, egal ob eine Tasse zerspringt oder sieben: Gesucht ist die
+eine Linie, die das ganze Regal leerräumt. Ist das Zimmer leer, geht es in
+einem Satz ins nächste. Am Computer führt die Maus den Punkt, und ein Klick
+springt sofort; Pfeile führen ihn auch, Leertaste oder Eingabe springt.
+
+- **Punkte:** Das erste Ding eines Sprungs zählt 1, das zweite 2, das dritte 3 …
+  Sieben auf einmal geben also 28, sieben einzeln 7.
+- **Der Lärm** ist kein Balken, sondern die Schafherde im Traum: Jeder laute
+  Sprung vertreibt ein Schaf, jedes neue Zimmer bringt so viele, wie es Sprünge
+  braucht (`par`), am Anfang zwei mehr, später genau so viele, zuletzt weniger.
+  Wird die Herde klein, dreht sich der Mensch um, murmelt, schiebt die
+  Schlafmaske hoch. Ist sie fort, geht das Licht an, und er steht im Pyjama da,
+  während die Katze sich die Pfote leckt.
+- **Warten lohnt sich nicht:** Die Katze wird unruhig und springt nach 5,6 (am
+  Anfang) bis 2,4 Sekunden von selbst – auf den Punkt, wenn dort etwas zu holen
+  ist, sonst aufs nächste beste Ding. Ein Sprung ins Leere ist still, hält die
+  Ungeduld aber nicht auf. An der Tapete krallt sie sich fest, sie kann also von
+  überall abspringen; so bereitet man die gute Linie vor.
+- **Was die Rechnung ändert:** das Tischtuch (an einem Zipfel kommt der ganze
+  Tisch), der schlafende Hund (berührt: aus), der Globus (rollt das Regal leer),
+  der Staubsauger (sie fährt darauf mit), der Kronleuchter (reisst mit, was
+  darunter steht), der Kaktus (hält den Sprung auf, und sie schreit) und der
+  Wecker (berührt: aus). Jedes Zimmer bringt etwas Neues, ab dem neunten alles
+  gemischt (`KARTEN`, `SPAET`: sechs Reihen zu sieben Plätzen, oft gespiegelt).
+- **Lösbar** ist jedes Zimmer: `decken` sucht beim Bauen die wenigsten Linien,
+  die alles treffen und nichts Gefährliches streifen; das ist `par`.
+- **Loslassen** zählt den Ort von 70 ms davor, wenn der Finger schon stand: Beim
+  Abheben rollt die Kuppe sonst weg. Jedes Loslassen wird einzeln gemerkt, auch
+  während die Katze noch fliegt (höchstens zwei).
+- **Was der Punkt gerade träfe,** zittert und klirrt leise (`zielt`). Eine Linie
+  gibt es absichtlich nicht.
+- **Aufzeichnung:** Hand mit a, b (Ort des Punkts mal 50) und c (1, solange er zu
+  sehen ist, plus zweimal die Zahl der Sprünge modulo 4).
+- **Lernkurve** (Median des Piloten): Neuling 38 s und 63 Punkte, geübt 74 s und
+  174, Könner 82 s und 317, fast fehlerlos 87 s und 467. Irgendwohin tippen,
+  im Zickzack oder über Kreuz springen trägt höchstens 30 Punkte weit, Reihe für
+  Reihe hin und her fegen 47 – bis der Hund im Weg liegt.
+- **Bild:** Zimmer, Möbel und die rund dreissig Dinge (`DINGE`) sind gezeichnet,
+  keine Bilder. Was zerspringt, wird aus seinem eigenen Bild in Stücke
+  geschnitten (`stuecke`); Scherben, Kratzer und Farbe bleiben im Zimmerbild
+  liegen (`bleibt`). Das nächste Zimmer malt das Spiel, solange im jetzigen Ruhe
+  ist.
+
+### Kreisel (Januar 2027)
+
+**Kreisel** (`kreisel.js`, `roundabout`) ist der Kreisverkehr eines Dorfs, leicht
+schräg von oben. Ein Tipp, und das vorderste Fahrzeug fährt hinein. Wer drin ist,
+hat Vortritt: Kommt einer nicht mehr durch, kracht es. Je mehr gleichzeitig
+kreisen, desto mehr zählt jedes. Solange nur eine Einfahrt offen ist, gilt jeder
+Tipp; danach zählt das Viertel des Bildes, in dem die Strasse liegt. Am Computer
+klickt man ebenso, oder Q, W, A, S (sie liegen wie die vier Strassen und stehen
+dort auf Schildern); mit einer Einfahrt genügt die Leertaste.
+
+- **Punkte:** Wer ganz eingefädelt ist, zählt so viel, wie gerade kreisen, er
+  selbst dazu. Mit jedem brennt eine Laterne mehr rund um die Insel. Brennen alle
+  (erst 8, am Ende 12), ist der Kreisel voll: fünfmal so viel wie Fahrzeuge drin
+  sind, alle fahren bei der nächsten Gelegenheit hinaus, und die Gemeinde stellt
+  das nächste Kunstwerk auf die Insel (rostige Kuh, Giesskanne, Gartenzwerg,
+  Zirkel, Stahl, Caquelon, Badeente, Glocke). Der Krankenwagen gibt 20 dazu, wenn
+  er innert zehn Sekunden hineinkommt.
+- **Schluss** ist bei einem Zusammenstoss. Er ist immer die Folge des eigenen
+  Tipps: Wer einmal eingefädelt ist, hält von selbst Abstand und stösst nie mit
+  einem anderen zusammen. Oder die Schlange steht 4,5 Sekunden auf dem
+  Fussgängerstreifen: Warten bringt darum nichts. Die Tafel sagt, wer Vortritt
+  hatte oder wer nicht mehr bremsen konnte.
+- **Abwechslung:** Nach 24, 50 und 76 Sekunden räumen die Bauarbeiter eine
+  weitere Einfahrt frei. Töffli, Traktor mit Anhänger, Cabrio, Lastwagen,
+  Velogruppe, Postauto, Krankenwagen, Hochzeit (drei Wagen, ein Tipp) und
+  Kuhherde kommen der Reihe nach dazu, jedes mit eigener Länge, eigenem Tempo und
+  eigenem Anzug. Regen und Schnee verlängern die Bremswege, dazu Abend und Nacht.
+- **Der Kern** kennt für jedes Fahrzeug nur eine Zahl: wie weit die Nase auf
+  ihrem Weg ist (Bogen hinein, Kreis, Ausfahrt). Alle im Kreis folgen einander mit
+  der Bremswegformel (`sicher`); nur wer gerade hineinfährt, kann anstossen.
+  Gerechnet wird der Stoss mit Scheiben entlang der Wagen, die etwas schmaler sind
+  als gemalt. Hoch- und Querformat zeigen denselben Kreisel, nur die Strassen
+  biegen draussen anders ab.
+- **Das Bild** ist ganz gerechnet: Die Fahrzeuge sind Modelle aus Schichten, in 40
+  Richtungen vorgemalt; das Dorf wird je Wetter einmal gemalt, stückweise im
+  Voraus, und dann überblendet.
+
+### Schneeballschlacht (Januar 2027)
+
+**Schneeballschlacht** (`schneeballschlacht.js`, `snowFight`): Man steht hinter
+der eigenen Schneemauer und schaut sich selbst über die Schulter. Ein Tipp ins
+Feld wirft sofort dorthin. Die Mauer halten duckt, und solange man unten ist,
+formt man neue Bälle, höchstens sechs. Am Computer wirft ein Klick, die
+Leertaste (auch ↓, S oder die rechte Maustaste) duckt. Mit zwei Händen geht
+beides zugleich: Dann schaut man nur für einen Wurf hervor.
+
+- **Die Gier:** Im Stehen zählt jeder Treffer einmal mehr als der vorige (×1, ×2,
+  ×3 …), Ducken beginnt von vorn. Die Zahl steht mit dem Finger geschrieben in
+  der eigenen Mauer. Wer die Mauer nie loslässt, kommt mit derselben Hand auf
+  weniger als ein Drittel der Punkte (der Prüfblock hält das fest).
+- **Was sie werfen,** fliegt am Anfang 1,4 Sekunden, später gut eine halbe, und
+  lässt sich in der Luft abschiessen. Der erste Treffer kostet die Mütze, der
+  zweite die Schlacht. Bald trägt einer der andern die Mütze: Trifft man ihn,
+  hat man sie wieder.
+- **Ducken ist keine Dauerlösung:** Nur solange man unten ist, schleichen sie
+  näher; steht man auf, erstarren sie und pfeifen unschuldig. Wer gut eine
+  Sekunde an der Mauer steht, seift einen ein.
+- **Fünf Plätze** (`PLAETZE`), jeder bringt etwas Neues: Pausenplatz; Dorfplatz
+  mit Werferinnen, dem Grosi am Fenster und dem Schlitten, der sechs Bälle
+  bringt; Waldrand mit dem Grossen (sein Riesenball fegt die Mauer leer) und
+  Schneemännern, die keine sind; Gasse bei Nacht mit Pfannendeckeln, die nur
+  beim Werfen sinken; Talstation mit Skifahrern. Nach 10, 13, 16 … Treffern
+  rutscht das Dach leer, und es geht weiter; nach dem fünften Platz von vorn zu
+  einer andern Stunde.
+- **Schwierigkeit:** Alles hängt an einer Zahl (`druck`) aus Platz und Zeit auf
+  dem Platz; `stufe` macht daraus, wie viele da sind, wie viele miteinander
+  werfen, wie lange die Ruhe dazwischen dauert und wie schnell sie schleichen.
+- **Lernkurve** (Median des Piloten): Neuling 40 s und 200 Punkte, geübt 70 s und
+  420, Könner 110 s und 950, fast fehlerlos gut drei Minuten und 1900. Blind
+  tippen, nur ducken oder im Takt auf und ab bringt fast nichts.
+- **Aufzeichnung:** Züge DUCKEN, AUF und WURF; p ist beim Wurf der Ort im Feld
+  (zweimal 12 Bit, `packe`). Das Feld ist auf jedem Bildschirm dasselbe; quer
+  liegen die Leute nur weiter auseinander (`view.st`).
+- **Bild:** Alles von Hand in Canvas. Himmel, Häuser und Boden werden je Platz
+  einmal gemalt (`vormalen`), jede Deckung ist ein eigenes Bild davor; nur die
+  Leute (`mensch`, eine `haltung` je Zustand) entstehen in jedem Bild neu.
+
+### Gruppenfoto (Januar 2027)
+
+**Gruppenfoto** (`gruppenfoto.js`, `groupPhoto`) ist eine Hochzeit, und du hast
+die Kamera. Wer abgelenkt ist, bleibt es, bis du ihn antippst: Dann schaut er in
+die Kamera, lacht nach einem Augenblick, hat bald genug und ist wieder weg. Der
+rote Knopf drückt ab (am Computer auch die Leertaste oder die Eingabetaste).
+Sehen alle in die Kamera, steht sofort die nächste Gruppe da. Schaut einer
+nicht, ist die Runde aus, und das Foto füllt das Bild, zeigt ihn und nennt ihn:
+«Tante Edith hatte die Augen zu». Derselbe Satz steht auf der Tafel.
+
+- **Punkte:** Jeder Kopf zählt einen Punkt. Lachen im selben Augenblick alle,
+  zählt jeder drei. Darum lohnt sich die Reihenfolge: Das Brautpaar hält neun
+  Sekunden still, ein Gast sieben, ein Kind knapp vier, das Baby zwei und der
+  Hund noch kürzer – die Zappeligen kommen zuletzt.
+- **Der Regen ist die Uhr.** Die Wolkenbank rückt von rechts herein; ohne Foto
+  regnet es nach 24 Sekunden. Jedes Foto verschafft Vorsprung, je mehr Leute
+  darauf sind, desto mehr, aber nie über den Anfangsstand hinaus.
+- **Wer alles kommt** (`LEUTE`, `PROGRAMM`): 40 Leute, jeder im ganzen Spiel
+  derselbe. Neues kommt einzeln: Handygucker, der Hund, Eingeschlafene, Tanten
+  mit Hut (wer dahintersteht, ist erst zu sehen, wenn der Hut weg ist), das Baby,
+  die Musik, Zwillinge, die sich gegenseitig anstecken, Blinzler (alle
+  anderthalb Sekunden kurz zu), Onkel Paul, der niest und die Nachbarn
+  erschreckt. Nach 21 Fotos wird gewürfelt (`spaeter`).
+- **Was dazwischenkommt:** Dem Vogel schauen die hinteren Reihen nach, Schaf und
+  Kellner stellen sich davor; ein Tipp schickt sie weg. Nur die Rakete über dem
+  Nachtfest lässt sich nicht aufhalten, da schauen alle hinauf.
+- **Sieben Orte**, je drei Fotos: Kirche, Garten, See, Alp, Rebberg, Dorf, Nacht.
+- **Schwieriger** wird es, weil alle immer kürzer still halten (`haltMal`) und
+  ein Foto immer weniger Vorsprung gibt (`vorsprung`).
+- **Tippen:** Das nächste Gesicht gewinnt, daneben gibt es nicht. Auch bei 320 px
+  Breite liegen zwei Gesichter nie näher als 44 px beisammen. Nach jedem Foto ist
+  der Auslöser zwei Drittel einer Sekunde gesperrt (der Hebel zieht den Film
+  weiter), damit ein Doppeldruck nicht die nächste Gruppe trifft.
+- **Aufzeichnung:** Züge TIPP (p ist der Platz in der Gruppe), KLICK und STOER.
+- **Lernkurve** (Median des Piloten): Neuling 48 s und 112 Punkte, geübt 62 s und
+  237, Könner 104 s und 541, fast fehlerlos 130 s und 980. Alle der Reihe nach
+  antippen und abdrücken, ohne hinzusehen, bringt 63.
+- **Bild:** Alles ist gezeichnet. Köpfe und Körper sind kleine Bilder, die nur
+  neu gemalt werden, wenn sich die Haltung ändert (`kopfBild`, `koerperBild`);
+  der Hintergrund wird je Ort einmal klein gemalt und weich vergrössert, darum
+  ist er unscharf wie auf einem Foto. Wie jemand aussieht, steht in `AUSSEHEN`,
+  womit er sich beschäftigt, in `TAT`.
+
+### Hochwasser (Januar 2027)
+
+**Hochwasser** (`hochwasser.js`, `floodDam`) ist ein Tal von oben und ein
+Bergbach, der anschwillt. Wo der Finger zieht, liegt sofort ein Damm, und das
+Wasser fliesst wirklich: Es staut sich, sucht die Lücke, läuft über und reisst
+eine Bresche. Auf ein Mühlrad geleitet gibt jede Umdrehung Punkte – mal die Zahl
+der Räder, die gerade zugleich drehen; die Säge zählt doppelt, das Kraftwerk
+dreifach. Im Bach saugt sich jeder Damm voll und bricht nach gut zehn Sekunden.
+Die Erde kommt von dem Haufen neben dem Bagger, und der ist begrenzt: Wer für
+drei Räder staut, hat vielleicht keine mehr für das Haus daneben. Steht das
+Wasser an einer Tür, läuft das Haus voll; die Leute schöpfen, steigen mit dem
+Regenschirm aufs Dach, und wer das Wasser noch wegleitet, rettet es. Das erste
+volle Haus ist das Ende, und der Besitzer treibt in der Badewanne davon. In den
+ersten 20 Sekunden läuft ein Haus langsamer voll: Wer gleich falsch staut, sieht
+es und kann noch retten.
+
+Alle 27 Sekunden gleitet das Bild ein Stück talabwärts: Alpwiese, Dorf (ab hier
+kommen Regenschübe und Baumstämme, die den ersten Damm rammen), Herbstwald (neue
+Quellen brechen aus dem Hang, fünf Sekunden vorher wird er nass), Schneeschmelze
+und Nachtgewitter, dann von vorn mit mehr Wasser. Jedes Talstück entsteht aus der
+Saat: fünf Plätze abwechselnd links und rechts, darauf Räder und Häuser.
+
+- **Wasser:** Flachwasser auf einem Raster von 48 × 128 Zellen, das als Ring mit
+  der Kamera wandert; zwei Teilschritte je Schritt, gut 0,1 ms. Der Kern rechnet
+  nur mit + − × ÷ und Wurzel, damit aus Saat und Hand überall derselbe Lauf wird.
+  Die Höhen haben kein Gefälle, es steckt als feste Kraft in der Rechnung.
+- **Aufzeichnung:** `a` ist der Ort quer zum Tal, `b` der Ort entlang (Viertel
+  einer Zelle, ab dem Bildrand), `c`, ob geschüttet wird. Ohne Finger bleiben `a`
+  und `b` stehen, sonst würde die Bahn zu lang.
+- **Bild:** Hochkant kommt der Bach von oben, auf breiten Schirmen von links; die
+  Welt ist dieselbe. Der Boden wird in Streifen vorgemalt, Wasser und Erde
+  entstehen je Bild als kleines Pixelbild (vier Punkte je Zelle) und werden nur
+  dort aufgelegt, wo es nass ist. Was der Kern auf breiten Schirmen nicht mehr
+  rechnet, fliesst im Bild auf der Höhe des Randes weiter.
+- **Maus und Tasten:** ziehen wie mit dem Finger, oder mit Pfeilen (WASD) eine
+  Schaufel führen und mit der Leertaste schütten.
+
+### Kofferraum (Januar 2027)
+
+**Kofferraum** (`kofferraum.js`, `carTrunk`) ist Ferienbeginn auf einem Parkplatz
+vor dem Bahnübergang: Ein Auto nach dem andern setzt rückwärts heran, das Gepäck
+liegt davor und muss hinein. Ziehen legt ein Stück in die nächsten freien Felder
+(sein Schatten zeigt, wohin), antippen dreht es, im Auto wie draussen; ein zweiter
+Finger dreht, was man gerade trägt. Am Computer drehen auch die rechte Maustaste,
+das Mausrad und R, die Leertaste macht den Deckel zu. Was nicht passt, geht an
+seinen Platz zurück.
+
+- **Es geht immer genau auf.** Das Gepäck entsteht rückwärts: `zerlegen` teilt den
+  Kofferraum in Stücke aus 1 bis 8 Feldern, höchstens zwei davon ganz klein.
+- **Der Deckel:** Randvoll geht er von selbst zu. Ab halb voll hängt ein
+  Anhänger «ZU» daran, dann darf man ihn antippen und verzichten.
+- **Punkte:** randvoll die Zahl der Felder mal die Tafel des Platzwarts, ×2 bis
+  ×9. Jeder randvolle hebt sie um eins, jeder andere halbiert die Serie. Nicht
+  voll zählt n³ / alle², also fast nichts. Das Nummernschild zeigt laufend, was es
+  jetzt gäbe.
+- **Die Schlange ist die Uhr.** Auf der Strasse haben sechs Autos Platz, das
+  siebte steht auf dem Gleis, und der Zug kommt. Am Anfang stellt sich alle
+  7 Sekunden eines hinten an, nach zwei Minuten alle 3,7, nach vier alle 1,8 (`PAUSE`).
+- **Abwechslung:** zwölf Autos mit verschieden geschnittenen Kofferräumen
+  (Radkästen, Ersatzrad, Trennwand, schlafende Katze), die ersten neun gesetzt;
+  der Dackel springt nach 5,5 Sekunden wieder heraus, und manchmal bringt ein
+  Kind noch etwas nach. Alle drei Autos wechselt die Jahreszeit und mit ihr das
+  Gepäck (`DING`): Sommer, Herbst, Winter, Frühling, Mitternacht.
+- **Lernkurve** (Median des Piloten): Neuling 55 s und 120 Punkte, geübt 74 s und
+  310, Könner 113 s und 1500, fast perfekt knapp 4 Minuten und 8200. Blinde
+  Muster kommen auf weniger als die Hälfte des Neulings.
+- **Bild:** Alles ist im Canvas gezeichnet und wird einmal vorgemalt: das Gepäck
+  (`MAL`, in Feldern gerechnet, das Licht kommt auch gedreht von oben links), die
+  Autos von hinten (`heckBild`, `deckelBild`) und von der Seite (`seitenBild`),
+  die fünf Landschaften (`landMalen`). Was ruht, liegt samt Schatten als ein Bild
+  da (`ruheBild`). Hochkant liegt das Gepäck unter dem Auto, quer links und
+  rechts; `auslegen` nimmt den grössten Massstab, bei dem nichts übereinanderliegt.
+- **Aufzeichnung:** Züge LEGEN, DREHEN, NEHMEN und ZU. Was noch in der Hand ist,
+  steht nicht darin.
+
+### Stosszeit (Januar 2027)
+
+**Stosszeit** (`stosszeit.js`, `liftRush`) ist ein Hochhaus im Schnitt, und
+der Lift hängt am Finger: Wo er aufliegt, dorthin fährt die Kabine, praktisch
+ohne Verzug (`TEMPO`: 13 Stockwerke je Sekunde). Nahe an einem Stock rastet
+sie ein, nach einem Augenblick gehen die Türen auf, und alles Weitere geschieht
+von selbst: zuerst steigt aus, wer da ist, dann ein, wer wartet. Am Computer
+geht es auch mit gedrückter Maus, mit dem Mausrad oder mit den Pfeilen.
+
+Wohin jemand will, sieht man an seiner **Farbe**: Wer Rot trägt, will in den
+roten Stock. Jede Farbe hat dazu ein eigenes Muster, das auch auf der Tapete
+ist, und die acht sind so gewählt, dass man sie mit jeder Farbenschwäche
+auseinanderhält (`FARBE`). Zahlen oder Symbole braucht es keine.
+
+**Punkte** gibt jeder, der ankommt – und wer zusammen aussteigt, zählt mehr:
+
+    der Erste 1, der Zweite 3, der Dritte 5, dann 7, 9, 11
+    sechs auf einmal   36 (volle Kabine)
+    sechs einzeln       6
+    Velo, Liebespaar und Putzwagen zählen und brauchen zwei Plätze, ein Klavier drei
+    Chefin und Pizza    +5, aber nur halb so viel Geduld
+
+Darum ist die Frage bei jedem Halt: gleich abliefern, oder noch einen Stock
+weiter, wo zwei weitere Blaue stehen? Aus ist es, wenn **jemand zu lange
+wartet**: Er nimmt schimpfend die Treppe, und die Tafel sagt, wer es war («Eine
+Köchin nahm die Treppe»). Man sieht es kommen: Zuerst schaut einer auf die
+Uhr, dann wippt er, stemmt die Arme in die Seite, wird rot und hämmert auf den
+Knopf, und das hört man auch.
+
+Das **Haus wächst** von vier auf acht Stöcke (`BAU`: nach 12, 25, 40 und 56 s);
+ein Kran hebt das Dach und schiebt den neuen Stock darunter. Liegt dabei der
+Finger auf, bleibt der Lift, wo er ist. Ein **Tag** dauert 92 s und hat seine
+Muster (`ZEITEN`, `anlass`): morgens von der Halle hinauf, mittags alle in die
+Kantine, am Feierabend hinunter, am Abend in die Dachbar. Wer das merkt, wartet
+schon am richtigen Ort. Besondere Leute kommen der Reihe nach dazu, jeder zuerst
+allein (`ARTEN`): Velo (20 s), Chefin (33 s), Schulklasse (45 s), Liebespaar
+(66 s), Pizza (70 s), Putzwagen (78 s), Klavier (96 s).
+
+Dass es zu schaffen bleibt, dafür sorgen zwei Dinge: Solange die Tür vor jemandem
+offen steht und er Platz hat, geht ihm die Geduld nicht aus. Und die Geduld
+rechnet mit, wie viele andere Stöcke vorher dran sind (`HALT`). Blind hinauf-
+und hinunterfahren wie ein Paternoster lohnt sich nicht: Wer zusammen will,
+steigt zusammen ein, aber zwischen zwei Farben zögern die Leute («Nach Ihnen»,
+`LUFT`), also steht ein Lift, der überall alle mitnimmt, vor allem herum.
+
+Gemessen mit dem eingebauten Piloten (Median von 41 Runden):
+
+    ohne Eingabe                20 s      0 Punkte
+    Paternoster                 27 s     48 bis 55
+    Neuling                     42 s    114
+    geübt                       68 s    304
+    Könner                      92 s    514
+    perfekt                    127 s    844
+
+Gezeichnet ist alles von Hand auf Canvas 2D: 24 verschiedene Leute, acht
+Zimmer, in denen jemand arbeitet, turnt oder tanzt, und quer die Stadt mit Tram
+und Autos. Was stillsteht, liegt als fertiges Bild bereit (`stockBild`,
+`hintergrund`); nachts wird es einmal je Stock beleuchtet (`beleuchtet`). Ein
+Bild braucht so bei 390 × 844 mit doppelter Auflösung 5,6 ms, ganz auf dem
+Prozessor gerechnet. Auch die Klänge sind alle gerechnet (`klang.js`).
+
+Aufgezeichnet wird in Fassung `h1`: je zwei Schritte die Höhe des Fingers in
+hundertstel Stockwerken und ob er aufliegt. Prüfblock 4g140 prüft jede Regel
+am Kern und den echten Finger auf vier Bildschirmen.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

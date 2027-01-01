@@ -1131,7 +1131,8 @@ h2 {
    kleiner, und unter der Welt bliebe ein Streifen frei. */
 .tb-platz, .br-platz, .dr-platz, .li-platz, .tf-platz, .dt-platz, .ph-platz, .ml-platz, .sl-platz, .hf-platz,
 .bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz, .ssf-platz, .flz-platz, .tfl-platz, .lht-platz, .dpg-platz, .spk-platz, .pkl-platz, .glw-platz, .trs-platz, .flg-platz, .ebo-platz, .eip-platz, .zds-platz, .sth-platz, .lta-platz, .klz-platz, .tyl-platz, .aps-platz, .mus-platz, .mot-platz, .kal-platz, .zap-platz, .rsp-platz, .jhz-platz, .fux-platz, .dra-platz, .toe-platz, .box-platz, .cha-platz, .abb-platz, .fah-platz, .hos-platz, .pri-platz, .gei-platz, .bur-platz, .kgl-platz, .wfk-platz, .wun-platz, .ohb-platz, .dnr-platz, .gol-platz, .ris-platz, .swl-platz, .dtr-platz, .slw-platz, .bxs-platz, .tf2-platz,
-.rks-platz, .lvf-platz, .liw-platz, .nbl-platz, .rku-platz, .kge-platz, .las-platz, .pls-platz, .loc-platz {
+.rks-platz, .lvf-platz, .liw-platz, .nbl-platz, .rku-platz, .kge-platz, .las-platz, .pls-platz, .loc-platz,
+.rdl-platz, .lsp-platz, .ksl-platz, .sbs-platz, .gfo-platz, .hws-platz, .kfr-platz, .stz-platz {
   position: absolute;
   inset: 0;
 }
@@ -1152,7 +1153,8 @@ h2 {
 .hd-feld, .zs-feld, .bh-feld,
 .jg-feld, .ts-feld, .fs-feld, .hl-feld, .fm-feld, .nj-feld, .fd-feld, .sw-feld, .wl-feld, .kw-feld, .sh-feld, .ek-feld, .ff-feld,
 .gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld, .ssf-feld, .flz-feld, .tfl-feld, .lht-feld, .dpg-feld, .spk-feld, .pkl-feld, .glw-feld, .trs-feld, .flg-feld, .ebo-feld, .eip-feld, .zds-feld, .sth-feld, .lta-feld, .klz-feld, .tyl-feld, .aps-feld, .mus-feld, .mot-feld, .kal-feld, .zap-feld, .rsp-feld, .jhz-feld, .fux-feld, .dra-feld, .toe-feld, .box-feld, .cha-feld, .abb-feld, .fah-feld, .hos-feld, .pri-feld, .gei-feld, .bur-feld, .kgl-feld, .wfk-feld, .wun-feld, .ohb-feld, .dnr-feld, .gol-feld, .ris-feld, .swl-feld, .dtr-feld, .slw-feld, .bxs-feld, .tf2-feld,
-.rks-feld, .lvf-feld, .liw-feld, .nbl-feld, .rku-feld, .kge-feld, .las-feld, .pls-feld, .loc-feld {
+.rks-feld, .lvf-feld, .liw-feld, .nbl-feld, .rku-feld, .kge-feld, .las-feld, .pls-feld, .loc-feld,
+.rdl-feld, .lsp-feld, .ksl-feld, .sbs-feld, .gfo-feld, .hws-feld, .kfr-feld, .stz-feld {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -1168,7 +1170,8 @@ h2 {
 .hd-prompt, .zs-prompt, .bh-prompt,
 .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
 .hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt, .dtr-prompt, .slw-prompt, .bxs-prompt, .tf2-prompt,
-.rks-prompt, .lvf-prompt, .liw-prompt, .nbl-prompt, .rku-prompt, .kge-prompt, .las-prompt, .pls-prompt, .loc-prompt {
+.rks-prompt, .lvf-prompt, .liw-prompt, .nbl-prompt, .rku-prompt, .kge-prompt, .las-prompt, .pls-prompt, .loc-prompt,
+.rdl-prompt, .lsp-prompt, .ksl-prompt, .sbs-prompt, .gfo-prompt, .hws-prompt, .kfr-prompt, .stz-prompt {
   position: absolute;
   top: 12px;
   left: 50%;
@@ -5021,6 +5024,236 @@ h2 {
 @keyframes loc-da { 0%, 100% { opacity: 0; } 14%, 70% { opacity: 1; } }
 /* === Loch – Ende ================================================================ */
 
+/* === Rundlauf (rundlauf.js) – Anfang === */
+.rdl-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.rdl-stage .cm-play { top: 0; padding: 0; }
+.rdl-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.rdl-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+/* Der Satz steht unten: Oben schlagen die anderen auf. */
+.rdl-stage .rdl-prompt { top: auto; bottom: calc(10px + var(--safe-bottom, 0px)); }
+.rdl-stage:not([data-phase="intro"]) .rdl-prompt { opacity: 0; }
+.rdl-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
+.rdl-feld { width: 100%; background: #1f3a36; }
+.rdl-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* === Rundlauf – Ende === */
+
+/* === Laserpunkt (laserpunkt.js) – Anfang === */
+.lsp-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.lsp-stage .cm-play { top: 0; padding: 0; }
+.lsp-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.lsp-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+/* Der Satz steht nie vor dem Traum: hochkant oben im Zimmer, quer im Flur
+   daneben (planen() in laserpunkt.js gibt den Ort). */
+.lsp-stage .lsp-prompt { top: var(--lsp-satz-y, 200px); left: var(--lsp-satz-x, 50%); width: max-content; max-width: min(44ch, var(--lsp-satz-b, calc(100% - 24px))); }
+/* Hochkant stehen die Gegner über dem Bett, nicht vor den Schafen. */
+@media (max-width: 900px) and (orientation: portrait) {
+  .lsp-stage .gs-leiste { top: calc(var(--safe-top) + 64px); }
+  .lsp-stage .gs-leiste:not([data-drei]) { justify-content: flex-start; }
+}
+.lsp-stage:not([data-phase="intro"]) .lsp-prompt { opacity: 0; }
+.lsp-prompt { transition: opacity 0.35s ease; text-wrap: balance; }
+.lsp-feld { width: 100%; background: #2a2238; }
+.lsp-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* === Laserpunkt – Ende === */
+
+/* === Kreisel (kreisel.js) – Anfang === */
+.ksl-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.ksl-stage .cm-play { top: 0; padding: 0; }
+.ksl-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.ksl-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.ksl-stage .ksl-prompt { top: calc(var(--cm-oben) + 8px); }
+.ksl-stage:not([data-phase="intro"]) .ksl-prompt { opacity: 0; }
+.ksl-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
+.ksl-feld { width: 100%; background: #3c5a38; }
+.ksl-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* Im Hochformat stehen die Schalter der Gegner während der Runde untereinander
+   über der Kirche: Links und rechts davon warten die Autos. */
+@media (orientation: portrait) {
+  .ksl-stage:not([data-phase="intro"]) .gs-leiste { left: 27%; right: 27%; flex-direction: column; align-items: center; gap: 5px; }
+  .ksl-stage:not([data-phase="intro"]) .gs-chip { max-width: 100%; }
+}
+/* === Kreisel – Ende === */
+
+/* === Schneeballschlacht (schneeballschlacht.js) – Anfang === */
+.sbs-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.sbs-stage .cm-play { top: 0; padding: 0; }
+.sbs-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.sbs-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.sbs-stage .sbs-prompt { top: calc(var(--cm-oben) + 8px); }
+.sbs-stage:not([data-phase="intro"]) .sbs-prompt { opacity: 0; }
+.sbs-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
+.sbs-feld { width: 100%; background: #5a7fa6; }
+.sbs-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* === Schneeballschlacht – Ende === */
+
+/* === Gruppenfoto (gruppenfoto.js) – Anfang === */
+.gfo-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.gfo-stage .cm-play { top: 0; padding: 0; }
+.gfo-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.gfo-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.gfo-stage .gfo-prompt { top: calc(var(--cm-oben) + 8px); }
+.gfo-stage:not([data-phase="intro"]) .gfo-prompt { opacity: 0; }
+.gfo-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
+.gfo-feld { width: 100%; background: #3f5a3a; }
+.gfo-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* === Gruppenfoto – Ende === */
+
+/* === Hochwasser (hochwasser.js) – Anfang === */
+.hws-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.hws-stage .cm-play { top: 0; padding: 0; }
+.hws-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.hws-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.hws-stage .hws-prompt { top: calc(var(--cm-oben) + 8px); }
+.hws-stage:not([data-phase="intro"]) .hws-prompt { opacity: 0; }
+.hws-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
+.hws-feld { width: 100%; background: #3a4a3c; }
+.hws-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* === Hochwasser – Ende === */
+
+/* === Kofferraum (kofferraum.js) – Anfang === */
+.kfr-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.kfr-stage .cm-play { top: 0; padding: 0; }
+.kfr-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.kfr-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.kfr-stage .kfr-prompt { top: calc(var(--cm-oben) + 8px); }
+.kfr-stage:not([data-phase="intro"]) .kfr-prompt { opacity: 0; }
+.kfr-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
+.kfr-feld { width: 100%; background: #2c3644; }
+.kfr-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* === Kofferraum – Ende === */
+
+/* === Stosszeit (stosszeit.js) – Anfang === */
+.stz-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
+.stz-stage .cm-play { top: 0; padding: 0; }
+.stz-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
+.stz-stage .cm-count {
+  padding: 4px 12px 4px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  text-shadow: none;
+}
+.stz-stage .stz-prompt { top: calc(var(--cm-oben) + 8px); }
+.stz-stage:not([data-phase="intro"]) .stz-prompt { opacity: 0; }
+.stz-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
+.stz-feld { width: 100%; background: #22304a; }
+.stz-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* === Stosszeit – Ende === */
+
 
 
 /* === Fallschirm (fallschirm.js) – Anfang ======================================== */
@@ -7707,7 +7940,8 @@ h2 {
   .hd-prompt, .zs-prompt, .bh-prompt,
   .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
 .hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt, .dtr-prompt, .slw-prompt, .bxs-prompt, .tf2-prompt,
-.rks-prompt, .lvf-prompt, .liw-prompt, .nbl-prompt, .rku-prompt, .kge-prompt, .las-prompt, .pls-prompt, .loc-prompt {
+.rks-prompt, .lvf-prompt, .liw-prompt, .nbl-prompt, .rku-prompt, .kge-prompt, .las-prompt, .pls-prompt, .loc-prompt,
+.rdl-prompt, .lsp-prompt, .ksl-prompt, .sbs-prompt, .gfo-prompt, .hws-prompt, .kfr-prompt, .stz-prompt {
     top: calc(var(--cm-oben) + 8px);
   }
   .tb-combo, .br-combo { top: calc(var(--cm-oben) + 10px); }

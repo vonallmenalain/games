@@ -1492,6 +1492,201 @@
     "planetensuppe.ende": { s: "pls-ende" },
     "planetensuppe.brodeln": { s: "a-kessel", schleife: true },
     // === Planetensuppe: Klangplätze – Ende ===
+    // === Rundlauf: Klangplätze – Anfang ===
+    "rundlauf.klack": { s: "rdl-klack" },
+    "rundlauf.satt": { s: "rdl-satt" },
+    "rundlauf.tock": { s: "rdl-tock" },
+    "rundlauf.nass": { s: "rdl-nass" },
+    "rundlauf.boden": { s: "rdl-boden" },
+    "rundlauf.schwung": { s: "rdl-schwung" },
+    "rundlauf.holen": { s: "rdl-holen" },
+    "rundlauf.wurf": { s: "rdl-wurf" },
+    "rundlauf.netz": { s: "rdl-netz" },
+    "rundlauf.kante": { s: "rdl-kante" },
+    "rundlauf.hecht": { s: "rdl-hecht" },
+    "rundlauf.stirn": { s: "rdl-stirn" },
+    "rundlauf.raus": { s: "rdl-raus" },
+    "rundlauf.allein": { s: "rdl-allein" },
+    "rundlauf.kerze": { s: "rdl-kerze" },
+    "rundlauf.ende": { s: "rdl-ende" },
+    "rundlauf.hof": { s: "a-publikum", schleife: true },
+    "rundlauf.bad": { s: "a-badi", schleife: true },
+    "rundlauf.fest": { s: "a-dra-fest", schleife: true },
+    "rundlauf.halle": { s: "a-publikum", schleife: true },
+    "rundlauf.nacht": { s: "a-grillen", schleife: true },
+    "rundlauf.garten": { s: "a-summen", schleife: true },
+    // === Rundlauf: Klangplätze – Ende ===
+    // === Laserpunkt: Klangplätze – Anfang ===
+    "laserpunkt.porzellan": { s: "lsp-porzellan" },
+    "laserpunkt.glas": { s: "lsp-glas" },
+    "laserpunkt.ton": { s: "lsp-ton" },
+    "laserpunkt.holz": { s: "lsp-holz" },
+    "laserpunkt.blech": { s: "lsp-blech" },
+    "laserpunkt.papier": { s: "lsp-papier" },
+    "laserpunkt.gummi": { s: "lsp-gummi" },
+    "laserpunkt.farbe": { s: "lsp-farbe" },
+    "laserpunkt.leuchter": { s: "lsp-leuchter" },
+    "laserpunkt.sprung": { s: "lsp-sprung" },
+    "laserpunkt.landung": { s: "lsp-landung" },
+    "laserpunkt.krallen": { s: "lsp-krallen" },
+    "laserpunkt.miau": { s: "lsp-miau" },
+    "laserpunkt.schnattern": { s: "lsp-schnattern" },
+    "laserpunkt.schnarchen": { s: "lsp-schnarchen" },
+    "laserpunkt.murmeln": { s: "lsp-murmeln" },
+    "laserpunkt.schaf": { s: "lsp-schaf" },
+    "laserpunkt.tuch": { s: "lsp-tuch" },
+    "laserpunkt.kugel": { s: "lsp-kugel" },
+    "laserpunkt.bellen": { s: "lsp-bellen" },
+    "laserpunkt.wecker": { s: "lsp-wecker" },
+    "laserpunkt.klirr": { s: "lsp-klirr" },
+    "laserpunkt.zimmer": { s: "lsp-zimmer" },
+    "laserpunkt.ende": { s: "lsp-ende" },
+    "laserpunkt.nacht": { s: "a-grillen", schleife: true },
+    // === Laserpunkt: Klangplätze – Ende ===
+    // === Kreisel: Klangplätze – Anfang ===
+    "kreisel.los": { s: "ksl-los" },
+    "kreisel.toeffli": { s: "ksl-toeffli" },
+    "kreisel.traktor": { s: "ksl-traktor" },
+    "kreisel.laster": { s: "ksl-laster" },
+    "kreisel.klingel": { s: "ksl-klingel" },
+    "kreisel.glocken": { s: "ksl-glocken" },
+    "kreisel.punkt": { s: "ksl-punkt" },
+    "kreisel.voll": { s: "ksl-voll" },
+    "kreisel.jubel": { s: "ksl-jubel" },
+    "kreisel.aufsetzen": { s: "ksl-aufsetzen" },
+    "kreisel.bremse": { s: "ksl-bremse" },
+    "kreisel.hupe": { s: "ksl-hupe" },
+    "kreisel.sirene": { s: "ksl-sirene" },
+    "kreisel.posthorn": { s: "ksl-posthorn" },
+    "kreisel.hochzeit": { s: "ksl-hochzeit" },
+    "kreisel.bau": { s: "ksl-bau" },
+    "kreisel.stock": { s: "ksl-stock" },
+    "kreisel.crash": { s: "ksl-crash" },
+    "kreisel.blech": { s: "ksl-blech" },
+    "kreisel.schimpfen": { s: "ksl-schimpfen" },
+    "kreisel.gerettet": { s: "ksl-gerettet" },
+    "kreisel.dorf": { d: "voegel", schleife: true },
+    "kreisel.regen": { s: "a-regen", schleife: true },
+    "kreisel.nacht": { s: "a-grillen", schleife: true },
+    // === Kreisel: Klangplätze – Ende ===
+    // === Schneeballschlacht: Klangplätze – Anfang ===
+    "schneeballschlacht.wurf": { s: "sbs-wurf" },
+    "schneeballschlacht.treffer": { s: "sbs-treffer" },
+    "schneeballschlacht.serie": { s: "sbs-serie" },
+    "schneeballschlacht.luft": { s: "sbs-luft" },
+    "schneeballschlacht.daneben": { s: "sbs-daneben" },
+    "schneeballschlacht.deckel": { s: "sbs-deckel" },
+    "schneeballschlacht.leer": { s: "sbs-leer" },
+    "schneeballschlacht.ducken": { s: "sbs-ducken" },
+    "schneeballschlacht.form": { s: "sbs-form" },
+    "schneeballschlacht.wand": { s: "sbs-wand" },
+    "schneeballschlacht.stemmt": { s: "sbs-stemmt" },
+    "schneeballschlacht.riese": { s: "sbs-riese" },
+    "schneeballschlacht.krach": { s: "sbs-krach" },
+    "schneeballschlacht.kommt": { s: "sbs-kommt" },
+    "schneeballschlacht.muetze": { s: "sbs-muetze" },
+    "schneeballschlacht.zurueck": { s: "sbs-zurueck" },
+    "schneeballschlacht.schlitten": { s: "sbs-schlitten" },
+    "schneeballschlacht.nachschub": { s: "sbs-nachschub" },
+    "schneeballschlacht.ski": { s: "sbs-ski" },
+    "schneeballschlacht.schritt": { s: "sbs-schritt" },
+    "schneeballschlacht.schaben": { s: "sbs-schaben" },
+    "schneeballschlacht.geraeumt": { s: "sbs-geraeumt" },
+    "schneeballschlacht.lawine": { s: "sbs-lawine" },
+    "schneeballschlacht.seife": { s: "sbs-seife" },
+    "schneeballschlacht.ende": { s: "sbs-ende" },
+    "schneeballschlacht.jubel": { s: "sbs-jubel" },
+    "schneeballschlacht.wind": { s: "a-wind", schleife: true },
+    // === Schneeballschlacht: Klangplätze – Ende ===
+    // === Gruppenfoto: Klangplätze – Anfang ===
+    "gruppenfoto.he": { s: "gfo-he" },
+    "gruppenfoto.wuff": { s: "gfo-wuff" },
+    "gruppenfoto.klick": { s: "gfo-klick" },
+    "gruppenfoto.punkte": { s: "gfo-punkte" },
+    "gruppenfoto.lachen": { s: "gfo-lachen" },
+    "gruppenfoto.ort": { s: "gfo-ort" },
+    "gruppenfoto.weg": { s: "gfo-weg" },
+    "gruppenfoto.baby": { s: "gfo-baby" },
+    "gruppenfoto.tuba": { s: "gfo-tuba" },
+    "gruppenfoto.vogel": { s: "gfo-vogel" },
+    "gruppenfoto.flattern": { s: "flatter" },
+    "gruppenfoto.schaf": { s: "gfo-schaf" },
+    "gruppenfoto.kellner": { s: "gfo-kellner" },
+    "gruppenfoto.glas": { s: "gfo-glas" },
+    "gruppenfoto.rakete": { s: "gfo-rakete" },
+    "gruppenfoto.knall": { s: "gfo-knall" },
+    "gruppenfoto.haa": { s: "gfo-haa" },
+    "gruppenfoto.hatschi": { s: "gfo-hatschi" },
+    "gruppenfoto.grollen": { s: "gfo-grollen" },
+    "gruppenfoto.schirme": { s: "gfo-schirme" },
+    "gruppenfoto.ende": { s: "gfo-ende" },
+    "gruppenfoto.leute": { s: "a-publikum", schleife: true },
+    "gruppenfoto.regen": { s: "a-regen", schleife: true },
+    // === Gruppenfoto: Klangplätze – Ende ===
+    // === Hochwasser: Klangplätze – Anfang ===
+    // Was Punkte bringt (Mühle, Säge, Kraftwerk, je Umdrehung), was Dämme
+    // kostet, die Glocke am Haus – und der Bach, der hörbar anschwillt.
+    "hochwasser.muehle": { s: "hws-muehle" },
+    "hochwasser.saege": { s: "hws-saege" },
+    "hochwasser.kraftwerk": { s: "hws-kraftwerk" },
+    "hochwasser.gegend": { s: "hws-gegend" },
+    "hochwasser.stamm": { s: "hws-stamm" },
+    "hochwasser.ramme": { s: "hws-ramme" },
+    "hochwasser.quelle": { s: "hws-quelle" },
+    "hochwasser.leer": { s: "hws-leer" },
+    "hochwasser.alarm": { s: "hws-alarm" },
+    "hochwasser.donner": { s: "hws-donner" },
+    "hochwasser.ende": { s: "hws-ende" },
+    "hochwasser.bach": { s: "a-hws-bach", schleife: true },
+    "hochwasser.regen": { s: "a-regen", schleife: true },
+    "hochwasser.erde": { s: "a-kies", schleife: true },
+    "hochwasser.grollen": { s: "a-grollen", schleife: true },
+    // === Hochwasser: Klangplätze – Ende ===
+    // === Kofferraum: Klangplätze – Anfang ===
+    "kofferraum.nimm": { s: "kfr-nimm" },
+    "kofferraum.legen": { s: "kfr-legen" },
+    "kofferraum.dreh": { s: "kfr-dreh" },
+    "kofferraum.zurueck": { s: "kfr-zurueck" },
+    "kofferraum.deckel": { s: "kfr-deckel" },
+    "kofferraum.randvoll": { s: "kfr-randvoll" },
+    "kofferraum.nein": { s: "kfr-nein" },
+    "kofferraum.motor": { s: "kfr-motor" },
+    "kofferraum.hinten": { s: "kfr-hinten" },
+    "kofferraum.hupe": { s: "kfr-hupe" },
+    "kofferraum.bahn": { s: "kfr-bahn" },
+    "kofferraum.hund": { s: "kfr-hund" },
+    "kofferraum.ferien": { s: "kfr-ferien" },
+    "kofferraum.gleis": { s: "kfr-gleis" },
+    "kofferraum.bremse": { s: "kfr-bremse" },
+    "kofferraum.ende": { s: "kfr-ende" },
+    "kofferraum.platz": { s: "a-wind", schleife: true },
+    "kofferraum.nacht": { s: "a-grillen", schleife: true },
+    // === Kofferraum: Klangplätze – Ende ===
+    // === Stosszeit: Klangplätze – Anfang ===
+    // Ein Hochhaus von innen: der Gong im Lift, Türen, Schritte und viele Leute.
+    "stosszeit.auf": { s: "stz-auf" },
+    "stosszeit.zu": { s: "stz-zu" },
+    "stosszeit.rein": { s: "stz-rein" },
+    "stosszeit.raus": { s: "stz-raus" },
+    "stosszeit.bonus": { s: "stz-bonus" },
+    "stosszeit.klopfen": { s: "stz-klopfen" },
+    "stosszeit.kran": { s: "stz-kran" },
+    "stosszeit.stock": { s: "stz-stock" },
+    "stosszeit.velo": { s: "stz-velo" },
+    "stosszeit.chefin": { s: "stz-chefin" },
+    "stosszeit.kinder": { s: "stz-kinder" },
+    "stosszeit.putz": { s: "stz-putz" },
+    "stosszeit.pizza": { s: "stz-pizza" },
+    "stosszeit.klavier": { s: "stz-klavier" },
+    "stosszeit.rempler": { s: "stz-rempler" },
+    "stosszeit.tuer": { s: "stz-tuer" },
+    "stosszeit.stampfen": { s: "stz-stampfen" },
+    "stosszeit.poltern": { s: "stz-poltern" },
+    "stosszeit.ende": { s: "stz-ende" },
+    "stosszeit.seil": { s: "a-summen", schleife: true },
+    "stosszeit.leute": { s: "a-publikum", schleife: true },
+    "stosszeit.nacht": { s: "a-grillen", schleife: true },
+    // === Stosszeit: Klangplätze – Ende ===
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1574,6 +1769,14 @@
     cantonClaim: "kantoenligeist",
     lassoLoop: "lasso",
     planetSoup: "planetensuppe",
+    tableRun: "rundlauf",
+    laserCat: "laserpunkt",
+    roundabout: "kreisel",
+    snowFight: "schneeballschlacht",
+    groupPhoto: "gruppenfoto",
+    floodDam: "hochwasser",
+    carTrunk: "kofferraum",
+    liftRush: "stosszeit",
   };
 
   // ---------------------------------------------------------------------------
@@ -3434,6 +3637,289 @@
     // Er treibt davon: Es reisst, dann zieht er hinaus, und weit weg klingt eine Schale.
     "pls-ende": (t) => { ton(74, t, { f2: 58, gleit: 0.4, a: 0.01, h: 0.25, r: 0.2, laut: 0.42, vib: 14 }); rausch(t + 0.42, { dauer: 1.1, f: 380, f2: 1500, q: 1.1, a: 0.05, r: 0.9, laut: 0.4 }); ton(262, t + 0.44, { f2: 96, gleit: 1, a: 0.01, h: 0.2, r: 0.9, laut: 0.24 }); [98, 147, 266].forEach((f, i) => ton(f, t + 1.15, { a: 0.02, r: 1.4 - i * 0.3, laut: 0.2 - i * 0.055 })); },
     // === Planetensuppe: erzeugte Klänge – Ende ===
+    // === Rundlauf: erzeugte Klänge – Anfang ===
+    // Ball auf Holz: ein kurzer hohler Schlag. Wer hoch schlägt, trifft tiefer.
+    "rdl-klack": (t, o) => { const h = Number(o?.hoehe) || 1; ton(640 * h, t, { typ: "triangle", f2: 400 * h, gleit: 0.03, a: 0.001, r: 0.055, laut: 0.5 }); ton(310 * h, t, { f2: 190 * h, gleit: 0.05, a: 0.001, r: 0.08, laut: 0.5 }); rausch(t, { dauer: 0.03, f: 1500 * h, q: 1.2, a: 0.001, r: 0.025, laut: 0.35 }); },
+    // Der eigene Treffer bekommt Bauch.
+    "rdl-satt": (t, o) => { const h = Number(o?.hoehe) || 1; ton(165 * h, t, { f2: 82 * h, gleit: 0.07, a: 0.001, r: 0.12, laut: 0.6 }); rausch(t, { dauer: 0.05, typ: "lowpass", f: 1300, f2: 400, a: 0.001, r: 0.04, laut: 0.4 }); },
+    // Ball auf dem Tisch: heller und leichter als der Schläger.
+    "rdl-tock": (t, o) => { const h = Number(o?.hoehe) || 1; ton(860 * h, t, { typ: "triangle", f2: 620 * h, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.34 }); ton(430 * h, t, { f2: 300 * h, gleit: 0.03, a: 0.001, r: 0.05, laut: 0.34 }); },
+    "rdl-nass": (t) => { rausch(t, { dauer: 0.14, f: 900, f2: 2100, q: 0.9, a: 0.004, r: 0.11, laut: 0.5 }); ton(240, t, { f2: 420, gleit: 0.06, r: 0.08, laut: 0.2 }); },
+    "rdl-boden": (t, o) => { const h = Number(o?.hoehe) || 1; ton(390 * h, t, { f2: 250 * h, gleit: 0.03, a: 0.001, r: 0.06, laut: 0.4 }); rausch(t, { dauer: 0.025, typ: "lowpass", f: 1400, a: 0.001, r: 0.02, laut: 0.25 }); },
+    "rdl-schwung": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.2, f: 420 * h, f2: 1250 * h, q: 1.1, a: 0.05, r: 0.13, laut: 0.55 }); },
+    // Ausholen: Stoff raschelt, kaum hörbar.
+    "rdl-holen": (t) => { rausch(t, { dauer: 0.09, f: 700, f2: 380, q: 0.9, a: 0.02, r: 0.06, laut: 0.35 }); },
+    "rdl-wurf": (t) => { rausch(t, { dauer: 0.13, f: 380, f2: 800, q: 1, a: 0.03, r: 0.09, laut: 0.3 }); ton(300, t + 0.02, { typ: "triangle", f2: 210, gleit: 0.05, r: 0.07, laut: 0.2 }); },
+    // Ins Netz: ein Schlaff auf Schnur, und das Netz zittert nach.
+    "rdl-netz": (t) => { rausch(t, { dauer: 0.16, typ: "lowpass", f: 1500, f2: 350, a: 0.002, r: 0.14, laut: 0.55 }); ton(128, t, { f2: 92, gleit: 0.12, a: 0.002, r: 0.26, laut: 0.42, vib: 24 }); },
+    "rdl-kante": (t) => { ton(520, t, { typ: "triangle", f2: 470, gleit: 0.05, a: 0.001, r: 0.1, laut: 0.3, vib: 30 }); rausch(t, { dauer: 0.05, f: 1700, q: 1.4, a: 0.001, r: 0.04, laut: 0.25 }); },
+    // Hechtsprung: Luft, Aufschlag, und ein langes Rutschen.
+    "rdl-hecht": (t) => { rausch(t, { dauer: 0.26, f: 380, f2: 950, q: 1, a: 0.08, r: 0.1, laut: 0.35 }); ton(112, t + 0.32, { f2: 54, gleit: 0.1, a: 0.002, r: 0.2, laut: 0.6 }); rausch(t + 0.32, { dauer: 0.5, typ: "lowpass", f: 1700, f2: 320, a: 0.01, r: 0.42, laut: 0.45 }); },
+    "rdl-stirn": (t) => { ton(290, t, { typ: "triangle", f2: 170, gleit: 0.05, a: 0.001, r: 0.13, laut: 0.55 }); ton(118, t, { f2: 76, gleit: 0.08, a: 0.001, r: 0.14, laut: 0.45 }); },
+    // Jemand ist draussen: Zwei Schritte abwärts auf Holz, dazu die andern.
+    "rdl-raus": (t, o) => { const h = Number(o?.hoehe) || 1; [[330, 0], [247, 0.11]].forEach(([f, d]) => { ton(f * h, t + d, { typ: "triangle", f2: f * h * 0.97, a: 0.002, r: 0.16, laut: 0.36, tief: 1500 }); ton(f * h / 2, t + d, { a: 0.002, r: 0.2, laut: 0.26 }); }); rausch(t + 0.05, { dauer: 0.5, f: 620, f2: 820, q: 0.9, a: 0.12, r: 0.32, laut: 0.2 }); },
+    // Allein am Tisch: drei Stufen hinauf, und alle klatschen.
+    "rdl-allein": (t) => { [196, 247, 330].forEach((f, i) => { ton(f, t + i * 0.1, { typ: "triangle", a: 0.003, h: 0.03, r: 0.26, laut: 0.34, tief: 1500 }); ton(f / 2, t + i * 0.1, { a: 0.003, r: 0.24, laut: 0.24 }); }); for (let i = 0; i < 22; i += 1) rausch(t + 0.25 + i * 0.045 + Math.random() * 0.03, { dauer: 0.03, f: 900 + Math.random() * 700, q: 1.3, a: 0.001, r: 0.025, laut: 0.28 * (1 - i / 30) }); },
+    // Kerze: Der Ball steigt und steigt, oben ist es still, dann kommt er.
+    "rdl-kerze": (t) => { ton(170, t, { f2: 520, gleit: 0.75, a: 0.02, h: 0.3, r: 0.5, laut: 0.24 }); rausch(t, { dauer: 1, f: 380, f2: 1500, q: 0.9, a: 0.05, r: 0.8, laut: 0.4 }); rausch(t + 1.3, { dauer: 0.7, f: 1400, f2: 420, q: 0.9, a: 0.3, r: 0.25, laut: 0.3 }); ton(480, t + 1.3, { f2: 190, gleit: 0.65, a: 0.2, h: 0.15, r: 0.3, laut: 0.18 }); },
+    // Aus: drei Töne hinunter, der letzte setzt sich hin.
+    "rdl-ende": (t, o) => { const h = Number(o?.hoehe) || 1; [[294, 0], [262, 0.15], [175, 0.32]].forEach(([f, d], i) => { ton(f * h, t + d, { typ: "triangle", f2: f * h * (i === 2 ? 0.84 : 0.98), gleit: i === 2 ? 0.32 : 0.1, a: 0.004, h: i === 2 ? 0.12 : 0.02, r: i === 2 ? 0.34 : 0.14, laut: 0.38, tief: 1200 }); ton(f * h / 2, t + d, { a: 0.004, r: 0.24, laut: 0.26 }); }); },
+    // === Rundlauf: erzeugte Klänge – Ende ===
+    // === Laserpunkt: erzeugte Klänge – Anfang ===
+    "lsp-porzellan": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); ton(190 * h, t, { f2: 88, gleit: 0.05, a: 0.001, r: 0.09, laut: 0.5 }); rausch(t, { dauer: 0.07, f: 2300 * h, f2: 1100, q: 0.7, a: 0.0008, r: 0.06, laut: 0.55 }); [620, 985, 1490, 2170].forEach((f, i) => ton(f * h, t + 0.004, { a: 0.0008, r: 0.13 - i * 0.022, laut: 0.16 - i * 0.03 })); let s = t + 0.05; for (let i = 0; i < 7; i += 1) { const f = (980 + Math.random() * 1500) * h; ton(f, s, { a: 0.0008, r: 0.045, laut: 0.11 * (1 - i * 0.1) }); rausch(s, { dauer: 0.016, f: f * 1.2, q: 1.6, a: 0.0006, r: 0.014, laut: 0.2 * (1 - i * 0.1) }); s += 0.022 + Math.random() * 0.045; } },
+    "lsp-glas": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); ton(230 * h, t, { f2: 110, gleit: 0.04, a: 0.001, r: 0.07, laut: 0.4 }); rausch(t, { dauer: 0.06, f: 3000 * h, f2: 1700, q: 0.8, a: 0.0008, r: 0.05, laut: 0.45 }); [840, 1330, 2090, 2870].forEach((f, i) => ton(f * h, t + 0.003, { a: 0.0008, r: 0.2 - i * 0.035, laut: 0.14 - i * 0.03 })); let s = t + 0.04; for (let i = 0; i < 9; i += 1) { const f = (1350 + Math.random() * 1700) * h; ton(f, s, { a: 0.0008, r: 0.07, laut: 0.09 * (1 - i * 0.08) }); s += 0.016 + Math.random() * 0.04; } },
+    "lsp-ton": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.94 + Math.random() * 0.12); ton(150 * h, t, { f2: 68, gleit: 0.07, a: 0.001, r: 0.14, laut: 0.6 }); rausch(t, { dauer: 0.11, typ: "lowpass", f: 1500 * h, f2: 420, a: 0.001, r: 0.1, laut: 0.6 }); [310, 475, 720].forEach((f, i) => ton(f * h, t + 0.003, { typ: "triangle", a: 0.0008, r: 0.07 - i * 0.015, laut: 0.24 - i * 0.05 })); let s = t + 0.06; for (let i = 0; i < 5; i += 1) { ton((430 + Math.random() * 520) * h, s, { typ: "triangle", a: 0.0008, r: 0.035, laut: 0.18 * (1 - i * 0.14) }); rausch(s, { dauer: 0.022, f: 1100 * h, q: 1, a: 0.0006, r: 0.02, laut: 0.2 }); s += 0.03 + Math.random() * 0.05; } },
+    "lsp-holz": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); [[0, 1, 1], [0.13, 1.16, 0.55], [0.21, 0.94, 0.3]].forEach(([d, k, l]) => { ton(178 * h * k, t + d, { f2: 120 * h * k, gleit: 0.04, a: 0.001, r: 0.09, laut: 0.55 * l }); ton(412 * h * k, t + d, { typ: "triangle", a: 0.0008, r: 0.045, laut: 0.28 * l }); rausch(t + d, { dauer: 0.03, f: 900 * h * k, q: 1, a: 0.0006, r: 0.026, laut: 0.42 * l }); }); },
+    "lsp-blech": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); [[0, 1], [0.17, 0.55], [0.28, 0.32], [0.35, 0.18]].forEach(([d, l], n) => { [262, 431, 688, 1040, 1530].forEach((f, i) => ton(f * h * (1 + n * 0.03), t + d, { a: 0.0008, r: 0.34 * (0.5 + l * 0.5) - i * 0.045, laut: (0.24 - i * 0.04) * l })); ton(140 * h, t + d, { f2: 90, gleit: 0.03, a: 0.001, r: 0.06, laut: 0.35 * l }); rausch(t + d, { dauer: 0.03, f: 1900 * h, q: 0.8, a: 0.0006, r: 0.026, laut: 0.35 * l }); }); },
+    "lsp-papier": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.94 + Math.random() * 0.12); [0, 0.075, 0.16].forEach((d, i) => { ton((118 - i * 9) * h, t + d, { f2: 58, gleit: 0.06, a: 0.0015, r: 0.1, laut: 0.55 - i * 0.14 }); rausch(t + d, { dauer: 0.06, typ: "lowpass", f: 1300 * h, f2: 420, a: 0.001, r: 0.055, laut: 0.45 - i * 0.1 }); }); rausch(t + 0.16, { dauer: 0.16, f: 1500, f2: 850, q: 0.9, a: 0.02, r: 0.12, laut: 0.14 }); },
+    "lsp-gummi": (t, o) => { const h = Number(o?.hoehe) || 1; ton(150 * h, t, { f2: 92, gleit: 0.05, a: 0.001, r: 0.07, laut: 0.34 }); [[0.01, 1, 1], [0.2, 1.12, 0.6], [0.34, 1.2, 0.3]].forEach(([d, k, l]) => { ton(430 * h * k, t + d, { typ: "triangle", f2: 690 * h * k, gleit: 0.045, a: 0.006, h: 0.03, r: 0.05, laut: 0.34 * l }); ton(436 * h * k, t + d, { typ: "sawtooth", f2: 700 * h * k, gleit: 0.045, a: 0.006, h: 0.02, r: 0.05, laut: 0.16 * l, tief: 1500 }); }); },
+    "lsp-farbe": (t, o) => { const h = Number(o?.hoehe) || 1; ton(210 * h, t, { f2: 72, gleit: 0.09, a: 0.002, r: 0.12, laut: 0.55 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 1700, f2: 260, a: 0.002, r: 0.17, laut: 0.55 }); [0.07, 0.12, 0.19].forEach((d, i) => ton((260 + i * 90) * h, t + d, { f2: (470 + i * 120) * h, gleit: 0.03, a: 0.002, r: 0.035, laut: 0.2 })); },
+    "lsp-leuchter": (t, o) => { const h = (Number(o?.hoehe) || 1) * 0.94; ton(96, t, { f2: 44, gleit: 0.14, a: 0.001, r: 0.3, laut: 0.7 }); rausch(t, { dauer: 0.22, f: 1700, f2: 700, q: 0.5, a: 0.001, r: 0.2, laut: 0.6 }); [208, 331, 497, 742].forEach((f, i) => ton(f * h, t, { a: 0.001, r: 0.7 - i * 0.12, laut: 0.18 - i * 0.03 })); let s = t + 0.02; for (let i = 0; i < 20; i += 1) { const f = (900 + Math.random() * 2000) * h; ton(f, s, { a: 0.0008, r: 0.09, laut: 0.1 * (1 - i * 0.035) }); if (i % 3 === 0) rausch(s, { dauer: 0.02, f, q: 1.4, a: 0.0006, r: 0.018, laut: 0.2 }); s += 0.012 + Math.random() * 0.05; } },
+    "lsp-sprung": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.05, typ: "lowpass", f: 900, f2: 380, a: 0.001, r: 0.045, laut: 0.35 }); ton(120 * h, t, { f2: 190 * h, gleit: 0.05, a: 0.002, r: 0.06, laut: 0.3 }); rausch(t, { dauer: 0.2, f: 420 * h, f2: 1500 * h, q: 1.1, a: 0.03, r: 0.13, laut: 0.42 }); },
+    "lsp-landung": (t) => { const h = 0.94 + Math.random() * 0.12; [[0, 1], [0.045, 0.7]].forEach(([d, l]) => { ton(132 * h, t + d, { f2: 74, gleit: 0.045, a: 0.0015, r: 0.07, laut: 0.5 * l }); rausch(t + d, { dauer: 0.045, typ: "lowpass", f: 760 * h, f2: 300, a: 0.001, r: 0.04, laut: 0.36 * l }); }); },
+    "lsp-krallen": (t) => { const h = 0.93 + Math.random() * 0.14; ton(150 * h, t, { f2: 92, gleit: 0.04, a: 0.001, r: 0.05, laut: 0.34 }); for (let i = 0; i < 9; i += 1) rausch(t + i * 0.011, { dauer: 0.012, f: (1900 - i * 90) * h, q: 1.5, a: 0.0006, r: 0.011, laut: 0.4 * (1 - i * 0.08) }); },
+    "lsp-miau": (t) => { const k = 0.95 + Math.random() * 0.1; [[1, "sawtooth", 0.3, 1500], [2, "triangle", 0.16, 2400], [3.01, "sine", 0.05, null]].forEach(([m, typ, laut, tief]) => { ton(430 * k * m, t, { typ, f2: 745 * k * m, gleit: 0.1, a: 0.02, h: 0.07, r: 0.06, laut, tief }); ton(745 * k * m, t + 0.11, { typ, f2: 390 * k * m, gleit: 0.3, a: 0.025, h: 0.1, r: 0.22, laut: laut * 0.9, tief: tief && tief * 0.8 }); }); rausch(t, { dauer: 0.16, f: 1700, f2: 900, q: 1, a: 0.01, r: 0.12, laut: 0.12 }); },
+    "lsp-schnattern": (t, o) => { const h = Number(o?.hoehe) || 1; let s = t; for (let i = 0; i < 6; i += 1) { ton((350 + (i % 2) * 46) * h, s, { typ: "sawtooth", f2: 265 * h, gleit: 0.03, a: 0.002, r: 0.032, laut: 0.3, tief: 1300 }); rausch(s, { dauer: 0.016, f: 1450 * h, q: 1.6, a: 0.0008, r: 0.014, laut: 0.2 }); s += 0.052 - i * 0.002; } },
+    "lsp-schnarchen": (t) => { const k = 0.94 + Math.random() * 0.12; for (let i = 0; i < 22; i += 1) { const l = Math.min(1, i / 9) * (i > 17 ? 0.55 : 1); rausch(t + i * 0.035, { dauer: 0.034, f: (210 + i * 9) * k, q: 2.2, a: 0.004, r: 0.026, laut: 0.55 * l }); ton((58 + i * 0.7) * k, t + i * 0.035, { typ: "sawtooth", a: 0.004, r: 0.028, laut: 0.24 * l, tief: 420 }); } rausch(t + 1.05, { dauer: 0.75, f: 620 * k, f2: 380, q: 1.6, a: 0.14, r: 0.5, laut: 0.2 }); },
+    "lsp-murmeln": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.95 + Math.random() * 0.1); [[0, 122, 106, 0.11, 620], [0.17, 134, 116, 0.08, 820], [0.3, 118, 92, 0.2, 520]].forEach(([d, f, f2, l, tief]) => { ton(f * h, t + d, { typ: "sawtooth", f2: f2 * h, gleit: l, a: 0.02, h: l * 0.5, r: 0.08, laut: 0.42, tief }); ton(f * 2 * h, t + d, { typ: "triangle", f2: f2 * 2 * h, gleit: l, a: 0.02, h: l * 0.5, r: 0.07, laut: 0.12 }); }); },
+    "lsp-schaf": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 8; i += 1) ton((262 - i * 5) * h, t + i * 0.038, { typ: "sawtooth", a: 0.006, h: 0.012, r: 0.022, laut: 0.34 * (1 - i * 0.07), tief: 1250 }); ton(520 * h, t, { typ: "triangle", f2: 450 * h, gleit: 0.3, a: 0.02, h: 0.14, r: 0.14, laut: 0.1, vib: 26 }); [0.2, 0.28, 0.36, 0.44].forEach((d, i) => ton(150, t + d, { f2: 90, gleit: 0.03, a: 0.001, r: 0.04, laut: 0.24 - i * 0.05 })); },
+    "lsp-tuch": (t) => { rausch(t, { dauer: 0.34, f: 560, f2: 2100, q: 0.9, a: 0.03, r: 0.14, laut: 0.55 }); rausch(t + 0.2, { dauer: 0.16, typ: "lowpass", f: 900, f2: 300, a: 0.01, r: 0.13, laut: 0.45 }); ton(96, t + 0.24, { f2: 62, gleit: 0.08, a: 0.004, r: 0.1, laut: 0.26 }); },
+    "lsp-kugel": (t) => { for (let i = 0; i < 13; i += 1) { ton(150 + (i % 3) * 14, t + i * 0.036, { f2: 108, gleit: 0.02, a: 0.002, r: 0.034, laut: 0.3 * Math.min(1, 0.4 + i * 0.1) }); rausch(t + i * 0.036, { dauer: 0.03, f: 420 + (i % 2) * 90, q: 1.4, a: 0.003, r: 0.024, laut: 0.24 }); } },
+    "lsp-bellen": (t) => { [[0, 1], [0.24, 0.94], [0.62, 1.05], [0.84, 0.96]].forEach(([d, k], i) => { ton(205 * k, t + d, { typ: "sawtooth", f2: 345 * k, gleit: 0.03, a: 0.004, h: 0.02, r: 0.05, laut: 0.5, tief: 1300 }); ton(345 * k, t + d + 0.035, { typ: "sawtooth", f2: 150 * k, gleit: 0.08, a: 0.004, h: 0.02, r: 0.08, laut: 0.5, tief: 1050 }); rausch(t + d, { dauer: 0.1, f: 900, f2: 500, q: 0.9, a: 0.003, r: 0.08, laut: 0.34 }); if (i % 2 === 0) ton(92, t + d, { f2: 60, gleit: 0.08, a: 0.003, r: 0.1, laut: 0.3 }); }); },
+    "lsp-wecker": (t) => { for (let i = 0; i < 30; i += 1) { const s = t + i * 0.043, l = i > 24 ? (30 - i) / 6 : 1, k = i % 2 ? 1.06 : 1; [[587, 0.16], [893, 0.11], [1410, 0.05], [2050, 0.02]].forEach(([f, a]) => ton(f * k, s, { a: 0.0008, r: 0.1, laut: a * l })); rausch(s, { dauer: 0.01, f: 1900, q: 1.6, a: 0.0006, r: 0.009, laut: 0.16 * l }); } for (let i = 0; i < 9; i += 1) ton(140, t + i * 0.15, { f2: 96, gleit: 0.02, a: 0.001, r: 0.04, laut: 0.24 }); },
+    "lsp-klirr": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.96 + Math.random() * 0.08); [[0, 1], [0.034, 0.6], [0.06, 0.35]].forEach(([d, l]) => { ton(1020 * h, t + d, { a: 0.0008, r: 0.045, laut: 0.2 * l }); ton(1630 * h, t + d, { a: 0.0008, r: 0.03, laut: 0.1 * l }); ton(330 * h, t + d, { typ: "triangle", a: 0.0008, r: 0.025, laut: 0.14 * l }); }); },
+    "lsp-zimmer": (t) => { rausch(t, { dauer: 0.5, f: 380, f2: 900, q: 0.9, a: 0.16, r: 0.3, laut: 0.3 }); [0.08, 0.2, 0.32, 0.43, 0.54].forEach((d, i) => { ton(118 + i * 9, t + d, { f2: 72, gleit: 0.04, a: 0.0015, r: 0.06, laut: 0.4 }); rausch(t + d, { dauer: 0.035, typ: "lowpass", f: 700, f2: 320, a: 0.001, r: 0.03, laut: 0.24 }); }); [[0.56, 196], [0.68, 294]].forEach(([d, f]) => { ton(f, t + d, { a: 0.003, r: 0.42, laut: 0.16 }); ton(f * 2.01, t + d, { a: 0.002, r: 0.2, laut: 0.06 }); }); },
+    "lsp-ende": (t) => { rausch(t, { dauer: 0.018, f: 1500, q: 1.4, a: 0.0006, r: 0.016, laut: 0.5 }); ton(240, t, { f2: 150, gleit: 0.02, a: 0.0008, r: 0.035, laut: 0.4 }); [0.3, 0.46].forEach((d) => { ton(84, t + d, { f2: 50, gleit: 0.08, a: 0.002, r: 0.13, laut: 0.55 }); rausch(t + d, { dauer: 0.06, typ: "lowpass", f: 500, f2: 200, a: 0.002, r: 0.05, laut: 0.3 }); }); [[1, "sawtooth", 0.4, 820], [2, "triangle", 0.14, null]].forEach(([m, typ, laut, tief]) => { ton(142 * m, t + 0.72, { typ, f2: 232 * m, gleit: 0.14, a: 0.03, h: 0.1, r: 0.06, laut, tief }); ton(232 * m, t + 0.87, { typ, f2: 104 * m, gleit: 0.5, a: 0.03, h: 0.26, r: 0.3, laut, tief }); }); },
+    // === Laserpunkt: erzeugte Klänge – Ende ===
+    // === Kreisel: erzeugte Klänge – Anfang ===
+    // Anfahren: ein kleiner Motor, der hochdreht (hoehe: je Fahrzeug)
+    "ksl-los": (t, o) => { const h = Number(o?.hoehe) || 1; ton(62 * h, t, { typ: "sawtooth", f2: 138 * h, gleit: 0.24, a: 0.008, h: 0.12, r: 0.16, laut: 0.4, tief: 620 }); ton(124 * h, t, { typ: "square", f2: 270 * h, gleit: 0.24, a: 0.01, h: 0.08, r: 0.15, laut: 0.1, tief: 900 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 700, r: 0.12, laut: 0.16 }); },
+    // Das Töffli knattert davon
+    "ksl-toeffli": (t) => { let s = 0; for (let i = 0; i < 11; i += 1) { ton(150 + 9 * i, t + s, { typ: "square", a: 0.002, r: 0.024, laut: 0.3, tief: 1300 }); rausch(t + s, { dauer: 0.02, f: 900 + 40 * i, q: 1.2, a: 0.002, r: 0.015, laut: 0.16 }); s += 0.046 - i * 0.0022; } },
+    "ksl-traktor": (t) => { let s = 0; for (let i = 0; i < 7; i += 1) { ton(78 + 3 * i, t + s, { f2: 52, gleit: 0.05, a: 0.003, r: 0.06, laut: 0.5 }); rausch(t + s, { dauer: 0.045, typ: "lowpass", f: 520, a: 0.003, r: 0.035, laut: 0.28 }); s += 0.096 - i * 0.005; } },
+    // Lastwagen und Postauto: Die Bremse löst sich, dann zieht der Diesel an
+    "ksl-laster": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.16, typ: "highpass", f: 2200, a: 0.005, r: 0.13, laut: 0.07 }); ton(44 * h, t + 0.04, { typ: "sawtooth", f2: 84 * h, gleit: 0.5, a: 0.03, h: 0.28, r: 0.25, laut: 0.42, tief: 480 }); ton(88 * h, t + 0.04, { typ: "square", f2: 168 * h, gleit: 0.5, a: 0.03, h: 0.25, r: 0.25, laut: 0.12, tief: 560, vib: 19 }); },
+    "ksl-klingel": (t) => { for (const s of [0, 0.13]) { ton(880, t + s, { typ: "triangle", r: 0.24, laut: 0.13 }); ton(1318, t + s, { r: 0.16, laut: 0.06 }); } },
+    "ksl-glocken": (t) => { [[0, 410], [0.16, 322], [0.27, 520], [0.45, 366], [0.6, 455]].forEach(([s, f], i) => { ton(f, t + s, { typ: "triangle", a: 0.002, r: 0.28, laut: 0.2 - i * 0.02 }); ton(f * 1.52, t + s, { typ: "square", a: 0.002, r: 0.1, laut: 0.05, tief: 1900 }); rausch(t + s, { dauer: 0.02, f: 1100, q: 2, r: 0.015, laut: 0.07 }); }); },
+    // Einer mehr im Kreisel: satt wie Holz, mit jedem ein Stück höher
+    "ksl-punkt": (t, o) => { const h = Number(o?.hoehe) || 1; ton(196 * h, t, { typ: "triangle", a: 0.003, r: 0.17, laut: 0.42 }); ton(392 * h, t, { a: 0.003, r: 0.1, laut: 0.14 }); ton(98 * h, t, { a: 0.004, r: 0.09, laut: 0.22 }); rausch(t, { dauer: 0.025, f: 700, q: 1.5, a: 0.002, r: 0.02, laut: 0.12 }); },
+    // Voll: Die Kirche läutet
+    "ksl-voll": (t) => { const glocke = (f, s, l) => { [[0.5, 1.5, 0.2], [1, 1.3, 0.3], [1.19, 0.9, 0.16], [1.5, 0.7, 0.12], [2, 0.6, 0.1]].forEach(([k, r, a]) => ton(f * k, t + s, { a: 0.004, r, laut: a * l })); rausch(t + s, { dauer: 0.03, f: 1000, q: 1.5, r: 0.02, laut: 0.12 * l }); }; glocke(262, 0, 1); glocke(330, 0.3, 0.9); glocke(262, 0.62, 0.8); },
+    // Alle auf dem Platz freuen sich, und wer im Kreisel fährt, hupt
+    "ksl-jubel": (t) => { rausch(t, { dauer: 1.1, f: 620, f2: 1050, q: 0.7, a: 0.16, r: 0.7, laut: 0.34 }); for (let i = 0; i < 6; i += 1) ton(210 + 37 * i, t + 0.05 + i * 0.03, { typ: "sawtooth", f2: 300 + 44 * i, gleit: 0.35, a: 0.1, h: 0.25, r: 0.4, laut: 0.035, tief: 1200 }); [[0.3, 311], [0.47, 311], [0.64, 370]].forEach(([s, f]) => { ton(f, t + s, { typ: "sawtooth", a: 0.008, h: 0.07, r: 0.05, laut: 0.07, tief: 1300 }); ton(f * 1.26, t + s, { typ: "sawtooth", a: 0.008, h: 0.07, r: 0.05, laut: 0.06, tief: 1300 }); }); },
+    "ksl-aufsetzen": (t) => { ton(120, t, { f2: 40, gleit: 0.18, r: 0.3, laut: 0.6 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 620, f2: 180, r: 0.16, laut: 0.35 }); ton(233, t + 0.02, { typ: "triangle", r: 0.2, laut: 0.08 }); },
+    "ksl-bremse": (t, o) => { const h = Number(o?.hoehe) || 1; ton(690 * h, t, { typ: "sawtooth", f2: 560 * h, gleit: 0.2, a: 0.02, h: 0.08, r: 0.1, laut: 0.1, tief: 1500, vib: 31 }); rausch(t, { dauer: 0.24, f: 1150 * h, f2: 820 * h, q: 5, a: 0.015, r: 0.1, laut: 0.34 }); },
+    "ksl-hupe": (t, o) => { const h = Number(o?.hoehe) || 1; for (const f of [330, 415]) ton(f * h, t, { typ: "sawtooth", a: 0.01, h: 0.13, r: 0.06, laut: 0.17, tief: 1300 }); },
+    "ksl-sirene": (t) => { [[0, 392], [0.34, 523], [0.68, 392], [1.02, 523]].forEach(([s, f]) => { ton(f, t + s, { typ: "sawtooth", a: 0.02, h: 0.25, r: 0.06, laut: 0.14, tief: 1250 }); ton(f / 2, t + s, { typ: "square", a: 0.02, h: 0.25, r: 0.06, laut: 0.06, tief: 800 }); }); },
+    "ksl-posthorn": (t) => { [[0, 262, 0.14], [0.17, 349, 0.14], [0.34, 262, 0.1], [0.46, 440, 0.36]].forEach(([s, f, d]) => { ton(f, t + s, { typ: "sawtooth", a: 0.018, h: d, r: 0.07, laut: 0.15, tief: 1150 }); ton(f * 1.5, t + s, { typ: "triangle", a: 0.02, h: d, r: 0.06, laut: 0.07 }); }); },
+    "ksl-hochzeit": (t) => { [0, 0.22, 0.44, 0.56, 0.68].forEach((s, i) => { ton(i % 2 ? 370 : 311, t + s, { typ: "sawtooth", a: 0.008, h: 0.06, r: 0.05, laut: 0.13, tief: 1300 }); ton((i % 2 ? 370 : 311) * 1.26, t + s, { typ: "sawtooth", a: 0.008, h: 0.06, r: 0.05, laut: 0.1, tief: 1300 }); }); for (let i = 0; i < 7; i += 1) { const s = t + 0.1 + i * 0.12; ton(480 + 130 * (i % 3), s, { typ: "triangle", a: 0.002, r: 0.06, laut: 0.07 }); rausch(s, { dauer: 0.02, f: 1700, q: 2, r: 0.015, laut: 0.06 }); } },
+    // Die Abschrankung wird weggetragen
+    "ksl-bau": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [s, l] of [[0, 1], [0.13, 0.6]]) { ton(260 * h, t + s, { f2: 150 * h, gleit: 0.05, a: 0.002, r: 0.1, laut: 0.4 * l }); ton(590 * h, t + s, { typ: "triangle", a: 0.002, r: 0.09, laut: 0.1 * l }); rausch(t + s, { dauer: 0.04, f: 900, q: 1.5, r: 0.03, laut: 0.24 * l }); } rausch(t + 0.24, { dauer: 0.3, f: 420, q: 1, a: 0.06, r: 0.16, laut: 0.16 }); },
+    // Der Stock auf der Motorhaube
+    "ksl-stock": (t, o) => { const h = Number(o?.hoehe) || 1; ton(210 * h, t, { f2: 130 * h, gleit: 0.06, a: 0.002, r: 0.12, laut: 0.5 }); ton(446 * h, t, { typ: "triangle", a: 0.002, r: 0.1, laut: 0.14 }); rausch(t, { dauer: 0.025, f: 1000, q: 1.4, a: 0.002, r: 0.02, laut: 0.3 }); },
+    // Blechschaden
+    "ksl-crash": (t) => { ton(140, t, { f2: 38, gleit: 0.24, r: 0.35, laut: 0.7 }); rausch(t, { dauer: 0.34, typ: "lowpass", f: 2600, f2: 420, a: 0.002, r: 0.28, laut: 0.55 }); [233, 347, 518, 741].forEach((f, i) => ton(f, t + 0.004 * i, { typ: "square", f2: f * 0.86, gleit: 0.16, a: 0.002, r: 0.22 - i * 0.03, laut: 0.1, tief: 2000 })); for (let i = 0; i < 7; i += 1) ton(900 + 260 * (i % 4), t + 0.12 + i * 0.045, { typ: "triangle", a: 0.002, r: 0.05, laut: 0.035 }); },
+    // Die Stossstange scheppert davon
+    "ksl-blech": (t, o) => { const h = Number(o?.hoehe) || 1; [286, 431, 702].forEach((f, i) => ton(f * h, t, { typ: "triangle", a: 0.002, r: 0.2 - i * 0.05, laut: 0.24 - i * 0.05 })); rausch(t, { dauer: 0.05, f: 1300 * h, q: 1.6, a: 0.002, r: 0.04, laut: 0.28 }); },
+    // Zwei schimpfen durcheinander, ohne Worte
+    "ksl-schimpfen": (t) => { const red = (s0, basis, mund, n) => { let s = s0; for (let i = 0; i < n; i += 1) { const d = 0.05 + 0.05 * ((i * 7) % 3), f = basis * (1 + 0.22 * (((i * 5) % 4) - 1.5) / 1.5); ton(f, t + s, { typ: "sawtooth", f2: f * (i % 2 ? 0.86 : 1.12), gleit: d, a: 0.012, h: d, r: 0.04, laut: 0.2, tief: mund * (0.8 + 0.5 * ((i * 3) % 3) / 2) }); s += d + 0.075; } }; red(0, 128, 720, 8); red(0.28, 196, 980, 8); },
+    "ksl-gerettet": (t) => { [[0, 262], [0.1, 330], [0.2, 392], [0.32, 523]].forEach(([s, f]) => { ton(f, t + s, { typ: "triangle", a: 0.005, r: 0.3, laut: 0.24 }); ton(f / 2, t + s, { a: 0.005, r: 0.2, laut: 0.12 }); }); },
+    // === Kreisel: erzeugte Klänge – Ende ===
+    // === Schneeballschlacht: erzeugte Klänge – Anfang ===
+    // Der eigene Wurf: ein kurzer Zug durch die Luft, weit hinaus etwas tiefer
+    "sbs-wurf": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.17, f: 420 * h, f2: 980 * h, q: 1.2, a: 0.03, r: 0.1, laut: 0.4 }); ton(170 * h, t, { f2: 110 * h, gleit: 0.1, a: 0.006, r: 0.09, laut: 0.16 }); },
+    // Ein Treffer: Der Ball zerplatzt, dumpf und pulvrig.
+    "sbs-treffer": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.96 + Math.random() * 0.08); ton(185 * h, t, { f2: 72 * h, gleit: 0.07, a: 0.001, r: 0.13, laut: 0.6 }); rausch(t, { dauer: 0.06, typ: "lowpass", f: 2300 * h, f2: 700, a: 0.0008, r: 0.05, laut: 0.6 }); rausch(t + 0.03, { dauer: 0.24, f: 1250 * h, f2: 620, q: 0.7, a: 0.01, r: 0.2, laut: 0.18 }); },
+    // … und mit jedem weiteren im Stehen klingt ein Holzstab eine Stufe höher.
+    "sbs-serie": (t, o) => { const f = 196 * (Number(o?.hoehe) || 1); ton(f, t + 0.02, { a: 0.002, r: 0.34, laut: 0.4 }); ton(f * 3.93, t + 0.02, { a: 0.001, r: 0.06, laut: 0.07 }); ton(f * 0.5, t + 0.02, { a: 0.003, r: 0.2, laut: 0.16 }); },
+    // Zwei Bälle treffen sich in der Luft.
+    "sbs-luft": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.1, f: 900 * h, f2: 480 * h, q: 0.8, a: 0.001, r: 0.09, laut: 0.6 }); ton(260 * h, t, { f2: 120 * h, gleit: 0.06, a: 0.001, r: 0.1, laut: 0.4 }); },
+    // Daneben: Er sinkt in den Schnee.
+    "sbs-daneben": (t) => { rausch(t, { dauer: 0.13, typ: "lowpass", f: 620, f2: 240, a: 0.004, r: 0.11, laut: 0.5 }); },
+    // Der Pfannendeckel hält: Blech, kurz abgedämpft
+    "sbs-deckel": (t) => { [[311, 0.34, 0.26], [497, 0.2, 0.2], [846, 0.13, 0.12], [1190, 0.06, 0.06]].forEach(([f, laut, r]) => ton(f, t, { a: 0.0008, r, laut })); rausch(t, { dauer: 0.05, typ: "lowpass", f: 1500, a: 0.0008, r: 0.045, laut: 0.4 }); },
+    // Nichts mehr da: Der Handschuh wischt über den leeren Kamm.
+    "sbs-leer": (t) => { rausch(t, { dauer: 0.15, f: 420, f2: 300, q: 1.4, a: 0.03, r: 0.1, laut: 0.4 }); rausch(t + 0.15, { dauer: 0.12, f: 340, f2: 240, q: 1.4, a: 0.02, r: 0.08, laut: 0.3 }); },
+    // Hinunter hinter die Mauer: Jacke und Schnee
+    "sbs-ducken": (t) => { rausch(t, { dauer: 0.16, typ: "lowpass", f: 900, f2: 260, a: 0.01, r: 0.13, laut: 0.4 }); ton(105, t + 0.06, { f2: 64, gleit: 0.06, a: 0.003, r: 0.09, laut: 0.34 }); },
+    // Ein Ball ist fertig: zweimal drücken, dann liegt er auf dem Kamm. Je voller, desto höher.
+    "sbs-form": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [s, l] of [[0, 0.3], [0.06, 0.4]]) { rausch(t + s, { dauer: 0.045, f: 760 * h, f2: 420 * h, q: 2.4, a: 0.006, r: 0.035, laut: l }); } ton(200 * h, t + 0.12, { f2: 140 * h, gleit: 0.05, a: 0.002, r: 0.08, laut: 0.45 }); },
+    // Er klatscht draussen an die Mauer.
+    "sbs-wand": (t) => { const h = 0.9 + Math.random() * 0.2; ton(112 * h, t, { f2: 48 * h, gleit: 0.1, a: 0.001, r: 0.17, laut: 0.7 }); rausch(t, { dauer: 0.13, typ: "lowpass", f: 900 * h, f2: 260, a: 0.001, r: 0.11, laut: 0.5 }); },
+    // Der Riesenball: Der Grosse stemmt ihn hoch …
+    "sbs-stemmt": (t) => { rausch(t, { dauer: 1.3, typ: "lowpass", f: 190, f2: 420, a: 0.9, r: 0.3, laut: 0.5 }); for (let i = 0; i < 7; i += 1) rausch(t + 0.12 * i + 0.05, { dauer: 0.06, f: 330 + 30 * i, q: 2.2, a: 0.01, r: 0.04, laut: 0.16 + 0.02 * i }); },
+    // … er kommt geflogen …
+    "sbs-riese": (t) => { rausch(t, { dauer: 1.1, typ: "lowpass", f: 130, f2: 520, a: 0.85, r: 0.2, laut: 0.7 }); ton(58, t, { f2: 84, gleit: 1, a: 0.7, r: 0.3, laut: 0.3 }); },
+    // … und begräbt den Kamm unter sich.
+    "sbs-krach": (t) => { ton(82, t, { f2: 30, gleit: 0.35, a: 0.001, r: 0.5, laut: 0.75 }); rausch(t, { dauer: 0.5, typ: "lowpass", f: 1400, f2: 160, a: 0.001, r: 0.42, laut: 0.6 }); for (let i = 0; i < 5; i += 1) ton(130 - 9 * i, t + 0.22 + 0.075 * i, { f2: 70, gleit: 0.05, a: 0.002, r: 0.07, laut: 0.2 }); },
+    // Einer hat geworfen: ein Zug, der näher kommt
+    "sbs-kommt": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.62, f: 260 * h, f2: 720 * h, q: 1.7, a: 0.5, r: 0.1, laut: 0.4 }); },
+    // Mitten ins Gesicht, und die Mütze segelt davon.
+    "sbs-muetze": (t) => { ton(150, t, { f2: 52, gleit: 0.12, a: 0.001, r: 0.22, laut: 0.7 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 1900, f2: 420, a: 0.0008, r: 0.14, laut: 0.65 }); ton(247, t + 0.13, { f2: 392, gleit: 0.16, a: 0.03, r: 0.14, laut: 0.16 }); ton(392, t + 0.3, { f2: 147, gleit: 0.42, a: 0.02, h: 0.1, r: 0.34, laut: 0.16, vib: 9 }); },
+    // Sie ist wieder da: zwei warme Stäbe und Wolle auf dem Kopf
+    "sbs-zurueck": (t) => { [[196, 0], [294, 0.1], [392, 0.2]].forEach(([f, s]) => { ton(f, t + s, { a: 0.003, r: 0.4, laut: 0.28 }); ton(f * 3.93, t + s, { a: 0.001, r: 0.05, laut: 0.04 }); }); rausch(t + 0.42, { dauer: 0.1, typ: "lowpass", f: 600, f2: 260, a: 0.006, r: 0.08, laut: 0.4 }); },
+    // Ein Schlitten fährt vorbei: Kufen und eine alte Kuhglocke
+    "sbs-schlitten": (t) => { rausch(t, { dauer: 1.5, f: 480, f2: 360, q: 1.1, a: 0.4, r: 0.7, laut: 0.3 }); for (let i = 0; i < 5; i += 1) { const s = t + 0.1 + i * 0.25; [[349, 0.17, 0.2], [556, 0.1, 0.13], [912, 0.03, 0.06]].forEach(([f, laut, r]) => ton(f * (i % 2 ? 0.94 : 1), s, { a: 0.001, r, laut })); } },
+    // Seine Ladung landet auf dem eigenen Kamm: sechs Bälle hintereinander.
+    "sbs-nachschub": (t) => { for (let i = 0; i < 6; i += 1) { ton(150 + 16 * i, t + 0.12 + i * 0.065, { f2: 100 + 11 * i, gleit: 0.05, a: 0.002, r: 0.08, laut: 0.4 }); rausch(t + 0.12 + i * 0.065, { dauer: 0.04, typ: "lowpass", f: 900, a: 0.002, r: 0.035, laut: 0.26 }); } },
+    // Ski auf hartem Schnee
+    "sbs-ski": (t) => { rausch(t, { dauer: 0.9, f: 620, f2: 900, q: 0.8, a: 0.25, r: 0.45, laut: 0.34 }); rausch(t + 0.5, { dauer: 0.3, f: 1000, f2: 520, q: 0.9, a: 0.04, r: 0.2, laut: 0.34 }); },
+    // Geduckt hört man sie kommen: ein Schritt im Schnee
+    "sbs-schritt": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.08, f: 430 * h, f2: 300 * h, q: 1.8, a: 0.008, r: 0.06, laut: 0.5 }); rausch(t + 0.04, { dauer: 0.06, f: 800 * h, q: 2.6, a: 0.006, r: 0.045, laut: 0.18 }); },
+    // Einer ist an der Mauer und kratzt schon den Schnee zusammen.
+    "sbs-schaben": (t) => { for (const [s, f] of [[0, 360], [0.2, 420], [0.4, 480]]) rausch(t + s, { dauer: 0.16, f, f2: f * 1.7, q: 1.5, a: 0.06, r: 0.08, laut: 0.42 }); },
+    // Der Platz gehört einem: ein tiefer Dreiklang auf Holz
+    "sbs-geraeumt": (t) => { [[147, 0], [196, 0.09], [247, 0.18], [294, 0.27]].forEach(([f, s], i) => { ton(f, t + s, { a: 0.003, r: i === 3 ? 0.8 : 0.45, laut: 0.28 }); ton(f * 2, t + s, { a: 0.002, r: 0.22, laut: 0.07 }); ton(f * 3.93, t + s, { a: 0.001, r: 0.05, laut: 0.04 }); }); },
+    // Dann rutscht das Dach leer.
+    "sbs-lawine": (t) => { rausch(t + 0.2, { dauer: 1.35, typ: "lowpass", f: 240, f2: 900, a: 0.35, r: 0.7, laut: 0.6 }); ton(62, t + 0.42, { f2: 36, gleit: 0.5, a: 0.05, r: 0.6, laut: 0.4 }); rausch(t + 0.5, { dauer: 0.9, f: 620, f2: 300, q: 0.7, a: 0.1, r: 0.7, laut: 0.2 }); },
+    // Eingeseift: rundherum Schnee ins Gesicht
+    "sbs-seife": (t) => { for (let i = 0; i < 8; i += 1) { const auf = i % 2 === 0; rausch(t + 0.1 + i * 0.13, { dauer: 0.15, f: auf ? 380 : 760, f2: auf ? 760 : 400, q: 1.2, a: 0.05, r: 0.07, laut: 0.44 - i * 0.02 }); } ton(118, t + 1.25, { f2: 62, gleit: 0.1, a: 0.002, r: 0.18, laut: 0.5 }); },
+    // Der letzte Ball: satt mitten ins Bild, dann rutscht es hinunter
+    "sbs-ende": (t) => { ton(96, t + 0.14, { f2: 34, gleit: 0.3, a: 0.001, r: 0.5, laut: 0.8 }); rausch(t + 0.14, { dauer: 0.32, typ: "lowpass", f: 1700, f2: 260, a: 0.001, r: 0.28, laut: 0.65 }); rausch(t + 0.5, { dauer: 1.1, typ: "lowpass", f: 520, f2: 200, a: 0.3, r: 0.7, laut: 0.4 }); ton(84, t + 1.5, { f2: 46, gleit: 0.1, a: 0.002, r: 0.16, laut: 0.4 }); },
+    // … und dahinter klatschen sie in die Fäustlinge.
+    "sbs-jubel": (t) => { for (let i = 0; i < 20; i += 1) { const s = t + 0.55 + i * 0.062 + Math.random() * 0.03, h = 0.8 + Math.random() * 0.5; rausch(s, { dauer: 0.06, f: 470 * h, f2: 300 * h, q: 1.1, a: 0.002, r: 0.05, laut: 0.2 + 0.14 * Math.random() }); ton(150 * h, s, { f2: 95 * h, gleit: 0.03, a: 0.001, r: 0.04, laut: 0.14 }); } },
+    // === Schneeballschlacht: erzeugte Klänge – Ende ===
+    // === Gruppenfoto: erzeugte Klänge – Anfang ===
+    // «Hm?» – jemand schaut auf. hoehe: Kinder hoch, Männer tief.
+    "gfo-he": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.97 + Math.random() * 0.06); ton(148 * h, t, { typ: "sawtooth", f2: 212 * h, gleit: 0.075, a: 0.008, h: 0.035, r: 0.07, laut: 0.3, tief: 820 * Math.sqrt(h) }); ton(296 * h, t, { f2: 424 * h, gleit: 0.075, a: 0.008, h: 0.03, r: 0.06, laut: 0.14 }); rausch(t, { dauer: 0.05, f: 900 * h, q: 1.2, a: 0.004, r: 0.04, laut: 0.1 }); },
+    // Der Hund: ein Laut, kurz und trocken.
+    "gfo-wuff": (t, o) => { const h = Number(o?.hoehe) || 1; ton(210 * h, t, { typ: "sawtooth", f2: 105 * h, gleit: 0.07, a: 0.004, h: 0.02, r: 0.07, laut: 0.4, tief: 900 * h }); rausch(t, { dauer: 0.08, f: 620 * h, f2: 320 * h, q: 1.1, a: 0.003, r: 0.06, laut: 0.45 }); },
+    // Der Verschluss: Der Spiegel schlägt hoch, der Vorhang läuft durch, dann zieht der Hebel den Film weiter.
+    "gfo-klick": (t) => { ton(168, t, { f2: 62, gleit: 0.045, a: 0.0008, r: 0.08, laut: 0.62 }); rausch(t, { dauer: 0.035, typ: "lowpass", f: 3200, f2: 700, a: 0.0006, r: 0.03, laut: 0.7 }); rausch(t + 0.062, { dauer: 0.03, f: 1900, f2: 900, q: 0.9, a: 0.0006, r: 0.026, laut: 0.5 }); ton(120, t + 0.064, { f2: 70, gleit: 0.03, a: 0.001, r: 0.05, laut: 0.34 }); for (let i = 0; i < 7; i += 1) rausch(t + 0.24 + i * 0.034, { dauer: 0.012, f: 1150 + i * 70, q: 2.2, a: 0.0006, r: 0.01, laut: 0.17 }); },
+    // Ein Foto im Kasten; lachen alle, klingt es weiter hinauf.
+    "gfo-punkte": (t, o) => { const n = Math.min(4, Math.max(1, Number(o?.n) || 2)); [55, 59, 62, 67].slice(0, n).forEach((m, i) => { ton(note(m), t + 0.1 + i * 0.07, { a: 0.003, r: 0.3, laut: 0.3 }); ton(note(m + 12), t + 0.1 + i * 0.07, { a: 0.002, r: 0.1, laut: 0.1 }); }); },
+    // Alle lachen: mehrere Stimmen, o.n davon, jede ein wenig anders.
+    "gfo-lachen": (t, o) => { const n = Math.min(6, Math.max(2, Number(o?.n) || 3)); for (let k = 0; k < n; k += 1) { const f = [132, 208, 158, 246, 118, 292][k] * (0.96 + Math.random() * 0.08), s = Math.random() * 0.06; for (let i = 0; i < 4; i += 1) { ton(f * (1.16 - i * 0.06), t + s + i * (0.118 + k * 0.006), { typ: "sawtooth", f2: f * (1.0 - i * 0.05), gleit: 0.06, a: 0.008, h: 0.012, r: 0.05, laut: 0.16 / Math.sqrt(n), tief: 880 }); rausch(t + s + i * (0.118 + k * 0.006), { dauer: 0.05, f: 950 + f, q: 1, a: 0.005, r: 0.04, laut: 0.14 / Math.sqrt(n) }); } } },
+    // Die Gesellschaft zieht weiter: zwei Glockenschläge, tief und weich.
+    "gfo-ort": (t) => { [[196, 0.16], [147, 0.42]].forEach(([f, s]) => { ton(f, t + s, { a: 0.003, r: 0.9, laut: 0.3 }); ton(f * 2.01, t + s, { a: 0.002, r: 0.5, laut: 0.12 }); ton(f * 2.99, t + s, { a: 0.002, r: 0.24, laut: 0.06 }); }); },
+    // Jemand hat genug: die Luft geht hinaus.
+    "gfo-weg": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.13, f: 560 * h, f2: 330 * h, q: 0.9, a: 0.02, r: 0.09, laut: 0.34 }); ton(190 * h, t, { f2: 142 * h, gleit: 0.1, a: 0.012, r: 0.08, laut: 0.16 }); },
+    "gfo-baby": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.26].forEach((s, i) => { ton((395 - i * 25) * h, t + s, { typ: "sawtooth", f2: (330 - i * 20) * h, gleit: 0.18, a: 0.02, h: 0.1, r: 0.09, laut: 0.24, tief: 1250, vib: 9 }); rausch(t + s, { dauer: 0.16, f: 1000, q: 1.2, a: 0.02, r: 0.08, laut: 0.1 }); }); },
+    // Einer bläst wieder in sein Instrument.
+    "gfo-tuba": (t, o) => { const h = Number(o?.hoehe) || 1; ton(87 * h, t, { typ: "sawtooth", a: 0.03, h: 0.09, r: 0.1, laut: 0.34, tief: 520 * h }); ton(87 * h, t, { a: 0.02, h: 0.09, r: 0.12, laut: 0.36 }); },
+    "gfo-vogel": (t) => { [0, 0.19, 0.36].forEach((s, i) => { ton(520 - i * 30, t + s, { typ: "sawtooth", f2: 360 - i * 20, gleit: 0.11, a: 0.012, h: 0.03, r: 0.07, laut: 0.22, tief: 1500 }); rausch(t + s, { dauer: 0.12, f: 1100, f2: 760, q: 1.6, a: 0.012, r: 0.07, laut: 0.16 }); }); },
+    "gfo-schaf": (t, o) => { const h = Number(o?.hoehe) || 1; ton(262 * h, t, { typ: "sawtooth", f2: 218 * h, gleit: 0.4, a: 0.03, h: 0.3, r: 0.14, laut: 0.34, tief: 1100 * h, vib: 8 }); ton(524 * h, t, { f2: 436 * h, gleit: 0.4, a: 0.03, h: 0.26, r: 0.12, laut: 0.1, vib: 8 }); rausch(t, { dauer: 0.42, f: 900 * h, q: 1.6, a: 0.04, r: 0.14, laut: 0.12 }); },
+    // Gläser auf dem Tablett
+    "gfo-kellner": (t) => { [[930, 0], [1180, 0.09], [840, 0.2], [1060, 0.33]].forEach(([f, s]) => { ton(f, t + s, { a: 0.001, r: 0.16, laut: 0.16 }); ton(f * 1.51, t + s, { a: 0.001, r: 0.07, laut: 0.05 }); }); },
+    "gfo-glas": (t) => { for (let i = 0; i < 6; i += 1) { const f = 780 + Math.random() * 520, s = i * 0.045; ton(f, t + s, { a: 0.001, r: 0.1, laut: 0.18 }); } rausch(t, { dauer: 0.2, typ: "lowpass", f: 700, f2: 300, a: 0.01, r: 0.14, laut: 0.3 }); },
+    // Eine Rakete steigt, 1,3 Sekunden lang …
+    "gfo-rakete": (t) => { ton(240, t, { f2: 690, gleit: 1.2, a: 0.08, h: 1.0, r: 0.16, laut: 0.16 }); rausch(t, { dauer: 1.25, f: 700, f2: 1500, q: 0.8, a: 0.05, r: 0.2, laut: 0.24 }); },
+    // … und knallt.
+    "gfo-knall": (t) => { ton(120, t, { f2: 40, gleit: 0.12, a: 0.001, r: 0.34, laut: 0.7 }); rausch(t, { dauer: 0.4, typ: "lowpass", f: 2200, f2: 240, a: 0.001, r: 0.34, laut: 0.6 }); for (let i = 0; i < 12; i += 1) rausch(t + 0.16 + Math.random() * 0.55, { dauer: 0.02, f: 1300 + Math.random() * 900, q: 1.5, a: 0.0006, r: 0.016, laut: 0.16 }); },
+    // «Haa … haa …»: Gleich niest er.
+    "gfo-haa": (t) => { [0, 0.42].forEach((s, i) => { ton(168 + i * 34, t + s, { typ: "sawtooth", f2: 214 + i * 50, gleit: 0.26, a: 0.05, h: 0.16, r: 0.07, laut: 0.24, tief: 900 }); rausch(t + s, { dauer: 0.28, f: 820 + i * 240, q: 1, a: 0.06, r: 0.08, laut: 0.24 }); }); },
+    "gfo-hatschi": (t) => { rausch(t, { dauer: 0.15, f: 2300, f2: 1300, q: 0.7, a: 0.002, r: 0.12, laut: 0.75 }); ton(300, t, { typ: "sawtooth", f2: 130, gleit: 0.11, a: 0.003, h: 0.03, r: 0.1, laut: 0.4, tief: 1100 }); ton(96, t, { f2: 50, gleit: 0.08, a: 0.002, r: 0.12, laut: 0.4 }); },
+    "gfo-grollen": (t) => { rausch(t, { dauer: 1.4, typ: "lowpass", f: 210, f2: 80, a: 0.2, r: 1.0, laut: 0.7 }); [0.1, 0.46, 0.8].forEach((s, i) => ton(56 - i * 6, t + s, { f2: 36, gleit: 0.3, a: 0.06, r: 0.4, laut: 0.3 })); },
+    // Der Regen bricht los, und die Schirme gehen auf.
+    "gfo-schirme": (t) => { rausch(t, { dauer: 1.6, f: 1500, f2: 1100, q: 0.4, a: 0.1, r: 0.6, laut: 0.3 }); for (let i = 0; i < 6; i += 1) { const s = 0.14 + i * 0.075; ton(190 + Math.random() * 60, t + s, { f2: 90, gleit: 0.05, a: 0.001, r: 0.08, laut: 0.4 }); rausch(t + s, { dauer: 0.06, typ: "lowpass", f: 1500, f2: 400, a: 0.001, r: 0.05, laut: 0.42 }); } },
+    // Einer hat nicht geschaut: Die Tuba sagt, was alle denken.
+    "gfo-ende": (t, o) => { const h = Number(o?.hoehe) || 1; [[116.5, 0.62, 0.16], [110, 0.84, 0.16], [87.3, 1.06, 0.5]].forEach(([f, s, d], i) => { ton(f * h, t + s, { typ: "sawtooth", f2: i === 2 ? f * 0.94 * h : null, gleit: 0.5, a: 0.025, h: d * 0.7, r: 0.12 + d * 0.3, laut: 0.34, tief: 560, vib: i === 2 ? 5 : 0 }); ton(f * h, t + s, { a: 0.02, h: d * 0.7, r: 0.14 + d * 0.3, laut: 0.36 }); }); rausch(t + 0.1, { dauer: 0.07, typ: "lowpass", f: 1400, f2: 420, a: 0.001, r: 0.06, laut: 0.4 }); },
+    // === Gruppenfoto: erzeugte Klänge – Ende ===
+    // === Hochwasser: erzeugte Klänge – Anfang ===
+    // Das Mühlrad: eine Schaufel klatscht ins Wasser, im Haus klappert der Rüttelschuh.
+    "hws-muehle": (t, o) => { const h = Number(o?.hoehe) || 1; ton(168 * h, t, { typ: "triangle", f2: 104 * h, gleit: 0.05, a: 0.002, r: 0.11, tief: 900, laut: 0.5 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 760, f2: 300, a: 0.004, r: 0.08, laut: 0.28 }); ton(212 * h, t + 0.085, { typ: "triangle", f2: 150 * h, gleit: 0.04, a: 0.002, r: 0.07, tief: 1000, laut: 0.26 }); },
+    // Das Sägeblatt zieht einmal hin und einmal her durch das Holz.
+    "hws-saege": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.13, f: 620 * h, f2: 1180 * h, q: 1.1, a: 0.02, r: 0.05, laut: 0.4 }); rausch(t + 0.15, { dauer: 0.12, f: 1050 * h, f2: 540 * h, q: 1.1, a: 0.02, r: 0.06, laut: 0.3 }); ton(118 * h, t, { typ: "sawtooth", f2: 138 * h, gleit: 0.12, a: 0.015, h: 0.1, r: 0.12, tief: 520, laut: 0.2 }); },
+    // Der Generator nimmt Schwung auf: ein sattes Brummen in der Quinte.
+    "hws-kraftwerk": (t, o) => { const h = Number(o?.hoehe) || 1; ton(98 * h, t, { typ: "sawtooth", f2: 104 * h, gleit: 0.2, a: 0.03, h: 0.1, r: 0.22, tief: 460, laut: 0.34 }); ton(147 * h, t + 0.02, { typ: "triangle", f2: 156 * h, gleit: 0.2, a: 0.03, h: 0.08, r: 0.24, tief: 800, laut: 0.3 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 900, f2: 300, r: 0.05, laut: 0.3 }); },
+    // Ein Stück talabwärts: drei Rufe wie von einem Alphorn, weit weg.
+    "hws-gegend": (t) => [[46, 0, 0.16], [53, 0.24, 0.14], [58, 0.46, 0.5]].forEach(([m, s, h]) => { ton(note(m), t + s, { typ: "sawtooth", a: 0.045, h, r: 0.26, laut: 0.13, tief: 640, vib: 4 }); ton(note(m), t + s, { typ: "triangle", a: 0.05, h, r: 0.3, laut: 0.28 }); }),
+    // Baumstämme kommen: Holz schlägt an Holz, hohl und nass.
+    "hws-stamm": (t) => { [[0, 128], [0.13, 104], [0.31, 142]].forEach(([s, f], i) => { ton(f, t + s, { typ: "triangle", f2: f * 0.7, gleit: 0.05, a: 0.002, r: 0.13, tief: 700, laut: 0.5 - i * 0.1 }); rausch(t + s, { dauer: 0.03, typ: "lowpass", f: 620, f2: 240, r: 0.05, laut: 0.3 }); }); },
+    // Der Stamm rammt den Damm: ein Schlag, dann bricht die Erde weg.
+    "hws-ramme": (t) => { ton(138, t, { f2: 42, gleit: 0.12, a: 0.001, r: 0.26, laut: 0.65 }); rausch(t, { dauer: 0.1, typ: "lowpass", f: 900, f2: 200, a: 0.001, r: 0.14, laut: 0.55 }); for (let i = 0; i < 6; i += 1) rausch(t + 0.1 + i * 0.055, { dauer: 0.03, typ: "lowpass", f: 760 - i * 70, f2: 240, a: 0.002, r: 0.04, laut: 0.34 - i * 0.045 }); },
+    // Der Hang bricht auf: ein Schluck aus der Tiefe, dann schiesst es.
+    "hws-quelle": (t) => { ton(84, t, { f2: 196, gleit: 0.14, a: 0.01, h: 0.06, r: 0.1, laut: 0.55 }); ton(110, t + 0.16, { f2: 240, gleit: 0.1, a: 0.006, h: 0.03, r: 0.08, laut: 0.35 }); rausch(t + 0.1, { dauer: 0.75, typ: "lowpass", f: 320, f2: 980, a: 0.08, r: 0.45, laut: 0.5 }); },
+    // Keine Erde mehr: Die Schaufel kratzt über den Stein.
+    "hws-leer": (t) => { rausch(t, { dauer: 0.1, f: 680, f2: 420, q: 1.6, a: 0.01, r: 0.05, laut: 0.5 }); ton(150, t + 0.02, { typ: "triangle", f2: 118, gleit: 0.06, r: 0.07, tief: 700, laut: 0.25 }); },
+    // Wasser im Haus: Jemand läutet die Glocke neben der Tür, zweimal.
+    "hws-alarm": (t) => { for (const [s, l] of [[0, 1], [0.34, 0.8]]) [[196, 0.3], [392, 0.16], [541, 0.1], [760, 0.045]].forEach(([f, q], i) => ton(f, t + s, { typ: i ? "sine" : "triangle", a: 0.002, r: 0.62 - i * 0.1, laut: q * l })); },
+    "hws-donner": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.1, f: 620 * h, f2: 220, q: 0.5, a: 0.002, r: 0.12, laut: 0.35 }); rausch(t + 0.06, { dauer: 2.1, typ: "lowpass", f: 260 * h, f2: 70, a: 0.06, r: 1.5, laut: 0.8 }); rausch(t + 0.55, { dauer: 0.9, typ: "lowpass", f: 190 * h, f2: 80, a: 0.2, r: 0.6, laut: 0.5 }); },
+    // Das Haus läuft voll: ein Schwall, es gluckert durch alle Zimmer, und die Badeente meldet sich.
+    "hws-ende": (t) => { rausch(t, { dauer: 0.9, typ: "lowpass", f: 1000, f2: 240, a: 0.02, r: 0.6, laut: 0.6 }); ton(112, t, { f2: 44, gleit: 0.18, a: 0.002, r: 0.28, laut: 0.55 }); [0.34, 0.52, 0.66, 0.86, 0.98].forEach((s, i) => ton(118 + (i % 3) * 34, t + s, { f2: 210 + (i % 3) * 40, gleit: 0.07, a: 0.006, h: 0.02, r: 0.06, laut: 0.4 - i * 0.04 })); ton(392, t + 1.34, { typ: "sawtooth", f2: 262, gleit: 0.12, a: 0.008, h: 0.05, r: 0.06, tief: 1100, laut: 0.24 }); ton(360, t + 1.56, { typ: "sawtooth", f2: 236, gleit: 0.13, a: 0.008, h: 0.05, r: 0.07, tief: 1000, laut: 0.2 }); },
+    // === Hochwasser: erzeugte Klänge – Ende ===
+    // === Kofferraum: erzeugte Klänge – Anfang ===
+    // Vom Boden genommen: ein Griff, der kurz knarzt
+    "kfr-nimm": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.05, f: 620 * h, f2: 980 * h, q: 1.4, a: 0.004, r: 0.04, laut: 0.4 }); ton(150 * h, t, { f2: 205 * h, gleit: 0.05, a: 0.003, r: 0.07, laut: 0.3 }); },
+    // Auf den Teppich gelegt: unten immer derselbe dumpfe Boden, darüber das Material
+    "kfr-legen": (t, o) => {
+      const h = Number(o?.hoehe) || 1, v = 0.98 + Math.random() * 0.04, m = o?.stoff; ton(112 * h * v, t, { f2: 58 * h, gleit: 0.07, a: 0.001, r: 0.15, laut: 0.62 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 480, a: 0.001, r: 0.065, laut: 0.5 });
+      if (m === "leder") { rausch(t, { dauer: 0.05, f: 780 * h, q: 1.2, a: 0.001, r: 0.045, laut: 0.42 }); ton(290 * h, t + 0.004, { typ: "triangle", f2: 210 * h, gleit: 0.03, a: 0.001, r: 0.045, laut: 0.16 }); }
+      else if (m === "holz") { [310, 496].forEach((f, i) => ton(f * h * v, t, { typ: "triangle", a: 0.001, r: 0.07 - i * 0.025, laut: 0.3 - i * 0.12 })); }
+      else if (m === "saiten") { [165, 247, 330].forEach((f, i) => ton(f, t + 0.01 + i * 0.012, { typ: "triangle", a: 0.002, r: 0.55, laut: 0.11, tief: 900 })); }
+      else if (m === "plastik") { ton(235 * h * v, t, { typ: "triangle", f2: 185 * h, gleit: 0.03, a: 0.001, r: 0.06, laut: 0.3 }); rausch(t, { dauer: 0.03, f: 1250, q: 1.6, a: 0.0006, r: 0.028, laut: 0.3 }); }
+      else if (m === "metall") { [[430, 0.16, 0.16], [705, 0.08, 0.1]].forEach(([f, laut, r]) => ton(f * v, t, { a: 0.001, r, laut })); rausch(t, { dauer: 0.03, f: 1500, q: 1, a: 0.0006, r: 0.028, laut: 0.3 }); }
+      else if (m === "gummi") { ton(175 * h * v, t + 0.004, { f2: 285 * h, gleit: 0.06, a: 0.003, r: 0.09, laut: 0.34 }); rausch(t, { dauer: 0.07, f: 420, q: 3, a: 0.002, r: 0.06, laut: 0.3 }); }
+      else if (m === "frucht") { ton(205 * v, t, { f2: 128, gleit: 0.05, a: 0.001, r: 0.1, laut: 0.42 }); }
+      else rausch(t, { dauer: 0.11, f: 460 * h, f2: 250, q: 0.8, a: 0.004, r: 0.1, laut: 0.55 });
+    },
+    // Gedreht: einmal über den Stoff gewischt, und es sitzt
+    "kfr-dreh": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.075, f: 420 * h, f2: 900 * h, q: 1.6, a: 0.02, r: 0.05, laut: 0.42 }); ton(225 * h, t + 0.05, { typ: "triangle", f2: 170 * h, gleit: 0.03, a: 0.001, r: 0.05, laut: 0.3 }); },
+    // Passt nicht: Es rutscht an seinen Platz zurück.
+    "kfr-zurueck": (t) => { rausch(t, { dauer: 0.16, f: 560, f2: 240, q: 1.1, a: 0.02, r: 0.12, laut: 0.42 }); ton(150, t + 0.11, { f2: 88, gleit: 0.06, a: 0.002, r: 0.1, laut: 0.4 }); },
+    // Der Deckel: Luft, Blech, Schloss
+    "kfr-deckel": (t, o) => { const h = Number(o?.hoehe) || 1; ton(94 * h, t, { f2: 40 * h, gleit: 0.12, a: 0.001, r: 0.26, laut: 0.85 }); rausch(t, { dauer: 0.14, typ: "lowpass", f: 1100, f2: 180, a: 0.001, r: 0.13, laut: 0.75 }); ton(208 * h, t, { typ: "triangle", f2: 168 * h, gleit: 0.06, a: 0.001, r: 0.1, laut: 0.24 }); rausch(t + 0.045, { dauer: 0.025, f: 1350, q: 1.5, a: 0.0006, r: 0.022, laut: 0.4 }); ton(330 * h, t + 0.045, { a: 0.0006, r: 0.03, laut: 0.16 }); },
+    // Randvoll: derselbe Knall, und das Auto hupt zweimal kurz zum Abschied, je Stufe ein wenig höher.
+    "kfr-randvoll": (t, o) => {
+      const h = Number(o?.hoehe) || 1, k = Math.min(8, Math.max(0, (Number(o?.stufe) || 2) - 2)), f = 174 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12, 14][k] / 12); ton(90 * h, t, { f2: 38 * h, gleit: 0.13, a: 0.001, r: 0.3, laut: 0.9 }); rausch(t, { dauer: 0.15, typ: "lowpass", f: 1200, f2: 180, a: 0.001, r: 0.14, laut: 0.75 }); rausch(t + 0.045, { dauer: 0.025, f: 1350, q: 1.5, a: 0.0006, r: 0.022, laut: 0.35 });
+      [[0.17, 0.05], [0.3, 0.13]].forEach(([d, l]) => [1, 1.26, 1.5].forEach((v, i) => ton(f * v, t + d, { typ: "sawtooth", a: 0.008, h: l, r: 0.05, laut: 0.15 - i * 0.03, tief: 1250 })));
+    },
+    // Noch nicht halb voll, oder die Serie ist weg: Der Deckel federt zurück.
+    "kfr-nein": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.085].forEach((d, i) => { ton((126 - i * 18) * h, t + d, { typ: "triangle", f2: (92 - i * 14) * h, gleit: 0.05, a: 0.002, r: 0.08, laut: 0.5 - i * 0.1 }); }); rausch(t, { dauer: 0.05, typ: "lowpass", f: 500, a: 0.001, r: 0.045, laut: 0.35 }); },
+    // Abfahrt: Gas, und er zieht davon.
+    "kfr-motor": (t, o) => { const h = Number(o?.hoehe) || 1; ton(58 * h, t + 0.08, { typ: "sawtooth", f2: 118 * h, gleit: 0.5, a: 0.05, h: 0.2, r: 0.42, laut: 0.34, tief: 420, vib: 22 }); rausch(t + 0.08, { dauer: 0.7, f: 300, f2: 620, q: 0.8, a: 0.08, r: 0.4, laut: 0.24 }); },
+    // Hinten schliesst einer auf: ausrollen und ein kurzes Bremsen
+    "kfr-hinten": (t, o) => { const h = Number(o?.hoehe) || 1; ton(104 * h, t, { typ: "sawtooth", f2: 56 * h, gleit: 0.4, a: 0.06, h: 0.12, r: 0.28, laut: 0.24, tief: 330, vib: 18 }); rausch(t + 0.3, { dauer: 0.13, f: 820 * h, f2: 640 * h, q: 5, a: 0.03, r: 0.08, laut: 0.2 }); },
+    // Ungeduld: eine müde Zweiklanghupe
+    "kfr-hupe": (t, o) => { const h = Number(o?.hoehe) || 1, l = 0.1 + Math.random() * 0.12; [233, 294].forEach((f) => ton(f * h, t, { typ: "sawtooth", a: 0.012, h: l, r: 0.06, laut: 0.2, tief: 950 })); },
+    // Der Zug fährt durch: Räder über die Schienenstösse
+    "kfr-bahn": (t) => { rausch(t, { dauer: 1.9, typ: "lowpass", f: 260, f2: 420, a: 0.5, r: 0.9, laut: 0.5 }); for (let i = 0; i < 7; i += 1) for (const d of [0, 0.075]) { const s = t + 0.15 + i * 0.22 + d, k = 1 - Math.abs(i - 3) / 5; ton(128, s, { f2: 82, gleit: 0.03, a: 0.001, r: 0.05, laut: 0.34 * k }); rausch(s, { dauer: 0.03, f: 760, q: 1.4, a: 0.001, r: 0.026, laut: 0.28 * k }); } },
+    // Wuff – ein kleiner Hund mit grosser Meinung
+    "kfr-hund": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.97 + Math.random() * 0.06); [0, 0.19].forEach((d, i) => { ton(330 * h, t + d, { typ: "sawtooth", f2: 165 * h, gleit: 0.09, a: 0.006, h: 0.02, r: 0.07, laut: 0.4 - i * 0.08, tief: 1100 }); rausch(t + d, { dauer: 0.09, f: 700 * h, f2: 420 * h, q: 1.8, a: 0.005, r: 0.07, laut: 0.4 }); }); },
+    // Neue Ferien: drei Griffe auf der Gitarre, die hinten im Auto liegt
+    "kfr-ferien": (t) => { [131, 196, 262, 330, 392].forEach((f, i) => ton(f, t + 0.3 + i * 0.04, { typ: "triangle", a: 0.002, r: 0.95, laut: 0.19 - i * 0.02, tief: 1300 })); [175, 262, 349, 440].forEach((f, i) => ton(f, t + 0.72 + i * 0.03, { typ: "triangle", a: 0.002, r: 1.1, laut: 0.17 - i * 0.02, tief: 1300 })); },
+    // Einer steht auf dem Gleis: Die Schranke läutet.
+    "kfr-gleis": (t) => { for (let i = 0; i < 6; i += 1) [392, 587].forEach((f, k) => ton(f * (i % 2 ? 0.89 : 1), t + i * 0.2, { a: 0.002, r: 0.24, laut: 0.26 - k * 0.12 })); rausch(t, { dauer: 0.3, f: 420, f2: 260, q: 2, a: 0.02, r: 0.2, laut: 0.24 }); },
+    // Der Zug bremst, bis er steht.
+    "kfr-bremse": (t) => { rausch(t, { dauer: 1.3, f: 1150, f2: 720, q: 6, a: 0.12, r: 0.3, laut: 0.5 }); ton(610, t + 0.05, { typ: "sawtooth", f2: 420, gleit: 1.2, a: 0.1, h: 0.75, r: 0.4, laut: 0.1, tief: 1200, vib: 31 }); rausch(t, { dauer: 1.35, typ: "lowpass", f: 420, f2: 120, a: 0.05, r: 0.4, laut: 0.6 }); ton(92, t, { f2: 44, gleit: 1.2, a: 0.04, h: 0.8, r: 0.4, laut: 0.4 }); },
+    // Knapp davor: Er setzt auf, lässt Luft ab, und die Hupen gehen nach und nach aus.
+    "kfr-ende": (t) => { ton(98, t, { f2: 42, gleit: 0.16, a: 0.002, r: 0.36, laut: 0.7 }); rausch(t, { dauer: 0.09, typ: "lowpass", f: 700, a: 0.001, r: 0.085, laut: 0.5 }); rausch(t + 0.16, { dauer: 0.8, f: 1700, f2: 800, q: 0.7, a: 0.04, r: 0.6, laut: 0.24 }); [[0.2, 0.4, 196], [0.44, 0.3, 233]].forEach(([d, l, f]) => [1, 1.26].forEach((v) => ton(f * v, t + d, { typ: "sawtooth", f2: f * v * 0.72, gleit: 0.7, a: 0.02, h: l, r: 0.22, laut: 0.12, tief: 850 }))); },
+    // === Kofferraum: erzeugte Klänge – Ende ===
+    // === Stosszeit: erzeugte Klänge – Anfang ===
+    // Die Türen gleiten auf, darunter ein weicher, tiefer Gong.
+    "stz-auf": (t) => { rausch(t, { dauer: 0.15, f: 420, f2: 760, q: 0.9, a: 0.03, r: 0.1, laut: 0.28 }); ton(196, t + 0.02, { typ: "sine", a: 0.006, r: 0.55, laut: 0.24 }); ton(294, t + 0.02, { typ: "sine", a: 0.006, r: 0.3, laut: 0.08 }); },
+    "stz-zu": (t) => { rausch(t, { dauer: 0.06, f: 620, f2: 260, q: 0.8, a: 0.004, r: 0.05, laut: 0.3 }); ton(92, t + 0.03, { f2: 58, gleit: 0.05, a: 0.002, r: 0.09, laut: 0.4 }); },
+    // Ein Schritt über die Schwelle: Sohle und ein wenig Blech.
+    "stz-rein": (t, o) => { const h = Number(o?.hoehe) || 1; ton(118 * h, t, { f2: 70 * h, gleit: 0.04, a: 0.002, r: 0.07, laut: 0.42 }); rausch(t, { dauer: 0.02, typ: "lowpass", f: 900 * h, f2: 320, a: 0.001, r: 0.035, laut: 0.3 }); },
+    // Einer ist da: ein Holzstab, warm und kurz. Mit jedem, der folgt, eine Stufe höher.
+    "stz-raus": (t, o) => { const h = Number(o?.hoehe) || 1; ton(174.6 * h, t, { typ: "sine", a: 0.002, r: 0.34, laut: 0.5 }); ton(349.2 * h, t, { typ: "triangle", a: 0.001, r: 0.1, laut: 0.14 }); ton(698 * h, t, { typ: "sine", a: 0.001, r: 0.04, laut: 0.06 }); rausch(t, { dauer: 0.012, typ: "lowpass", f: 1400, a: 0.001, r: 0.02, laut: 0.22 }); },
+    // Trinkgeld: zwei Münzen auf Holz, tief.
+    "stz-bonus": (t) => { [[0, 220], [0.09, 330], [0.18, 440]].forEach(([d, f]) => { ton(f, t + d, { typ: "triangle", a: 0.002, r: 0.28, tief: 1300, laut: 0.26 }); rausch(t + d, { dauer: 0.014, f: 1500, q: 2, a: 0.001, r: 0.02, laut: 0.16 }); }); },
+    // Jemand klopft auf den Liftknopf.
+    "stz-klopfen": (t, o) => { const h = Number(o?.hoehe) || 1; for (const d of [0, 0.13]) { ton(168 * h, t + d, { typ: "triangle", f2: 104 * h, gleit: 0.04, a: 0.001, r: 0.06, tief: 900, laut: 0.5 }); rausch(t + d, { dauer: 0.015, typ: "lowpass", f: 1100 * h, a: 0.001, r: 0.03, laut: 0.4 }); } },
+    // Der Kran: eine Winde, die anzieht.
+    "stz-kran": (t) => { ton(58, t, { typ: "sawtooth", f2: 84, gleit: 1.1, a: 0.16, h: 0.9, r: 0.5, tief: 340, vib: 7, laut: 0.34 }); for (let i = 0; i < 12; i += 1) rausch(t + 0.15 + i * 0.11, { dauer: 0.018, f: 520, q: 2.4, a: 0.001, r: 0.03, laut: 0.22 }); },
+    // Der Stock sitzt: ein schwerer Schlag, und es rieselt.
+    "stz-stock": (t) => { ton(86, t, { f2: 38, gleit: 0.16, a: 0.002, r: 0.36, laut: 0.75 }); rausch(t, { dauer: 0.1, typ: "lowpass", f: 620, f2: 150, a: 0.001, r: 0.16, laut: 0.6 }); rausch(t + 0.12, { dauer: 0.45, f: 900, f2: 520, q: 0.5, a: 0.03, r: 0.34, laut: 0.12 }); },
+    // Der Freilauf eines Velos
+    "stz-velo": (t) => { for (let i = 0; i < 11; i += 1) rausch(t + i * (0.03 + i * 0.0028), { dauer: 0.006, f: 1150, q: 3, a: 0.001, r: 0.012, laut: 0.42 - i * 0.022 }); },
+    // Absätze auf Stein: Die Chefin kommt.
+    "stz-chefin": (t) => { for (let i = 0; i < 4; i += 1) { ton(232 - (i % 2) * 24, t + i * 0.16, { typ: "triangle", f2: 128, gleit: 0.03, a: 0.001, r: 0.06, tief: 1500, laut: 0.4 }); rausch(t + i * 0.16, { dauer: 0.01, f: 1500, q: 1.4, a: 0.001, r: 0.02, laut: 0.32 }); } },
+    // Viele kleine Schuhe
+    "stz-kinder": (t) => { for (let i = 0; i < 13; i += 1) { const d = i * 0.062 + (i % 3) * 0.014; ton(138 + (i * 29) % 62, t + d, { f2: 88, gleit: 0.03, a: 0.002, r: 0.05, laut: 0.24 }); rausch(t + d, { dauer: 0.012, typ: "lowpass", f: 1000, a: 0.001, r: 0.025, laut: 0.24 }); } },
+    "stz-putz": (t) => { rausch(t, { dauer: 0.5, typ: "lowpass", f: 360, f2: 260, a: 0.06, r: 0.2, laut: 0.5 }); for (const d of [0.1, 0.27, 0.43]) ton(150, t + d, { typ: "triangle", f2: 190, gleit: 0.08, a: 0.02, r: 0.08, tief: 700, laut: 0.16 }); rausch(t + 0.52, { dauer: 0.04, f: 540, q: 1.6, a: 0.002, r: 0.08, laut: 0.3 }); },
+    // Ein Töffli hält vor dem Haus.
+    "stz-pizza": (t) => { ton(104, t, { typ: "sawtooth", f2: 62, gleit: 0.45, a: 0.03, h: 0.26, r: 0.14, tief: 620, vib: 24, laut: 0.34 }); rausch(t + 0.44, { dauer: 0.04, typ: "lowpass", f: 480, a: 0.002, r: 0.08, laut: 0.4 }); },
+    // Ein Klavier auf Rollen: Die tiefen Saiten brummen mit.
+    "stz-klavier": (t) => { rausch(t, { dauer: 0.7, typ: "lowpass", f: 240, f2: 180, a: 0.08, r: 0.3, laut: 0.5 }); [[65.4, 0.02], [98, 0.05], [155.6, 0.3], [185, 0.33]].forEach(([f, d]) => { ton(f, t + d, { typ: "triangle", a: 0.004, r: 0.8, tief: 620, laut: 0.24 }); }); },
+    "stz-rempler": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.05, typ: "lowpass", f: 520 * h, f2: 200, a: 0.002, r: 0.07, laut: 0.45 }); ton(196 * h, t + 0.02, { typ: "triangle", f2: 128 * h, gleit: 0.14, a: 0.012, r: 0.15, tief: 760, laut: 0.34 }); },
+    "stz-tuer": (t) => { ton(98, t, { f2: 46, gleit: 0.08, a: 0.001, r: 0.2, laut: 0.7 }); rausch(t, { dauer: 0.05, typ: "lowpass", f: 900, f2: 220, a: 0.001, r: 0.12, laut: 0.6 }); rausch(t + 0.07, { dauer: 0.03, f: 760, q: 2, a: 0.001, r: 0.06, laut: 0.2 }); },
+    "stz-stampfen": (t, o) => { const h = Number(o?.hoehe) || 1; ton(104 * h, t, { f2: 52 * h, gleit: 0.05, a: 0.001, r: 0.11, laut: 0.55 }); rausch(t, { dauer: 0.025, typ: "lowpass", f: 620 * h, a: 0.001, r: 0.05, laut: 0.4 }); },
+    // Was Räder oder Saiten hat, poltert Stufe um Stufe hinunter.
+    "stz-poltern": (t, o) => { const h = Number(o?.hoehe) || 1; ton(82 * h, t, { f2: 44, gleit: 0.06, a: 0.001, r: 0.14, laut: 0.6 }); rausch(t, { dauer: 0.04, f: 480 * h, q: 0.8, a: 0.001, r: 0.07, laut: 0.45 }); ton(147 * h, t + 0.02, { typ: "triangle", a: 0.003, r: 0.24, tief: 760, laut: 0.14 }); ton(208 * h, t + 0.03, { typ: "triangle", a: 0.003, r: 0.2, tief: 760, laut: 0.1 }); },
+    // Jetzt reicht es: ein Schnauben und ein Knurren, das sich überschlägt.
+    "stz-ende": (t) => { rausch(t, { dauer: 0.16, typ: "lowpass", f: 700, f2: 300, a: 0.01, r: 0.1, laut: 0.45 }); ton(132, t + 0.12, { typ: "sawtooth", f2: 205, gleit: 0.14, a: 0.02, h: 0.1, r: 0.06, tief: 720, vib: 26, laut: 0.4 }); ton(205, t + 0.34, { typ: "sawtooth", f2: 108, gleit: 0.3, a: 0.015, h: 0.14, r: 0.18, tief: 680, vib: 22, laut: 0.42 }); },
+    // === Stosszeit: erzeugte Klänge – Ende ===
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -3606,6 +4092,78 @@
     "pls-ueber": -2,
     "pls-ende": -4,
     // Planetensuppe: Pegel – Ende
+    // Rundlauf: Pegel – Anfang
+    "rdl-klack": -3.7,
+    "rdl-satt": -3.3,
+    "rdl-tock": 0,
+    "rdl-nass": 2,
+    "rdl-boden": 0,
+    "rdl-schwung": 6,
+    "rdl-holen": 3,
+    "rdl-wurf": 3,
+    "rdl-netz": -2.2,
+    "rdl-kante": 2,
+    "rdl-hecht": 0,
+    "rdl-stirn": -4,
+    "rdl-raus": 0,
+    "rdl-allein": -3.3,
+    "rdl-kerze": -1.9,
+    "rdl-ende": -4.8,
+    // Rundlauf: Pegel – Ende
+    // Laserpunkt: Pegel – Anfang
+    "lsp-porzellan": 2.3, "lsp-glas": 2.8, "lsp-ton": -0.6, "lsp-holz": 1.7, "lsp-blech": 1.7, "lsp-papier": 0.9,
+    "lsp-gummi": -1.2, "lsp-farbe": 0.5, "lsp-leuchter": -3.1, "lsp-sprung": 2.9, "lsp-landung": -2, "lsp-krallen": 2.9,
+    "lsp-miau": -1.9, "lsp-schnattern": 3.3, "lsp-schnarchen": 2.7, "lsp-murmeln": -7.3, "lsp-schaf": -0.4, "lsp-tuch": 2.4,
+    "lsp-kugel": 5.6, "lsp-bellen": -4.1, "lsp-wecker": 5.1, "lsp-klirr": -1.8, "lsp-zimmer": 4, "lsp-ende": -4,
+    // Laserpunkt: Pegel – Ende
+    // Kreisel: Pegel – Anfang
+    "ksl-los": -7, "ksl-toeffli": 0.5, "ksl-traktor": -2, "ksl-laster": -9, "ksl-klingel": 4, "ksl-glocken": 3.5, "ksl-punkt": 8.5, "ksl-voll": -1, "ksl-jubel": 2.5, "ksl-aufsetzen": 4.5, "ksl-bremse": 4.5, "ksl-hupe": -2, "ksl-sirene": -2, "ksl-posthorn": 0, "ksl-hochzeit": 1.5, "ksl-bau": 4, "ksl-stock": 8, "ksl-crash": 6, "ksl-blech": 8, "ksl-schimpfen": -3, "ksl-gerettet": 3.5,
+    // Kreisel: Pegel – Ende
+    // Schneeballschlacht: Pegel – Anfang
+    "sbs-wurf": 4,
+    "sbs-treffer": 0.5,
+    "sbs-serie": -5,
+    "sbs-luft": 1.5,
+    "sbs-daneben": 4,
+    "sbs-deckel": -0.5,
+    "sbs-leer": 12,
+    "sbs-ducken": -0.5,
+    "sbs-form": -1.5,
+    "sbs-wand": -5,
+    "sbs-stemmt": 8.5,
+    "sbs-riese": -2,
+    "sbs-krach": -1,
+    "sbs-kommt": 9.5,
+    "sbs-muetze": 1,
+    "sbs-zurueck": 1.5,
+    "sbs-schlitten": 3.5,
+    "sbs-nachschub": 0.5,
+    "sbs-ski": 5,
+    "sbs-schritt": 11,
+    "sbs-schaben": 11,
+    "sbs-geraeumt": 0.5,
+    "sbs-lawine": -0.5,
+    "sbs-seife": 5,
+    "sbs-ende": -2.5,
+    "sbs-jubel": 8,
+    // Schneeballschlacht: Pegel – Ende
+    // Gruppenfoto: Pegel – Anfang
+    "gfo-he": -2.8, "gfo-wuff": -2.6, "gfo-klick": -1.4, "gfo-punkte": -1, "gfo-lachen": 6.8, "gfo-ort": -1, "gfo-weg": 3.6, "gfo-baby": -1, "gfo-tuba": -10.4, "gfo-vogel": 1.2, "gfo-schaf": -4.4, "gfo-kellner": 4.6,
+    "gfo-glas": 5, "gfo-rakete": -3, "gfo-knall": -6.4, "gfo-haa": -0.4, "gfo-hatschi": -5.2, "gfo-grollen": 0.4, "gfo-schirme": 1.2, "gfo-ende": -9.4,
+    // Gruppenfoto: Pegel – Ende
+    // Hochwasser: Pegel – Anfang
+    "hws-muehle": 3.5, "hws-saege": 3, "hws-kraftwerk": -4.5, "hws-gegend": -4.5, "hws-stamm": 2, "hws-ramme": -2, "hws-quelle": -4, "hws-leer": 4, "hws-alarm": 2, "hws-donner": 7, "hws-ende": 0,
+    // Hochwasser: Pegel – Ende
+    // Kofferraum: Pegel – Anfang
+    "kfr-nimm": 0, "kfr-legen": -3, "kfr-dreh": 6, "kfr-zurueck": 2, "kfr-deckel": -4.5, "kfr-randvoll": -2.5,
+    "kfr-nein": 1, "kfr-motor": -7, "kfr-hinten": -4, "kfr-hupe": -7, "kfr-bahn": 0, "kfr-hund": -3,
+    "kfr-ferien": 0, "kfr-gleis": 0, "kfr-bremse": -10, "kfr-ende": -2,
+    // Kofferraum: Pegel – Ende
+    // Stosszeit: Pegel – Anfang
+    // Was dauernd vorkommt (Türen, Schritte), liegt tiefer als der Rest.
+    "stz-auf": -2, "stz-zu": -6, "stz-rein": -4, "stz-raus": -1.5, "stz-bonus": 2, "stz-klopfen": -2, "stz-kran": -7, "stz-stock": -3, "stz-velo": 17, "stz-chefin": 0,
+    "stz-kinder": 3, "stz-putz": 4, "stz-pizza": -7, "stz-klavier": 0, "stz-rempler": 3, "stz-tuer": -4, "stz-stampfen": -2, "stz-poltern": -1, "stz-ende": -2.5,
+    // Stosszeit: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {
@@ -3636,6 +4194,9 @@
     // Schwarzes Loch: Pegel der Schleifen – Anfang
     "a-swl-sog": -6,
     // Schwarzes Loch: Pegel der Schleifen – Ende
+    // Hochwasser: Pegel der Schleifen – Anfang
+    "a-hws-bach": 0,
+    // Hochwasser: Pegel der Schleifen – Ende
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -4474,6 +5035,20 @@
       return { setze: (k) => { const x = Math.max(0, Math.min(1, k)); glatt(bp.frequency, 240 + 1150 * x * x, 0.06); glatt(wisch.gain, 80 + 380 * x, 0.06); glatt(dreh.frequency, 1.6 + 8.5 * x, 0.1); glatt(o.frequency, 52 + 34 * x, 0.08); glatt(p.frequency, 104 + 150 * x, 0.08); glatt(pg.gain, 0.03 + 0.09 * x, 0.08); } };
     }),
     // === Schwarzes Loch: Schleifen – Ende ===
+    // === Hochwasser: Schleifen – Anfang ===
+    // Der Bach: unten rollt es, in der Mitte gurgelt es, und dann und wann
+    // verschluckt sich das Wasser an einem Stein. k: wie viel er führt.
+    "a-hws-bach": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle()), s2 = merke(rauschQuelle());
+      const lp = filter("lowpass", 360, 0.5), bp = filter("bandpass", 760, 0.9), g = verst(0.3), g2 = verst(0.16);
+      s.connect(lp).connect(g).connect(aus); s2.connect(bp).connect(g2).connect(aus);
+      const w = merke(osz("sine", 0.7)), wg = verst(190), w2 = merke(osz("sine", 2.3)), wg2 = verst(0.05);
+      w.connect(wg).connect(bp.frequency); w2.connect(wg2).connect(g2.gain);
+      let k = 0.5;
+      takt(() => { if (Math.random() < 0.3) { const f = 150 + Math.random() * 190; ton(f, ctx.currentTime + 0.01, { f2: f * 1.5, gleit: 0.06, a: 0.008, r: 0.05, laut: 0.03 + 0.04 * Math.random() * (1.3 - k), ziel: aus }); } }, 130);
+      return { setze: (q) => { k = q; glatt(lp.frequency, 220 + 420 * q, 0.5); glatt(g.gain, 0.16 + 0.34 * q, 0.5); glatt(g2.gain, 0.12 + 0.1 * q, 0.5); } };
+    }),
+    // === Hochwasser: Schleifen – Ende ===
   };
 
   // ---------------------------------------------------------------------------
