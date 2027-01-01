@@ -78,16 +78,16 @@
  *
  *   config/miniGames
  *     spiele     ["towerStack", …]   was auf der Startseite steht
- *     tiers      { towerStack: 1 }    Tier je Spiel (admin.js): 1 bis 5,
- *                                     8 für TTop,
- *                                     14 für Tier Weekly Challenge,
- *                                     9 für Tier Neu,
- *                                     11 für Tier Neu Testen,
- *                                     10 für Tier Neu Fertig,
- *                                     12 für Tier Neu EDIT,
- *                                     13 für Tier Neu DEL,
- *                                     6 für EDIT, 7 für DEL.
+ *     tiers      { towerStack: 1 }    je Spiel eine Zahl (admin.js): das
+ *                                     Tier, 8 für Top oder 1 bis 5 – oder,
+ *                                     ohne Tier, was noch zu tun ist: 9 neu,
+ *                                     11 testen, 10 und 14 fertig, 12 und 6
+ *                                     überarbeiten, 13 und 7 löschen?
+ *                                     (mini-games.js, STAND_DER_ZAHL).
  *                                     Fehlt, wo nie eingeteilt wurde.
+ *     stand      { towerStack: "arbeit" }  was an einem Spiel mit Tier noch
+ *                                     zu tun ist: neu, testen, arbeit,
+ *                                     fertig, weg. Fehlt: fertig.
  *     zweiSpieler ["viererreihe"]     die Spiele zu zweit, die auf der
  *                                     Startseite stehen – ohne Bestenliste
  *                                     (mini-games.js, ZWEI_SPIELER), und die
@@ -654,15 +654,17 @@
   }
 
   /*
-   * Die Tiers: wie der Admin die Spiele einteilt (admin.js) – je Spiel 1
-   * bis 5, dazu 8 für TTop (das höchste, vor Tier 1) und 14 für Tier Weekly
-   * Challenge gleich darunter, danach die neuen Spiele: 9 für Tier Neu, 11 für
-   * Neu Testen, 10 für Neu Fertig, 12 für Neu EDIT und 13 für Neu DEL, und
-   * hinten 6 für EDIT und 7 für DEL, im selben Dokument wie die offenen
-   * Spiele. null heisst: nie eingeteilt, es gilt die Vorgabe (mini-games.js,
-   * TIERS_VORGABE).
+   * Die Tiers: wie der Admin die Spiele einteilt (admin.js) – je Spiel eine
+   * Zahl, im selben Dokument wie die offenen Spiele: 8 für Top und 1 bis 5
+   * sind Tiers, die übrigen sagen bei einem Spiel ohne Tier, was noch zu tun
+   * ist (mini-games.js, STAND_DER_ZAHL). null heisst: nie eingeteilt, es
+   * gilt die Vorgabe (mini-games.js, TIERS_VORGABE).
+   *
+   * staende: was an einem Spiel mit Tier noch zu tun ist, im Feld stand. Ein
+   * eigenes Feld, damit ein Spiel sein Tier behält, wenn es überarbeitet
+   * werden muss.
    */
-  // Die Tiers, die es gibt – wie in mini-games.js (TIERS) und den Regeln.
+  // Die Zahlen, die es gibt – wie in mini-games.js (TIERS) und den Regeln.
   const TIER_ZAHLEN = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14];
   async function tiers() {
     const stand = await konfig();
@@ -676,10 +678,20 @@
     return raus;
   }
 
+  // Wie in mini-games.js (STAENDE) und den Regeln.
+  const STAENDE = ["neu", "testen", "arbeit", "fertig", "weg"];
+  const sauberStaende = (roh) => Object.fromEntries(Object.entries(roh && typeof roh === "object" ? roh : {})
+    .filter(([spiel, wert]) => String(spiel || "").trim() && STAENDE.includes(wert)));
+  async function staende() {
+    const stand = await konfig();
+    return sauberStaende(stand?.exists ? stand.data()?.stand : null);
+  }
+
   // Und sie setzen. offen: die Liste der offenen Spiele, falls es das Dokument
   // noch nicht gibt – die Regeln verlangen sie, und «nie ausgewählt» hiesse
-  // ohnehin «alle».
-  async function setzeTiers(einteilung, offen = []) {
+  // ohnehin «alle». jeSpiel: das Feld stand, im selben Schreiben; ohne bleibt
+  // es, wie es ist.
+  async function setzeTiers(einteilung, offen = [], jeSpiel = null) {
     const doc = listenDoc();
     if (!doc) throw new Error("Firestore ist nicht bereit.");
     const sauber = {};
@@ -688,6 +700,7 @@
       if (id && TIER_ZAHLEN.includes(Number(tier))) sauber[id] = Number(tier);
     });
     const daten = { tiers: sauber, updatedAtMs: Date.now(), updatedAt: jetztAufDemServer() };
+    if (jeSpiel) daten.stand = sauberStaende(jeSpiel);
     const stand = await liesKonfigFrisch(doc);
     if (!stand.exists || !Array.isArray(stand.data()?.spiele)) {
       daten.spiele = [...new Set((offen || []).map((id) => String(id || "").trim()).filter(Boolean))];
@@ -695,6 +708,35 @@
     await doc.set(ohneAlteSpiele(stand, daten), { merge: true });
     konfigStand = null;
     return sauber;
+  }
+
+  /*
+   * Die Notizen des Admins zu den Spielen («Steuerung zu schwammig») – in
+   * einem eigenen Dokument, config/miniNotizen: config/miniGames liest jede
+   * Startseite, und was der Admin sich notiert, geht niemanden etwas an.
+   * Lesen und schreiben darf es nur er (firestore.rules).
+   */
+  const NOTIZ_MAX = 1000;
+  const notizDoc = () => starte()?.doc("config/miniNotizen") || null;
+  async function spielNotizen() {
+    const doc = notizDoc();
+    if (!doc) return {};
+    const stand = zaehleDokument("notizen", await doc.get());
+    const roh = stand.exists ? stand.data()?.notizen : null;
+    if (!roh || typeof roh !== "object") return {};
+    return Object.fromEntries(Object.entries(roh).filter(([, text]) => typeof text === "string" && text.trim()));
+  }
+  // Nur, was sich geändert hat: { spiel: text }. Ein leerer Text nimmt die
+  // Notiz weg.
+  async function setzeSpielNotizen(geaendert) {
+    const doc = notizDoc();
+    const weg = window.firebase?.firestore?.FieldValue;
+    if (!doc || !weg) throw new Error("Firestore ist nicht bereit.");
+    const notizen = {};
+    Object.entries(geaendert || {}).forEach(([spiel, text]) => {
+      notizen[spiel] = String(text || "").trim().slice(0, NOTIZ_MAX) || weg.delete();
+    });
+    await doc.set({ notizen, updatedAtMs: Date.now(), updatedAt: jetztAufDemServer() }, { merge: true });
   }
 
   // Die Spiele zu zweit, die auf der Startseite stehen (zweiSpieler) – im
@@ -2753,7 +2795,8 @@
     speichereGeist, geister,
     speichereLauf, loescheLaeufe, antiCheatBericht, antiCheatBerichte, merkeGeloescht,
     runden, ersteRunde, rundenVonGeraeten, loescheRunden, zieheRundenUm, rundenAb, rundenNach, rundenHoeren,
-    offeneSpiele, setzeOffeneSpiele, tiers, setzeTiers, offeneZweiSpieler, setzeZweiSpieler, vorschauApp,
+    offeneSpiele, setzeOffeneSpiele, tiers, staende, setzeTiers, spielNotizen, setzeSpielNotizen, NOTIZ_MAX,
+    offeneZweiSpieler, setzeZweiSpieler, vorschauApp,
     wochencupVorgaben, setzeWochencupVorgaben,
     listenStand, setzeListenStand,
     turnier, oeffentlicheTurniere, alleTurniere, setzeTurnier, loescheTurnier, loescheTurnierEintraege,

@@ -13744,7 +13744,8 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
 - **Jedes Spiel darf in den Wochencup**, auch eines, das im Bereich «Spiele»
   noch nicht angehakt ist (seit dem 25. Dezember 2026; vorher standen unter
   «Spiele ändern» und «Bonusspiel» nur die freigeschalteten). Dort steht dann
-  «nicht freigeschaltet» dabei (`NICHT_FREI`). In seiner Woche spielen es alle;
+  «nicht freigeschaltet» dabei (`NICHT_FREI`), und wenn es nicht fertig ist,
+  sein Stand («Überarbeiten», `standHinweis`). In seiner Woche spielen es alle;
   unter «Alle Spiele» und in der Hall of Fame fehlt es, bis es angehakt ist.
   Von selbst vorgeschlagen («Neu würfeln», neue Wochen) werden weiterhin nur
   freigeschaltete.
@@ -13760,9 +13761,10 @@ Turniere») zeigen nie eine Woche: Sie hat ihren eigenen Platz.
 - **Von selbst angelegt**: Fehlt die laufende Woche oder eine der nächsten
   drei, legt der Adminbereich sie beim Öffnen an, mit einem Vorschlag
   (`wochenVorschlag`): keines der Spiele aus den vier Wochen davor und
-  danach, ein neues Spiel (SEIT in mini-games.js, zwei Wochen), dann die
-  Favoriten aus TTop, Tier Weekly Challenge, Tier Neu Fertig und Tier 1 – und jeder Bereich zuerst einmal. Spiele in Tier Neu,
-  Tier Neu Testen, EDIT oder DEL kommen dabei nie vor, auch nicht als neues Spiel. So gibt es keine
+  danach, zuerst ein neues Spiel (SEIT in mini-games.js, zwei Wochen), dann
+  was noch nie im Wochencup war – Top, ohne Tier, Tier 1 bis 3 –, erst danach
+  was schon dabei war, zuletzt Tier 4 und 5; und jeder Bereich zuerst einmal.
+  Nur was den Stand «Fertig» hat, kommt von selbst vor. So gibt es keine
   Woche ohne Wochencup, solange hier alle paar Wochen jemand vorbeischaut.
 - **Gesperrt ab der ersten Runde**: Hat jemand in einer Woche gespielt,
   bleiben ihre Spiele, wie sie sind – sonst hingen Einträge an Spielen, die
@@ -13801,8 +13803,9 @@ es sie gibt. Einer nur mit Link ginge sonst mit dem Tab verloren.
 
 **Anlegen.** Ein Name, das Programm (Spiele in ihrer Reihenfolge, je 1–5
 Runden und 0–2 Übungsrunden) und die Einstellungen. In der Wahl der Spiele
-stehen sie in Gruppen nach Tier (TTop zuoberst, dann Weekly Challenge, das Neue und Tier 1, die Einteilung aus dem
-Adminbereich) und in jeder Gruppe nach dem Alphabet:
+stehen sie in Gruppen nach Tier (Top zuoberst, dann Tier 1 bis 5, zuletzt
+ohne Tier – die Einteilung aus dem Adminbereich) und in jeder Gruppe nach dem
+Alphabet:
 
 | Einstellung | Auswahl |
 |---|---|
@@ -14020,7 +14023,7 @@ Spiel zu zweit.
 Viererreihe: gleiche Regeln wie das bekannte Brettspiel, eigener Name,
 eigenes Aussehen: ein violettes Brett, Steine in Koralle und Gold.
 
-**Wo es steht.** Im Adminbereich steht es unter den fünf Tiers in einem
+**Wo es steht.** Im Adminbereich steht es unter den anderen Spielen in einem
 eigenen Bereich «2 Spieler» – bei den Spielen und im Turnierformular, je mit
 Haken und ▶ zum Ausprobieren (`admin.js`, `zweiZeile`; die Liste der Spiele
 zu zweit: `mini-games.js`, `ZWEI_SPIELER`).
@@ -15370,7 +15373,7 @@ eine Seite, ihre Skripte, ihr Bilderordner. Es hat keine Bestenliste und
 braucht kein Netz. Was es sich merkt, liegt im `localStorage` des Geräts.
 
 **Wo es steht.** Nur dort, wo der Admin es anhakt. Im Adminbereich steht es
-gleich unter den Tiers im Bereich «Eigene Spiele», vor «2 Spieler» – bei den
+gleich unter den anderen Spielen im Bereich «Eigene Spiele», vor «2 Spieler» – bei den
 Spielen (Haken: Startseite) und im Turnierformular, je mit ▶ zum Ausprobieren.
 Welche es gibt, sagt `EIGENE_SPIELE` in `mini-games.js`; gespeichert sind sie
 im selben Feld wie die Spiele zu zweit (`zweiSpieler`), und die Regeln führen
@@ -15778,7 +15781,8 @@ lange auf einem Wort – «Übungsrunde» –, und das Tablet markiert es und bi
 «Suchen» an: ein Tipp, und es steht in einem neuen Tab. Deshalb ist in der
 ganzen App kein Text markierbar (`styles.css`, `user-select` auf `html`),
 lange Tipps öffnen kein Menü, und Bilder lassen sich nicht wegziehen
-(`mini-games.js` fängt `selectstart`, `contextmenu` und `dragstart` ab). Nur
+(`mini-games.js` fängt `selectstart`, `contextmenu` und `dragstart` ab – ausser
+auf der Tafel im Adminbereich, wo man Spiele zieht: `draggable`). Nur
 Eingabefelder bleiben, wie sie sind – den eigenen Namen will man korrigieren
 können.
 
@@ -15821,6 +15825,7 @@ nach jeder Aktion alles. Seither gilt:
 | eigene Kennung und Stamm-Kennung (`vonKennung`, `unterNamen`) | zwölf Stunden je Kennung und Name nichts | danach, bei neuem Namen oder neuer Kennung, nach dem Stempel |
 | Umzug (`umzug`) | auf jeder Seite (ein Dokument) – nach einem Zusammenführen sofort richtig | – |
 | `config/miniGames` | einmal je Seite | nach dem Schreiben im Adminbereich |
+| `config/miniNotizen` (die Notizen des Admins) | nur im Adminbereich, ein Dokument je Aufbau | – |
 | öffentliche Turniere (Startseite) | alle fünf Minuten, nur solange die Seite zu sehen ist | – |
 | Turnierseite (`turnierHoeren`) | ein Strom nur auf das, was seit dem Stand auf dem Gerät geschrieben wurde | beim ersten Mal, nach sechs Stunden, wenn das Turnier neuer ist als die gemerkte Liste |
 | Spielseite im Turnier | erst das Turnier, dann nur das Geänderte (`turnierGeaendert`) | ohne ganze Liste auf dem Gerät, wenn das Turnier neuer ist |
@@ -15921,9 +15926,9 @@ Tipp auf den Kopf klappt auf:
     Wochencup  die Vorgaben, der Plan der nächsten Wochen, das Bonusspiel,
                die früheren Wochen (siehe Der Wochencup)
     Turniere   anlegen, ändern, anhalten, Multiplayer
-    Spiele     ein Feld je Spiel: das Kästchen für die Startseite, das Tier,
-               ▶; ein Tipp auf das übrige Feld öffnet das Fenster des Spiels
-               mit seinen Zahlen und der Bestenliste
+    Spiele     suchen, filtern, ordnen, einstufen: je Spiel Tier, Stand,
+               Startseite, Wochencup und seine Zahlen, ▶; ein Tipp auf den
+               Namen öffnet das Fenster des Spiels mit der Bestenliste
     Spieler    eine Zeile je Name; ein Tipp auf den Namen öffnet seine
                Auswertung, der Haken davor wählt ihn zum Zusammenführen
 
@@ -16065,21 +16070,70 @@ wer dort spielt, steht erst mit seinen fertigen Runden da. (Bis zum
 als zehn Minuten her: Wer aufhörte, stand noch zehn Minuten da, und wer
 anfing, erst nach seiner ersten Runde.)
 
-**Spiele** (`admin.js`, `baueSpiele`). Die Felder stehen nach Tier gruppiert
-– oder in einer Reihe nach Name, Spielern, Runden, Spielzeit oder dem
-letzten Mal (`ORDNUNG`, die Auswahl neben dem Filter). Nur das Kästchen ist
-der Haken: Ein Tipp daneben legt nichts um – auf der Startseite wäre es
-sofort gespeichert. Unter dem Namen steht, wie viele spielen und wie oft
-(«noch nie gespielt»), zuerst das, wonach geordnet ist. «Alle anhaken» und
-«Alle abwählen» speichern in einem Mal; mit einem Filter gelten sie nur für
-die gezeigten Spiele und sagen das. Was von Spielen übrig ist, die es nicht
-mehr gibt, steht am Schluss («Kein Spiel mehr»), ohne Kästchen – aber mit
-Fenster, damit es sich wegräumen lässt.
+**Drei Angaben je Spiel** (seit dem 1. Januar 2027; `mini-games.js`, `TIERS`).
+Vorher gab es vierzehn Tiers, und ein Tier beantwortete drei Fragen zugleich:
+wie gut ein Spiel ist, was daran noch zu tun ist und ob es schon im Wochencup
+war. Ein Spiel steht aber nur in einem Fach – kam es in «Weekly Challenge»,
+verlor es seine Einstufung, und der Admin schob ständig hin und her. Jetzt:
+
+    Tier       wie gut es ist: Top, 1 bis 5 oder ohne
+    Stand      was noch zu tun ist: Neu, Testen, Überarbeiten, Fertig,
+               Löschen? (`STAENDE`)
+    Wochencup  wann es dabei war oder kommt («KW 2 geplant») – das trägt
+               niemand ein, es steht in den Wochen selbst (`cupVon`)
+
+Gespeichert ist weiter eine Zahl je Spiel (`config/miniGames`, `tiers`): 8 und
+1 bis 5 sind das Tier; ohne Tier sagt die Zahl den Stand (9 neu, 11 testen,
+10 fertig, 12 überarbeiten, 13 löschen). Zu einem Spiel mit Tier steht der
+Stand im Feld `stand`; fehlt er dort, ist es fertig. Umgezogen ist nichts: Die
+Zahlen von früher lesen sich genauso (14, «Weekly Challenge», ist fertig ohne
+Tier, 6 und 7 sind wie 12 und 13), und ein Gerät mit der alten Fassung
+versteht, was die neue schreibt. Die Startseite ordnet weiter nach `TIERS`;
+Favoriten sind Top, Tier 1 und was fertig, neu oder im Test ist und noch kein
+Tier hat.
+
+**Spiele** (`admin.js`, `baueSpiele`). Oben die Suche – sie findet im Namen und
+in der Notiz, auch ohne Umlaute («toepfer»), und bleibt beim Scrollen stehen;
+«/» springt hinein, Enter öffnet den ersten Treffer. Daneben die Darstellung:
+
+    Liste      je Spiel eine Zeile; Tier, Stand und Startseite lassen sich
+               darin ändern. Unter 1180 Pixeln Breite stehen die Zahlen klein
+               unter dem Namen, und die Startseite ändert man im Fenster oder
+               über die Auswahl
+    Bilder     zum Durchsehen
+    Tafel      je Stand eine Spalte, oder je Tier («Spalten: Nach Tier»): am
+               Computer ein Spiel hinüberziehen. (`mini-games.js` fängt das
+               Ziehen auf jeder Seite ab, ausser bei `draggable`)
+    Einstufen  ein fertiges Spiel ohne Tier nach dem andern, gross; mit der
+               Tastatur: T für Top, 1 bis 5, Leertaste überspringt
+
+Darunter fertige Ansichten, je mit ihrer Zahl (`ANSICHTEN`: «Neu seit 7 Tagen»,
+«Zu testen», «Zu überarbeiten», «Fertig, ohne Tier», «Bereit für den Wochencup»
+– fertig und noch nie dabei –, «Auf der Startseite», «Startseite, unter 60
+Runden», «Löschen?»), dann die Filter (Tier, Stand, Startseite, Wochencup,
+Turnier), «Sortieren» (auch mit einem Tipp auf die Überschrift einer Spalte)
+und «Gruppieren». Am Handy stehen zuerst nur die letzten zwei, «Mehr Filter»
+zeigt den Rest. Alles gilt für alle vier Darstellungen.
+
+Die Kästchen vorne wählen mehrere Spiele aus; unten erscheint eine Leiste, die
+bei allen auf einmal Tier, Stand oder Startseite setzt. Jede Änderung gilt
+sofort und speichert von selbst (`spieleAendern`). Eine Meldung unten sagt, was
+geschah, mit «Rückgängig» (auch Ctrl+Z, mehrmals). Was dazukommt, während noch
+gespeichert wird, geht mit dem nächsten Mal hinaus. Lehnt die Datenbank ab,
+steht wieder da, was gespeichert ist, und die Meldung sagt, warum.
+
+Was von Spielen übrig ist, die es nicht mehr gibt, steht am Schluss («Kein
+Spiel mehr»), ohne Angaben – aber mit Fenster, damit es sich wegräumen lässt.
 
 **Das Fenster eines Spiels** (`zeigeSpielFenster`), über dem Adminbereich wie
-die Auswertung eines Spielers: oben das Tier, ob es auf der Startseite
-steht, und «▶ Spielen»; dann Spieler, Runden, Spielzeit, der Rekord mit
-seinem Namen und wann zuletzt gespielt wurde. Darunter die Bestenliste, ein
+die Auswertung eines Spielers: oben «▶ Spielen», dann als Knöpfe «Wie gut ist
+es?» (Tier) und «Was ist noch zu tun?» (Stand), der Haken für die Startseite,
+wann es im Wochencup war, und eine Notiz («Steuerung zu schwammig»;
+`spielAngaben`). Die Notiz ist gespeichert, sobald man das Feld verlässt oder
+das Fenster schliesst; sie liegt in `config/miniNotizen`, nur für den Admin zu
+lesen – `config/miniGames` liest jede Startseite. Dann Spieler, Runden,
+Spielzeit, der Rekord mit seinem Namen, wann zuletzt gespielt wurde und seit
+wann es dabei ist. Darunter die Bestenliste, ein
 Eintrag je Gerät: Platz, Name (ein Tipp öffnet seine Auswertung), Punkte,
 Runden, Spielzeit, Zuletzt – nach jeder Spalte zu sortieren –, und je
 Eintrag «Namen ändern» und «Löschen». Ganz unten «Bestenliste leeren». Nach
@@ -16100,10 +16154,10 @@ Was aufgeklappt ist, wonach sortiert und geordnet und wie gefiltert wird,
 merkt sich der Tab (`sessionStorage`, `mini.admin.ansicht`): Nach «Neu
 laden» oder einem Löschen steht alles wieder so da. Die Tabellen der
 Spieler, der Auswertung und der Bestenliste lassen sich nach jeder Spalte
-sortieren (ein Tipp auf die Überschrift, ein zweiter dreht um). Ein Filter gilt für den ganzen Adminbereich: nach Tier, nach dem,
-was auf der Startseite steht (oder nicht), oder nach einem Turnier – «Tier 1»
-heisst dann bei den Spielern auch: Platz im Schnitt in Tier 1. Bei den
-Spielern sucht ein Feld nach dem Namen, und ein Zeitraum zeigt nur, was darin
+sortieren (ein Tipp auf die Überschrift, ein zweiter dreht um). Die Spieler und ihre Auswertung haben einen eigenen
+Filter: nach Tier, nach dem, was auf der Startseite steht (oder nicht), oder
+nach einem Turnier – «Tier 1» heisst dann: Platz im Schnitt in Tier 1. Nur das
+Turnier gilt auch im Bereich «Spiele». Bei den Spielern sucht ein Feld nach dem Namen, und ein Zeitraum zeigt nur, was darin
 gespielt wurde (siehe **Zeitraum**).
 
 **Ein Turnier im Filter** heisst: nur, was in diesem Turnier gespielt wurde
@@ -16342,42 +16396,29 @@ Fenster sagt es, und «Zusammenführen» holt es später nach.
 Und wurde ein Spiel so umgebaut, dass die alten Zahlen nichts mehr bedeuten,
 leert «Bestenliste leeren» im Fenster des Spiels die ganze Liste auf einmal.
 
-**Tiers.** Im Bereich «Spiele» stehen die Spiele in Gruppen, und neben jedem
-steht eine Wahl zum Umteilen:
+**Was gespeichert ist.** `config/miniGames`, Feld `tiers`, eine Zahl je Spiel
+(`cloud.js` `setzeTiers`; die Regeln lassen 1 bis 14 zu), und für die Spiele
+mit Tier das Feld `stand`:
 
-| Gruppe | Wahl | gespeichert | was darin ist |
+| gespeichert | Tier | Stand | hiess bis Ende 2026 |
 |---|---|---|---|
-| Tier Top | TTop | 8 | das höchste |
-| Tier Weekly Challenge | TWeekly | 14 | für die Weekly Challenge, gleich unter Top |
-| Tier Neu | TNeu | 9 | gerade dazugekommen – jedes neue Spiel beginnt hier (`TIERS_VORGABE`) |
-| Tier Neu Testen | TTesten | 11 | wird getestet |
-| Tier Neu Fertig | TFertig | 10 | neu und fertig getestet |
-| Tier Neu EDIT | Neu EDIT | 12 | neu, muss noch bearbeitet werden |
-| Tier Neu DEL | Neu DEL | 13 | neu, wird vielleicht gelöscht |
-| Tier 1 bis 5 | T1 bis T5 | 1 bis 5 | |
-| EDIT | EDIT | 6 | noch nicht fertig, muss bearbeitet werden |
-| DEL | DEL | 7 | wird vielleicht gelöscht |
+| 8 | Top | aus `stand`, sonst Fertig | TTop |
+| 1 bis 5 | 1 bis 5 | aus `stand`, sonst Fertig | T1 bis T5 |
+| 9 | ohne | Neu – hier beginnt jedes neue Spiel (`TIERS_VORGABE`) | Tier Neu |
+| 11 | ohne | Testen | Tier Neu Testen |
+| 10, 14 | ohne | Fertig | Tier Neu Fertig, Tier Weekly Challenge |
+| 12, 6 | ohne | Überarbeiten | Neu EDIT, EDIT |
+| 13, 7 | ohne | Löschen? | Neu DEL, DEL |
 
-(Tier Neu gibt es seit dem 22. Dezember 2026, Tier Neu Testen, Neu EDIT und
-Neu DEL seit dem 31. Dezember 2026, Tier Weekly Challenge seit dem 1. Januar
-2027.) Wer ein Spiel umteilt, speichert die
-Einteilung sofort (`config/miniGames`, Feld `tiers`, `cloud.js`
-`setzeTiers`; die Regeln lassen 1 bis 14 zu). TTop ist 8 und nicht 0, weil
-eine 0 im Adminbereich «kein Tier» oder «alle Tiers» heisst, und was
-dazukam, bekam die nächste freie Zahl – so blieb alles Eingeteilte, wo es
-war. Geordnet wird darum nach der Liste `TIERS` in `mini-games.js`
-(`[8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7]`, `tierRang`), nie nach der
-Zahl.
+Top ist 8 und nicht 0, weil eine 0 im Adminbereich «kein Tier» oder «alle
+Tiers» heisst, und was dazukam, bekam die nächste freie Zahl – so blieb alles
+Eingeteilte, wo es war. Geordnet wird darum nach der Liste `TIERS` in
+`mini-games.js` (`[8, 14, 9, 11, 10, 1, 2, 3, 4, 5, 12, 6, 13, 7]`), nie nach
+der Zahl.
 
-TTop, Weekly Challenge, Tier Neu, Neu Testen, Neu Fertig und Tier 1 sind die
-Favoriten: Auf der Startseite blättert die Uhr durch sie. Der Wochencup schlägt
-TTop, Weekly Challenge, Neu Fertig und Tier 1 in dieser Reihenfolge zuerst vor – und was in Tier Neu, Neu Testen oder einem der vier
-Fächer EDIT und DEL steht, nie von selbst (`wochenVorschlag`,
-`TIERS_FERTIG`); von Hand lässt es sich dort trotzdem wählen. Sonst sind
-EDIT und DEL gewöhnliche Gruppen: im Filter, im Turnierformular (mit Knopf),
-im Multiplayer und – wenn angehakt – auf der Startseite, dort an ihrem Platz
-in der Reihenfolge. Im Formular eines Turniers stehen die Spiele genauso
-gruppiert, mit einem Knopf je Tier: Er nimmt das ganze Tier dazu – oder, wenn
+Im Formular eines Turniers und im Multiplayer stehen die Spiele nach Tier
+gruppiert, was nicht fertig ist mit seinem Stand dabei; im Turnier mit einem
+Knopf je Tier: Er nimmt das ganze Tier dazu – oder, wenn
 es schon ganz gewählt ist, wieder weg. Solange nie eingeteilt wurde, gilt die
 Vorgabe aus `mini-games.js` (`TIERS_VORGABE`): Tier 1 Turmbau, Brückenbauer,
 Lianenschwung, Tunnelflug, Drift-Rennen, Hügelflieger und die danach
@@ -16386,12 +16427,11 @@ Draht, Zwei Spuren, Ball hochhalten, Jongleur, Turmspringen, Fallschirm,
 Holzfäller, Fledermaus, Zeitlupen-Ninja, Freitaucher), Tier 2 Blätter im Strom, Drehscheibe,
 Planetenhüpfer und Der Heizer, Tier 3 der Rest; Tier 4 und 5 sind in der
 Vorgabe leer (seit dem 12. November 2026) – dorthin teilt nur der Admin ein.
-Ein leeres Tier zeigt «Noch kein Spiel in diesem Tier.» und bekommt im
-Turnierformular keinen Knopf. Ein Spiel, das es nicht mehr
+Ein leeres Tier bekommt im Turnierformular keinen Knopf. Ein Spiel, das es nicht mehr
 gibt (wie der Wellenreiter), fällt beim nächsten Speichern aus den Tiers
 (`cloud.js`, `ohneAlteSpiele`): Die Regeln lassen dort nur Spiele zu, die es
 gibt, und ohne das scheiterte jedes Speichern an seinem alten Eintrag.
-Lehnt die Datenbank einen Haken ab, springt er zurück, und darüber steht,
+Lehnt die Datenbank einen Haken ab, springt er zurück, und die Meldung sagt,
 warum.
 
 **Auswahllisten.** Die aufgeklappte Liste einer Auswahl (Spiele-Filter,

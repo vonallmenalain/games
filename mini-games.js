@@ -305,8 +305,7 @@
   // steht, ist die Vorgabe; der Admin teilt im Adminbereich selbst ein, und
   // das steht dann in config/miniGames (cloud.js, tiers). Ein Spiel, das in
   // keiner der beiden Listen steht, ist Tier 3. Neue Spiele
-  // beginnen in Tier Neu (9). TTop, Weekly Challenge, Tier Neu Testen, Fertig, EDIT und DEL,
-  // Tier 4 und 5 sind in der Vorgabe leer – dorthin teilt nur der Admin ein.
+  // beginnen mit 9: ohne Tier, Stand «Neu» (STAND_DER_ZAHL).
   const TIERS_VORGABE = {
     towerStack: 1, bridgeBuilder: 1, vineSwing: 1, tunnelFlight: 1, driftRace: 1, hillGlide: 1,
     leafFlow: 2, dartWheel: 2, planetHop: 2, boilerRoom: 2,
@@ -440,7 +439,7 @@
     // Laternenanzünder: Der Finger hebt und senkt die Stange – jede Laterne, die die Flamme an der Spitze berührt,
     // brennt und erhellt die Gasse; wer an ein Schild, einen Balkon oder eine Leine stösst, bricht die Stange.
     lampLighter: 1,
-    // Ab hier Tier Neu (9): Dort testet der Admin neue Spiele, bevor er sie einteilt. Ein neues Spiel beginnt hier.
+    // Ab hier ohne Tier, Stand «Neu» (9): So beginnt jedes neue Spiel, bis der Admin es getestet und eingestuft hat.
     // Klavierzügler: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben.
     pianoHoist: 9,
     // Trychler: neu im Dezember 2026.
@@ -577,57 +576,71 @@
     // zusammen aus, zählt jeder mehr; das Haus wächst von vier auf acht Stöcke (Canvas 2D, alles von Hand gemalt).
     liftRush: 9,
   };
-  // Hinter Tier 5 zwei Fächer für den Admin: EDIT (noch nicht fertig, muss
-  // bearbeitet werden) und DEL (wird vielleicht gelöscht). Gespeichert als 6
-  // und 7, damit die Regeln nur Zahlen prüfen. Auf der Startseite stehen sie,
-  // wenn sie angehakt sind, hinten; in einen Wochencup kommen sie nie von
-  // selbst (admin.js, wochenVorschlag).
+  // Vor Tier 1 das höchste: Tier Top, gespeichert als 8.
   //
-  // Vor Tier 1 das höchste: TTop (seit Dezember 2026). Gespeichert als 8 –
-  // nicht als 0, denn «kein Tier» und «alle Tiers» heissen im Adminbereich 0,
-  // und vieles liest eine 0 als «nicht eingeteilt». Die Reihenfolge ist darum
-  // die dieser Liste, nicht die der Zahlen (tierRang).
+  // Bis Ende 2026 beantwortete ein Tier drei Fragen auf einmal: wie gut ein
+  // Spiel ist (Top, 1 bis 5), was daran noch zu tun ist (Neu, Neu Testen,
+  // Neu Fertig, Neu EDIT, Neu DEL, EDIT, DEL) und ob es schon im Wochencup
+  // war (Weekly Challenge). Ein Spiel steht aber nur in einem Fach: Kam es in
+  // den Wochencup, verlor es seine Einstufung – der Admin schob es ständig
+  // hin und her. Seit Januar 2027 sind es drei Angaben:
   //
-  // Dazwischen Tier Neu (gespeichert als 9): neue Spiele, die der Admin gerade
-  // testet, bevor er sie einteilt. Sie stehen auf der Startseite (angehakt)
-  // vor Tier 1 und zählen zu den Favoriten; der Wochencup schlägt sie nicht
-  // von selbst vor. Seit dem 31. Dezember 2026 hat das Neue mehr Fächer, in
-  // der Reihenfolge, in der es sie durchläuft:
+  //   Tier       wie gut es ist: Top, 1 bis 5 oder noch keines (0)
+  //   Stand      was noch zu tun ist (STAENDE)
+  //   Wochencup  steht in den Wochen selbst (admin.js, cupVon)
   //
-  //   9   Tier Neu          gerade dazugekommen
-  //   11  Tier Neu Testen   wird getestet – wie Tier Neu ein Favorit, aber
-  //                         nichts für den Wochencup
-  //   10  Tier Neu Fertig   fertig getestet – Favorit, und der Wochencup darf
-  //                         es vorschlagen
-  //   12  Tier Neu EDIT     neu, muss noch bearbeitet werden
-  //   13  Tier Neu DEL      neu, wird vielleicht gelöscht
+  // Gespeichert wird weiter eine Zahl je Spiel (config/miniGames, tiers) –
+  // dieselben wie vorher, nur anders gelesen: So verstehen sie auch Geräte
+  // mit der alten Fassung, und nichts musste umziehen.
   //
-  // Die beiden letzten sind für das Neue, was EDIT und DEL für den Rest sind:
-  // keine Favoriten, und nie von selbst im Wochencup.
+  //   8, 1 bis 5   das Tier. Der Stand dazu steht im Feld stand; fehlt er
+  //                dort, ist das Spiel fertig.
+  //   9            ohne Tier, neu (Vorgabe für jedes neue Spiel)
+  //   11           ohne Tier, zu testen
+  //   10, 14       ohne Tier, fertig (14: früher Weekly Challenge)
+  //   12, 6        ohne Tier, zu überarbeiten (6: früher EDIT)
+  //   13, 7        ohne Tier, vielleicht löschen (7: früher DEL)
   //
-  // Gleich unter TTop steht seit dem 1. Januar 2027 Tier Weekly Challenge
-  // (gespeichert als 14): ein Favorit wie TTop, und der Wochencup darf es
-  // vorschlagen.
-  const TIERS = [8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7];
-  const TIER_NAMEN = {
-    8: "Tier Top", 14: "Tier Weekly Challenge", 9: "Tier Neu", 11: "Tier Neu Testen", 10: "Tier Neu Fertig", 12: "Tier Neu EDIT", 13: "Tier Neu DEL", 6: "EDIT", 7: "DEL",
-  };
-  const TIER_KURZ = { 8: "TTop", 14: "TWeekly", 9: "TNeu", 11: "TTesten", 10: "TFertig", 12: "Neu EDIT", 13: "Neu DEL" };
-  // Die Tiers, aus denen der Wochencup vorschlägt: ohne die Fächer EDIT und
-  // DEL und ohne das, was noch im Test ist.
-  const NICHT_FERTIG = [9, 11, 12, 13, 6, 7];
-  const TIERS_FERTIG = TIERS.filter((tier) => !NICHT_FERTIG.includes(tier));
-  // Die Favoriten: was der Admin zuoberst einteilt – TTop, Weekly Challenge,
-  // Neu, Neu Testen, Neu Fertig und Tier 1.
+  // TIERS ist die Reihenfolge der Spiele auf der Startseite: Top, dann was
+  // noch kein Tier hat, Tier 1 bis 5, und hinten, was zu überarbeiten oder zu
+  // löschen ist.
+  const TIERS = [8, 14, 9, 11, 10, 1, 2, 3, 4, 5, 12, 6, 13, 7];
+  // Die Favoriten: Top, Tier 1 und was fertig, neu oder im Test ist und noch
+  // kein Tier hat.
   const TIERS_FAVORITEN = [8, 14, 9, 11, 10, 1];
-  // Wie ein Tier heisst: lang («Tier 3», «Tier Top», «Tier Neu», «EDIT») und
-  // kurz («T3», «TTop», «TNeu», «EDIT»).
-  const tierName = (tier) => TIER_NAMEN[tier] || `Tier ${tier}`;
-  const tierKurz = (tier) => TIER_KURZ[tier] || TIER_NAMEN[tier] || `T${tier}`;
-  // Wo ein Tier in der Reihenfolge steht (TTop 0, TWeekly 1, …) – zum Sortieren.
-  // Was es nicht gibt, kommt ans Ende.
-  const tierRang = (tier) => (TIERS.includes(Number(tier)) ? TIERS.indexOf(Number(tier)) : TIERS.length);
-  // Das Tier eines Spiels: aus der Einteilung des Admins, sonst aus der Vorgabe.
+
+  // Die Tiers, die der Admin vergibt, das beste zuerst; 0 heisst «ohne Tier».
+  const TIER_STUFEN = [8, 1, 2, 3, 4, 5, 0];
+  // Der Stand, in der Reihenfolge, in der ein Spiel ihn durchläuft.
+  const STAENDE = ["neu", "testen", "arbeit", "fertig", "weg"];
+  const STAND_NAMEN = { neu: "Neu", testen: "Testen", arbeit: "Überarbeiten", fertig: "Fertig", weg: "Löschen?" };
+  // Was eine gespeicherte Zahl ohne Tier über den Stand sagt – und welche
+  // geschrieben wird.
+  const STAND_DER_ZAHL = { 9: "neu", 11: "testen", 10: "fertig", 14: "fertig", 12: "arbeit", 6: "arbeit", 13: "weg", 7: "weg" };
+  const ZAHL_DES_STANDS = { neu: 9, testen: 11, fertig: 10, arbeit: 12, weg: 13 };
+
+  // Wie ein Tier heisst: lang («Tier 3», «Tier Top», «Ohne Tier») und kurz
+  // («T3», «Top», «–»).
+  const tierName = (stufe) => ({ 8: "Tier Top", 0: "Ohne Tier" })[stufe] || `Tier ${stufe}`;
+  const tierKurz = (stufe) => ({ 8: "Top", 0: "–" })[stufe] || `T${stufe}`;
+  // Wo ein Tier in der Reihenfolge steht (Top 0, Tier 1 1, …, ohne zuletzt).
+  const tierRang = (stufe) => (TIER_STUFEN.includes(Number(stufe)) ? TIER_STUFEN.indexOf(Number(stufe)) : TIER_STUFEN.length);
+  // Die gespeicherte Zahl zu Tier und Stand.
+  const tierZahl = (stufe, stand) => (TIER_STUFEN.includes(stufe) && stufe) || ZAHL_DES_STANDS[stand] || ZAHL_DES_STANDS.fertig;
+  // Das Tier eines Spiels, wie der Admin es sieht: 8, 1 bis 5 oder 0.
+  function tierStufe(spiel, einteilung = null) {
+    const zahl = tierVon(spiel, einteilung);
+    return TIER_STUFEN.includes(zahl) ? zahl : 0;
+  }
+  // Was an einem Spiel noch zu tun ist. staende: das Feld stand.
+  function standVon(spiel, einteilung = null, staende = null) {
+    const ausZahl = STAND_DER_ZAHL[tierVon(spiel, einteilung)];
+    if (ausZahl) return ausZahl;
+    return STAENDE.includes(staende?.[spiel]) ? staende[spiel] : "fertig";
+  }
+
+  // Die gespeicherte Zahl eines Spiels: aus der Einteilung des Admins, sonst
+  // aus der Vorgabe.
   function tierVon(spiel, einteilung = null) {
     const tier = Number(einteilung?.[spiel] ?? TIERS_VORGABE[spiel] ?? 3);
     return TIERS.includes(tier) ? tier : 3;
@@ -5596,8 +5609,8 @@
     });
   }
 
-  // Die Spiele in der Reihenfolge der Startseite: nach Tier, wie der Admin
-  // sie eingeteilt hat – Favoriten (TTop, Weekly Challenge, Neu, dann Tier 1) zuerst.
+  // Die Spiele in der Reihenfolge der Startseite (TIERS): zuerst Top, dann
+  // was noch kein Tier hat, dann Tier 1 bis 5.
   async function spieleReihe(offen) {
     let einteilung = null;
     try { einteilung = await cloud()?.tiers?.(); } catch { einteilung = null; }
@@ -6169,9 +6182,12 @@
     const knoten = ziel?.nodeType === 3 ? ziel.parentElement : ziel;
     return Boolean(knoten?.closest?.("input, textarea, [contenteditable='true']"));
   };
+  // Was ausdrücklich zum Ziehen da ist, lässt sich ziehen: die Karten der
+  // Tafel im Adminbereich (admin.js, baueSpiele).
+  const darfZiehen = (ereignis) => ereignis.type === "dragstart" && Boolean(ereignis.target?.closest?.("[draggable='true']"));
   ["selectstart", "contextmenu", "dragstart"].forEach((typ) => {
     document.addEventListener(typ, (ereignis) => {
-      if (!darfMarkieren(ereignis.target)) ereignis.preventDefault();
+      if (!darfMarkieren(ereignis.target) && !darfZiehen(ereignis)) ereignis.preventDefault();
     }, { capture: true });
   });
 
@@ -6209,7 +6225,8 @@
     titel,
     einheit,
     listeFuer,
-    TIERS, TIERS_VORGABE, TIERS_FERTIG, TIERS_FAVORITEN, tierVon, tierName, tierKurz, tierRang,
+    TIERS, TIERS_VORGABE, TIERS_FAVORITEN, tierVon,
+    TIER_STUFEN, STAENDE, STAND_NAMEN, tierStufe, standVon, tierZahl, tierName, tierKurz, tierRang,
     listeBauen, gezeigteEintraege, abspielbareLaeufe, ansehbareLaeufe, ansehenFuer, ansehArt, passtFassung, fassungsFrage, ANSEHBAR, ANSEHBAR_ZUEGE, ZUSCHAUBAR,
     geister,
     rangliste,

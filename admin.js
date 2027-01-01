@@ -1,10 +1,10 @@
 /*
  * admin.js – Der Adminbereich: anmelden, aufräumen, Turniere ausrichten.
  * ---------------------------------------------------------------------------
- * Drei Dinge kann er, und alle darf sonst niemand: die Spiele auswählen, die
- * auf der Startseite stehen, Einträge aus der Bestenliste löschen oder
- * zusammenführen – und Turniere anlegen, anhalten, beenden und wieder
- * wegräumen. Dazu zeigt er, was in der Bestenliste steckt: je Spiel, je
+ * Drei Dinge kann er, und alle darf sonst niemand: die Spiele verwalten –
+ * suchen, einstufen, auf die Startseite stellen –, Einträge aus der
+ * Bestenliste löschen oder zusammenführen – und Turniere anlegen, anhalten,
+ * beenden und wieder wegräumen. Dazu zeigt er, was in der Bestenliste steckt: je Spiel, je
  * Spieler (mit einer eigenen Auswertung), nach Tier, Startseite oder
  * Turnier gefiltert – und bei den Spielern nach Zeitraum, aus den einzelnen
  * Runden (miniRunden). Dieselben Runden zeigt der Spielverlauf eines
@@ -977,16 +977,13 @@
    * soll nie zugleich den Haken umlegen – auf der Startseite wäre das sofort
    * gespeichert.
    *
-   * Im Turnierformular ist die ganze Zeile der Haken. Im Bereich «Spiele»
-   * (beiFeld) ist es nur das Kästchen selbst: Ein Tipp auf das übrige Feld –
-   * den Namen, die Zahlen darunter – öffnet das Fenster des Spiels, mit
-   * seinen Zahlen und seiner Bestenliste (zeigeSpielFenster). unter ist die
-   * kleine Zeile unter dem Namen.
+   * Im Turnierformular und beim Wochencup ist die ganze Zeile der Haken.
+   * unter ist die kleine Zeile unter dem Namen.
    */
-  function wahlZeile(spiel, an, beiAenderung, zusatz = null, { beiFeld = null, unter = "" } = {}) {
+  function wahlZeile(spiel, an, beiAenderung, { unter = "" } = {}) {
     const zeile = el("div", "adm-wahl");
     zeile.dataset.spiel = spiel;
-    const haken = el("label", beiFeld ? "adm-wahl-haken nur-haken" : "adm-wahl-haken");
+    const haken = el("label", "adm-wahl-haken");
     const box = el("input");
     box.type = "checkbox";
     box.value = spiel;
@@ -997,49 +994,29 @@
       zeile.classList.toggle("ist-an", box.checked);
       beiAenderung(box.checked);
     });
-    if (beiFeld) {
-      box.setAttribute("aria-label", `${titel(spiel)} auf der Startseite`);
-      box.title = "Auf der Startseite";
-      haken.append(box);
-      const feld = el("button", "adm-wahl-feld");
-      feld.type = "button";
-      feld.dataset.rolle = "feld";
-      feld.title = `Zahlen und Bestenliste von ${titel(spiel)}`;
-      feld.append(el("span", "adm-wahl-name", titel(spiel)));
-      if (unter) feld.append(el("span", "adm-wahl-zahl", unter));
-      feld.addEventListener("click", beiFeld);
-      // Auch der Rand der Zeile gehört zum Feld – nur das Kästchen, das Tier
-      // und ▶ nicht.
-      zeile.addEventListener("click", (ereignis) => { if (ereignis.target === zeile) beiFeld(); });
-      zeile.append(haken, feld);
-    } else {
-      const name = el("span", "adm-wahl-name", titel(spiel));
-      if (unter) {
-        const texte = el("span", "adm-wahl-texte");
-        texte.append(name, el("span", "adm-wahl-zahl", unter));
-        haken.append(box, texte);
-      } else haken.append(box, name);
-      zeile.append(haken);
-    }
-    if (zusatz) zeile.append(zusatz);
+    const name = el("span", "adm-wahl-name", titel(spiel));
+    if (unter) {
+      const texte = el("span", "adm-wahl-texte");
+      texte.append(name, el("span", "adm-wahl-zahl", unter));
+      haken.append(box, texte);
+    } else haken.append(box, name);
     const spielen = spielenKnopf(spiel);
     spielen.dataset.rolle = "spielen";
-    zeile.append(spielen);
+    zeile.append(haken, spielen);
     return { zeile, box };
   }
 
   /*
-   * Die Spiele zu zweit (mini-games.js, ZWEI_SPIELER): unter den Tiers ein
+   * Die Spiele zu zweit (mini-games.js, ZWEI_SPIELER): unter den anderen ein
    * eigener Bereich «2 Spieler» – im Bereich «Spiele» (auf der Startseite,
-   * ohne Bestenliste) und im Turnierformular. Eine Zeile wie die der anderen,
-   * Haken und ▶, aber mit eigenen Klassen: adm-wahl und adm-tier-titel sind
-   * die Spiele mit Bestenliste, und als solche werden sie gezählt und
-   * gewählt.
+   * ohne Bestenliste) und im Turnierformular. Eine Zeile mit Haken und ▶,
+   * aber mit eigenen Klassen: adm-wahl und adm-tier-titel sind die Spiele mit
+   * Bestenliste, und als solche werden sie gezählt und gewählt.
    */
   const zweiSpieler = () => (mini()?.ZWEI_SPIELER || []).filter((s) => !s.vier).map((s) => s.id);
   // Die zu viert an zwei Tablets (vier.js) stehen für sich darunter.
   const vierSpieler = () => (mini()?.ZWEI_SPIELER || []).filter((s) => s.vier).map((s) => s.id);
-  // Gleich unter den Tiers, vor denen zu zweit: die eigenen Spiele
+  // Gleich unter der Liste, vor denen zu zweit: die eigenen Spiele
   // (EIGENE_SPIELE), allein gespielt. Dieselbe Zeile, dasselbe Feld in der
   // Datenbank (zweiSpieler).
   const eigeneSpiele = () => (mini()?.EIGENE_SPIELE || []).map((s) => s.id);
@@ -1068,9 +1045,10 @@
     return { zeile, box };
   }
 
+  const zweiZahlText = (anzahl) => `${anzahl} ${anzahl === 1 ? "Spiel" : "Spiele"} · ohne Bestenliste`;
   function zweiTitel(anzahl, marke = "2 Spieler") {
     const kopf = el("h3", "adm-zwei-titel");
-    kopf.append(el("span", "adm-tier-marke", marke), el("span", "adm-tier-zahl", `${anzahl} ${anzahl === 1 ? "Spiel" : "Spiele"} · ohne Bestenliste`));
+    kopf.append(el("span", "adm-tier-marke", marke), el("span", "adm-tier-zahl", zweiZahlText(anzahl)));
     return kopf;
   }
 
@@ -1179,33 +1157,72 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Die Tiers
+  // Tier, Stand und Wochencup
   // ---------------------------------------------------------------------------
-  // Die Gruppen, in die der Admin die Spiele einteilt: zuoberst TTop, gleich
-  // darunter Tier Weekly Challenge, dann fünf für die neuen Spiele – Tier Neu (gerade dazugekommen), Tier Neu
-  // Testen, Tier Neu Fertig (fertig getestet), Tier Neu EDIT (muss noch
-  // bearbeitet werden) und Tier Neu DEL (wird vielleicht gelöscht) –, dann
-  // Tier 1 bis 5 und dahinter EDIT und DEL für alle anderen. Im Bereich
-  // «Spiele» steht die Wahl neben jedem Spiel. Gespeichert in
-  // config/miniGames (cloud.js, setzeTiers; TTop als 8, Weekly Challenge 14, Neu 9, Testen 11,
-  // Fertig 10, Neu EDIT 12, Neu DEL 13, EDIT 6, DEL 7); beim Anlegen eines
-  // Turniers stehen die Spiele danach gruppiert, mit einem Knopf je Tier. Nie
-  // eingeteilt: die Vorgabe (mini-games.js, TIERS_VORGABE).
-  const TIER_LISTE = () => mini()?.TIERS || [8, 14, 9, 11, 10, 12, 13, 1, 2, 3, 4, 5, 6, 7];
-  // Was sich der Wochencup selbst vorschlagen darf: alles ausser Tier Neu und
-  // Tier Neu Testen und den vier Fächern EDIT und DEL.
-  const TIERS_FERTIG = () => mini()?.TIERS_FERTIG || [8, 14, 10, 1, 2, 3, 4, 5];
-  // Wie ein Tier heisst: «Tier 3» und «T3», «Tier Top» und «TTop», «Tier Neu
-  // Testen» und «TTesten», aber «EDIT» und «DEL».
+  /*
+   * Drei Angaben je Spiel (mini-games.js, TIERS – dort steht auch, warum es
+   * bis Ende 2026 vierzehn Tiers waren):
+   *
+   *   Tier       wie gut es ist: Top, 1 bis 5 oder noch keines. Der Admin
+   *              vergibt es; nach ihm stehen die Spiele beim Anlegen eines
+   *              Turniers und im Wochencup gruppiert.
+   *   Stand      was noch zu tun ist: Neu, Testen, Überarbeiten, Fertig,
+   *              Löschen? – auch das sagt der Admin. Der Wochencup schlägt von
+   *              selbst nur vor, was fertig ist.
+   *   Wochencup  in welchen Wochen es dran war, dran ist oder dran kommt. Das
+   *              steht in den Wochen selbst (cupVon), niemand trägt es ein.
+   *
+   * Gespeichert in config/miniGames: tiers (eine Zahl je Spiel) und stand
+   * (cloud.js, setzeTiers). Nie eingeteilt: die Vorgabe (mini-games.js,
+   * TIERS_VORGABE).
+   */
+  const TIER_LISTE = () => mini()?.TIER_STUFEN || [8, 1, 2, 3, 4, 5, 0];
+  const STAND_LISTE = () => mini()?.STAENDE || ["neu", "testen", "arbeit", "fertig", "weg"];
+  // Wie ein Tier heisst: «Tier 3» und «T3», «Tier Top» und «Top», «Ohne Tier».
   const tierName = (n) => mini()?.tierName?.(n) || `Tier ${n}`;
   const tierKurz = (n) => mini()?.tierKurz?.(n) || `T${n}`;
-  // Wo ein Tier in der Reihenfolge steht (TTop zuoberst) – nicht seine Zahl.
+  const standName = (s) => mini()?.STAND_NAMEN?.[s] || s;
+  // Wo ein Tier in der Reihenfolge steht (Top zuoberst) – nicht seine Zahl.
   const tierRang = (n) => {
     const liste = TIER_LISTE();
     return liste.includes(n) ? liste.indexOf(n) : liste.length;
   };
+  // Tier (8, 1 bis 5, 0) und Stand eines Spiels aus dem Gespeicherten.
+  const tierStufe = (spiel, einteilung) => mini()?.tierStufe?.(spiel, einteilung) ?? 0;
+  const standVon = (spiel, einteilung, staende) => mini()?.standVon?.(spiel, einteilung, staende) || "fertig";
 
-  // Für jedes Spiel sein Tier – aus dem Gespeicherten, sonst aus der Vorgabe.
+  // Beim Wählen für ein Turnier oder eine Woche steht unter dem Namen, was an
+  // einem Spiel noch zu tun ist – bei einem fertigen nichts.
+  const standHinweis = (spiel, einteilung, staende) => {
+    const s = standVon(spiel, einteilung, staende);
+    return s === "fertig" ? "" : standName(s);
+  };
+
+  // In welchen Wochen des Wochencups ein Spiel steht: Spiel → Wochen, die
+  // früheste zuerst, je { id, kurz: "KW 51", lage: "war" | "laeuft" |
+  // "geplant", startMs }. Die Wochen sind Turniere und kommen mit diesen
+  // (baueTurniere) – das kostet keinen Lesevorgang dazu. ohne: eine Woche,
+  // die nicht zählt (die, die gerade geplant wird).
+  function cupVon(stand, { ohne = "" } = {}) {
+    const wochen = (stand.turniere || []).filter((t) => tn()?.woche?.ist?.(t) && t.id !== ohne)
+      .sort((a, b) => a.startMs - b.startMs);
+    const jeSpiel = new Map();
+    wochen.forEach((t) => {
+      const lage = tn().lage(t);
+      const woche = {
+        id: t.id,
+        kurz: tn().woche.aus?.(t.id)?.kurz || t.name,
+        lage: lage === "beendet" ? "war" : lage === "geplant" ? "geplant" : "laeuft",
+        startMs: t.startMs,
+      };
+      t.spiele.forEach((s) => { if (jeSpiel.has(s)) jeSpiel.get(s).push(woche); else jeSpiel.set(s, [woche]); });
+    });
+    return jeSpiel;
+  }
+  const CUP_LAGE = { war: "", laeuft: " läuft", geplant: " geplant" };
+  const cupText = (wochen) => (wochen || []).map((w) => `${w.kurz}${CUP_LAGE[w.lage]}`).join(", ");
+
+  // Für jedes Spiel seine Zahl – aus dem Gespeicherten, sonst aus der Vorgabe.
   function vollstaendig(gespeichert) {
     const einteilung = {};
     (mini()?.SPIELE || []).forEach((s) => { einteilung[s.id] = mini()?.tierVon?.(s.id, gespeichert) ?? 3; });
@@ -1215,7 +1232,7 @@
   // Die Spiele je Tier, in der Reihenfolge der Liste (mini-games.js, SPIELE).
   function nachTier(einteilung) {
     const gruppen = new Map(TIER_LISTE().map((n) => [n, []]));
-    (mini()?.SPIELE || []).forEach((s) => gruppen.get(einteilung[s.id] || 3)?.push(s.id));
+    (mini()?.SPIELE || []).forEach((s) => gruppen.get(tierStufe(s.id, einteilung))?.push(s.id));
     return gruppen;
   }
 
@@ -1223,21 +1240,6 @@
     const kopf = el("h3", "adm-tier-titel");
     kopf.append(el("span", "adm-tier-marke", tierName(n)), el("span", "adm-tier-zahl", `${anzahl} ${anzahl === 1 ? "Spiel" : "Spiele"}`));
     return kopf;
-  }
-
-  function tierWahl(spiel, tier, beiWechsel) {
-    const wahl = el("select", "adm-tier-wahl");
-    wahl.dataset.rolle = "tier";
-    wahl.setAttribute("aria-label", `Tier von ${titel(spiel)}`);
-    wahl.title = "In welches Tier dieses Spiel gehört";
-    TIER_LISTE().forEach((n) => {
-      const option = el("option", "", tierKurz(n));
-      option.value = String(n);
-      wahl.append(option);
-    });
-    wahl.value = String(tier);
-    wahl.addEventListener("change", () => beiWechsel(Number(wahl.value)));
-    return wahl;
   }
 
   // ---------------------------------------------------------------------------
@@ -1260,16 +1262,30 @@
     ["tag", "Ein Tag …"],
     ["frei", "Von – bis …"],
   ];
-  // Wie die Spiele im Bereich «Spiele» stehen: nach Tier in Gruppen, oder
-  // in einer Reihe nach Name, Spielern, Runden, Spielzeit oder dem letzten Mal.
-  const ORDNUNG = [
-    ["tier", "Nach Tier"],
-    ["name", "Nach Name"],
-    ["spieler", "Meiste Spieler"],
-    ["runden", "Meiste Runden"],
-    ["zeit", "Meiste Spielzeit"],
-    ["zuletzt", "Zuletzt gespielt"],
+  // Der Bereich «Spiele» (baueSpiele): wie die Spiele dastehen, wonach sie
+  // sortiert und wonach sie gruppiert sind. «seit-» heisst absteigend nach
+  // dem Tag, an dem das Spiel dazukam.
+  const SP_ARTEN = [["liste", "Liste"], ["bilder", "Bilder"], ["tafel", "Tafel"], ["stufen", "Einstufen"]];
+  const SP_SORT = [
+    ["seit-", "Neueste zuerst"],
+    ["seit+", "Älteste zuerst"],
+    ["runden-", "Meistgespielt"],
+    ["runden+", "Am wenigsten gespielt"],
+    ["tempo-", "Meiste Runden pro Tag"],
+    ["zeit-", "Meiste Spielzeit"],
+    ["spieler-", "Meiste Spieler"],
+    ["zuletzt-", "Zuletzt gespielt"],
+    ["zuletzt+", "Am längsten nicht gespielt"],
+    ["name+", "Name A bis Z"],
+    ["tier+", "Bestes Tier zuerst"],
   ];
+  const SP_GRUPPEN = [["", "Keine Gruppen"], ["stand", "Nach Stand"], ["tier", "Nach Tier"], ["seit", "Nach Monat"], ["cup", "Nach Wochencup"]];
+  // Ohne Filter: alle Spiele, das neueste zuerst.
+  const SP_OFFEN = { ansicht: "alle", q: "", tier: "", stand: "", start: "", cup: "" };
+  const SP_ANFANG = { art: "liste", ...SP_OFFEN, sort: "seit-", gruppe: "", zu: [] };
+  // Im Filter der Spieler und der Auswertung heisst 0 «alle Tiers» – «ohne
+  // Tier» ist dort -1.
+  const OHNE_TIER = -1;
   // Wie die Spieler in der Aktivität unter «Zuletzt gespielt» stehen – und
   // was beim Effizienz-Quotienten als Aufwand zählt (aktivEffizienz).
   const LEUTE_ORDNUNG = [["zuletzt", "Zuletzt"], ["runden", "Runden"], ["zeit", "Spielzeit"]];
@@ -1285,7 +1301,9 @@
       offen: Array.isArray(roh.offen) ? [...new Set(roh.offen.map((id) => (String(id) === "auswahl" ? "spiele" : String(id))))] : [],
       sortiert: roh.sortiert && typeof roh.sortiert === "object" ? roh.sortiert : {},
       filter: {
-        tier: Number(roh.filter?.tier) || 0,
+        // Die Zahlen der alten vierzehn Tiers (9 bis 14, 6, 7) gibt es hier
+        // nicht mehr.
+        tier: [8, 1, 2, 3, 4, 5, OHNE_TIER].includes(roh.filter?.tier) ? roh.filter.tier : 0,
         wahl: typeof roh.filter?.wahl === "string" ? roh.filter.wahl : "alle",
       },
       // Der Zeitraum bei den Spielern und in der Auswertung: welche Art, und
@@ -1296,8 +1314,13 @@
         von: text(roh.zeit?.von),
         bis: text(roh.zeit?.bis),
       },
-      // Wie die Spiele im Bereich «Spiele» stehen (ORDNUNG).
-      ordnung: ORDNUNG.some(([art]) => art === roh.ordnung) ? roh.ordnung : "tier",
+      // Was im Bereich «Spiele» gesucht, gefiltert und wie es gezeigt wird.
+      spiele: {
+        ...SP_ANFANG,
+        ...Object.fromEntries(Object.entries(roh.spiele && typeof roh.spiele === "object" ? roh.spiele : {})
+          .filter(([was, wert]) => was !== "zu" && was in SP_ANFANG && typeof wert === "string")),
+        zu: Array.isArray(roh.spiele?.zu) ? roh.spiele.zu.map(String) : [],
+      },
       leute: LEUTE_ORDNUNG.some(([art]) => art === roh.leute) ? roh.leute : "zuletzt",
       aufwand: EQ_AUFWAND.some(([art]) => art === roh.aufwand) ? roh.aufwand : "beides",
     };
@@ -1309,8 +1332,10 @@
 
   // Ein Bereich zum Auf- und Zuklappen. Der Kopf ist ein einziger Knopf:
   // Titel und Zahl. Was der Bereich kann – Knöpfe, Tabellen, Filter –, steht
-  // erst im aufgeklappten Teil; zugeklappt soll nichts ablenken.
-  function klappBlock(id, ueberschrift, klasse = "") {
+  // erst im aufgeklappten Teil; zugeklappt soll nichts ablenken. beimOeffnen
+  // läuft nach jedem Aufklappen – für einen Bereich, der sich erst dann
+  // zeichnet (baueSpiele).
+  function klappBlock(id, ueberschrift, klasse = "", { beimOeffnen = () => {} } = {}) {
     const block = el("section", `adm-block adm-klapp ${klasse}`.trim());
     block.id = `adm-${id}`;
     const kopf = el("header", "adm-block-kopf");
@@ -1336,9 +1361,12 @@
       ansicht.offen = [...liste];
       merkeAnsicht();
     }
-    schalter.addEventListener("click", () => setze(inhalt.hidden));
+    schalter.addEventListener("click", () => {
+      setze(inhalt.hidden);
+      if (!inhalt.hidden) beimOeffnen();
+    });
     setze(ansicht.offen.includes(id));
-    return { block, inhalt, zahl };
+    return { block, inhalt, zahl, oeffne() { if (inhalt.hidden) schalter.click(); } };
   }
 
   /*
@@ -1439,15 +1467,16 @@
 
   /*
    * Welche Spiele gezählt werden: ein Tier, was auf der Startseite steht
-   * (oder nicht) oder die Spiele eines Turniers. Es ist ein Filter für den
-   * ganzen Adminbereich – er steht bei den Spielen, bei den Spielern und in
-   * der Auswertung eines Spielers, und wer ihn an einer Stelle ändert, ändert
-   * ihn überall (stand.melde).
+   * (oder nicht) oder die Spiele eines Turniers. Der Filter steht bei den
+   * Spielern und in der Auswertung eines Spielers, und wer ihn an einer
+   * Stelle ändert, ändert ihn überall (stand.melde). Der Bereich «Spiele»
+   * hat seinen eigenen (ansicht.spiele) – nur das Turnier teilt er mit
+   * diesem: Es sagt, woher die Zahlen kommen.
    */
   function passt(stand, spiel) {
     const { tier, wahl } = ansicht.filter;
     const bekannt = stand.bekannte.includes(spiel);
-    if (tier && (!bekannt || stand.einteilung[spiel] !== tier)) return false;
+    if (tier && (!bekannt || tierStufe(spiel, stand.einteilung) !== (tier === OHNE_TIER ? 0 : tier))) return false;
     if (wahl === "an") return stand.offen.has(spiel);
     if (wahl === "aus") return !stand.offen.has(spiel);
     if (wahl.startsWith("t:")) return Boolean(stand.turniere.find((t) => t.id === wahl.slice(2))?.spiele?.includes(spiel));
@@ -1484,8 +1513,8 @@
     const tiers = el("div", "adm-filter-tiers");
     tiers.setAttribute("role", "group");
     tiers.setAttribute("aria-label", "Nach Tier filtern");
-    const tierKnoepfe = [0, ...TIER_LISTE()].map((n) => {
-      const b = knopf(n ? tierName(n) : "Alle Tiers", "adm-chip", () => {
+    const tierKnoepfe = [0, ...TIER_LISTE().filter(Boolean), OHNE_TIER].map((n) => {
+      const b = knopf(n === OHNE_TIER ? tierName(0) : n ? tierName(n) : "Alle Tiers", "adm-chip", () => {
         ansicht.filter.tier = n;
         stand.melde();
       });
@@ -2115,7 +2144,7 @@
    * Woche" ist das, was man sagen will. Wer ein krummes Ende braucht, wählt
    * "eigenes Ende" und bekommt das Feld dazu.
    */
-  function turnierFormular(vorlage, { offen, sichern, abbrechen, einteilung = vollstaendig(null) }) {
+  function turnierFormular(vorlage, { offen, sichern, abbrechen, einteilung = vollstaendig(null), staende = {} }) {
     const nr = (formularNummer += 1);
     const jetzt = Date.now();
     // Auf die nächsten fünf Minuten gerundet: 14:35 statt 14:32:17.
@@ -2284,8 +2313,8 @@
     // Die Reihenfolge (reihenListe, unten): Neu angehakte kommen ans Ende,
     // abgehakte fallen weg.
     let spielReihe = null;
-    // Nach Tier gruppiert, so wie im Bereich «Spiele»
-    // eingeteilt.
+    // Nach Tier gruppiert, so wie im Bereich «Spiele» eingeteilt. Was noch
+    // nicht fertig ist, sagt das unter dem Namen (standHinweis).
     const gruppen = nachTier(einteilung);
     gruppen.forEach((ids, n) => {
       if (!ids.length) return;
@@ -2299,7 +2328,7 @@
           else spielReihe?.weg(id);
           zaehle();
           zeigeReihe();
-        });
+        }, { unter: standHinweis(id, einteilung, staende) });
         gitter.append(zeile);
         haken.push(box);
       });
@@ -3187,29 +3216,38 @@
   /*
    * Ein Vorschlag für eine Woche: anzahl Spiele, keines aus den Wochen
    * rundherum (gesperrt), ein neues dabei, wenn es eines gibt (SEIT in
-   * mini-games.js), dann zuerst die Favoriten (TTop, Weekly Challenge, Tier Neu Fertig, Tier 1) – und jeder Bereich
-   * (Geschwindigkeit, Konzentration, …) zuerst einmal, bevor einer doppelt
-   * kommt. Innerhalb davon der Zufall: «Neu würfeln» gibt einen anderen.
-   * Was in Tier Neu, Tier Neu Testen, EDIT oder DEL steht, schlägt er nie vor –
-   * auch nicht als neues Spiel, und ebenso wenig, was für die App noch nicht
-   * freigeschaltet ist (offen). Von Hand («Spiele ändern», «Bonusspiel») lässt
-   * sich beides wählen (NICHT_FREI).
+   * mini-games.js), dann zuerst, was noch in keiner Woche war (dabei) – die
+   * besten Tiers voran, und was noch keines hat, gleich nach Top. Erst danach
+   * die, die schon einmal dran waren, und zuletzt Tier 4 und 5. Jeder Bereich
+   * (Geschwindigkeit, Konzentration, …) kommt zuerst einmal, bevor einer
+   * doppelt kommt. Innerhalb davon der Zufall: «Neu würfeln» gibt einen
+   * anderen.
+   * Vorgeschlagen wird nur, was fertig ist (Stand) – auch nicht als neues
+   * Spiel, und ebenso wenig, was für die App noch nicht freigeschaltet ist
+   * (offen). Von Hand («Spiele ändern», «Bonusspiel») lässt sich beides
+   * wählen (NICHT_FREI).
    */
-  function wochenVorschlag(anzahl, { offen, einteilung, gesperrt = new Set() }) {
+  const VORSCHLAG_TIERS = [8, 0, 1, 2, 3];
+  function wochenVorschlag(anzahl, { offen, einteilung, staende = {}, gesperrt = new Set(), dabei = new Set() }) {
     const seit = mini()?.SEIT || {};
     const neu = (s) => Boolean(seit[s]) && Date.now() - new Date(`${seit[s]}T00:00:00`).getTime() < WOCHE_NEU_TAGE * TAG;
     const bereich = (s) => hs()?.spiel?.(s)?.bereich || "";
     const mische = (liste) => liste.map((s) => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map(([, s]) => s);
-    const fertig = new Set(TIERS_FERTIG());
-    const moeglich = offen.filter((s) => fertig.has(einteilung[s] || 3));
+    const moeglich = offen.filter((s) => standVon(s, einteilung, staende) === "fertig");
     let frei = moeglich.filter((s) => !gesperrt.has(s));
     // Zu wenige Spiele übrig: dann dürfen auch die von neulich wieder.
     if (frei.length < anzahl) frei = [...moeglich];
     const wahl = [];
     const nimm = (s) => { if (s && !wahl.includes(s) && wahl.length < anzahl) wahl.push(s); };
-    nimm(mische(frei.filter(neu))[0]);
-    for (const tier of TIERS_FERTIG()) {
-      let pool = mische(frei.filter((s) => (einteilung[s] || 3) === tier && !wahl.includes(s)));
+    nimm(mische(frei.filter((s) => neu(s) && !dabei.has(s)))[0]);
+    const stufe = (s) => tierStufe(s, einteilung);
+    const toepfe = [
+      ...VORSCHLAG_TIERS.map((n) => frei.filter((s) => stufe(s) === n && !dabei.has(s))),
+      ...VORSCHLAG_TIERS.map((n) => frei.filter((s) => stufe(s) === n && dabei.has(s))),
+      ...[4, 5].map((n) => frei.filter((s) => stufe(s) === n)),
+    ];
+    for (const topf of toepfe) {
+      let pool = mische(topf.filter((s) => !wahl.includes(s)));
       while (pool.length && wahl.length < anzahl) {
         const fehlt = pool.find((s) => !wahl.some((w) => bereich(w) === bereich(s))) || pool[0];
         nimm(fehlt);
@@ -3296,18 +3334,43 @@
       });
       return raus;
     }
-    const vorschlagFuer = (k, zahl = anzahl) => wochenVorschlag(zahl, { offen: [...stand.offen], einteilung: stand.einteilung, gesperrt: gesperrtUm(k) });
+    // Was schon in einer anderen Woche steht: aus allen Turnieren (cupVon) und
+    // aus den Wochen hier, die eben erst angelegt wurden.
+    function schonDabei(k) {
+      const eigene = wochen.find((x) => x.k === k)?.w.id || "";
+      const raus = new Set(cupVon(stand, { ohne: eigene }).keys());
+      wochen.forEach((x) => { if (x.k !== k && x.t) x.t.spiele.forEach((s) => raus.add(s)); });
+      return raus;
+    }
+    const vorschlagFuer = (k, zahl = anzahl) => wochenVorschlag(zahl, {
+      offen: [...stand.offen], einteilung: stand.einteilung, staende: stand.staende, gesperrt: gesperrtUm(k), dabei: schonDabei(k),
+    });
+
+    // Eine Woche ist angelegt oder geändert: Auch der Bereich «Spiele» weiss
+    // es gleich (cupVon), ohne neu zu lesen.
+    function merkeWoche(t) {
+      if (!t) return;
+      stand.turniereBereit.then(() => {
+        const i = stand.turniere.findIndex((x) => x.id === t.id);
+        if (i >= 0) stand.turniere[i] = t;
+        else stand.turniere.push(t);
+        stand.melde();
+      });
+    }
 
     // Was fehlt, anlegen: die laufende Woche und die nächsten drei.
     async function selbstAnlegen() {
       const fehlen = wochen.filter((x) => x.k >= 0 && x.k < WOCHEN_SELBST && !x.t);
       if (!fehlen.length || !stand.offen.size) return;
+      // Welche Spiele schon dran waren, steht in den Turnieren.
+      await stand.turniereBereit;
       const neu = [];
       for (const x of fehlen) {
         const spiele = vorschlagFuer(x.k);
         if (!spiele.length) continue;
         try {
           x.t = await cloud().setzeTurnier(x.w.id, wochenTurnier(x.w, spiele));
+          merkeWoche(x.t);
           neu.push(x.w.kurz);
         } catch (fehler) {
           sage(`${x.w.kurz} liess sich nicht anlegen: ${fehlerText(fehler)}`, "ist-fehler");
@@ -3321,6 +3384,7 @@
       sage("Wird gespeichert...");
       try {
         x.t = await cloud().setzeTurnier(x.w.id, daten);
+        merkeWoche(x.t);
         sage(satz, "ist-gut");
       } catch (fehler) {
         sage(fehlerText(fehler), "ist-fehler");
@@ -3448,7 +3512,8 @@
     }
 
     // Die Spiele einer Woche wählen – nach Tier, wie im Turnierformular. Alle,
-    // auch die noch nicht freigeschalteten (NICHT_FREI).
+    // auch die noch nicht freigeschalteten (NICHT_FREI) und die, an denen noch
+    // etwas zu tun ist (standHinweis): Das steht dabei.
     function spielEditor(x) {
       const { w, t } = x;
       const box = el("div", "adm-woche-editor");
@@ -3464,7 +3529,7 @@
             if (an) gewaehlt.add(id);
             else gewaehlt.delete(id);
             zaehle();
-          }, null, { unter: stand.offen.has(id) ? "" : NICHT_FREI });
+          }, { unter: [stand.offen.has(id) ? "" : NICHT_FREI, standHinweis(id, stand.einteilung, stand.staende)].filter(Boolean).join(" · ") });
           gitter.append(zeile);
         });
         box.append(gitter);
@@ -3616,6 +3681,7 @@
       formWirt.append(turnierFormular(vorlage, {
         offen: [...stand.offen],
         einteilung: stand.einteilung,
+        staende: stand.staende,
         abbrechen: () => schliesse(),
         sichern: async (daten, neueId) => {
           const id = vorlage?.id || neueId || neueTurnierId(daten.name);
@@ -6985,50 +7051,19 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Die Spiele und ihre Bestenlisten
-  // ---------------------------------------------------------------------------
-  // ---------------------------------------------------------------------------
   // Die Spiele
   // ---------------------------------------------------------------------------
-  /*
-   * Ein Bereich für alle Spiele (bis November 2026 zwei: «Welche Spiele
-   * gespielt werden» und «Spiele und Bestenlisten»). Je Spiel ein Feld, nach
-   * Tier gruppiert – oder in einer Reihe nach Name, Spielern, Runden,
-   * Spielzeit oder dem letzten Mal (ORDNUNG). Im Feld:
-   *
-   *   Kästchen   ob das Spiel auf der Startseite steht. Nur das Kästchen –
-   *              ein Tipp daneben legt nichts um. Gespeichert wird sofort,
-   *              nicht erst auf einen "Speichern"-Knopf: Ein Haken, der
-   *              nichts tut, bis man ihn bestätigt, ist ein Haken, den man
-   *              vergisst. Was angehakt ist, steht auf der Startseite und in
-   *              der Hall of Fame; was nicht, verschwindet dort. Wer den Link
-   *              zu einem abgewählten Spiel hat, kann es weiter spielen – ein
-   *              verschickter Link soll nicht ins Leere laufen.
-   *   Name       mit Spielern und Runden darunter. Ein Tipp öffnet das
-   *              Fenster des Spiels (zeigeSpielFenster): seine Zahlen und die
-   *              Bestenliste, nach jeder Spalte zu sortieren, mit Umbenennen,
-   *              Löschen und «Bestenliste leeren».
-   *   T1 … T5    das Tier (gespeichert in config/miniGames, setzeTiers)
-   *   ▶          das Spiel spielen, über dem Adminbereich
-   *
-   * Der Filter (Tier, Startseite, Turnier) gilt hier wie überall. Was von
-   * Spielen übrig ist, die es nicht mehr gibt, steht am Schluss – ohne
-   * Kästchen, aber mit Fenster, damit es sich wegräumen lässt.
-   */
   // Mit einem Turnier im Filter: was im Turnier gespielt wurde (turnier),
-  // nicht die Bestenliste in der App.
-  function spielZahlen(stand, spiel) {
-    const turnier = turnierImFilter(stand);
-    const quelle = turnierGewaehlt() ? imTurnierEintraege(stand, { zeit: false }) : stand.alle;
-    const eintraege = quelle.filter((e) => e.game === spiel);
+  // nicht die Bestenliste in der App. vorher: die Einträge des Spiels, wenn
+  // sie schon herausgesucht sind (baueSpiele, für alle Spiele auf einmal).
+  function spielZahlen(stand, spiel, vorher = null) {
+    const quelle = () => (turnierGewaehlt() ? imTurnierEintraege(stand, { zeit: false }) : stand.alle);
+    const eintraege = vorher || quelle().filter((e) => e.game === spiel);
     const liste = mini()?.rangliste?.(eintraege) || [];
     return {
       id: spiel,
-      turnier,
-      laedt: turnierGewaehlt() && stand.turnierFilter.laedt,
+      turnier: turnierImFilter(stand),
       bekannt: stand.bekannte.includes(spiel),
-      tier: stand.bekannte.includes(spiel) ? stand.einteilung[spiel] || 0 : 0,
-      an: stand.offen.has(spiel),
       eintraege,
       liste,
       spieler: liste.length,
@@ -7038,229 +7073,1110 @@
     };
   }
 
-  // Die kleine Zeile unter dem Namen – zuerst, wonach geordnet ist.
-  function spielZeile(z) {
-    if (z.laedt) return "wird geladen …";
-    if (!z.eintraege.length) return z.turnier ? "im Turnier noch nicht gespielt" : "noch nie gespielt";
-    const spieler = zahlWort(z.spieler, "Spieler", "Spieler");
-    const runden = zahlWort(z.runden, "Runde", "Runden");
-    if (ansicht.ordnung === "runden") return `${runden} · ${spieler}`;
-    if (ansicht.ordnung === "zeit") return `${dauerText(z.zeit)} · ${runden}`;
-    if (ansicht.ordnung === "zuletzt") return `zuletzt ${wannKurz(z.zuletzt)} · ${runden}`;
-    return `${spieler} · ${runden}`;
+  // Seit wann es ein Spiel gibt (mini-games.js, SEIT): der Tag, wie er
+  // dasteht («14.12.26»), und wie viele Tage das her ist.
+  const seitVon = (spiel) => mini()?.SEIT?.[spiel] || "";
+  const seitText = (spiel) => {
+    const [j, m, t] = seitVon(spiel).split("-").map(Number);
+    return j ? `${t}.${m}.${String(j).slice(2)}` : "–";
+  };
+  const seitTage = (spiel) => {
+    const tag = seitVon(spiel);
+    return tag ? Math.max(0, Math.floor((Date.now() - new Date(`${tag}T00:00:00`).getTime()) / TAG)) : Infinity;
+  };
+  // Wann zuletzt gespielt wurde, als Abstand: Wer nach liegengebliebenen
+  // Spielen schaut, will nicht rechnen.
+  function zuletztText(ms) {
+    if (!ms) return "nie";
+    const mitternacht = new Date().setHours(0, 0, 0, 0);
+    if (ms >= mitternacht) return "heute";
+    const tage = Math.ceil((mitternacht - ms) / TAG);
+    return tage === 1 ? "gestern" : `vor ${tage} Tagen`;
   }
 
+  // Zum Suchen: klein geschrieben, ä wie ae, ohne Akzente.
+  const platt = (wort) => String(wort || "").toLowerCase()
+    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+  // Was in den Auswahlen steht: [Wert, Text].
+  const TIER_WAHL = () => TIER_LISTE().map((n) => [n, n ? (n === 8 ? "Top" : tierName(n)) : "Ohne"]);
+  const STAND_WAHL = () => STAND_LISTE().map((s) => [s, standName(s)]);
+  function auswahlFeld(klasse, paare, wort = "") {
+    const wahl = el("select", klasse);
+    paare.forEach(([wert, text]) => {
+      const o = el("option", "", text);
+      o.value = String(wert);
+      wahl.append(o);
+    });
+    if (wort) wahl.setAttribute("aria-label", wort);
+    return wahl;
+  }
+
+  // Was eine Änderung tut, in einem Satz für die Meldung unten.
+  function aenderText(ids, was) {
+    const wer = ids.length === 1 ? titel(ids[0]) : `${ids.length} Spiele`;
+    if ("tier" in was) return `${wer}: ${was.tier ? `${tierName(was.tier)}` : "ohne Tier"}.`;
+    if ("stand" in was) return `${wer}: Stand «${standName(was.stand)}».`;
+    if ("start" in was) return `${wer}: ${was.start ? "auf der Startseite" : "nicht mehr auf der Startseite"}.`;
+    return `${wer}: Notiz ${was.notiz ? "gespeichert" : "entfernt"}.`;
+  }
+
+  /*
+   * Was der Admin an den Spielen ändert – Tier, Stand, Startseite, Notiz –,
+   * geht von überall hier durch: aus der Liste, der Tafel, dem Einstufen, der
+   * Leiste für mehrere und dem Fenster eines Spiels (stand.spiele).
+   *
+   * Es gilt sofort, alle Bereiche zeichnen sich neu, und jede Änderung lässt
+   * sich zurücknehmen. Gespeichert wird von selbst, eines nach dem andern:
+   * Was dazukommt, während noch gespeichert wird, geht zusammen mit dem
+   * Nächsten hinaus – wer schnell zehn Spiele einstuft, löst so nicht zehn
+   * Schreibvorgänge aus. Geht es schief, steht wieder da, was zuletzt
+   * gespeichert war, und die Meldung sagt es: Sonst sähe es aus, als hätte
+   * der Klick einfach nichts getan.
+   *
+   * meldung: { sage(text, { rueck, fehler }), gespeichert() }
+   */
+  function spieleAendern(stand, meldung) {
+    // Die Spiele ohne Bestenliste haben nur den Haken für die Startseite, in
+    // einem eigenen Feld (zweiSpieler).
+    const ohneListe = new Set([...eigeneSpiele(), ...zweiSpieler(), ...vierSpieler()]);
+    const ersetze = (ziel, neu) => {
+      Object.keys(ziel).forEach((k) => { if (!(k in neu)) delete ziel[k]; });
+      Object.assign(ziel, neu);
+    };
+    const fuelle = (menge, liste) => { menge.clear(); liste.forEach((id) => menge.add(id)); };
+    // Was für sich gespeichert wird. bild: wie es jetzt ist.
+    const TEILE = {
+      tiers: {
+        bild: () => ({ einteilung: { ...stand.einteilung }, staende: { ...stand.staende } }),
+        zurueck: (b) => { ersetze(stand.einteilung, b.einteilung); ersetze(stand.staende, b.staende); },
+        sichern: (b) => cloud().setzeTiers(b.einteilung, [...stand.offen], b.staende),
+      },
+      offen: {
+        bild: () => [...stand.offen],
+        zurueck: (b) => fuelle(stand.offen, b),
+        sichern: (b) => cloud().setzeOffeneSpiele(b),
+      },
+      zwei: {
+        bild: () => [...stand.zweiOffen],
+        zurueck: (b) => fuelle(stand.zweiOffen, b),
+        sichern: (b) => cloud().setzeZweiSpieler(b, [...stand.offen]),
+      },
+      notizen: {
+        bild: () => ({ ...stand.notizen }),
+        zurueck: (b) => ersetze(stand.notizen, b),
+        // Nur, was sich geändert hat.
+        sichern: (b, alt) => cloud().setzeSpielNotizen(Object.fromEntries(
+          [...new Set([...Object.keys(b), ...Object.keys(alt)])].filter((id) => b[id] !== alt[id]).map((id) => [id, b[id] || ""]),
+        )),
+      },
+    };
+    const gespeichert = Object.fromEntries(Object.entries(TEILE).map(([was, teil]) => [was, teil.bild()]));
+    const wartet = new Set();
+    const verlauf = [];
+    // gescheitert: Das letzte Speichern ging schief. Das Fenster behält dann
+    // die Notiz, die eben geschrieben wurde (spielAngaben).
+    const lage = { gescheitert: false };
+    let laeuft = false;
+
+    async function sichere(teile) {
+      lage.gescheitert = false;
+      teile.forEach((was) => wartet.add(was));
+      if (laeuft) return;
+      laeuft = true;
+      let gut = true;
+      while (wartet.size) {
+        const [was] = wartet;
+        wartet.delete(was);
+        const teil = TEILE[was];
+        const bild = teil.bild();
+        try {
+          await teil.sichern(bild, gespeichert[was]);
+          gespeichert[was] = bild;
+        } catch (fehler) {
+          gut = false;
+          wartet.delete(was);
+          teil.zurueck(gespeichert[was]);
+          verlauf.length = 0;
+          lage.gescheitert = true;
+          meldung.sage(`Nicht gespeichert: ${fehlerText(fehler)}`, { fehler: true });
+          stand.melde();
+        }
+      }
+      laeuft = false;
+      if (gut) meldung.gespeichert();
+    }
+
+    // Ein Spiel, wie es der Admin sieht …
+    const von = (id) => ({
+      tier: tierStufe(id, stand.einteilung),
+      stand: standVon(id, stand.einteilung, stand.staende),
+      start: (ohneListe.has(id) ? stand.zweiOffen : stand.offen).has(id),
+      notiz: stand.notizen[id] || "",
+    });
+    // … und wie es gespeichert ist. Zum Zurücknehmen braucht es das: Ein
+    // Spiel behält seine alte Zahl, bis jemand etwas an ihm ändert.
+    const roh = (id) => ({ zahl: stand.einteilung[id], stand: stand.staende[id], start: von(id).start, notiz: von(id).notiz });
+    function wende(id, neu) {
+      const alt = roh(id);
+      const teile = [];
+      if (neu.zahl !== alt.zahl || neu.stand !== alt.stand) {
+        stand.einteilung[id] = neu.zahl;
+        // Nie wieder leer: Beim Speichern bliebe sonst der alte Stand stehen
+        // (cloud.js, merge).
+        stand.staende[id] = neu.stand || standVon(id, { [id]: neu.zahl }, null);
+        teile.push("tiers");
+      }
+      if (neu.start !== alt.start) {
+        (ohneListe.has(id) ? stand.zweiOffen : stand.offen)[neu.start ? "add" : "delete"](id);
+        teile.push(ohneListe.has(id) ? "zwei" : "offen");
+      }
+      if (neu.notiz !== alt.notiz) {
+        if (neu.notiz) stand.notizen[id] = neu.notiz;
+        else delete stand.notizen[id];
+        teile.push("notizen");
+      }
+      return teile;
+    }
+
+    // was: { tier }, { stand }, { start } oder { notiz } – für alle ids.
+    function setze(ids, was) {
+      const vorher = ids.map((id) => [id, roh(id)]);
+      const teile = new Set();
+      ids.forEach((id) => {
+        const jetzt = von(id);
+        const soll = { ...jetzt, ...was };
+        const neu = roh(id);
+        if (soll.tier !== jetzt.tier || soll.stand !== jetzt.stand) {
+          neu.zahl = mini()?.tierZahl?.(soll.tier, soll.stand) ?? neu.zahl;
+          neu.stand = soll.stand;
+        }
+        neu.start = soll.start;
+        neu.notiz = soll.notiz;
+        wende(id, neu).forEach((teil) => teile.add(teil));
+      });
+      if (!teile.size) return;
+      verlauf.push(vorher);
+      meldung.sage(aenderText(ids, was), { rueck: true });
+      stand.melde();
+      sichere(teile);
+    }
+
+    function rueck() {
+      const vorher = verlauf.pop();
+      if (!vorher) return;
+      const teile = new Set();
+      vorher.forEach(([id, alt]) => wende(id, alt).forEach((teil) => teile.add(teil)));
+      meldung.sage("Rückgängig gemacht.", { rueck: verlauf.length > 0 });
+      stand.melde();
+      sichere(teile);
+    }
+
+    return { von, setze, rueck, lage };
+  }
+
+  /*
+   * Der Bereich «Spiele» – seit Januar 2027 eine Verwaltung und nicht mehr
+   * eine lange Liste nach Tier: Mit 141 Spielen liess sich eines nur noch mit
+   * der Suche des Browsers finden.
+   *
+   *   Suche      oben, und sie bleibt beim Scrollen stehen: Name und Notiz,
+   *              ä wie ae. «/» springt hinein, Enter öffnet den ersten
+   *              Treffer.
+   *   Ansichten  die häufigsten Fragen als Knopf, je mit ihrer Zahl: «Neu
+   *              seit 7 Tagen», «Fertig, ohne Tier», «Bereit für den
+   *              Wochencup» … (ANSICHTEN)
+   *   Filter     Tier, Stand, Startseite, Wochencup, Turnier – dazu Sortieren
+   *              (auch mit einem Tipp auf die Überschrift einer Spalte) und
+   *              Gruppieren. Was gewählt ist, gilt, bis das Fenster zugeht
+   *              (ansicht.spiele).
+   *
+   * Und vier Darstellungen (SP_ARTEN), alle mit demselben Filter:
+   *
+   *   Liste      je Spiel eine Zeile, in der sich Tier, Stand und Startseite
+   *              gleich ändern lassen. Die Kästchen vorne wählen mehrere, und
+   *              unten steht die Leiste dafür.
+   *   Bilder     zum Durchsehen.
+   *   Tafel      je Stand eine Spalte (mit «Nach Tier» je Tier): Am Computer
+   *              wird ein Spiel hinübergezogen.
+   *   Einstufen  ein Spiel nach dem andern, gross, mit Knöpfen für das Tier –
+   *              alles, was fertig ist und noch keines hat.
+   *
+   * Ein Tipp auf ein Spiel öffnet sein Fenster (zeigeSpielFenster). Was sich
+   * ändert, geht durch spieleAendern.
+   *
+   * Startseite: Was angehakt ist, steht dort und in der Hall of Fame; was
+   * nicht, verschwindet. Wer den Link zu einem abgewählten Spiel hat, kann es
+   * weiter spielen – ein verschickter Link soll nicht ins Leere laufen.
+   */
+  // Was eine fertige Ansicht zeigt. z: die Zahlen eines Spiels, v: wie der
+  // Admin es einteilt (spieleAendern, von), cup: seine Wochen im Wochencup.
+  const ANSICHTEN = [
+    ["alle", "Alle", () => true],
+    ["frisch", "Neu seit 7 Tagen", (z) => z.tage <= 7],
+    ["testen", "Zu testen", (z, v) => v.stand === "neu" || v.stand === "testen"],
+    ["arbeit", "Zu überarbeiten", (z, v) => v.stand === "arbeit"],
+    ["ohne", "Fertig, ohne Tier", (z, v) => v.stand === "fertig" && !v.tier],
+    ["bereit", "Bereit für den Wochencup", (z, v, cup) => v.stand === "fertig" && !cup.length],
+    ["start", "Auf der Startseite", (z, v) => v.start],
+    ["kaum", "Startseite, unter 60 Runden", (z, v) => v.start && z.rundenApp < 60],
+    ["weg", "Löschen?", (z, v) => v.stand === "weg"],
+  ];
+  // Die Spalten der Liste: wie sie heissen, und wie herum ein erster Tipp
+  // darauf sortiert.
+  const SP_SPALTEN = [
+    ["name", "Spiel", "+"], ["tier", "Tier", "+"], ["stand", "Stand", "+"], ["start", "Startseite", "-"],
+    ["cup", "Wochencup", "+"], ["seit", "Dazu seit", "-"], ["runden", "Runden", "-"], ["zeit", "Spielzeit", "-"], ["zuletzt", "Zuletzt", "-"],
+  ];
+  const SP_ZAHLEN = ["seit", "runden", "zeit", "zuletzt"];
+  const MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
+
+  // «/» springt in die Suche, Ctrl+Z nimmt zurück, und beim Einstufen gibt es
+  // die Zifferntasten. Ein einziger Zuhörer für die Seite; wer die Tasten
+  // gerade bekommt, sagt baueSpiele.
+  let spieleTasten = null;
+  document.addEventListener("keydown", (ereignis) => spieleTasten?.(ereignis));
+
   function baueSpiele(stand, neuLaden) {
-    const { einteilung } = stand;
-    // Dieselbe Menge wie überall: Was hier angehakt wird, filtert anderswo
-    // gleich mit (passt).
-    const gewaehlt = stand.offen;
-    const bereich = klappBlock("spiele", "Spiele");
-    const zaehle = () => {
-      bereich.zahl.textContent = `${gewaehlt.size} von ${stand.bekannte.length} angehakt · ${zahlWort(stand.alle.length, "Eintrag", "Einträge")}`;
+    const sicht = ansicht.spiele;
+    // Ein gemerkter Wert, den es nicht mehr gibt, zeigte gar nichts.
+    if (!SP_ARTEN.some(([art]) => art === sicht.art)) sicht.art = SP_ANFANG.art;
+    if (!ANSICHTEN.some(([id]) => id === sicht.ansicht)) sicht.ansicht = SP_ANFANG.ansicht;
+    if (!SP_GRUPPEN.some(([id]) => id === sicht.gruppe)) sicht.gruppe = SP_ANFANG.gruppe;
+    if (!/^(name|tier|stand|start|cup|seit|runden|tempo|zeit|spieler|zuletzt)[+-]$/.test(sicht.sort)) sicht.sort = SP_ANFANG.sort;
+
+    const bereich = klappBlock("spiele", "Spiele", "", { beimOeffnen: () => zeichne() });
+    const oeffne = (id) => zeigeSpielFenster(stand, id, neuLaden);
+    // Nur hier hat sich etwas geändert (Suche, Filter, Darstellung): Die
+    // anderen Bereiche bleiben, wie sie sind.
+    const neuZeigen = (was = {}) => {
+      Object.assign(sicht, was);
+      merkeAnsicht();
+      zeichne();
     };
 
-    const meldung = el("p", "adm-meldung");
-    const filter = filterLeiste(stand);
-    // Die Ordnung steht in der Leiste des Filters, gleich neben ihm.
-    const ordnung = el("select", "adm-feld adm-filter-wahl adm-ordnung");
-    ordnung.setAttribute("aria-label", "Spiele ordnen");
-    ORDNUNG.forEach(([art, text]) => {
-      const o = el("option", "", text);
-      o.value = art;
-      ordnung.append(o);
+    // --- Unten: die Meldung und die Leiste für mehrere ------------------------
+    const unten = el("div", "adm-sp-unten");
+    const meldung = el("div", "adm-sp-meldung");
+    meldung.hidden = true;
+    const meldungText = el("span", "adm-sp-meldung-text");
+    meldungText.setAttribute("role", "status");
+    const meldungStand = el("small", "adm-sp-meldung-stand");
+    const meldungZurueck = knopf("Rückgängig", "adm-knopf-text adm-sp-zurueck", () => aendern.rueck());
+    meldung.append(meldungText, meldungStand, meldungZurueck);
+    let meldungUhr = 0;
+    const meldungWeg = (nach) => {
+      clearTimeout(meldungUhr);
+      meldungUhr = setTimeout(() => { meldung.hidden = true; }, nach);
+    };
+    const aendern = spieleAendern(stand, {
+      sage(text, { rueck = false, fehler = false } = {}) {
+        meldung.hidden = false;
+        meldung.classList.toggle("ist-fehler", fehler);
+        meldungText.textContent = text;
+        meldungStand.textContent = fehler ? "" : "wird gespeichert …";
+        meldungZurueck.hidden = !rueck;
+        meldungWeg(fehler ? 15000 : 8000);
+      },
+      gespeichert() {
+        meldungStand.textContent = "gespeichert";
+        meldungWeg(6000);
+      },
     });
-    ordnung.addEventListener("change", () => {
-      ansicht.ordnung = ordnung.value;
-      stand.melde();
+    // Auch das Fenster eines Spiels ändert hierüber.
+    stand.spiele = aendern;
+
+    const gewaehlt = new Set();
+    const sammel = el("div", "adm-sp-sammel");
+    sammel.hidden = true;
+    sammel.setAttribute("role", "group");
+    sammel.setAttribute("aria-label", "Die ausgewählten Spiele ändern");
+    const sammelZahl = el("strong", "adm-sp-sammel-zahl");
+    const fuerAlle = (wort, paare, was) => {
+      const wahl = auswahlFeld("adm-tier-wahl adm-sp-wahl", [["", wort], ...paare], wort);
+      wahl.addEventListener("change", () => {
+        if (!wahl.value) return;
+        const wert = wahl.value;
+        const ids = [...gewaehlt];
+        wahl.value = "";
+        gewaehlt.clear();
+        aendern.setze(ids, was(wert));
+        // Hatten es schon alle, zeichnet sonst niemand.
+        zeichne();
+      });
+      return wahl;
+    };
+    sammel.append(
+      sammelZahl,
+      fuerAlle("Tier setzen", TIER_WAHL(), (w) => ({ tier: Number(w) })),
+      fuerAlle("Stand setzen", STAND_WAHL(), (w) => ({ stand: w })),
+      fuerAlle("Startseite", [["1", "Anhaken"], ["0", "Abwählen"]], (w) => ({ start: w === "1" })),
+      knopf("Auswahl aufheben", "adm-knopf-text", () => { gewaehlt.clear(); zeichne(); }),
+    );
+    const zeigeSammel = () => {
+      sammel.hidden = !gewaehlt.size;
+      sammelZahl.textContent = `${gewaehlt.size} ausgewählt`;
+    };
+    unten.append(sammel, meldung);
+    bereich.block.append(unten);
+
+    // --- Oben: Suche, Darstellung, Ansichten, Filter --------------------------
+    const kopf = el("div", "adm-sp-kopf");
+    const suche = feld("search", "Spiel suchen", "off");
+    suche.classList.add("adm-sp-suche");
+    suche.setAttribute("aria-label", "Spiel suchen");
+    suche.addEventListener("input", () => {
+      // Wer sucht, will ein bestimmtes Spiel – beim Einstufen käme eines
+      // nach dem andern.
+      neuZeigen({ q: suche.value, ...(sicht.art === "stufen" ? { art: "liste" } : {}) });
     });
-    filter.leiste.insertBefore(ordnung, filter.leiste.querySelector(".adm-filter-weg"));
-    const summe = el("p", "adm-klein adm-summe");
-    const gitter = el("div", "adm-tiers");
-    const alleAn = knopf("Alle anhaken", "adm-knopf-klein", () => alleSetzen(true));
-    const alleAus = knopf("Alle abwählen", "adm-knopf-klein", () => alleSetzen(false));
-    const knoepfe = el("div", "adm-kopf-aktionen");
-    knoepfe.append(alleAn, alleAus);
-    // Unter den Tiers: die eigenen Spiele und die zu zweit. Der Haken stellt
-    // sie auf die Startseite (config/miniGames, zweiSpieler), ohne
-    // Bestenliste; ▶ probiert sie aus.
+    suche.addEventListener("keydown", (ereignis) => {
+      if (ereignis.key !== "Enter") return;
+      const erster = gezeigt()[0];
+      if (erster) oeffne(erster.id);
+    });
+    const arten = el("div", "adm-sp-arten");
+    arten.setAttribute("role", "group");
+    arten.setAttribute("aria-label", "Darstellung");
+    SP_ARTEN.forEach(([art, text]) => {
+      const b = knopf(text, "adm-sp-art", () => {
+        gewaehlt.clear();
+        neuZeigen({ art });
+        // Auf diesem Knopf drückte die Leertaste ihn nur noch einmal, statt
+        // ein Spiel zu überspringen.
+        inhalt.querySelector(".adm-sp-stufe-name")?.focus({ preventScroll: true });
+      });
+      b.dataset.art = art;
+      arten.append(b);
+    });
+    kopf.append(suche, arten);
+
+    const ansichtLeiste = el("div", "adm-sp-ansichten");
+    ansichtLeiste.setAttribute("role", "group");
+    ansichtLeiste.setAttribute("aria-label", "Fertige Ansichten");
+    ANSICHTEN.forEach(([id, text]) => {
+      const b = knopf(text, "adm-sp-ansicht", () => neuZeigen({ ansicht: id }));
+      b.dataset.ansicht = id;
+      b.append(el("b", "adm-sp-ansicht-zahl"));
+      ansichtLeiste.append(b);
+    });
+
+    const filter = el("div", "adm-sp-filter");
+    const felder = {};
+    const filterFeld = (was, wort, paare, klasse = "") => {
+      const label = el("label", `adm-sp-filter-feld ${klasse}`.trim());
+      const wahl = auswahlFeld("adm-tier-wahl adm-sp-wahl", paare);
+      wahl.dataset.filter = was;
+      wahl.addEventListener("change", () => {
+        if (was !== "turnier") { neuZeigen({ [was]: wahl.value }); return; }
+        // Das Turnier teilen sich die Spiele mit den Spielern (passt).
+        ansicht.filter.wahl = wahl.value || "alle";
+        stand.melde();
+      });
+      const text = el("span", "", wort);
+      label.append(text, wahl);
+      filter.append(label);
+      felder[was] = { wahl, text, label };
+    };
+    filterFeld("tier", "Tier", [["", "Alle"], ...TIER_WAHL().map(([n, text]) => [n, n ? text : tierName(0)])], "ist-mehr");
+    filterFeld("stand", "Stand", [["", "Alle"], ...STAND_WAHL()], "ist-mehr");
+    filterFeld("start", "Startseite", [["", "Egal"], ["1", "Auf der Startseite"], ["0", "Nicht darauf"]], "ist-mehr");
+    filterFeld("cup", "Wochencup", [["", "Egal"], ["nie", "Noch nie dabei"], ["war", "Schon dabei"], ["plan", "Läuft oder geplant"]], "ist-mehr");
+    filterFeld("turnier", "Turnier", [["", "Egal"]], "ist-mehr");
+    filterFeld("sort", "Sortieren", SP_SORT);
+    filterFeld("gruppe", "Gruppieren", SP_GRUPPEN);
+    // Am Handy stehen zuerst nur Sortieren und Gruppieren da.
+    const mehr = knopf("Mehr Filter", "adm-knopf-still adm-sp-mehr", () => {
+      const offen = filter.classList.toggle("ist-offen");
+      mehr.setAttribute("aria-expanded", String(offen));
+      mehr.textContent = offen ? "Weniger Filter" : "Mehr Filter";
+    });
+    mehr.setAttribute("aria-expanded", "false");
+
+    const summe = el("div", "adm-sp-summe");
+    const summeText = el("p", "adm-summe");
+    summeText.setAttribute("aria-live", "polite");
+    const summeZahl = el("strong", "adm-sp-summe-zahl");
+    const summeRest = el("span", "adm-klein");
+    summeText.append(summeZahl, " ", summeRest);
+    const filterWeg = knopf("Filter aufheben", "adm-knopf-text adm-filter-weg", () => {
+      const turnier = turnierGewaehlt();
+      if (turnier) ansicht.filter.wahl = "alle";
+      neuZeigen({ ...SP_OFFEN });
+      if (turnier) stand.melde();
+    });
+    // In der schmalen Liste fehlt der Kopf mit seinem Kästchen für alle.
+    const alleKnopf = knopf("", "adm-knopf-text adm-sp-alle", () => waehleAlle(!alleGewaehlt()));
+    summe.append(summeText, filterWeg, alleKnopf);
+
+    const inhalt = el("div", "adm-sp-inhalt");
+
+    // Darunter, was keine Bestenliste hat: die eigenen Spiele und die zu
+    // zweit. Der Haken stellt sie auf die Startseite (config/miniGames,
+    // zweiSpieler); ▶ probiert sie aus.
     const zwei = el("div", "adm-zwei");
+    const zweiGruppen = [];
     const ohneListe = (ids, marke, unter) => {
       if (!ids.length) return;
-      const zweiGitter = el("div", "adm-auswahl");
-      ids.forEach((id) => {
-        const { zeile } = zweiZeile(id, stand.zweiOffen.has(id), (an) => {
-          if (an) stand.zweiOffen.add(id);
-          else stand.zweiOffen.delete(id);
-          sichereZwei(() => { if (an) stand.zweiOffen.delete(id); else stand.zweiOffen.add(id); });
-        }, { unter: `${unter} · ohne Bestenliste`, hakenTitel: "Auf der Startseite" });
-        zweiGitter.append(zeile);
+      const titelZeile = zweiTitel(ids.length, marke);
+      const gitter = el("div", "adm-auswahl");
+      const zeilen = ids.map((id) => {
+        const { zeile, box } = zweiZeile(id, stand.zweiOffen.has(id), (an) => aendern.setze([id], { start: an }),
+          { unter: `${unter} · ohne Bestenliste`, hakenTitel: "Auf der Startseite" });
+        gitter.append(zeile);
+        return { id, zeile, box };
       });
-      zwei.append(zweiTitel(ids.length, marke), zweiGitter);
+      zwei.append(titelZeile, gitter);
+      zweiGruppen.push({ titelZeile, gitter, zeilen });
     };
     ohneListe(eigeneSpiele(), "Eigene Spiele", "selbst erfunden");
     ohneListe(zweiSpieler(), "2 Spieler", "zu zweit");
     ohneListe(vierSpieler(), "4 Spieler", "zu viert an zwei Tablets");
-    // Die Meldung beim Speichern steht gleich über den Feldern, wo getippt wurde.
-    bereich.inhalt.append(filter.leiste, summe, meldung, gitter, knoepfe, zwei);
-
-    // Geht das Speichern schief, springt der Haken zurück (zurueck) – ohne
-    // dass die Meldung verschwindet: Sonst sähe es aus, als hätte der Klick
-    // einfach nichts getan.
-    async function sichern(zurueck) {
-      meldung.textContent = "Wird gespeichert...";
-      meldung.className = "adm-meldung";
-      try {
-        await cloud().setzeOffeneSpiele([...gewaehlt]);
-        meldung.textContent = "Gespeichert.";
-        meldung.className = "adm-meldung ist-gut";
-      } catch (fehler) {
-        zurueck();
-        meldung.textContent = `Nicht gespeichert: ${fehlerText(fehler)}`;
-        meldung.className = "adm-meldung ist-fehler";
-      }
-      stand.melde();
-    }
-
-    // Ein Spiel zu zweit auf die Startseite – oder wieder weg. Geht es nicht,
-    // springt der Haken zurück.
-    async function sichereZwei(zurueck) {
-      meldung.textContent = "Wird gespeichert...";
-      meldung.className = "adm-meldung";
-      try {
-        await cloud().setzeZweiSpieler([...stand.zweiOffen], [...gewaehlt]);
-        meldung.textContent = "Gespeichert.";
-        meldung.className = "adm-meldung ist-gut";
-      } catch (fehler) {
-        zurueck();
-        zwei.querySelectorAll("input[data-rolle='zwei']").forEach((box) => {
-          box.checked = stand.zweiOffen.has(box.value);
-          box.closest(".adm-zwei-wahl")?.classList.toggle("ist-an", box.checked);
+    // Sie folgen der Suche. Ein anderer Filter meint Spiele mit Bestenliste.
+    function zeigeZwei() {
+      const q = platt(sicht.q.trim());
+      const ohneFilter = !andererFilter() && (sicht.art === "liste" || sicht.art === "bilder");
+      let da = 0;
+      zweiGruppen.forEach(({ titelZeile, gitter, zeilen }) => {
+        let hier = 0;
+        zeilen.forEach(({ id, zeile, box }) => {
+          box.checked = stand.zweiOffen.has(id);
+          zeile.classList.toggle("ist-an", box.checked);
+          zeile.hidden = Boolean(q) && !platt(`${titel(id)} ${id}`).includes(q);
+          if (!zeile.hidden) hier += 1;
         });
-        meldung.textContent = `Nicht gespeichert: ${fehlerText(fehler)}`;
-        meldung.className = "adm-meldung ist-fehler";
-      }
-    }
-
-    // Ein anderes Tier: Das Spiel wandert gleich in seine Gruppe, und die
-    // Einteilung ist gespeichert – auch für das nächste Turnier hier.
-    async function sichereTiers(zurueck) {
-      meldung.textContent = "Wird gespeichert...";
-      meldung.className = "adm-meldung";
-      try {
-        await cloud().setzeTiers(einteilung, [...gewaehlt]);
-        meldung.textContent = "Tiers gespeichert.";
-        meldung.className = "adm-meldung ist-gut";
-      } catch (fehler) {
-        zurueck();
-        meldung.textContent = `Nicht gespeichert: ${fehlerText(fehler)}`;
-        meldung.className = "adm-meldung ist-fehler";
-      }
-      stand.melde();
-    }
-
-    // Alle gezeigten Spiele an oder ab – mit einem Mal gespeichert, nicht
-    // Haken für Haken.
-    let gezeigt = [];
-    function alleSetzen(an) {
-      const welche = gezeigt.filter((z) => z.bekannt && gewaehlt.has(z.id) !== an).map((z) => z.id);
-      if (!welche.length) return;
-      welche.forEach((id) => (an ? gewaehlt.add(id) : gewaehlt.delete(id)));
-      stand.melde();
-      sichern(() => welche.forEach((id) => (an ? gewaehlt.delete(id) : gewaehlt.add(id))));
-    }
-
-    function feldFuer(z) {
-      if (!z.bekannt) {
-        // Ein Spiel, das es nicht mehr gibt: nur das Fenster, zum Aufräumen.
-        const zeile = el("div", "adm-wahl ist-verwaist");
-        zeile.dataset.spiel = z.id;
-        const feld = el("button", "adm-wahl-feld");
-        feld.type = "button";
-        feld.dataset.rolle = "feld";
-        feld.append(el("span", "adm-wahl-name", `${z.id} (kein Spiel mehr)`), el("span", "adm-wahl-zahl", spielZeile(z)));
-        feld.addEventListener("click", () => zeigeSpielFenster(stand, z.id, neuLaden));
-        zeile.append(feld);
-        return zeile;
-      }
-      const wahl = tierWahl(z.id, z.tier, (neu) => {
-        const vorher = einteilung[z.id];
-        einteilung[z.id] = neu;
-        stand.melde();
-        sichereTiers(() => { einteilung[z.id] = vorher; });
+        titelZeile.hidden = !hier;
+        titelZeile.lastChild.textContent = zweiZahlText(hier);
+        gitter.hidden = !hier;
+        da += hier;
       });
-      const { zeile } = wahlZeile(z.id, gewaehlt.has(z.id), (an) => {
-        if (an) gewaehlt.add(z.id);
-        else gewaehlt.delete(z.id);
-        sichern(() => { if (an) gewaehlt.delete(z.id); else gewaehlt.add(z.id); });
-      }, wahl, { beiFeld: () => zeigeSpielFenster(stand, z.id, neuLaden), unter: spielZeile(z) });
-      return zeile;
+      zwei.hidden = !ohneFilter || !da;
     }
 
-    function gruppe(zahlen) {
-      const g = el("div", "adm-auswahl");
-      zahlen.forEach((z) => g.append(feldFuer(z)));
-      return g;
+    bereich.inhalt.append(kopf, ansichtLeiste, filter, mehr, summe, inhalt, zwei);
+
+    // --- Die Zahlen -----------------------------------------------------------
+    // Einmal für alle Spiele gerechnet und behalten, bis sich etwas ändert
+    // (stand.melde): Beim Tippen in der Suche ändern sie sich nicht.
+    let zahlen = null;      // alle, je Spiel: spielZahlen und was daraus folgt
+    let wochen = new Map(); // Spiel → Wochen im Wochencup (cupVon)
+    const cup = (id) => wochen.get(id) || [];
+    function rechne() {
+      if (zahlen) return;
+      wochen = cupVon(stand);
+      const sortiere = (eintraege) => {
+        const jeSpiel = new Map();
+        eintraege.forEach((e) => { if (jeSpiel.has(e.game)) jeSpiel.get(e.game).push(e); else jeSpiel.set(e.game, [e]); });
+        return jeSpiel;
+      };
+      const app = sortiere(stand.alle);
+      const hier = turnierGewaehlt() ? sortiere(imTurnierEintraege(stand, { zeit: false })) : app;
+      zahlen = alleSpiele(stand).map((id) => {
+        const z = spielZahlen(stand, id, hier.get(id) || []);
+        const tage = seitTage(id);
+        return {
+          ...z,
+          name: z.bekannt ? titel(id) : id,
+          tage,
+          rundenApp: hier === app ? z.runden : rundenVon(app.get(id) || []),
+          tempo: z.runden / (Number.isFinite(tage) ? tage + 1 : 1e9),
+        };
+      });
+    }
+    const bekannte = () => zahlen.filter((z) => z.bekannt);
+
+    // --- Filtern und Sortieren ------------------------------------------------
+    const gesucht = (z, notiz) => {
+      const q = platt(sicht.q.trim());
+      return !q || platt(`${z.name} ${z.id} ${notiz}`).includes(q);
+    };
+    const andererFilter = () => sicht.ansicht !== "alle" || Boolean(sicht.tier || sicht.stand || sicht.start || sicht.cup) || turnierGewaehlt();
+    function passtHier(z) {
+      const v = aendern.von(z.id);
+      const c = cup(z.id);
+      if (!gesucht(z, v.notiz)) return false;
+      if (!ANSICHTEN.find(([id]) => id === sicht.ansicht)[2](z, v, c)) return false;
+      if (sicht.tier && v.tier !== Number(sicht.tier)) return false;
+      if (sicht.stand && v.stand !== sicht.stand) return false;
+      if (sicht.start && v.start !== (sicht.start === "1")) return false;
+      if (sicht.cup === "nie" && c.length) return false;
+      if (sicht.cup === "war" && !c.some((w) => w.lage === "war")) return false;
+      if (sicht.cup === "plan" && !c.some((w) => w.lage !== "war")) return false;
+      if (turnierGewaehlt() && !turnierImFilter(stand)?.spiele.includes(z.id)) return false;
+      return true;
+    }
+    const WERT = {
+      name: (z) => z.name,
+      tier: (z) => tierRang(aendern.von(z.id).tier),
+      stand: (z) => STAND_LISTE().indexOf(aendern.von(z.id).stand),
+      start: (z) => Number(aendern.von(z.id).start),
+      cup: (z) => cup(z.id)[0]?.startMs ?? 9e15,
+      seit: (z) => seitVon(z.id),
+      runden: (z) => z.runden,
+      tempo: (z) => z.tempo,
+      zeit: (z) => z.zeit,
+      spieler: (z) => z.spieler,
+      zuletzt: (z) => z.zuletzt || 0,
+    };
+    function gezeigt() {
+      rechne();
+      const richtung = sicht.sort.endsWith("-") ? -1 : 1;
+      const wert = WERT[sicht.sort.slice(0, -1)];
+      return bekannte().filter(passtHier)
+        .map((z) => [wert(z), z])
+        .sort(([a, x], [b, y]) => richtung * (typeof a === "string" ? a.localeCompare(b, "de") : a - b) || x.name.localeCompare(y.name, "de"))
+        .map(([, z]) => z);
     }
 
-    const ordne = {
-      name: (a, b) => (a.bekannt ? titel(a.id) : a.id).localeCompare(b.bekannt ? titel(b.id) : b.id, "de"),
-      spieler: (a, b) => b.spieler - a.spieler,
-      runden: (a, b) => b.runden - a.runden,
-      zeit: (a, b) => b.zeit - a.zeit,
-      zuletzt: (a, b) => b.zuletzt - a.zuletzt,
+    // --- Gruppen --------------------------------------------------------------
+    // Gruppiert nach Stand, Tier, Monat oder der ersten Woche im Wochencup;
+    // jede lässt sich zuklappen.
+    function gruppen(liste) {
+      const art = sicht.gruppe;
+      const wohin = {
+        stand: (z) => aendern.von(z.id).stand,
+        tier: (z) => aendern.von(z.id).tier,
+        seit: (z) => seitVon(z.id).slice(0, 7),
+        cup: (z) => cup(z.id)[0]?.startMs ?? 9e15,
+      }[art];
+      const faecher = new Map();
+      liste.forEach((z) => {
+        const k = wohin(z);
+        if (faecher.has(k)) faecher.get(k).push(z);
+        else faecher.set(k, [z]);
+      });
+      const reihe = {
+        stand: STAND_LISTE, tier: TIER_LISTE,
+        seit: () => [...faecher.keys()].sort().reverse(),
+        cup: () => [...faecher.keys()].sort((a, b) => a - b),
+      }[art]();
+      const name = {
+        stand: standName, tier: tierName,
+        seit: (k) => (k ? `${MONATE[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}` : "Ohne Datum"),
+        cup: (k, drin) => (k === 9e15 ? "Noch nie im Wochencup" : cupText(cup(drin[0].id).slice(0, 1))),
+      }[art];
+      return reihe.filter((k) => faecher.has(k))
+        .map((k) => ({ key: `${art}:${k}`, name: name(k, faecher.get(k)), liste: faecher.get(k) }));
+    }
+    const gruppenKoepfe = new Map();
+    function gruppenKopf(g) {
+      let b = gruppenKoepfe.get(g.key);
+      if (!b) {
+        b = knopf("", "adm-sp-gruppe", () => neuZeigen({ zu: sicht.zu.includes(g.key) ? sicht.zu.filter((k) => k !== g.key) : [...sicht.zu, g.key] }));
+        b.append(el("span", "adm-sp-gruppe-name"), el("span", "adm-sp-gruppe-zahl"));
+        gruppenKoepfe.set(g.key, b);
+      }
+      b.firstChild.textContent = g.name;
+      b.lastChild.textContent = String(g.liste.length);
+      b.setAttribute("aria-expanded", String(!sicht.zu.includes(g.key)));
+      return b;
+    }
+
+    // --- Bausteine ------------------------------------------------------------
+    const bild = (id, art = "klein") => {
+      const img = el("img", "adm-sp-bild");
+      img.alt = "";
+      img.loading = "lazy";
+      img.decoding = "async";
+      img.src = mini()?.bildPfad?.(id, art) || "";
+      return img;
+    };
+    const rundenText = (z) => `${zahlText(z.runden)} ${z.runden === 1 ? "Runde" : "Runden"}`;
+    const cupHier = (id) => (stand.turniereGeladen ? cupText(cup(id)) : "");
+
+    // Jede Zeile, jedes Bild und jede Karte entsteht einmal und wird danach
+    // nur nachgeführt: Beim Tippen in der Suche und nach jeder Änderung stehen
+    // sonst hunderte Auswahlen neu da – und der Fokus wäre weg.
+    const behalten = (baue) => {
+      const fertig = new Map();
+      return (z) => {
+        if (!fertig.has(z.id)) fertig.set(z.id, baue(z.id));
+        const { knoten, stelle } = fertig.get(z.id);
+        stelle(z, aendern.von(z.id));
+        return knoten;
+      };
     };
 
-    function zeichne() {
-      // Wer gerade im Feld war (Kästchen, Tier, ▶), bleibt dort – auch wenn
-      // das Feld neu gezeichnet wird.
-      const aktiv = gitter.contains(document.activeElement) ? document.activeElement : null;
-      const fokus = aktiv ? { spiel: aktiv.closest("[data-spiel]")?.dataset.spiel, rolle: aktiv.dataset.rolle } : null;
+    // --- Liste ----------------------------------------------------------------
+    const zeileVon = behalten((id) => {
+      const name = titel(id);
+      const tr = el("tr", "adm-sp-zeile");
+      tr.dataset.spiel = id;
+      const zelle = (klasse, ...kinder) => {
+        const td = el("td", klasse);
+        td.append(...kinder);
+        tr.append(td);
+        return td;
+      };
+      const haken = (rolle, wort, beiWechsel) => {
+        const box = el("input");
+        box.type = "checkbox";
+        box.value = id;
+        box.dataset.rolle = rolle;
+        box.setAttribute("aria-label", wort);
+        box.addEventListener("change", () => beiWechsel(box.checked));
+        return box;
+      };
+      const wahl = haken("wahl", `${name} auswählen`, (an) => {
+        if (an) gewaehlt.add(id);
+        else gewaehlt.delete(id);
+        tr.classList.toggle("ist-gewaehlt", an);
+        zeigeSammel();
+        zeigeAlle();
+      });
+      const feldKnopf = el("button", "adm-sp-spiel");
+      feldKnopf.type = "button";
+      feldKnopf.dataset.rolle = "feld";
+      feldKnopf.title = `Zahlen und Bestenliste von ${name}`;
+      feldKnopf.addEventListener("click", () => oeffne(id));
+      const texte = el("span", "adm-sp-texte");
+      const notiz = el("small", "adm-sp-notiz");
+      const fakten = el("small", "adm-sp-fakten");
+      texte.append(el("strong", "adm-sp-name", name), notiz, fakten);
+      feldKnopf.append(bild(id), texte);
+      const tier = auswahlFeld("adm-tier-wahl adm-sp-tier", TIER_WAHL(), `Tier von ${name}`);
+      tier.dataset.rolle = "tier";
+      tier.addEventListener("change", () => aendern.setze([id], { tier: Number(tier.value) }));
+      const standFeld = auswahlFeld("adm-tier-wahl adm-sp-stand", STAND_WAHL(), `Stand von ${name}`);
+      standFeld.dataset.rolle = "stand";
+      standFeld.addEventListener("change", () => aendern.setze([id], { stand: standFeld.value }));
+      const start = haken("haken", `${name} auf der Startseite`, (an) => aendern.setze([id], { start: an }));
+      const spielen = spielenKnopf(id);
+      spielen.dataset.rolle = "spielen";
+      zelle("adm-sp-zelle-wahl", wahl);
+      zelle("adm-sp-zelle-name", feldKnopf);
+      zelle("adm-sp-zelle-tier", tier);
+      zelle("adm-sp-zelle-stand", standFeld);
+      zelle("adm-sp-weit", start);
+      const cupZelle = zelle("adm-sp-weit adm-sp-cup");
+      zelle("adm-sp-weit zahl", seitText(id));
+      const runden = zelle("adm-sp-weit zahl");
+      const zeit = zelle("adm-sp-weit zahl");
+      const zuletzt = zelle("adm-sp-weit zahl");
+      zelle("adm-sp-zelle-spielen", spielen);
+      return {
+        knoten: tr,
+        stelle(z, v) {
+          wahl.checked = gewaehlt.has(id);
+          tr.classList.toggle("ist-gewaehlt", wahl.checked);
+          notiz.textContent = v.notiz;
+          const wann = cupHier(id);
+          fakten.textContent = [rundenText(z), `seit ${seitText(id)}`, wann].filter(Boolean).join(" · ");
+          tier.value = String(v.tier);
+          tier.classList.toggle("ist-ohne", !v.tier);
+          standFeld.value = v.stand;
+          standFeld.dataset.stand = v.stand;
+          start.checked = v.start;
+          cupZelle.textContent = stand.turniereGeladen ? wann || "nie" : "…";
+          cupZelle.classList.toggle("ist-nie", !wann);
+          runden.textContent = zahlText(z.runden);
+          zeit.textContent = dauerText(z.zeit);
+          zuletzt.textContent = zuletztText(z.zuletzt);
+        },
+      };
+    });
 
-      const alle = alleSpiele(stand);
-      gezeigt = alle.filter((spiel) => passt(stand, spiel)).map((spiel) => spielZahlen(stand, spiel));
-      ordnung.value = ansicht.ordnung;
-      zaehle();
-      const gefiltert = istGefiltert();
-      alleAn.textContent = gefiltert ? "Alle gezeigten anhaken" : "Alle anhaken";
-      alleAus.textContent = gefiltert ? "Alle gezeigten abwählen" : "Alle abwählen";
-      const eintraege = gezeigt.reduce((n, z) => n + z.eintraege.length, 0);
-      const turnier = turnierImFilter(stand);
-      const imTurnier = turnier ? ` im Turnier «${turnier.name}»` : "";
-      summe.textContent = turnierGewaehlt() && stand.turnierFilter.laedt
-        ? `${gezeigt.length} von ${zahlWort(alle.length, "Spiel", "Spielen")} · Das Turnier wird geladen …`
-        : `${gezeigt.length} von ${zahlWort(alle.length, "Spiel", "Spielen")} · ${zahlWort(eintraege, "Eintrag", "Einträge")} · ${zahlWort(gezeigt.reduce((n, z) => n + z.runden, 0), "Runde", "Runden")} · ${dauerText(gezeigt.reduce((n, z) => n + z.zeit, 0))} gespielt${imTurnier}`;
-
-      gitter.replaceChildren();
-      if (!gezeigt.length) {
-        gitter.append(el("p", "adm-hinweis", "Kein Spiel passt zum Filter."));
-      } else if (ansicht.ordnung === "tier") {
-        // Nach Tier gruppiert. Leere Tiers stehen nur ohne Filter da – mit
-        // einem sagten sie nur, dass der Filter dort nichts fand.
-        const nachId = new Map(gezeigt.map((z) => [z.id, z]));
-        nachTier(einteilung).forEach((ids, n) => {
-          const drin = ids.map((id) => nachId.get(id)).filter(Boolean);
-          if (!drin.length && gefiltert) return;
-          gitter.append(tierTitel(n, drin.length));
-          if (drin.length) gitter.append(gruppe(drin));
-          else gitter.append(el("p", "adm-klein adm-tier-leer", "Noch kein Spiel in diesem Tier."));
+    const tabelle = el("table", "adm-sp-tabelle");
+    const tabellenKopf = el("thead");
+    const alleBox = el("input");
+    alleBox.type = "checkbox";
+    alleBox.setAttribute("aria-label", "Alle gezeigten auswählen");
+    alleBox.addEventListener("change", () => waehleAlle(alleBox.checked));
+    const kopfZellen = {};
+    {
+      const zeile = el("tr");
+      const erste = el("th", "adm-sp-zelle-wahl");
+      erste.append(alleBox);
+      zeile.append(erste);
+      SP_SPALTEN.forEach(([key, text, erstes]) => {
+        const th = el("th", SP_ZAHLEN.includes(key) ? "zahl" : "");
+        th.scope = "col";
+        const b = el("button", "adm-sp-sortier", text);
+        b.type = "button";
+        b.dataset.sort = key;
+        b.addEventListener("click", () => {
+          const jetzt = sicht.sort.slice(0, -1) === key;
+          neuZeigen({ sort: `${key}${jetzt ? (sicht.sort.endsWith("-") ? "+" : "-") : erstes}` });
         });
-        const verwaist = gezeigt.filter((z) => !z.bekannt);
-        if (verwaist.length) {
-          const kopf = el("h3", "adm-tier-titel");
-          kopf.append(el("span", "adm-tier-marke", "Kein Spiel mehr"), el("span", "adm-tier-zahl", zahlWort(verwaist.length, "Bestenliste", "Bestenlisten")));
-          gitter.append(kopf, gruppe(verwaist));
-        }
-      } else {
-        gitter.append(gruppe(gezeigt.slice().sort(ordne[ansicht.ordnung] || (() => 0))));
-      }
-
-      if (fokus?.spiel) {
-        const zeile = [...gitter.querySelectorAll("[data-spiel]")].find((z) => z.dataset.spiel === fokus.spiel);
-        zeile?.querySelector(`[data-rolle="${fokus.rolle || "feld"}"]`)?.focus({ preventScroll: true });
-      }
+        th.append(b);
+        kopfZellen[key] = th;
+        zeile.append(th);
+      });
+      const letzte = el("th", "adm-sp-zelle-spielen");
+      zeile.append(letzte);
+      tabellenKopf.append(zeile);
     }
-    stand.hoerer.add(zeichne);
+
+    // Was in der Liste gerade steht – ohne die zugeklappten Gruppen.
+    let inListe = [];
+    const alleGewaehlt = () => inListe.length > 0 && inListe.every((id) => gewaehlt.has(id));
+    function waehleAlle(an) {
+      inListe.forEach((id) => (an ? gewaehlt.add(id) : gewaehlt.delete(id)));
+      zeichne();
+    }
+    function zeigeAlle() {
+      alleBox.checked = alleGewaehlt();
+      alleBox.indeterminate = !alleBox.checked && inListe.some((id) => gewaehlt.has(id));
+      alleKnopf.hidden = sicht.art !== "liste" || inListe.length < 2;
+      alleKnopf.textContent = alleBox.checked ? "Keines auswählen" : `Alle ${inListe.length} auswählen`;
+    }
+
+    function listeMalen(liste) {
+      Object.entries(kopfZellen).forEach(([key, th]) => {
+        if (sicht.sort.slice(0, -1) === key) th.setAttribute("aria-sort", sicht.sort.endsWith("-") ? "descending" : "ascending");
+        else th.removeAttribute("aria-sort");
+      });
+      const teile = (sicht.gruppe ? gruppen(liste) : [{ key: "", liste }]).map((g) => {
+        const koerper = el("tbody");
+        if (g.key) {
+          const zeile = el("tr", "adm-sp-gruppe-zeile");
+          const th = el("th");
+          th.colSpan = SP_SPALTEN.length + 2;
+          th.scope = "rowgroup";
+          th.append(gruppenKopf(g));
+          zeile.append(th);
+          koerper.append(zeile);
+        }
+        if (!sicht.zu.includes(g.key)) {
+          koerper.append(...g.liste.map(zeileVon));
+          inListe.push(...g.liste.map((z) => z.id));
+        }
+        return koerper;
+      });
+      tabelle.replaceChildren(tabellenKopf, ...teile);
+      return [tabelle];
+    }
+
+    // --- Bilder ---------------------------------------------------------------
+    const kachelVon = behalten((id) => {
+      const b = el("button", "adm-sp-kachel");
+      b.type = "button";
+      b.dataset.spiel = id;
+      b.addEventListener("click", () => oeffne(id));
+      const lage = el("small", "adm-sp-punkt");
+      const rest = el("small", "adm-sp-kachel-rest");
+      b.append(bild(id), el("strong", "adm-sp-name", titel(id)), lage, rest);
+      return {
+        knoten: b,
+        stelle(z, v) {
+          lage.dataset.stand = v.stand;
+          lage.textContent = `${standName(v.stand)} · ${v.tier ? tierName(v.tier) : "ohne Tier"}`;
+          rest.textContent = `${rundenText(z)} · ${seitText(id)}`;
+        },
+      };
+    });
+    function bilderMalen(liste) {
+      const gitter = (drin) => {
+        const g = el("div", "adm-sp-bilder");
+        g.append(...drin.map(kachelVon));
+        return g;
+      };
+      if (!sicht.gruppe) return [gitter(liste)];
+      return gruppen(liste).flatMap((g) => (sicht.zu.includes(g.key) ? [gruppenKopf(g)] : [gruppenKopf(g), gitter(g.liste)]));
+    }
+
+    // --- Tafel ----------------------------------------------------------------
+    // Am Computer wird gezogen; am Handy geht ein Tipp auf die Karte zum
+    // Fenster, und dort lässt sich dasselbe einstellen.
+    let gezogen = "";
+    const karteVon = behalten((id) => {
+      // Kein <button>: Firefox lässt Knöpfe nicht ziehen.
+      const k = el("div", "adm-sp-karte");
+      k.setAttribute("role", "button");
+      k.tabIndex = 0;
+      k.draggable = true;
+      k.dataset.spiel = id;
+      k.addEventListener("click", () => oeffne(id));
+      k.addEventListener("keydown", (ereignis) => {
+        if (ereignis.key !== "Enter" && ereignis.key !== " ") return;
+        ereignis.preventDefault();
+        oeffne(id);
+      });
+      k.addEventListener("dragstart", (ereignis) => {
+        gezogen = id;
+        ereignis.dataTransfer.setData("text/plain", titel(id));
+        ereignis.dataTransfer.effectAllowed = "move";
+      });
+      k.addEventListener("dragend", () => { gezogen = ""; });
+      const unter = el("small", "adm-sp-karte-unter");
+      const texte = el("span", "adm-sp-texte");
+      texte.append(el("strong", "adm-sp-name", titel(id)), unter);
+      const img = bild(id);
+      img.draggable = false;
+      k.append(img, texte);
+      return {
+        knoten: k,
+        stelle(z, v) {
+          unter.textContent = v.notiz || (sicht.gruppe === "tier" ? standName(v.stand) : tierName(v.tier));
+          unter.classList.toggle("ist-notiz", Boolean(v.notiz));
+        },
+      };
+    });
+    const tafeln = {};
+    function tafelVon(nach) {
+      if (tafeln[nach]) return tafeln[nach];
+      const tafel = el("div", "adm-sp-tafel");
+      tafel.tabIndex = 0;
+      tafel.setAttribute("role", "group");
+      tafel.setAttribute("aria-label", nach === "tier" ? "Je Tier eine Spalte" : "Je Stand eine Spalte");
+      // «Ohne Tier» zuerst: Von dort wird eingeteilt.
+      const spalten = (nach === "tier" ? [0, ...TIER_LISTE().filter(Boolean)].map((n) => [n, tierName(n)]) : STAND_WAHL()).map(([wert, text]) => {
+        const spalte = el("section", "adm-sp-spalte");
+        spalte.dataset.wert = String(wert);
+        const kopfZeile = el("h3", "adm-sp-spalte-kopf");
+        const name = el("span", nach === "stand" ? "adm-sp-punkt" : "", text);
+        if (nach === "stand") name.dataset.stand = wert;
+        const zahl = el("span", "adm-sp-spalte-zahl");
+        kopfZeile.append(name, zahl);
+        const liste = el("div", "adm-sp-spalte-liste");
+        spalte.append(kopfZeile, liste);
+        const ziel = (an) => spalte.classList.toggle("ist-ziel", an);
+        spalte.addEventListener("dragover", (ereignis) => {
+          if (!gezogen) return;
+          ereignis.preventDefault();
+          ziel(true);
+        });
+        spalte.addEventListener("dragleave", (ereignis) => { if (!spalte.contains(ereignis.relatedTarget)) ziel(false); });
+        spalte.addEventListener("drop", (ereignis) => {
+          ziel(false);
+          if (!gezogen) return;
+          ereignis.preventDefault();
+          const id = gezogen;
+          gezogen = "";
+          aendern.setze([id], { [nach]: wert });
+        });
+        tafel.append(spalte);
+        return { wert, zahl, liste };
+      });
+      const hinweis = el("p", "adm-klein", "Am Computer eine Karte in eine andere Spalte ziehen, am Handy antippen. Mit «Spalten: Nach Tier» stehen die Tiers nebeneinander.");
+      tafeln[nach] = { tafel, spalten, hinweis };
+      return tafeln[nach];
+    }
+    function tafelMalen(liste) {
+      const nach = sicht.gruppe === "tier" ? "tier" : "stand";
+      const { tafel, spalten, hinweis } = tafelVon(nach);
+      // Wer eine Karte weit unten verschiebt, will danach nicht wieder oben
+      // stehen.
+      const quer = tafel.scrollLeft;
+      const hoehen = spalten.map((s) => s.liste.scrollTop);
+      spalten.forEach((s) => {
+        const drin = liste.filter((z) => aendern.von(z.id)[nach] === s.wert);
+        s.zahl.textContent = String(drin.length);
+        s.liste.replaceChildren(...drin.map(karteVon));
+      });
+      return {
+        knoten: [tafel, hinweis],
+        danach() {
+          tafel.scrollLeft = quer;
+          spalten.forEach((s, i) => { s.liste.scrollTop = hoehen[i]; });
+        },
+      };
+    }
+
+    // --- Einstufen ------------------------------------------------------------
+    // Ein fertiges Spiel nach dem andern, das noch kein Tier hat. Was
+    // übersprungen ist, kommt nach «Übersprungene zeigen» wieder; was hier
+    // schon ein Tier bekam, füllt den Balken.
+    const uebersprungen = new Set();
+    const eingestuft = new Set();
+    let anDerReihe = "";
+    const stufe = (tier) => { eingestuft.add(anDerReihe); aendern.setze([anDerReihe], { tier }); };
+    const ueberspringe = () => { uebersprungen.add(anDerReihe); zeichne(); };
+    function stufenMalen(liste) {
+      const ohne = liste.filter((z) => { const v = aendern.von(z.id); return v.stand === "fertig" && !v.tier; });
+      const reihe = ohne.filter((z) => !uebersprungen.has(z.id));
+      const fertig = [...eingestuft].filter((id) => aendern.von(id).tier).length;
+      const z = reihe[0];
+      anDerReihe = z?.id || "";
+      if (!z) {
+        const leer = el("p", "adm-hinweis", ohne.length
+          ? `Durch. ${ohne.length === 1 ? "Ein übersprungenes Spiel hat" : `${ohne.length} übersprungene Spiele haben`} noch kein Tier.`
+          : "In dieser Auswahl haben alle fertigen Spiele ein Tier.");
+        return ohne.length ? [leer, knopf("Übersprungene zeigen", "adm-knopf-hell", () => { uebersprungen.clear(); zeichne(); })] : [leer];
+      }
+      const box = el("div", "adm-sp-stufe");
+      box.dataset.spiel = z.id;
+      const text = el("div", "adm-sp-stufe-text");
+      const balken = el("div", "adm-sp-balken");
+      const fuellung = el("i");
+      fuellung.style.width = `${Math.round((fertig / (fertig + ohne.length)) * 100)}%`;
+      balken.append(fuellung);
+      const name = el("h3", "adm-sp-stufe-name", z.name);
+      name.tabIndex = -1;
+      const wann = cupHier(z.id);
+      const noten = el("div", "adm-sp-noten");
+      noten.setAttribute("role", "group");
+      noten.setAttribute("aria-label", "Wie gut ist es?");
+      TIER_LISTE().filter(Boolean).forEach((n) => {
+        const b = knopf(n === 8 ? "Top" : String(n), "adm-sp-note", () => stufe(n));
+        b.dataset.tier = String(n);
+        b.setAttribute("aria-label", tierName(n));
+        noten.append(b);
+      });
+      const knoepfe = el("div", "adm-kopf-aktionen");
+      knoepfe.append(
+        knopf("▶ Spielen", "adm-knopf-still", () => zeigeSpiel(z.id)),
+        knopf("Überspringen", "adm-knopf-still", ueberspringe),
+        knopf("Muss überarbeitet werden", "adm-knopf-still", () => aendern.setze([z.id], { stand: "arbeit" })),
+      );
+      text.append(
+        balken,
+        el("p", "adm-klein", `Noch ${zahlWort(ohne.length, "fertiges Spiel", "fertige Spiele")} ohne Tier`),
+        name,
+        el("p", "adm-sp-stufe-zahlen", `${rundenText(z)}, ${dauerText(z.zeit)} gespielt, zuletzt ${zuletztText(z.zuletzt)}. Dabei seit ${seitText(z.id)}${wann ? `, Wochencup ${wann}` : ""}.`),
+        noten,
+        knoepfe,
+        el("p", "adm-klein", "Mit der Tastatur: T für Top, 1 bis 5, Leertaste überspringt."),
+      );
+      box.append(bild(z.id, "quer"), text);
+      // Das nächste Bild schon holen: Es soll gleich dastehen.
+      if (reihe[1]) new Image().src = mini()?.bildPfad?.(reihe[1].id, "quer") || "";
+      return [box];
+    }
+
+    // --- Was es nicht mehr gibt -----------------------------------------------
+    // Von einem gelöschten Spiel bleibt die Bestenliste: nur das Fenster, zum
+    // Aufräumen.
+    function verwaiste() {
+      if (andererFilter() || (sicht.art !== "liste" && sicht.art !== "bilder")) return [];
+      const liste = zahlen.filter((z) => !z.bekannt && gesucht(z, ""));
+      if (!liste.length) return [];
+      const titelZeile = el("h3", "adm-tier-titel");
+      titelZeile.append(el("span", "adm-tier-marke", "Kein Spiel mehr"), el("span", "adm-tier-zahl", zahlWort(liste.length, "Bestenliste", "Bestenlisten")));
+      const gitter = el("div", "adm-auswahl");
+      liste.forEach((z) => {
+        const zeile = el("div", "adm-wahl ist-verwaist");
+        zeile.dataset.spiel = z.id;
+        const b = el("button", "adm-wahl-feld");
+        b.type = "button";
+        b.dataset.rolle = "feld";
+        b.append(el("span", "adm-wahl-name", `${z.id} (kein Spiel mehr)`), el("span", "adm-wahl-zahl", `${zahlWort(z.spieler, "Spieler", "Spieler")} · ${rundenText(z)}`));
+        b.addEventListener("click", () => oeffne(z.id));
+        zeile.append(b);
+        gitter.append(zeile);
+      });
+      return [titelZeile, gitter];
+    }
+
+    // --- Zeichnen -------------------------------------------------------------
+    // Die Turniere im Filter, das neueste zuerst. Nur neu, wenn sich die Liste
+    // geändert hat: Eine offene Auswahl ginge sonst zu.
+    let turnierListe = "";
+    function stelleTurniere() {
+      const paare = [["", "Egal"], ...stand.turniere.slice().sort((a, b) => b.startMs - a.startMs).map((t) => [`t:${t.id}`, t.name])];
+      // Ein gemerktes Turnier, solange die Turniere noch laden – und keines
+      // mehr, wenn es das Turnier nicht mehr gibt.
+      if (turnierGewaehlt() && !paare.some(([wert]) => wert === ansicht.filter.wahl)) {
+        if (stand.turniereGeladen) ansicht.filter.wahl = "alle";
+        else paare.push([ansicht.filter.wahl, "Turnier..."]);
+      }
+      const jetzt = JSON.stringify(paare);
+      if (jetzt !== turnierListe) {
+        turnierListe = jetzt;
+        felder.turnier.wahl.replaceChildren(...auswahlFeld("", paare).children);
+      }
+      felder.turnier.wahl.value = turnierGewaehlt() ? ansicht.filter.wahl : "";
+    }
+
+    function zeichne() {
+      bereich.zahl.textContent = `${zahlWort(stand.bekannte.length, "Spiel", "Spiele")} · ${stand.offen.size} auf der Startseite`;
+      // Zugeklappt: erst beim Öffnen (beimOeffnen).
+      if (bereich.inhalt.hidden) return;
+      rechne();
+      const liste = gezeigt();
+      inListe = [];
+
+      if (suche.value !== sicht.q) suche.value = sicht.q;
+      [...arten.children].forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.art === sicht.art)));
+      [...ansichtLeiste.children].forEach((b, i) => {
+        const [id, , gehoert] = ANSICHTEN[i];
+        b.setAttribute("aria-pressed", String(id === sicht.ansicht));
+        // Wer schon im Wochencup war, steht in den Wochen – und die laden noch.
+        b.lastChild.textContent = id === "bereit" && !stand.turniereGeladen ? "…"
+          : String(bekannte().filter((z) => gehoert(z, aendern.von(z.id), cup(z.id))).length);
+      });
+      stelleTurniere();
+      // Eine Spalte, nach der nur die Überschrift sortiert, steht dann auch in
+      // der Auswahl.
+      const sortiert = sicht.sort.slice(0, -1);
+      const sortPaare = SP_SORT.some(([wert]) => wert === sicht.sort) ? SP_SORT
+        : [...SP_SORT, [sicht.sort, `Nach ${SP_SPALTEN.find(([key]) => key === sortiert)?.[1] || sortiert}`]];
+      if (felder.sort.wahl.options.length !== sortPaare.length || ![...felder.sort.wahl.options].some((o) => o.value === sicht.sort)) {
+        felder.sort.wahl.replaceChildren(...auswahlFeld("", sortPaare).children);
+      }
+      ["tier", "stand", "start", "cup", "sort", "gruppe"].forEach((was) => { felder[was].wahl.value = sicht[was]; });
+      Object.entries(felder).forEach(([was, { wahl }]) => wahl.classList.toggle("ist-gesetzt", was !== "sort" && wahl.value !== ""));
+      // Die Tafel hat immer Spalten, nach Stand oder nach Tier; beim Einstufen
+      // steht ein Spiel allein da.
+      const tafel = sicht.art === "tafel";
+      felder.gruppe.text.textContent = tafel ? "Spalten" : "Gruppieren";
+      felder.gruppe.label.hidden = sicht.art === "stufen";
+      [...felder.gruppe.wahl.options].forEach((o) => { o.hidden = tafel && o.value !== "stand" && o.value !== "tier"; o.disabled = o.hidden; });
+      if (tafel && sicht.gruppe !== "tier") felder.gruppe.wahl.value = "stand";
+
+      const turnier = turnierImFilter(stand);
+      summeZahl.textContent = `${liste.length} von ${zahlWort(stand.bekannte.length, "Spiel", "Spielen")}`;
+      summeRest.textContent = turnierGewaehlt() && (!turnier || stand.turnierFilter.laedt) ? "Das Turnier wird geladen …"
+        : !liste.length ? ""
+        : `${rundenText({ runden: liste.reduce((n, z) => n + z.runden, 0) })} · ${dauerText(liste.reduce((n, z) => n + z.zeit, 0))} gespielt${turnier ? ` im Turnier «${turnier.name}»` : ""}`;
+      filterWeg.hidden = !sicht.q.trim() && !andererFilter();
+
+      // Wer gerade in einer Zeile war, bleibt dort – auch wenn sie wandert.
+      const aktiv = inhalt.contains(document.activeElement) ? document.activeElement : null;
+      const beimStufen = Boolean(aktiv?.closest(".adm-sp-stufe"));
+      // Zieht die Zeile mit dem Fokus um, misst der Browser die Seite mitten
+      // darin aus – ohne die Liste ist sie kurz, und er springt nach oben.
+      const oben = window.scrollY;
+      let danach = () => {};
+      let knoten;
+      zeigeZwei();
+      if (!liste.length) knoten = [el("p", "adm-hinweis", sicht.q.trim() && !zwei.hidden ? "Kein Spiel mit Bestenliste passt dazu." : "Kein Spiel passt dazu.")];
+      else if (sicht.art === "bilder") knoten = bilderMalen(liste);
+      else if (sicht.art === "tafel") ({ knoten, danach } = tafelMalen(liste));
+      else if (sicht.art === "stufen") knoten = stufenMalen(liste);
+      else knoten = listeMalen(liste);
+      const reste = verwaiste();
+      if (reste.length && !liste.length) knoten = [];
+      inhalt.replaceChildren(...knoten, ...reste);
+      danach();
+      if (beimStufen) inhalt.querySelector(".adm-sp-stufe-name")?.focus({ preventScroll: true });
+      else if (aktiv?.isConnected && document.activeElement !== aktiv) aktiv.focus({ preventScroll: true });
+      if (window.scrollY !== oben) window.scrollTo({ top: oben, behavior: "instant" });
+      zeigeAlle();
+      zeigeSammel();
+    }
+
+    spieleTasten = (ereignis) => {
+      if (!bereich.block.isConnected || bereich.inhalt.hidden) return;
+      // Nicht in einem Feld, nicht unter einem Fenster, dem Spiel oder dem
+      // Turnierformular.
+      if (ereignis.target.closest?.("input, select, textarea") || ereignis.altKey || !bereich.block.offsetParent) return;
+      if (document.body.classList.contains("adm-dash-offen") || document.body.classList.contains("adm-spiel-offen")) return;
+      if (ereignis.ctrlKey || ereignis.metaKey) {
+        if (ereignis.key !== "z" || ereignis.shiftKey) return;
+        ereignis.preventDefault();
+        aendern.rueck();
+        return;
+      }
+      if (ereignis.key === "/") {
+        ereignis.preventDefault();
+        suche.focus();
+        suche.select();
+        return;
+      }
+      // Eingestuft wird nur, was man auch sieht.
+      const stufenBild = inhalt.querySelector(".adm-sp-stufe")?.getBoundingClientRect();
+      if (!anDerReihe || !stufenBild || stufenBild.bottom < 0 || stufenBild.top > window.innerHeight) return;
+      if (/^[1-5]$/.test(ereignis.key)) stufe(Number(ereignis.key));
+      else if (ereignis.key.toLowerCase() === "t") stufe(8);
+      else if (ereignis.key === " " && !ereignis.target.closest?.("button, a")) {
+        ereignis.preventDefault();
+        ueberspringe();
+      }
+    };
+
+    stand.hoerer.add(() => { zahlen = null; zeichne(); });
     zeichne();
     return bereich;
   }
@@ -7330,9 +8246,86 @@
   }
 
   /*
-   * Das Fenster eines Spiels – was bis November 2026 unter «Spiele und
-   * Bestenlisten» aufklappte: wie viele spielen, wie oft, wie lange, wer
-   * den Rekord hält, wann zuletzt; darunter die Bestenliste, nach jeder
+   * Zuoberst im Fenster eines Spiels, was der Admin dazu sagt: wie gut es
+   * ist, was noch zu tun ist, ob es auf der Startseite steht, und eine Notiz
+   * – dieselben Angaben wie in der Liste (spieleAendern), nur als Knöpfe. Die
+   * Notiz ist gespeichert, sobald man das Feld verlässt oder das Fenster
+   * schliesst. Wann es im Wochencup war, weiss die App selbst (cupVon).
+   */
+  function spielAngaben(stand, spiel) {
+    const box = el("section", "adm-dash-teil adm-sp-angaben");
+    const links = el("div", "adm-sp-angaben-wahl");
+    const knoepfe = [];
+    const reihe = (was, ueber, paare) => {
+      const gruppe = el("div", "adm-sp-segment");
+      gruppe.setAttribute("role", "group");
+      gruppe.setAttribute("aria-label", ueber);
+      paare.forEach(([wert, text]) => {
+        const b = knopf(text, "adm-sp-seg", () => stand.spiele.setze([spiel], { [was]: wert }));
+        b.dataset[was] = String(wert);
+        knoepfe.push([b, was, wert]);
+        gruppe.append(b);
+      });
+      links.append(el("h3", "", ueber), gruppe);
+    };
+    reihe("tier", "Wie gut ist es?", TIER_WAHL());
+    reihe("stand", "Was ist noch zu tun?", STAND_WAHL());
+    const startLabel = el("label", "adm-sp-haken");
+    const start = el("input");
+    start.type = "checkbox";
+    start.dataset.rolle = "haken";
+    start.addEventListener("change", () => stand.spiele.setze([spiel], { start: start.checked }));
+    startLabel.append(start, el("span", "", "Auf der Startseite"));
+    const cupZeile = el("p", "adm-klein adm-sp-cup-zeile");
+    links.append(startLabel, cupZeile);
+
+    const rechts = el("div", "adm-sp-angaben-notiz");
+    const bild = el("img", "adm-sp-bild");
+    bild.alt = "";
+    bild.src = mini()?.bildPfad?.(spiel, "klein") || "";
+    const notizLabel = el("label", "adm-sp-notiz-feld");
+    const notiz = el("textarea", "adm-feld");
+    notiz.rows = 3;
+    notiz.maxLength = cloud()?.NOTIZ_MAX || 1000;
+    notiz.placeholder = "Zum Beispiel: Steuerung zu schwammig";
+    notiz.value = stand.spiele.von(spiel).notiz;
+    let stehtDa = notiz.value;
+    const sichereNotiz = () => {
+      const neu = notiz.value.trim();
+      if (neu === stehtDa) return;
+      stehtDa = neu;
+      stand.spiele.setze([spiel], { notiz: neu });
+    };
+    notiz.addEventListener("change", sichereNotiz);
+    notizLabel.append(el("span", "adm-sp-notiz-wort", "Notiz"), notiz, el("span", "adm-klein", "Nur für dich. Sie steht auch in der Liste, und die Suche findet sie."));
+    rechts.append(bild, notizLabel);
+    box.append(links, rechts);
+
+    function stelle() {
+      const v = stand.spiele.von(spiel);
+      knoepfe.forEach(([b, was, wert]) => b.setAttribute("aria-pressed", String(v[was] === wert)));
+      start.checked = v.start;
+      const wochen = cupText(cupVon(stand).get(spiel));
+      cupZeile.textContent = stand.turniereGeladen
+        ? `Wochencup: ${wochen || "noch nie dabei"}. Das trägt die App selbst ein.`
+        : "Wochencup: wird geladen …";
+      // Zurückgenommen: Das Feld zeigt, was gilt – ausser es wird gerade
+      // darin geschrieben. Ging das Speichern schief, bleibt der Text stehen,
+      // und beim Schliessen versucht es sichereNotiz noch einmal.
+      if (v.notiz !== stehtDa && document.activeElement !== notiz) {
+        stehtDa = v.notiz;
+        if (!stand.spiele.lage.gescheitert) notiz.value = v.notiz;
+      }
+    }
+    stand.hoerer.add(stelle);
+    stelle();
+    return { box, zu() { sichereNotiz(); stand.hoerer.delete(stelle); } };
+  }
+
+  /*
+   * Das Fenster eines Spiels: oben, was der Admin dazu sagt (spielAngaben);
+   * dann wie viele spielen, wie oft, wie lange, wer den Rekord hält, wann
+   * zuletzt und seit wann es dabei ist; darunter die Bestenliste, nach jeder
    * Spalte zu sortieren (ein Tipp auf die Überschrift, ein zweiter dreht
    * um), mit «Namen ändern» und «Löschen» je Eintrag. Ein Tipp auf einen
    * Namen öffnet seine Auswertung. Dann dasselbe Spiel im Wochencup und in
@@ -7353,6 +8346,7 @@
     }
     const z = spielZahlen(stand, spiel);
     const name = z.bekannt ? titel(spiel) : `${spiel} (kein Spiel mehr)`;
+    let angaben = null;
     const fenster = dashFenster({
       titelText: name,
       unter: [
@@ -7362,24 +8356,21 @@
           : [z.turnier ? "Im Turnier hat noch niemand gespielt." : "Noch hat niemand gespielt."]),
       ].filter(Boolean).join(" · "),
       spiel,
+      beimSchliessen: () => angaben?.zu(),
     });
     const { karte } = fenster;
     karte.classList.add("adm-dash-spiel");
 
-    // Unter dem Kopf, über die ganze Breite: Tier, ob es auf der Startseite
-    // steht, ▶ Spielen – und, sobald gelesen ist, ob es seinen Lauf gibt,
-    // ▶ Rekord ansehen.
+    // Unter dem Kopf: ▶ Spielen – und, sobald gelesen ist, ob es seinen Lauf
+    // gibt, ▶ Rekord ansehen.
     const rekord = z.liste[0];
     const marken = el("div", "adm-dash-marken");
     if (z.bekannt) {
-      marken.append(
-        tierMarke(z.tier),
-        el("span", z.an ? "adm-an" : "adm-aus", z.an ? "✓ auf der Startseite" : "nicht auf der Startseite"),
-        knopf("▶ Spielen", "adm-knopf-klein", () => zeigeSpiel(spiel)),
-      );
+      marken.append(knopf("▶ Spielen", "adm-knopf-klein", () => zeigeSpiel(spiel)));
       // Eine Runde mit jeder Aufgabe einmal – zum Ausprobieren, sie zählt nicht.
       if (TESTRUNDE[spiel]) marken.append(knopf(TESTRUNDE[spiel], "adm-knopf-klein", () => zeigeSpiel(spiel, { test: true })));
-      karte.append(marken);
+      angaben = spielAngaben(stand, spiel);
+      karte.append(marken, angaben.box);
     }
 
     // Die besten Läufe der Einträge (abspielbareLaeufe): Kennung → Lauf. Sie
@@ -7394,8 +8385,9 @@
       dashKachel(rekord ? rekord.punkte : "–", rekord ? `${einheit(spiel)} · ${rekord.name}` : "Rekord"),
       dashKachel(wannKurz(z.zuletzt), "zuletzt gespielt"),
     );
+    if (z.bekannt && seitVon(spiel)) zahlen.append(dashKachel(seitText(spiel), "dabei seit"));
     // Ein Datum ist länger als eine Zahl – es bekommt kleinere Ziffern.
-    zahlen.lastElementChild.classList.add("ist-datum");
+    [...zahlen.children].slice(4).forEach((k) => k.classList.add("ist-datum"));
 
     const teil = (ueber) => {
       const box = el("section", "adm-dash-teil");
@@ -8389,7 +9381,7 @@
         return {
           id: spiel,
           bekannt,
-          tier: bekannt ? stand.einteilung[spiel] || 0 : 0,
+          tier: bekannt ? tierStufe(spiel, stand.einteilung) : 0,
           eintraege,
           // Was «Löschen» wegnimmt: seine Einträge in diesem Spiel – und
           // Runden ohne Eintrag dazu, falls welche liegen geblieben sind.
@@ -8797,16 +9789,22 @@
     let offen = [];
     let zweiOffen = [];
     let einteilung = vollstaendig(null);
+    let staende = {};
+    let notizen = {};
     try {
       let gewaehlt;
       let gespeichert;
-      [alle, gewaehlt, gespeichert, zweiOffen] = await Promise.all([
+      [alle, gewaehlt, gespeichert, zweiOffen, staende, notizen] = await Promise.all([
         alleEintraege({ voll: ganz }),
         cloud().offeneSpiele(),
         // Ohne Tiers geht es auch: dann gilt die Vorgabe.
         Promise.resolve(cloud().tiers?.()).catch(() => null),
         // Die Spiele zu zweit auf der Startseite: ohne sie eben keines.
         Promise.resolve(cloud().offeneZweiSpieler?.()).then((l) => l || [], () => []),
+        // Was an einem Spiel noch zu tun ist, und was sich der Admin dazu
+        // notiert hat: Auch ohne geht es.
+        Promise.resolve(cloud().staende?.()).then((s) => s || {}, () => ({})),
+        Promise.resolve(cloud().spielNotizen?.()).then((n) => n || {}, () => ({})),
       ]);
       // Ein Objekt für alle Bereiche: Was oben eingeteilt wird, gilt gleich im
       // nächsten Turnierformular und im Filter.
@@ -8839,7 +9837,10 @@
     const stand = {
       alle,
       bekannte,
+      // Tier und Stand je Spiel, und die Notizen (spieleAendern).
       einteilung,
+      staende: { ...staende },
+      notizen: { ...notizen },
       offen: new Set(offen),
       // Die Spiele zu zweit, die auf der Startseite stehen (zweiSpieler).
       zweiOffen: new Set(zweiOffen),

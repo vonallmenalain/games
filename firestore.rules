@@ -120,7 +120,7 @@ service cloud.firestore {
     function istSpieleListe() {
       let d = request.resource.data;
       return d.keys().hasAll(["spiele", "updatedAtMs"])
-        && d.keys().hasOnly(["spiele", "tiers", "zweiSpieler", "listenStandMs", "wochencup", "updatedAtMs", "updatedAt"])
+        && d.keys().hasOnly(["spiele", "tiers", "stand", "zweiSpieler", "listenStandMs", "wochencup", "updatedAtMs", "updatedAt"])
         // Die Vorgaben des Wochencups (admin.js): wie viele Spiele eine Woche
         // hat, 1 bis 10. Fehlt das Feld, gelten fünf.
         && (!("wochencup" in d) || (d.wochencup is map
@@ -130,17 +130,22 @@ service cloud.firestore {
         && d.spiele is list
         && d.spiele.size() <= 250
         && d.spiele.hasOnly(miniSpiele())
-        // Die Tiers (admin.js): je Spiel, das es gibt, 1 bis 5 – dazu 8 für
-        // TTop (das höchste, vor Tier 1) und 14 für Tier Weekly Challenge
-        // gleich darunter, danach die neuen Spiele: 9 für Tier
-        // Neu, 11 für Tier Neu Testen, 10 für Tier Neu Fertig, 12 für Tier
-        // Neu EDIT und 13 für Tier Neu DEL; hinten 6 für EDIT (noch nicht
-        // fertig) und 7 für DEL (wird vielleicht gelöscht). Fehlt das Feld,
-        // gilt die Vorgabe aus mini-games.js.
+        // Die Tiers (admin.js): je Spiel, das es gibt, eine Zahl – 8 für Top
+        // oder 1 bis 5. Die übrigen sagen bei einem Spiel ohne Tier, was noch
+        // zu tun ist: 9 neu, 11 testen, 10 und 14 fertig, 12 und 6
+        // überarbeiten, 13 und 7 löschen? (mini-games.js, STAND_DER_ZAHL).
+        // Fehlt das Feld, gilt die Vorgabe aus mini-games.js.
         && (!("tiers" in d) || (d.tiers is map
           && d.tiers.size() <= 250
           && d.tiers.keys().hasOnly(miniSpiele())
           && d.tiers.values().hasOnly([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14])))
+        // Was an einem Spiel mit Tier noch zu tun ist (admin.js, «Stand»).
+        // Die Namen der Spiele prüft diese Zeile nicht: Auf der Startseite
+        // zeigt das Feld nichts an, und die lange Liste ein drittes Mal
+        // kostete Ausdrücke – davon gibt es je Zugriff nur 1000.
+        && (!("stand" in d) || (d.stand is map
+          && d.stand.size() <= 250
+          && d.stand.values().hasOnly(["neu", "testen", "arbeit", "fertig", "weg"])))
         // Die Spiele zu zweit auf der Startseite (viererreihe.js) – ohne
         // Bestenliste, darum nicht in miniSpiele. Fehlt das Feld, steht keines
         // dort.
@@ -165,6 +170,23 @@ service cloud.firestore {
     match /config/miniGames {
       allow read: if true;
       allow write: if istAdmin() && istSpieleListe();
+    }
+
+    // Was der Admin sich zu den Spielen notiert (admin.js, «Notiz»): ein
+    // Dokument für alle, { notizen: { <spiel>: "Steuerung zu schwammig" } }.
+    // Eigens, weil config/miniGames jede Startseite liest – und weil es nur
+    // ihn etwas angeht, auch das Lesen.
+    function istNotizen() {
+      let d = request.resource.data;
+      return d.keys().hasAll(["notizen", "updatedAtMs"])
+        && d.keys().hasOnly(["notizen", "updatedAtMs", "updatedAt"])
+        && d.notizen is map && d.notizen.size() <= 250
+        && d.updatedAtMs is int;
+    }
+
+    match /config/miniNotizen {
+      allow read: if istAdmin();
+      allow write: if istAdmin() && istNotizen();
     }
 
     function istMiniEintrag(eintragId) {
