@@ -988,7 +988,7 @@
     laserCat: { fassung: "h1", eingabe: "abc" },
     // Hochwasser: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // hochwasser.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
-    floodDam: { fassung: "h1", eingabe: "abc" },
+    floodDam: { fassung: "h2", eingabe: "abc" },
     // Stosszeit: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // stosszeit.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     liftRush: { fassung: "h2", eingabe: "abc" },
