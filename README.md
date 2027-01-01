@@ -12577,12 +12577,33 @@ Gemessen mit dem eingebauten Piloten (Median von 41 Runden):
     Könner                     124 s    775
     perfekt                    141 s    977
 
-Gezeichnet ist alles von Hand auf Canvas 2D: 24 verschiedene Leute, acht
-Zimmer, in denen jemand arbeitet, turnt oder tanzt, und quer die Stadt mit Tram
-und Autos. Was stillsteht, liegt als fertiges Bild bereit (`stockBild`,
-`hintergrund`); nachts wird es einmal je Stock beleuchtet (`beleuchtet`). Ein
-Bild braucht so bei 390 × 844 mit doppelter Auflösung 5,6 ms, ganz auf dem
-Prozessor gerechnet. Auch die Klänge sind alle gerechnet (`klang.js`).
+Seit Januar 2027 sieht alles aus wie ein **Comic** (`bilder/stosszeit`, mit
+Higgsfield gezeichnet, 25 Bilder für 19 Credits). Sieben Bogen, zusammen gut
+3 MB:
+
+- `haus`: die acht Stöcke und das Dach, 256 Bildpunkte je Stock. Gezeichnet
+  wurde es über einem Bauplan im Massstab des Spiels, darum sitzen Böden, Türen
+  und Schacht genau dort, wo der Kern sie hat. `fenster` ist das Licht, das
+  nachts in der Fassade brennt.
+- `leute`: zwölf Erwachsene, die Chefin und zwei Schulkinder, jeder in zwölf
+  Haltungen (`FIGUR`): steht, schaut auf die Uhr, stemmt die Hände in die Hüften,
+  wirft rot vor Wut die Arme hoch, hämmert, jubelt, geht, schiebt. Ihre Kleider
+  sind darin grau; `kleid` sagt, wo sie sind, und erst das Spiel färbt sie in
+  Farbe und Muster des Ziels (`figur`, `KLEID`). Eine Figur reicht so für alle
+  acht Stöcke.
+- `teile`: die Kabine, wer im Haus arbeitet, turnt und tanzt, Velo, Putzwagen,
+  Klavier, Pizza, Autos, Tram, U-Bahn, Wolken und die Sprechblase am Schluss.
+- `stadt-tag` und `stadt-nacht`: dieselbe Stadt, genau übereinander; am Abend
+  geht die eine in die andere über.
+
+Lift, Türen, Seile, Kran und den Himmel mit seinen Rasterpunkten zeichnet das
+Skript selbst, mit derselben schwarzen Linie (`doppelt`, `tkasten`). Jedes Bild
+liegt in der Grösse bereit, in der es gebraucht wird (`sprite`, `stockBild`),
+und wird dann nur noch aufgelegt; nachts wird jeder Stock einmal beleuchtet
+(`beleuchtet`). Bei 390 × 664 mit doppelter Auflösung braucht ein Bild so
+3,4 ms statt 6,1 ms wie das von Hand gemalte davor, ganz auf dem Prozessor
+gerechnet; in 4K sind es gleich viele. Bis die Bogen da sind, läuft ein Balken. Die Klänge sind alle gerechnet
+(`klang.js`).
 
 Aufgezeichnet wird in Fassung `h2`: je zwei Schritte die Höhe des Fingers in
 hundertstel Stockwerken und ob er aufliegt. Prüfblock 4g140 prüft jede Regel
