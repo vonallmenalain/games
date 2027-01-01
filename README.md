@@ -11937,11 +11937,17 @@ als Schluss.
 ### Ringkuh (Dezember 2026)
 
 **Ringkuh** (`ringkuh.js`, `cowFight`) ist ein Walliser Kuhkampf von schräg oben.
-Ein Wisch, und die eigene Kuh (rotes Halsband, Blesse, weisse Socken) stürmt in
-diese Richtung los; wer über die Kante des Rings gerät, ist draussen. Nach jedem
-Stoss ist sie gut eine Viertelsekunde gebunden, und wer ins Leere stösst, rutscht
-weit: Der eigene Schwung ist die grösste Gefahr. Hinausgestossene Kühe landen im
-Heuhaufen, im Brunnen oder im Matsch und trotten beleidigt davon.
+Die eigene Kuh (rotes Halsband, Blesse, weisse Socken) läuft frei, wohin man
+lenkt, und stösst dem Pfeil am Boden nach; wer über die Kante des Rings gerät, ist
+draussen. Nach jedem Stoss ist sie gut eine Viertelsekunde gebunden, und wer ins
+Leere stösst, rutscht weit: Der eigene Schwung ist die grösste Gefahr.
+Hinausgestossene Kühe landen im Heuhaufen, im Brunnen oder im Matsch und trotten
+beleidigt davon.
+
+**Schwer machen es die Gegnerinnen, nie die Steuerung** (Alains Wunsch vom
+1. Januar 2027). Bis dahin war ein Wisch ein Stoss in gerader Linie, ausgelöst nach
+15 Bildpunkten: Die Richtung kam aus dem ersten Zucken des Fingers, und dazwischen
+stand die Kuh. Das fühlte sich eckig an und ging oft daneben.
 
 **Kontern** ist das Können: Wer angreift, scharrt vorher mit dem Huf und senkt den
 Kopf. Solange sie scharrt, steht sie von vorn wie ein Fels (von der Seite nicht).
@@ -11951,7 +11957,14 @@ Stösst man ihr im Sturm entgegen, fliegt sie viel weiter und zählt doppelt.
 Eringerin (1), die Schwere (3, träge, aber auszukontern), die Schlaue (2, weicht dem
 ersten Stoss seitlich aus), die Zwillinge (2, greifen gemeinsam an), die Sture (2,
 steht am Rand und wartet) und in jedem fünften Kampf die Königin (5, drei Angriffe
-nacheinander, dann ist sie müde und leicht). Punkte: Wert × 2 beim Konter × die
+nacheinander, dann ist sie müde und leicht). Ins Leere stösst man ihretwegen: Sie
+schlagen im Gehen **Haken** (`haken`: die Junge ab dem zweiten Kampf, die Schlaue ab
+dem vierten, Eringerin und Zwillinge ab dem sechsten), springen vor dem Stoss zur
+Seite (`flink`: die Schlaue immer, die anderen ab dem sechsten bis zur Hälfte der
+Male, nie im Scharren) und reissen **mitten im Sturm herum** (`kurve`: ab dem
+siebten, die Königin ab ihrem zweiten Auftritt). Ab dem sechsten zielen sie dorthin,
+wo man gleich ist. Die Schwere und die Sture tun nichts davon, sie stossen nur
+hart. Punkte: Wert × 2 beim Konter × die
 wievielte innert 1,4 Sekunden. Die ersten zehn Kämpfe sind immer gleich
 aufgestellt, danach entscheidet die Saat (`aufstellung`), für alle gleich.
 
@@ -11962,13 +11975,23 @@ Schnee (am glattesten), dann von vorn mit mehr Wucht. Dauert ein Kampf länger a
 zehn Sekunden, wird der Ring enger; zum nächsten ist er wieder ganz. Darum lohnt es
 sich nicht, nur in der Mitte zu stehen.
 
-**Steuerung**: Ein Stoss löst schon nach 15 Bildpunkten Weg aus, nicht erst beim
-Loslassen. Ein langer Wisch ist ein Stoss; eine neue Richtung oder eine kurze Ruhe
-macht den nächsten scharf. Kommt er zu früh, gilt er gleich nach der Sperre
-(`wunsch`). Am Computer zieht man mit der Maus oder nimmt Pfeile und WASD, zwei
-zugleich gehen schräg: Innert fünf Schritten lenkt ein zweiter Zug den ersten noch
-um. Die Richtung ist auf 1024 Teile gerundet und meint, was man auf dem Bildschirm
-sieht (die schräge Sicht ist eingerechnet).
+**Steuerung**: stufenlos in jede Richtung, und der Pfeil am Boden zeigt jederzeit,
+wohin der nächste Stoss geht und wie weit er ins Leere trüge (`weite`; jenseits der
+Kante blasser, während der Sperre nur angedeutet).
+
+| | lenken | stossen |
+| --- | --- | --- |
+| Finger | ziehen; wo er aufsetzt, ist der Anker (`ANKER` 44 Bildpunkte, dann kommt er nach) | loslassen; oder ein zweiter Finger; ein kurzer Tipp stösst dorthin |
+| Maus | sie folgt dem Zeiger und bleibt bei ihm stehen | Klick, genau auf den Zeiger zu |
+| Tasten | Pfeile oder WASD, dazwischen dreht sie weich | Leertaste, dem Pfeil nach |
+
+Zurück zum Anker und loslassen ist kein Stoss. Sonst geht er genau dem Pfeil nach;
+nur wo der Finger ruhte, zählt das Mittel der letzten 60 ms, weil er beim Abheben
+wegrollt. Ein zu früher Stoss gilt gleich nach der Sperre (`wunsch`). Gezielt wird auf Höhe der Körper (`ZIELZ`), nicht bei den
+Hufen: Sonst zielte, wer auf eine Kuh links oder rechts zeigt, bis zu 15 Grad vorbei.
+Zu Fuss geht sie nie über die Kante und schiebt niemanden. Im Stoss greift die Hand
+erst nach und nach wieder (`gehen`): So lässt sich gegenlenken. Auf Schlamm und Eis
+greift sie träger (`GRIFF`).
 
 **Bild**: ohne Bilddateien. Eine Kuh ist eine kleine Puppe aus Ellipsoiden
 (`maleKuh`), die je Bild gedreht, geneigt und auf die Fläche geworfen wird; darum
@@ -11980,13 +12003,27 @@ Die Leute werden Punkt für Punkt kopiert, nie skaliert: So kosten sie kaum Malz
 Kuh), dazu Staunen, Jubel und Raunen aus vorhandenen Aufnahmen und Regen, Grillen
 und Wind, je nach Gegend. Das Raunen folgt dem, was im Ring geschieht.
 
-**Aufzeichnung** (`z1`): jeder Stoss mit Schritt und Richtung.
+**Aufzeichnung** (`h1`, wie Kantönligeist und Lasso): je zwei Schritte (33 ms), was
+die Hand tut – wohin (`LENK`, 512 Stufen), wie schnell, ein Stoss (1024 Stufen).
+Darum rechnet der Kern in Schritten von 16,5 ms: Zwei sind genau eine Probe. Mit
+1000/60 verschob sich die Hand gegen den Lauf, und beim Zuschauen geschah etwas
+anderes. Gut 50 Zeichen je Sekunde, 12 000 haben Platz: fast vier Minuten. Läufe von
+vor dem 1. Januar 2027 (`z1`) sind mit der alten Steuerung gespielt und lassen sich
+nicht mehr ansehen; ihre Punkte sind nicht vergleichbar. Der Admin leert die
+Bestenliste beim Veröffentlichen.
 
-**Prüfung** (Block 4g127): Lernkurve und blinde Muster, dann jede Regel einzeln in
-gestellten Lagen: Sperre und Rutschweg, Konter, eingestemmte Hufe, Reihe, Königin,
+**Gemessen** (je 120 Runden des Piloten, Median): Neuling 52 s und 23 Punkte, geübt
+74 s und 75, Könner 116 s und 246, perfekt 169 s und 641. Nichts tun, im Kreis
+laufen und blindes Stossen bringen 0 bis 1 Punkt.
+
+**Prüfung** (Block 4g127): Lernkurve und blinde Muster, dann die Steuerung am Kern
+(128 Richtungen auf ein halbes Grad, Bogen ohne Ecken, Umkehren, nie zu Fuss über die
+Kante, jeder Stoss gleich weit) und jede Regel einzeln in gestellten Lagen: Haken,
+Ausweichen und Herumreissen, Sperre und Rutschweg, Konter, eingestemmte Hufe, Reihe, Königin,
 Schlaue, Zwillinge, Sture, Gewicht, bröckelnde Kante, Laternenpfahl, enger Ring,
-Aufstellung. Im Browser auf vier Bildschirmen: der ganze Ring im Bild, ein langer
-Wisch gleich ein Stoss, acht Richtungen, Tasten und alle sechs Gegenden.
+Aufstellung. Im Browser auf vier Bildschirmen, mit echten Berührungen: der ganze
+Ring im Bild, sechzehn Richtungen laufend und stossend, Tipp, zweiter Finger,
+Zurückziehen, Maus, Tasten, der Pfeil und alle sechs Gegenden.
 
 ### Kantönligeist (Dezember 2026)
 
