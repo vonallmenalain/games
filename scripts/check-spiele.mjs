@@ -40409,9 +40409,9 @@ try {
     // Ein Strich nach dem anderen, ohne hinzusehen: f(n, z) gibt [x0, y0, x1, y1] in Zellen
     const striche = (f, lang = 14, pause = 8) => (nr, k) => { const z = k.wuerfel(nr * 31 + 7); let n = 0, t = 0, q = f(0, z); return () => { if (t >= lang + pause) { t = 0; n += 1; q = f(n, z); } const p = Math.min(1, t / lang); t += 1; return { a: Math.round((q[0] + (q[2] - q[0]) * p) * 4), b: Math.round((q[1] + (q[3] - q[1]) * p) * 4), c: t <= lang ? 1 : 0 }; }; };
     const { kern, rein } = await kernSpiel({
-      pfad: "hochwasser", name: "Hochwasser", id: "floodDam", global: "LernappHochwasser", vor: "hws", art: "h", fassung: "h1",
-      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 43, 75, 104 und 153
-      kurve: { neuling: [22, 55], geuebt: [50, 95], koenner: [78, 150], perfekt: [110, 230] },
+      pfad: "hochwasser", name: "Hochwasser", id: "floodDam", global: "LernappHochwasser", vor: "hws", art: "h", fassung: "h2",
+      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 49, 80, 107 und 144
+      kurve: { neuling: [24, 62], geuebt: [50, 105], koenner: [70, 150], perfekt: [95, 230] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
       blind: {
         nichts: () => () => ({ a: 0, b: 0, c: 0 }), gehalten: () => () => ({ a: 96, b: 160, c: 1 }),
@@ -40448,6 +40448,15 @@ try {
     {
       const S = neu(4), D = S.dinge.find((q) => q.art === "rad"), hoch = () => { let m = 9; for (let p = 0; p <= 8; p += 1) { const x = D.quer[0] + (D.quer[2] - D.quer[0]) * p / 8, y = D.quer[1] + (D.quer[3] - D.quer[1]) * p / 8; m = Math.min(m, S.e[ix(x, y)]); } return m; }; zieh(S, D.quer); const trocken = D.s > 0 ? [3, 68, 8, 68] : [40, 68, 45, 68]; zieh(S, trocken); const t0 = S.tick; let bruch = 0;
       const e0 = S.e[ix(trocken[0] + 2, 68)]; lauf(S, s(20), still, () => { if (!bruch && hoch() < 0.25) bruch = (S.tick - t0) / kern.HZ; return bruch > 0; }); const e1 = S.e[ix(trocken[0] + 2, 68)]; pruefe(bruch > 5 && bruch < 18 && e0 > 0.35 && e1 > e0 * 0.9, `Hochwasser: Ein Damm im Bach muss nach einer Weile brechen, einer im Trockenen nicht: ${JSON.stringify({ bruch: rund(bruch), e0: rund(e0), e1: rund(e1), aus: S.grund })}`);
+    }
+    // Halten: Wer den Finger mitten im Bach liegen lässt, hat in einer Sekunde einen Damm von Ufer zu Ufer; er wird breiter, höher und
+    // fest und hält viel länger als ein schneller Strich, der schmal bleibt. Auch aus dem leeren Haufen steht bald einer.
+    {
+      const l = []; for (const nr of [1, 2, 4, 5]) {
+        const messe = (weg, leer) => { const S = neu(nr), y = 50, m = kern.bachX(kern.abschnitt(S.W, 0), y); S.dinge = S.dinge.filter((D) => D.art === "rad"); if (leer) S.erde = 0; const hoch = () => { let h = 9; for (let x = Math.round(m) - 5; x <= Math.round(m) + 5; x += 1) { if (S.b[ix(x, y)] > -0.05) continue; let b = -9; for (let a = y - 3; a <= y + 3; a += 1) b = Math.max(b, S.g[ix(x, a)]); h = Math.min(h, b); } return h; };
+          let steht = 99, bruch = 26, dick = 0, krone = 0; for (let i = 0; i < s(26) && !S.aus; i += 1) { const x = weg(i / kern.HZ); kern.schritt(S, x === null ? still : { a: Math.round((m + x) * 4), b: Math.round(y * 4), c: 1 }); const h = hoch(); if (steht === 99 && h > 0.55) steht = i / kern.HZ; if (i === s(1.9)) for (let a = y - 9; a <= y + 9; a += 1) { const e = S.g[ix(m, a)]; if (e > 0.3) dick += 1; krone = Math.max(krone, e); } if (steht < 99 && h < 0.2) { bruch = i / kern.HZ; break; } } return { steht: rund(steht), bruch: rund(bruch), dick, krone: rund(krone) }; };
+        l.push([messe((t) => (t < 0.35 ? -5.5 + 11 * t / 0.35 : null)), messe((t) => (t < 1.8 ? 0 : null)), messe((t) => (t < 2.6 ? 5.5 - Math.abs((t * 17.6) % 22 - 11) : null), true)]); }
+      pruefe(l.every(([strich, halt, leer]) => strich.steht < 0.5 && strich.dick <= 6 && halt.steht < 1.4 && halt.dick >= strich.dick + 4 && halt.krone > strich.krone + 0.25 && halt.bruch > strich.bruch * 1.5 && leer.steht < 2.6), `Hochwasser: Halten macht den Damm nicht schnell breiter, höher und fester (Strich, Halten, leerer Haufen): ${JSON.stringify(l)}`);
     }
     // Drehen mehrere Räder zugleich, zählt jede Umdrehung mal ihre Zahl; die Tafel rechnet genau dieselben Punkte vor.
     {
