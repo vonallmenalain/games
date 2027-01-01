@@ -1624,7 +1624,23 @@
     "gruppenfoto.regen": { s: "a-regen", schleife: true },
     // === Gruppenfoto: Klangplätze – Ende ===
     // === Hochwasser: Klangplätze – Anfang ===
+    // Was Punkte bringt (Mühle, Säge, Kraftwerk, je Umdrehung), was Dämme
+    // kostet, die Glocke am Haus – und der Bach, der hörbar anschwillt.
+    "hochwasser.muehle": { s: "hws-muehle" },
+    "hochwasser.saege": { s: "hws-saege" },
+    "hochwasser.kraftwerk": { s: "hws-kraftwerk" },
+    "hochwasser.gegend": { s: "hws-gegend" },
+    "hochwasser.stamm": { s: "hws-stamm" },
+    "hochwasser.ramme": { s: "hws-ramme" },
+    "hochwasser.quelle": { s: "hws-quelle" },
+    "hochwasser.leer": { s: "hws-leer" },
+    "hochwasser.alarm": { s: "hws-alarm" },
+    "hochwasser.donner": { s: "hws-donner" },
     "hochwasser.ende": { s: "hws-ende" },
+    "hochwasser.bach": { s: "a-hws-bach", schleife: true },
+    "hochwasser.regen": { s: "a-regen", schleife: true },
+    "hochwasser.erde": { s: "a-kies", schleife: true },
+    "hochwasser.grollen": { s: "a-grollen", schleife: true },
     // === Hochwasser: Klangplätze – Ende ===
     // === Kofferraum: Klangplätze – Anfang ===
     "kofferraum.nimm": { s: "kfr-nimm" },
@@ -3800,7 +3816,27 @@
     "gfo-ende": (t, o) => { const h = Number(o?.hoehe) || 1; [[116.5, 0.62, 0.16], [110, 0.84, 0.16], [87.3, 1.06, 0.5]].forEach(([f, s, d], i) => { ton(f * h, t + s, { typ: "sawtooth", f2: i === 2 ? f * 0.94 * h : null, gleit: 0.5, a: 0.025, h: d * 0.7, r: 0.12 + d * 0.3, laut: 0.34, tief: 560, vib: i === 2 ? 5 : 0 }); ton(f * h, t + s, { a: 0.02, h: d * 0.7, r: 0.14 + d * 0.3, laut: 0.36 }); }); rausch(t + 0.1, { dauer: 0.07, typ: "lowpass", f: 1400, f2: 420, a: 0.001, r: 0.06, laut: 0.4 }); },
     // === Gruppenfoto: erzeugte Klänge – Ende ===
     // === Hochwasser: erzeugte Klänge – Anfang ===
-    "hws-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // Das Mühlrad: eine Schaufel klatscht ins Wasser, im Haus klappert der Rüttelschuh.
+    "hws-muehle": (t, o) => { const h = Number(o?.hoehe) || 1; ton(168 * h, t, { typ: "triangle", f2: 104 * h, gleit: 0.05, a: 0.002, r: 0.11, tief: 900, laut: 0.5 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 760, f2: 300, a: 0.004, r: 0.08, laut: 0.28 }); ton(212 * h, t + 0.085, { typ: "triangle", f2: 150 * h, gleit: 0.04, a: 0.002, r: 0.07, tief: 1000, laut: 0.26 }); },
+    // Das Sägeblatt zieht einmal hin und einmal her durch das Holz.
+    "hws-saege": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.13, f: 620 * h, f2: 1180 * h, q: 1.1, a: 0.02, r: 0.05, laut: 0.4 }); rausch(t + 0.15, { dauer: 0.12, f: 1050 * h, f2: 540 * h, q: 1.1, a: 0.02, r: 0.06, laut: 0.3 }); ton(118 * h, t, { typ: "sawtooth", f2: 138 * h, gleit: 0.12, a: 0.015, h: 0.1, r: 0.12, tief: 520, laut: 0.2 }); },
+    // Der Generator nimmt Schwung auf: ein sattes Brummen in der Quinte.
+    "hws-kraftwerk": (t, o) => { const h = Number(o?.hoehe) || 1; ton(98 * h, t, { typ: "sawtooth", f2: 104 * h, gleit: 0.2, a: 0.03, h: 0.1, r: 0.22, tief: 460, laut: 0.34 }); ton(147 * h, t + 0.02, { typ: "triangle", f2: 156 * h, gleit: 0.2, a: 0.03, h: 0.08, r: 0.24, tief: 800, laut: 0.3 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 900, f2: 300, r: 0.05, laut: 0.3 }); },
+    // Ein Stück talabwärts: drei Rufe wie von einem Alphorn, weit weg.
+    "hws-gegend": (t) => [[46, 0, 0.16], [53, 0.24, 0.14], [58, 0.46, 0.5]].forEach(([m, s, h]) => { ton(note(m), t + s, { typ: "sawtooth", a: 0.045, h, r: 0.26, laut: 0.13, tief: 640, vib: 4 }); ton(note(m), t + s, { typ: "triangle", a: 0.05, h, r: 0.3, laut: 0.28 }); }),
+    // Baumstämme kommen: Holz schlägt an Holz, hohl und nass.
+    "hws-stamm": (t) => { [[0, 128], [0.13, 104], [0.31, 142]].forEach(([s, f], i) => { ton(f, t + s, { typ: "triangle", f2: f * 0.7, gleit: 0.05, a: 0.002, r: 0.13, tief: 700, laut: 0.5 - i * 0.1 }); rausch(t + s, { dauer: 0.03, typ: "lowpass", f: 620, f2: 240, r: 0.05, laut: 0.3 }); }); },
+    // Der Stamm rammt den Damm: ein Schlag, dann bricht die Erde weg.
+    "hws-ramme": (t) => { ton(138, t, { f2: 42, gleit: 0.12, a: 0.001, r: 0.26, laut: 0.65 }); rausch(t, { dauer: 0.1, typ: "lowpass", f: 900, f2: 200, a: 0.001, r: 0.14, laut: 0.55 }); for (let i = 0; i < 6; i += 1) rausch(t + 0.1 + i * 0.055, { dauer: 0.03, typ: "lowpass", f: 760 - i * 70, f2: 240, a: 0.002, r: 0.04, laut: 0.34 - i * 0.045 }); },
+    // Der Hang bricht auf: ein Schluck aus der Tiefe, dann schiesst es.
+    "hws-quelle": (t) => { ton(84, t, { f2: 196, gleit: 0.14, a: 0.01, h: 0.06, r: 0.1, laut: 0.55 }); ton(110, t + 0.16, { f2: 240, gleit: 0.1, a: 0.006, h: 0.03, r: 0.08, laut: 0.35 }); rausch(t + 0.1, { dauer: 0.75, typ: "lowpass", f: 320, f2: 980, a: 0.08, r: 0.45, laut: 0.5 }); },
+    // Keine Erde mehr: Die Schaufel kratzt über den Stein.
+    "hws-leer": (t) => { rausch(t, { dauer: 0.1, f: 680, f2: 420, q: 1.6, a: 0.01, r: 0.05, laut: 0.5 }); ton(150, t + 0.02, { typ: "triangle", f2: 118, gleit: 0.06, r: 0.07, tief: 700, laut: 0.25 }); },
+    // Wasser im Haus: Jemand läutet die Glocke neben der Tür, zweimal.
+    "hws-alarm": (t) => { for (const [s, l] of [[0, 1], [0.34, 0.8]]) [[196, 0.3], [392, 0.16], [541, 0.1], [760, 0.045]].forEach(([f, q], i) => ton(f, t + s, { typ: i ? "sine" : "triangle", a: 0.002, r: 0.62 - i * 0.1, laut: q * l })); },
+    "hws-donner": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.1, f: 620 * h, f2: 220, q: 0.5, a: 0.002, r: 0.12, laut: 0.35 }); rausch(t + 0.06, { dauer: 2.1, typ: "lowpass", f: 260 * h, f2: 70, a: 0.06, r: 1.5, laut: 0.8 }); rausch(t + 0.55, { dauer: 0.9, typ: "lowpass", f: 190 * h, f2: 80, a: 0.2, r: 0.6, laut: 0.5 }); },
+    // Das Haus läuft voll: ein Schwall, es gluckert durch alle Zimmer, und die Badeente meldet sich.
+    "hws-ende": (t) => { rausch(t, { dauer: 0.9, typ: "lowpass", f: 1000, f2: 240, a: 0.02, r: 0.6, laut: 0.6 }); ton(112, t, { f2: 44, gleit: 0.18, a: 0.002, r: 0.28, laut: 0.55 }); [0.34, 0.52, 0.66, 0.86, 0.98].forEach((s, i) => ton(118 + (i % 3) * 34, t + s, { f2: 210 + (i % 3) * 40, gleit: 0.07, a: 0.006, h: 0.02, r: 0.06, laut: 0.4 - i * 0.04 })); ton(392, t + 1.34, { typ: "sawtooth", f2: 262, gleit: 0.12, a: 0.008, h: 0.05, r: 0.06, tief: 1100, laut: 0.24 }); ton(360, t + 1.56, { typ: "sawtooth", f2: 236, gleit: 0.13, a: 0.008, h: 0.05, r: 0.07, tief: 1000, laut: 0.2 }); },
     // === Hochwasser: erzeugte Klänge – Ende ===
     // === Kofferraum: erzeugte Klänge – Anfang ===
     // Vom Boden genommen: ein Griff, der kurz knarzt
@@ -4116,7 +4152,7 @@
     "gfo-glas": 5, "gfo-rakete": -3, "gfo-knall": -6.4, "gfo-haa": -0.4, "gfo-hatschi": -5.2, "gfo-grollen": 0.4, "gfo-schirme": 1.2, "gfo-ende": -9.4,
     // Gruppenfoto: Pegel – Ende
     // Hochwasser: Pegel – Anfang
-    "hws-ende": 3,
+    "hws-muehle": 3.5, "hws-saege": 3, "hws-kraftwerk": -4.5, "hws-gegend": -4.5, "hws-stamm": 2, "hws-ramme": -2, "hws-quelle": -4, "hws-leer": 4, "hws-alarm": 2, "hws-donner": 7, "hws-ende": 0,
     // Hochwasser: Pegel – Ende
     // Kofferraum: Pegel – Anfang
     "kfr-nimm": 0, "kfr-legen": -3, "kfr-dreh": 6, "kfr-zurueck": 2, "kfr-deckel": -4.5, "kfr-randvoll": -2.5,
@@ -4158,6 +4194,9 @@
     // Schwarzes Loch: Pegel der Schleifen – Anfang
     "a-swl-sog": -6,
     // Schwarzes Loch: Pegel der Schleifen – Ende
+    // Hochwasser: Pegel der Schleifen – Anfang
+    "a-hws-bach": 0,
+    // Hochwasser: Pegel der Schleifen – Ende
   };
   const db = (x) => Math.pow(10, (x || 0) / 20);
 
@@ -4996,6 +5035,20 @@
       return { setze: (k) => { const x = Math.max(0, Math.min(1, k)); glatt(bp.frequency, 240 + 1150 * x * x, 0.06); glatt(wisch.gain, 80 + 380 * x, 0.06); glatt(dreh.frequency, 1.6 + 8.5 * x, 0.1); glatt(o.frequency, 52 + 34 * x, 0.08); glatt(p.frequency, 104 + 150 * x, 0.08); glatt(pg.gain, 0.03 + 0.09 * x, 0.08); } };
     }),
     // === Schwarzes Loch: Schleifen – Ende ===
+    // === Hochwasser: Schleifen – Anfang ===
+    // Der Bach: unten rollt es, in der Mitte gurgelt es, und dann und wann
+    // verschluckt sich das Wasser an einem Stein. k: wie viel er führt.
+    "a-hws-bach": () => schleifeBauen(({ aus, merke, takt }) => {
+      const s = merke(rauschQuelle()), s2 = merke(rauschQuelle());
+      const lp = filter("lowpass", 360, 0.5), bp = filter("bandpass", 760, 0.9), g = verst(0.3), g2 = verst(0.16);
+      s.connect(lp).connect(g).connect(aus); s2.connect(bp).connect(g2).connect(aus);
+      const w = merke(osz("sine", 0.7)), wg = verst(190), w2 = merke(osz("sine", 2.3)), wg2 = verst(0.05);
+      w.connect(wg).connect(bp.frequency); w2.connect(wg2).connect(g2.gain);
+      let k = 0.5;
+      takt(() => { if (Math.random() < 0.3) { const f = 150 + Math.random() * 190; ton(f, ctx.currentTime + 0.01, { f2: f * 1.5, gleit: 0.06, a: 0.008, r: 0.05, laut: 0.03 + 0.04 * Math.random() * (1.3 - k), ziel: aus }); } }, 130);
+      return { setze: (q) => { k = q; glatt(lp.frequency, 220 + 420 * q, 0.5); glatt(g.gain, 0.16 + 0.34 * q, 0.5); glatt(g2.gain, 0.12 + 0.1 * q, 0.5); } };
+    }),
+    // === Hochwasser: Schleifen – Ende ===
   };
 
   // ---------------------------------------------------------------------------

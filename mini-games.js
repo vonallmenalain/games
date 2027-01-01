@@ -567,7 +567,8 @@
     // Gruppenfoto: Hochzeitsbilder – antippen, wer nicht schaut, und abdrücken, solange alle in die Kamera sehen; lachen
     // alle, zählt es dreifach. Baby und Hund halten am kürzesten still, und der Regen kommt (alles gezeichnet, keine Bilder).
     groupPhoto: 9,
-    // Hochwasser: PLATZHALTER floodDam
+    // Hochwasser: Der Finger schüttet Dämme auf und leitet den Bergbach auf die Mühlräder, aber ja nicht in die
+    // Häuser; das Wasser fliesst wirklich, und kein Damm hält ewig (Canvas 2D, alles von Hand gemalt).
     floodDam: 9,
     // Kofferraum: Gepäck in den Kofferraum ziehen, antippen dreht es; randvoll zählt das Vielfache, und die Schlange
     // der Autos darf nicht bis aufs Gleis reichen (Canvas 2D, alles von Hand gemalt).
