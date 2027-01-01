@@ -185,6 +185,7 @@
           { art: "krippe", x: 565, y: 1595, h: 118, r: 58, ry: 30, id: "krippe" },
           ...[[300, 1650], [390, 1670], [310, 1750], [400, 1770], [330, 1850]].map(([x, y]) => ({ art: "e-rueebli", x, y, h: 70, r: 0, heb: 1, futter: 1 })), ...[[400, 1580], [440, 1860], [500, 1810]].map(([x, y]) => ({ art: "e-apfel", x, y, h: 62, r: 0, heb: 1, futter: 1 })),
           { art: "futter", x: 700, y: 1740, h: 92, r: 34 },
+          ...[[540, 2210], [1130, 2430], [2060, 1660], [2980, 1640], [2420, 2760], [6060, 2460]].map(([x, y]) => ({ art: "glitzersack", x, y, h: 78, r: 0, heb: 1, futter: 1 })), // Futterglitzer für die Krippe
           // hinter den Bergen
           { art: "h-bambus", x: 6790, y: 2450, h: 420, r: 160, ry: 55, tuer: "kochen" },
           { art: "h-palast", x: 8650, y: 2680, h: 560, r: 190, ry: 62, tuer: "palast" },

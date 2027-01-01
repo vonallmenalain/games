@@ -255,7 +255,7 @@ for (const s of SPIELE) {
   for (const [, id] of quellen.matchAll(/sprich\("([\w-]+)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
   for (const [, id] of quellen.matchAll(/return "((?:schlaf|kette|sauger|graben|gommeli|selbst|ball|edel|fest|regen|moosloch|rennen|waffe|krone)-\d)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
   for (const [, innen] of quellen.matchAll(/(?:sprich|einmal)\(([^()]*)\)/g)) for (const [, id] of innen.matchAll(/"([a-z]\w*-\w+)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
-  for (const [, id] of quellen.matchAll(/"((?:lehr|nacht|schleich|sattel|horde|raeuber|blitze|duester|dhaus|thron)-\d[a-d]?)"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
+  for (const [, id] of quellen.matchAll(/"((?:lehr|nacht|schleich|sattel|horde|raeuber|blitze|duester|dhaus|thron|abend)-\d[a-d]?|stall-(?:\d|strick))"/g)) pruefe(`Reitplatzferien: der Satz «${id}» ist geschrieben`, id in SAETZE);
   // Jedes Kapitel der Reihe gibt es, jede Stube hat ihr Bild, jeder Töggel redet.
   const reihe = JSON.parse(quellen.match(/const REIHE = (\[[^\]]+\])/)[1]);
   for (const id of reihe) pruefe(`Reitplatzferien: das Kapitel «${id}» ist geschrieben`, new RegExp(`\\bK\\.${id} = |^ {4}${id}: \\{`, "m").test(quellen));
@@ -269,6 +269,11 @@ for (const s of SPIELE) {
   for (const [blatt] of atlas.blatt) pruefe(`Reitplatzferien: das Blatt ${blatt}.webp liegt da`, da.has(`${blatt}.webp`));
   pruefe("Reitplatzferien: das Blatt mit den Zeichen liegt da", da.has("a-zeichen.webp"));
   for (const [, name] of quellen.matchAll(/(?:zeichen|bildFoto)\("(z-[\w-]+)"/g)) pruefe(`Reitplatzferien: das Zeichen «${name}» ist im Atlas`, name in atlas.zeichen);
+  // Malvinas drei Einhörner: Jedes hat sein Zeichen und stellt sich in seiner Box vor.
+  const drei = [...quellen.match(/const DREI = \{\n([\s\S]*?)\n {2}\};/)[1].matchAll(/^ {4}(\w+): \{.*zeichen: "([\w-]+)"/gm)];
+  pruefe("Reitplatzferien: Malvina hat genau drei weitere Einhörner", drei.length === 3);
+  for (const [, id, zeichen] of drei) { pruefe(`Reitplatzferien: «${id}» stellt sich in der Box vor`, `box-${id}` in SAETZE); pruefe(`Reitplatzferien: das Zeichen von «${id}» ist im Atlas`, zeichen in atlas.plan); }
+  for (const teil of ["strick", "glitzersack", "glitzerhaufen", "schaufel"]) pruefe(`Reitplatzferien: das Teil «${teil}» ist im Atlas`, teil in atlas.plan);
   for (const n of [1, 2, 3]) pruefe(`Reitplatzferien: das Blatt zum Ausmalen ${n} liegt da`, da.has(`ausmalen-${n}.webp`));
   for (const n of ["hof", "wunder", "finster", "rennen", "fest"]) pruefe(`Reitplatzferien: die Musik ${n} liegt da`, da.has(`musik-${n}.mp3`));
   // «rpf-» gehört diesem Spiel: Jede Klasse, die es setzt, kennt das Stylesheet.

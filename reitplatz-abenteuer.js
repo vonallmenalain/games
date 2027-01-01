@@ -197,7 +197,7 @@
   const HINAUS = { regenbogen: "aus-regenbogen", gewitter: "aus-gewitter", eis: "aus-eis", pflanzen: "aus-pflanzen", wasser: "aus-wasser" };
   function falleIn(h, o = {}) {
     if (h.imLoch || h.gefangen) return null;
-    if (!h.reitet) { h.reitet = true; h.p.x = h.m.x; h.p.y = h.m.y; h.aufsteigen = 0; }
+    if (!h.reitet) { W.sitzt(h); h.p.x = h.m.x; h.p.y = h.m.y; }
     const p = h.p;
     p.fliegt = false; p.vx = p.vy = p.vz = 0; h.klebt = null;
     const s = { x: p.x, y: p.y, t: 0, gr: 0, moos: o.moos, farbe: o.farbe || null, tiefe: p.y - 30, zeigt: false, dreh: 0 };
@@ -406,7 +406,7 @@
       const k = wahl(andere);
       e.magie = k.id;
       const s = { x: e.x, y: e.y, h: 40, t: 0 };
-      s.tick = (dt) => { s.t += dt; const h = nahe(s, 66); if (h && h.a.z < 60 && !h.gefangen) { s.weg = true; if (!h.reitet) { h.reitet = true; } e.h = h; e.loch = falleIn(h, { farbe: k.farbe, dann: () => { e.gutt = true; } }); sprich("graben-1", `graben-${k.id}`); spaeter(1.2, () => A.grabenWahl(e)); } };
+      s.tick = (dt) => { s.t += dt; const h = nahe(s, 66); if (h && h.a.z < 60 && !h.gefangen) { s.weg = true; e.h = h; e.loch = falleIn(h, { farbe: k.farbe, dann: () => { e.gutt = true; } }); sprich("graben-1", `graben-${k.id}`); spaeter(1.2, () => A.grabenWahl(e)); } };
       s.malen = (B) => { B.norm(); B.ton(k.farbe); B.bild("~stern", s.x, s.y - 60 - sin(s.t * 3) * 12, 58, 0.5, 0.5, 0.5 + 0.5 * abs(cos(s.t * 2)), s.t); };
       s.glanz = (B) => { B.schein(s.x, s.y - 60, 160, k.farbe, 0.8); if (Math.random() < 0.4) P.wurf({ x: s.x + rnd(-20, 20), y: s.y, z: 60 + rnd(-20, 20), vz: 70, f: wahl(k.farben), s: rnd(14, 26), dauer: 1 }); };
       s.licht = (B, q) => B.schein(s.x, s.y - 40, 260, k.farbe, q);
@@ -499,7 +499,7 @@
     A.rennen = r;
     const alle = [...W.helden, ...(nurRennen ? echte().slice(0, 5 - W.helden.length) : [])];
     alle.forEach((h, i) => {
-      if (!h.reitet) { h.reitet = true; h.aufsteigen = 0; }
+      if (!h.reitet) W.sitzt(h);
       const spur = (i - (alle.length - 1) / 2) * (alle.length > 3 ? 30 : 46);
       const [x, y] = punkt(-0.006 - (i % 2) * 0.008, spur);
       Object.assign(h.p, { x, y, z: 0, vx: 0, vy: 0, vz: 0, dir: 1, fliegt: false });
@@ -595,7 +595,7 @@
         const h = W.helden.find((q) => hypot(q.a.x - O.teich.x, (q.a.y - 1610) * 1.3) < 170 && q.a.z < 5);
         if (!h) return;
         k.t0 = 1; W.sperre = W.zeit + 9; W.zoomZiel = 1.34;
-        W.helden.forEach((q, i) => { if (!q.reitet) { q.reitet = true; } q.p.x = 4400 + i * 120; q.p.y = 1600; q.p.dir = i ? -1 : 1; q.ziel = null; spaeter(0.5, () => { q.beugt = true; klang("schluerf"); }); });
+        W.helden.forEach((q, i) => { if (!q.reitet) W.sitzt(q); q.p.x = 4400 + i * 120; q.p.y = 1600; q.p.dir = i ? -1 : 1; q.ziel = null; spaeter(0.5, () => { q.beugt = true; klang("schluerf"); }); });
         sprich("teich-3");
         const s = sache({ x: 4400, y: 1500, t: 0, tick(dt) { s.t += dt; for (const q of W.helden) if (s.t > 0.7 && s.t < 5 && Math.random() < dt * 40) P.wurf({ x: q.p.x + rnd(-110, 110), y: q.p.y + 10, z: rnd(0, 40), vz: rnd(120, 320), f: wahl(["#9ff5f0", "#fff6c0", "#ffb8e6", ...q.K.farben]), s: rnd(14, 34), dauer: 1.3 }); if (s.t > 7) s.weg = true; }, glanz: (B) => { const g = klemm(s.t - 2.4, 0, 1) * klemm((6 - s.t) / 1.2, 0, 1); for (const q of W.helden) { B.ton("#dffcff", 0.4 * g, 1); B.bild("~strahl", q.p.x, q.p.y + 10, 700, 0.5, 1, 0.8); B.schein(q.p.x, q.p.y - 110, 330, "#c8fff6", 0.5 * g); } } });
         spaeter(3.2, () => { klang("verwandlung"); W.ruettel = 5; for (const q of W.helden) { q.beugt = false; q.horn = 1; q.fluegel = 1; q.p.vz = 420; q.p.z = 2; P.stoss(q.p.x, q.p.y, 180, [...GOLD, ...q.K.farben], 70, 520, ["~funke", "~stern"], 32); W.ringe.push({ x: q.p.x, y: q.p.y, t: 0, d: 1, r: 420, f: "#fff" }); } st().horn = true; for (const f of echte()) { f.horn = 1; f.fluegel = 1; } R.sichern(); });
@@ -684,7 +684,7 @@
     const x = O.altar.x, y = O.altar.y - 60;
     klang("verwandlung"); sprich("waffe-2");
     const s = sache({ x, y: y + 4, t: 0, tick(dt) { s.t += dt; if (Math.random() < dt * 30) P.wurf({ x: x + rnd(-40, 40), y, z: 130 + rnd(0, 60), vz: rnd(80, 220), f: wahl(GOLD), s: rnd(12, 28), dauer: 1 }); if (s.nimmt) { s.nt = (s.nt || 0) + dt; if (s.nt > 5) s.weg = true; } }, malen: (B) => { B.norm(); B.bild("pokal", x, y - 96, 130 * min(1, s.t * 2), 0.5, 0.95); if (s.nimmt) return; for (const [a, w, g] of [["schwert", -1, 120], ["messer", 1, 100]]) { const u = klemm((s.t - 1) / 0.8, 0, 1); B.norm(); B.bild(a, x + w * 150 * u, y - 170 - sin(W.zeit * 2 + w) * 12, g * u, 0.5, 0.5, 1, w < 0 ? -0.2 : W.zeit); } }, glanz: (B) => { B.ton("#ffe28a", 0.4, 1); B.bild("~strahl", x, y - 130, 560, 0.5, 1, 0.7); if (!s.nimmt) for (const w of [-1, 1]) B.schein(x + w * 150, y - 170, 120, w < 0 ? "#ffd23e" : "#9fd8ff", 0.7); }, licht: (B, k) => B.schein(x, y - 100, 420, "#ffe28a", k) });
-    spaeter(1.8, () => R.waffenWahl((w) => { st().waffe = w; s.nimmt = w; st().knopf.ab = 1; klang("fanfare"); for (const h of W.helden) if (h.reitet) W.steigAbAuf(h); P.stoss(held().a.x, held().a.y, 160, GOLD, 40, 340); sprich(w === "schwert" ? "waffe-schwert" : "waffe-messer", "waffe-3"); R.hudNeu(); R.hudPuls("ab"); R.sichern(); if (dann) spaeter(9, dann); }));
+    spaeter(1.8, () => R.waffenWahl((w) => { st().waffe = w; s.nimmt = w; st().knopf.ab = 1; klang("fanfare"); for (const h of W.helden) if (h.reitet) W.steigAbAuf(h, true); P.stoss(held().a.x, held().a.y, 160, GOLD, 40, 340); sprich(w === "schwert" ? "waffe-schwert" : "waffe-messer", "waffe-3"); R.hudNeu(); R.hudPuls("ab"); R.sichern(); if (dann) spaeter(9, dann); }));
   }
   A.altarWaffen = altarWaffen;
 
@@ -755,7 +755,7 @@
     W.saug = 0.2; klang("donner");
     spaeter(5, () => {
       klang("ball"); W.ruettel = 10; W.zoomZiel = 1;
-      for (const q of W.helden) { if (!q.reitet) { q.reitet = true; q.aufsteigen = 0; } q.entzaubert = 1; q.fesseln = 1; P.stoss(q.p.x, q.p.y, 140, ["#6b4a9a", "#2c1c40", "#b28bff"], 40, 300); }
+      for (const q of W.helden) { if (!q.reitet) { W.sitzt(q); q.p.x = q.m.x; q.p.y = q.m.y; } q.entzaubert = 1; q.fesseln = 1; P.stoss(q.p.x, q.p.y, 140, ["#6b4a9a", "#2c1c40", "#b28bff"], 40, 300); }
       sprich("fessel-1"); st().knopf.glocke = 1; R.hudNeu(); spaeter(2.4, () => R.hudPuls("glocke"));
       A.kap = A.kap || {};
       let gerufen = false;
@@ -892,7 +892,7 @@
     A.vorschlaegeMehr(l);
     return l.filter((v) => !v.gibt || v.gibt());
   };
-  A.waehle = (v) => { if (v.geschichte) { A.wunsch = null; const z = A.kap.ziel(); if (z) W.wegweiser = { x: z.x, y: z.y }; sprich(`will-${v.id}`); return; } const o = v.ort(); if (!o) { if (v.tu) v.tu(); return; } A.wunsch = { x: o.x, y: o.y, tu: v.tu, id: v.id }; sprich(`will-${v.id}`); };
+  A.waehle = (v) => { if (v.id === "zimmer" && A.zuerstStall("zimmer")) return; if (v.geschichte) { A.wunsch = null; const z = A.kap.ziel(); if (z) W.wegweiser = { x: z.x, y: z.y }; sprich(`will-${v.id}`); return; } const o = v.ort(); if (!o) { if (v.tu) v.tu(); return; } A.wunsch = { x: o.x, y: o.y, tu: v.tu, id: v.id }; sprich(`will-${v.id}`); };
 
   /* ---------------------------------------------------------------- *
    *  Takt
@@ -911,7 +911,7 @@
     } else if (W.land.id === "hof" && st().kapitel >= 6 && !A.rennen && !A.fest && !A.nacht && !A.abend && !A.hilfe && !(A.kap && A.kap.still) && W.zeit > W.sperre && !R.redet()) {
       A.naechstes -= dt;
       if (A.naechstes < 0) {
-        if (!A.beutel.length) A.beutel = ["edel", "kette", "ball", "selbst", "fest", "sauger", "graben", "gommeli", "regen", "moosloch", ...(st().kapitel >= 9 ? ["horde", "blitze"] : []), ...(st().kapitel > REIHE.indexOf("raeuber") ? ["raeuber"] : []), ...(st().kapitel > REIHE.indexOf("nacht") ? ["abend"] : [])].sort(() => Math.random() - 0.5);
+        if (!A.beutel.length) A.beutel = ["edel", "kette", "ball", "selbst", "fest", "sauger", "graben", "gommeli", "regen", "moosloch", ...(st().kapitel >= 9 ? ["horde", "blitze"] : []), ...(st().kapitel > REIHE.indexOf("raeuber") ? ["raeuber"] : [])].sort(() => Math.random() - 0.5);
         // Hinter den Bergen kommt nur, was überall geschehen kann
         const fern = held().a.x > 5300;
         const nr = fern ? A.beutel.findIndex((q) => E[q].hier) : A.beutel.length - 1;
@@ -923,7 +923,7 @@
     // Schmetterlinge: Ereignis vor Wunsch vor Geschichte
     let z = null;
     if (e && e.def.ziel && e.def.ziel(e)) z = e.def.ziel(e);
-    else if (e && !e.def.hier && !e.def.still && e.t > 0.5) { const f = e.feinde.find((q) => !q.tot); z = hypot(held().a.x - e.x, held().a.y - e.y) > 420 ? e : f || null; if (e.art === "graben" && !e.h) z = e; } else if (A.futterZiel()) z = A.futterZiel(); else if (A.wunsch) z = A.wunsch;
+    else if (e && !e.def.hier && !e.def.still && e.t > 0.5) { const f = e.feinde.find((q) => !q.tot); z = hypot(held().a.x - e.x, held().a.y - e.y) > 420 ? e : f || null; if (e.art === "graben" && !e.h) z = e; } else if (A.stallZiel()) z = A.stallZiel(); else if (A.futterZiel()) z = A.futterZiel(); else if (A.wunsch) z = A.wunsch;
     else if (A.nacht) z = A.nachtZiel();
     else if (A.welt && A.welt.ziel) z = A.welt.ziel();
     else if (A.kap && !A.rennen && !A.fest && !(e && e.def.hier) && (W.land.id === "hof" || A.kap.id === "grummoria" || A.kap.id === "duester" || A.kap.id.startsWith("fest"))) z = A.kap.ziel();

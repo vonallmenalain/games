@@ -41,20 +41,34 @@
   const BREIT = 1300; // so breit ist eine Box
   const LIESLI = { fell: "#dfe6ff", mane: ["#8fa6ff", "#ffffff"], licht: "#cfe0ff" };
   const mitte = (i) => 800 + BREIT * i;
+  const HOCH = { sattel: 176, zaum: 214, strick: 200 }; // so gross hängt das Geschirr am Haken
   RAUM.stall = {
     auf(opt) {
-      this.zahl = R.KINDER.length + (st().merk.liesli ? 1 : 0);
-      this.eigen = st().kinder.slice(0, st().zwei ? 2 : 1).map((k) => R.KINDER.findIndex((q) => q.id === k));
+      // Box an Box: die Einhörner der Kinder, gleich neben Gina Malvinas drei, hinten Liesli
+      this.liste = R.KINDER.map((k) => k.id);
+      if (R.hatDrei()) this.liste.splice(this.liste.indexOf("regenbogen") + 1, 0, ...Object.keys(R.DREI));
+      if (st().merk.liesli) this.liste.push("liesli");
+      this.zahl = this.liste.length;
+      this.eigen = st().kinder.slice(0, st().zwei ? 2 : 1).map((k) => this.liste.indexOf(k));
       this.i = this.eigen[0]; this.pos = mitte(this.i) - 800;
-      this.fuehren = opt.schlafen; this.satteln = opt.satteln; this.streut = false; this.n = 0; this.box = 0; this.friss = {}; this.flug = []; this.gruss = {}; this.weiter = false;
+      // Die Kinder laufen zu Fuss hinein; was sie tragen, schwebt mit
+      this.bringt = W.land && W.land.id === "hof" ? A.inDenStall().map((q) => ({ ...q, t: -q.i * 0.8 })) : [];
+      this.kinder = this.eigen.map((_, n) => ({ x: mitte(this.i) - 640 - n * 130, y: 1128 + n * 18, zx: mitte(this.i) - 236 - n * 150, zy: 1128 + n * 18, dir: 1, dirS: 1, gang: 0, tempo: 0 }));
+      this.funkelt = {}; this.zauber = {}; this.zauberT = 5; this.fuehren = opt.schlafen; this.satteln = opt.satteln; this.streut = false; this.n = 0; this.box = 0; this.friss = {}; this.flug = []; this.gruss = {}; this.weiter = false;
       SICHT.stall[0] = 60 + this.pos;
       if (opt.schlafen) { ST.nacht = ST.nachtZiel = 0.35; R.sprich("schlaf-2", "schlaf-3"); } else if (opt.satteln) {
-        ST.nacht = ST.nachtZiel = 0.42; const k = this.kind(); st().geschirr[k] = {}; R.sprich("sattel-1");
-      } else { this.leiste("mane"); if (!st().merk.stall) { st().merk.stall = 1; R.sprich("stall-1"); } }
+        ST.nacht = ST.nachtZiel = 0.42; const k = this.kind(), g = (st().geschirr[k] = st().geschirr[k] || {}); g.sattel = g.zaum = 0; R.sprich("sattel-1");
+      } else {
+        this.leiste("mane");
+        const s = []; if (!st().merk.stall) { st().merk.stall = 1; s.push("stall-1"); } if (!this.bringt.length && !st().merk.stallStrick) { st().merk.stallStrick = 1; s.push("stall-strick"); }
+        if (s.length) R.sprich(...s);
+      }
     },
-    kind(i = this.i) { return i < R.KINDER.length ? R.KINDER[i].id : null; },
-    aus(i) { const k = this.kind(i); return k ? W.aussehen({ kind: k, K: R.KIND[k] }) : LIESLI; },
-    geh(v) { if (this.fuehren || this.satteln) return; const n = klemm(this.i + v, 0, this.zahl - 1); if (n === this.i) { klang("ab"); return; } this.i = n; klang("seite"); this.leiste(this.art || "mane"); const k = this.kind(); if (!this.gruss[n]) { this.gruss[n] = 1; spaeter(0.5, () => { if (this.i === n) { klang("wieher"); R.sprich(k ? `box-${k}` : "box-liesli"); } }); } },
+    kind(i = this.i) { const id = this.liste[i]; return R.KIND[id] ? id : null; },
+    aus(i) { const k = this.kind(i); if (!k) return R.DREI[this.liste[i]] || LIESLI; const a = W.aussehen({ kind: k, K: R.KIND[k] }), h = W.helden[this.eigen.indexOf(i)]; if (a.strick) a.strick = h && h.strick ? 2 : 1; return a; },
+    // Die Kinder laufen zu einer Stelle; zu zweit nebeneinander
+    lauf(x, y = 1128) { this.kinder.forEach((m, n) => { m.zx = x - n * 150; m.zy = klemm(y + n * 18, 1100, 1160); }); },
+    geh(v) { if (this.fuehren || this.satteln) return; const n = klemm(this.i + v, 0, this.zahl - 1); if (n === this.i) { klang("ab"); return; } this.i = n; klang("seite"); this.leiste(this.art || "mane"); this.lauf(mitte(n) - 236); this.zauberT = 2.2; const k = this.liste[n]; if (!this.gruss[n]) { this.gruss[n] = 1; spaeter(0.5, () => { if (this.i === n) { klang("wieher"); R.sprich(`box-${k}`); } }); } },
     leiste(art) {
       this.art = art;
       const id = this.kind();
@@ -71,15 +85,61 @@
     },
     tick(dt) {
       this.box = max(0, this.box - dt * 2);
-      for (const i in this.friss) this.friss[i] = max(0, this.friss[i] - dt);
+      for (const l of [this.friss, this.funkelt, this.zauber]) for (const i in l) l[i] = max(0, l[i] - dt);
+      for (const m of this.kinder) {
+        const dx = m.zx - m.x, dy = m.zy - m.y, d = hypot(dx, dy);
+        if (d > 8) { const v = min(d, (d > 700 ? 1150 : 470) * dt); m.x += (dx / d) * v; m.y += (dy / d) * v; m.tempo = 0.8; m.gang += dt * 11; if (abs(dx) > 8) m.dir = dx > 0 ? 1 : -1; } else { m.tempo = 0; const n = this.kinder.indexOf(m), h = W.helden[n]; if (h && h.strick) m.dir = mitte(this.eigen[n]) + 222 > m.x ? 1 : -1; }
+        m.dirS = misch(m.dirS, m.dir, 1 - Math.exp(-dt * 12));
+      }
+      for (const i in this.funkelt) if (this.funkelt[i] > 0 && Math.random() < dt * 30) P.wurf({ x: mitte(+i) + rnd(-230, 240), y: rnd(470, 960), vx: rnd(-20, 20), vy: rnd(-70, -10), form: wahl(["~stern", "~funke", "~scheibe"]), f: wahl(wahl(R.BOGEN)), s: rnd(18, 40), dauer: 1.1, licht: 0.5 });
+      for (const q of this.bringt) { q.t += dt; if (q.t > 1.7 && !q.los) { q.los = 1; this.hinein(this.eigen[0], q.art, this.trage(q)); } }
+      this.bringt = this.bringt.filter((q) => !q.los);
+      // Malvinas drei zaubern auch in der Box
+      if (R.DREI[this.liste[this.i]] && (this.zauberT -= dt) < 0) { this.zauberT = rnd(6, 9); this.zaubere(this.i); }
       this.pos = misch(this.pos, mitte(this.i) - 800, 1 - Math.exp(-dt * 6));
       SICHT.stall[0] = 60 + this.pos;
       for (const f of this.flug) { f.t += dt * f.v; if (f.t >= 1 && !f.da) { f.da = 1; f.dann(); } }
       this.flug = this.flug.filter((f) => !f.da);
       if (this.fuehren && this.n > 34 && !this.weiter) { this.weiter = true; klang("sieg"); R.sprich("schlaf-4"); spaeter(4.6, () => { if (ST.an === "stall") R.stube("zimmer", { schlafen: 1 }); }); }
     },
-    // Wo Sattel, Zaumzeug und Krippe hängen und stehen
-    haken: (i, was) => (was === "sattel" ? [mitte(i) - 500, 640] : was === "zaum" ? [mitte(i) + 512, 600] : [mitte(i) + 400, 1010]),
+    trage(q) { const m = this.kinder[q.i] || this.kinder[0]; return [m.x + 120 * m.dirS, m.y - 330 + sin(ST.zeit * 3) * 10]; },
+    // Ein Ding fliegt in die Krippe
+    hinein(i, art, von) {
+      const [kx, ky] = this.haken(i, "krippe");
+      klang("spirale");
+      this.flug.push({ a: von, b: [kx, ky - 70], t: 0, v: 1.2, hoch: 150, spirale: 1, bild: art, h: art === "glitzersack" ? 130 : 96, dann: () => {
+        A.krippeRein(art); R.verdiene(2);
+        if (art === "glitzersack") { klang("funkeln"); this.glitzern(kx, ky - 90, 60); if (!st().merk.futterglitzer) { st().merk.futterglitzer = 1; R.sprich("glitzer-krippe"); } } else { klang("auf"); stoss(kx, ky - 70, ["#f2872e", "#7fc24a", "#e8504f"], 16, 240, "~schnitz", 20); if (!st().merk.krippeStall) { st().merk.krippeStall = 1; R.sprich("krippe-stall"); } }
+      } });
+    },
+    glitzern(x, y, n) { for (let k = 0; k < n; k++) P.wurf({ x: x + rnd(-90, 90), y: y + rnd(-30, 30), vx: rnd(-160, 160), vy: rnd(-330, -60), g: 420, form: wahl(["~stern", "~scheibe", "~funke"]), f: wahl(wahl(R.BOGEN)), s: rnd(12, 28), vd: 3, dauer: rnd(0.7, 1.4), licht: 0.3 }); },
+    // Eine Schaufel Futterglitzer aus dem Sack in die Krippe
+    schaufeln() {
+      const i = this.i, [kx, ky] = this.haken(i, "krippe"), [sx, sy] = this.haken(i, "sack");
+      if (this.flug.some((f) => f.schaufel)) return;
+      st().merk.sack = 1; klang("wurf"); this.glitzern(sx, sy - 90, 14);
+      this.flug.push({ a: [sx, sy - 110], b: [kx + 60, ky - 150], t: 0, v: 1.5, hoch: 90, schaufel: 1, bild: "schaufel", h: 150, dann: () => { if (A.krippenGlitzer() < 6) A.krippeRein("glitzersack"); klang("funkeln"); this.glitzern(kx, ky - 110, 50); if (!st().merk.futterglitzer) { st().merk.futterglitzer = 1; R.sprich("glitzer-krippe"); } } });
+    },
+    zaubere(i) {
+      const id = this.liste[i]; if (this.zauber[i] > 0) return;
+      this.zauber[i] = id === "carla" ? 4 : 3; this.zauberVon = ST.zeit; klang(id === "elio" ? "verwandlung" : "wandel");
+      stoss(mitte(i) + 20, 700, R.DREI[id].farben, 40, 420, id === "elio" ? "~scheibe" : "~funke", 26);
+      if (id === "elio") spaeter(2.1, () => { klang("funkeln"); stoss(mitte(i) + 20, 700, R.DREI.elio.farben, 40, 420, "~scheibe", 26); });
+    },
+    // Der Knopf mit dem Horn: Führstrick anlegen und in die Hand nehmen
+    strickTipp(n) {
+      const h = W.helden[n], i = this.eigen[n]; if (!h) return;
+      if (this.i !== i) { this.i = i; this.leiste(this.art || "mane"); }
+      const id = this.kind(i), g = (st().geschirr[id] = st().geschirr[id] || {});
+      if (this.flug.some((f) => f.was === "strick" && !f.da)) return;
+      if (!g.strick) { this.anlegen("strick", () => this.strickTipp(n)); return; }
+      h.strick = !h.strick; klang(h.strick ? "kleid" : "ab"); R.hudNeu();
+      if (!h.strick) return;
+      const m = this.kinder[n]; m.zx = mitte(i) + 330 - n * 30; m.zy = 1140; stoss(mitte(i) + 222, 666, ["#ff9ecb", "#fff0dc"], 14, 220);
+      if (!st().merk.strickStall) { st().merk.strickStall = 1; R.sprich("strick-stall"); }
+    },
+    // Wo Sattel, Zaumzeug, Führstrick, Krippe und der Sack mit Futterglitzer hängen und stehen
+    haken: (i, was) => (was === "strick" ? [mitte(i) - 330, 610] : was === "sack" ? [mitte(i) + 590, 1120] : was === "sattel" ? [mitte(i) - 500, 640] : was === "zaum" ? [mitte(i) + 512, 600] : [mitte(i) + 400, 1010]),
     malen(B) {
       const g = ST.sicht, von = (0 - g.x) / g.f, bis = (B.breit - g.x) / g.f;
       for (let i = floor((von - 195) / BREIT); i <= floor((bis - 195) / BREIT); i++) B.teil("#stube", 195 + BREIT * i, 0, BREIT + 1, 1200, 0, 1, -1, 2);
@@ -89,34 +149,56 @@
       for (let i = 0; i < G.length; i += 3) { const f = R.BOGEN[G[i + 2] % 7][floor(G[i + 2] / 7) % 2]; const s = 0.75 + 0.35 * sin(ST.zeit * 2.4 + i); B.ton(f); B.bild(G[i + 2] % 3 ? "~stern" : "~funke", ab + G[i], G[i + 1], 26 * s, 0.5, 0.5, 1, i); if (s > 1.02) { B.ton("#ffffff", 0.6, 1); B.bild("~funke", ab + G[i], G[i + 1], 40 * (s - 0.7), 0.5, 0.5); } }
       B.norm();
       for (const f of this.flug) { const [x, y] = bogenflug(f.a, f.b, f.t, f.hoch); if (f.spirale) for (let k = 0; k < 7; k++) { const w = ST.zeit * 9 + k * 0.9; B.ton(wahl(this.licht()), 0.9, 1); B.bild("~funke", x + cos(w) * (18 + k * 7), y + sin(w) * (12 + k * 4), 26, 0.5, 0.5); } B.norm(); B.bild(f.bild, x, y, f.h, 0.5, 0.5, 1, f.dreh ? f.t * f.dreh : 0); }
+      // Die Kinder zu Fuss, der Führstrick in der Hand und was sie mitbringen
+      for (const m of [...this.kinder].sort((a, b) => a.y - b.y)) {
+        const n = this.kinder.indexOf(m), h = W.helden[n];
+        schatten(B, m.x + 10, m.y, 170);
+        R.maedchen(B, look(n).m, m.x, m.y, 0, 0.52, { dir: m.dirS, gang: m.gang, tempo: m.tempo, zeit: ST.zeit + n * 2 });
+        if (h && h.strick && abs(mitte(this.eigen[n]) - m.x) < 620) {
+          const x1 = m.x + m.dirS * 62, y1 = m.y - 148, x2 = mitte(this.eigen[n]) + 222, y2 = 672, pt = [], tief = klemm(90 - hypot(x2 - x1, y2 - y1) * 0.12, 12, 70);
+          for (let i = 0; i <= 12; i++) { const u = i / 12; pt.push(misch(x1, x2, u), misch(y1, y2, u) + sin(u * PI) * tief); }
+          B.norm(); R.strick(B, pt, 15);
+        }
+      }
+      for (const q of this.bringt) { const [x, y] = this.trage(q); for (let k = 0; k < 6; k++) { const w = ST.zeit * 7 + k; B.ton(wahl(this.licht()), 0.8, 1); B.bild("~funke", x + cos(w) * 66, y + sin(w) * 46, 26, 0.5, 0.5); } B.norm(); B.bild(q.art, x, y, q.art === "glitzersack" ? 130 : 104, 0.5, 0.5); }
       // Blättern: Pfeile am Rand
       if (!this.fuehren && !this.satteln && this.zahl > 1) { const wipp = abs(sin(ST.zeit * 3)) * 12; const rand = min(110, (bis - von) * 0.09); if (this.i > 0) this.pfeilRand(B, max(von, 0) + rand - wipp, PI / 2); if (this.i < this.zahl - 1) this.pfeilRand(B, bis - rand + wipp, -PI / 2); }
     },
-    licht() { const k = this.kind(); return k ? R.KIND[k].farben : ["#cfe0ff", "#ffffff"]; },
+    licht() { const k = this.kind(), d = R.DREI[this.liste[this.i]]; return k ? R.KIND[k].farben : d ? d.farben : ["#cfe0ff", "#ffffff"]; },
     pfeilRand(B, x, w) { B.norm(); B.ton("#4a2f55", 0.35); B.bild("~scheibe", x + 4, 655, 132, 0.5, 0.5); B.ton("#fff6dc"); B.bild("~scheibe", x, 648, 124, 0.5, 0.5); B.ton("#f0a52e"); B.bild("~pfeil", x, 648, 84, 0.5, 0.5, 1, w); B.norm(); },
     maleBox(B, i) {
-      const X = mitte(i), id = this.kind(i), g = (id && st().geschirr[id]) || {};
+      const X = mitte(i), id = this.kind(i), g = (id && st().geschirr[id]) || {}, name = this.liste[i], D = R.DREI[name], magie = this.zauber[i] || 0;
       const eigen = this.eigen.includes(i), mued = this.fuehren || (ST.nacht > 0.2 && !eigen) ? 1 : 0;
       // Schild mit dem Zeichen der Magie
       B.norm();
-      if (id) B.bild(R.KIND[id].zeichen, X, 262, 128, 0.5, 0.5, 1, sin(ST.zeit + i) * 0.04); else { B.ton("#f0c95a"); B.bild("~scheibe", X, 262, 120, 0.5, 0.5); B.ton("#e7d3b2"); B.bild("~scheibe", X + 24, 250, 104, 0.5, 0.5); B.norm(); }
-      // Haken mit Sattel und Zaumzeug
-      if (id) for (const was of ["sattel", "zaum"]) {
+      if (id || D) B.bild(id ? R.KIND[id].zeichen : D.zeichen, X, 262, 128 + (magie > 0 ? 14 * abs(sin(ST.zeit * 6)) : 0), 0.5, 0.5, 1, sin(ST.zeit + i) * 0.04); else { B.ton("#f0c95a"); B.bild("~scheibe", X, 262, 120, 0.5, 0.5); B.ton("#e7d3b2"); B.bild("~scheibe", X + 24, 250, 104, 0.5, 0.5); B.norm(); }
+      // Haken mit Sattel, Zaumzeug und Führstrick
+      if (id) for (const was of ["sattel", "zaum", "strick"]) {
         const [x, y] = this.haken(i, was);
         B.ton("#6b4426"); B.bild("~scheibe", x, y - 70, 30, 0.5, 0.5); B.ton("#a9744a"); B.bild("~scheibe", x - 2, y - 73, 22, 0.5, 0.5); B.norm();
         if (g[was] || this.flug.some((f) => f.was === was && f.i === i)) continue;
-        B.bild(was, x, y, was === "sattel" ? 176 : 214, 0.5, 0.5, 1, sin(ST.zeit * 1.3 + i) * 0.03);
-        if (this.satteln && eigen && i === this.i) pfeil(B, x, y - 120, 100);
+        B.bild(was, x, y, HOCH[was], 0.5, 0.5, 1, sin(ST.zeit * 1.3 + i) * 0.03);
+        if (this.satteln && was !== "strick" && eigen && i === this.i) pfeil(B, x, y - 120, 100);
       }
       schatten(B, X + 20, 1006, 420);
       const f = this.friss[i] || 0;
-      R.einhorn(B, this.aus(i), X, 1006, 0, 0.62, { dir: 1, horn: horn(), fluegel: horn(), zeit: ST.zeit + i * 1.7, blinzel: (ST.zeit * 0.5 + i * 0.3) % 2 < (mued ? 1.2 : 0.06), beuge: f > 0 ? beuge(f) : mued * 0.25, hornlicht: ST.nacht });
+      // Schneewittli wird unsichtbar, Elio zerfällt in Punkte
+      const klar = magie > 0 && name === "schneewittli" ? klemm(abs(magie - 1.5) * 2.2 - 0.9, 0.07, 1) : magie > 0 && name === "elio" ? klemm(abs(magie - 1.5) * 3.4 - 3.2, 0, 1) : 1;
+      if (klar < 1) B.deck(klar);
+      R.einhorn(B, this.aus(i), X, 1006, 0, 0.62, { dir: 1, horn: horn(), fluegel: horn(), zeit: ST.zeit + i * 1.7, blinzel: (ST.zeit * 0.5 + i * 0.3) % 2 < (mued ? 1.2 : 0.06), beuge: f > 0 ? beuge(f) : magie > 0 && name === "carla" ? 0.75 : mued * 0.25, hornlicht: ST.nacht });
+      if (klar < 1) B.deck(1);
+      if (magie > 0 && name === "elio") { const u = sin(klemm((3 - magie) / 3, 0, 1) * PI); R.UMRISS.forEach(([x, y, q], k) => { const w = k * 2.4 + ST.zeit * 2.6; B.ton(k % 3 ? [D.fell, D.mane[0], D.mane[1], "#ffd23e"][q] : D.farben[k % 6], min(1, u * 3)); B.bild("~scheibe", X + (x - 480) * 0.62 + cos(w) * u * (60 + (k % 7) * 34), 1006 + (y - 950) * 0.62 + sin(w * 1.3) * u * (40 + (k % 5) * 30), 16 + (k % 4) * 5, 0.5, 0.5); }); B.norm(); }
+      if (magie > 0 && name === "carla") { const n = floor((4 - magie) * 6); for (let k = 0; k < min(n, 15); k++) { B.ton(D.farben[k % 3], min(1, magie)); B.bild("~huf", X + 250 - k * 50, 1050 + (k % 2) * 34, 40, 0.5, 0.5, 1, -PI / 2); } B.norm(); }
       if (mued) for (let k = 0; k < 2; k++) { const u = (ST.zeit * 0.4 + k / 2 + i * 0.3) % 1; R.zeichenZ(B, X + 250 + u * 50, 440 - u * 110, 26 + u * 20, 1 - u); }
       // Krippe mit Rüebli und Äpfeln
       const [kx, ky] = this.haken(i, "krippe");
       B.norm(); B.bild("krippe", kx, ky + 88, 210, 0.5, 1);
-      const n = min(5, eigen || i % 2 ? st().futter || 0 : max(2, st().futter || 0));
-      for (let k = 0; k < n; k++) B.bild(k % 2 ? "e-apfel" : "e-rueebli", kx - 74 + k * 36, ky - 72 + (k % 2) * 12, 66, 0.5, 0.5, 1, 0.5 - k * 0.24);
+      const drin = A.krippe(), gl = A.krippenGlitzer();
+      if (gl) { B.bild("glitzerhaufen", kx, ky - 34, 78 + min(4, gl) * 14, 0.5, 1); if (Math.random() < 0.1) P.wurf({ x: kx + rnd(-90, 90), y: ky - 80, vy: -70, form: "~stern", f: wahl(wahl(R.BOGEN)), s: rnd(12, 24), dauer: 1.1 }); }
+      drin.filter((a) => a !== "glitzersack").slice(-5).forEach((a, k) => B.bild(a, kx - 74 + k * 36, ky - 72 + (k % 2) * 12, a === "ballen" || a === "fass" ? 84 : 66, 0.5, 0.5, 1, 0.5 - k * 0.24));
+      // Der Sack mit Futterglitzer wird nie leer
+      const [sx, sy] = this.haken(i, "sack");
+      if (!this.satteln) { schatten(B, sx, sy, 130); B.bild("glitzersack", sx, sy, 176, 0.5, 1, 1, sin(ST.zeit * 1.2 + i) * 0.02); if (!st().merk.sack && !this.fuehren && i === this.i && !this.bringt.length) pfeil(B, sx, sy - 190, 90); }
       if (eigen && (!st().boxLeer || this.streut || this.fuehren)) this.kiste(B, X);
       else if (eigen) { B.norm(); B.bild("z-kiste", X - 470, 1100, 210, 0.5, 0.95); }
     },
@@ -146,33 +228,39 @@
       if (!g || this.gewischt || abs(x - g.x) < 130) return;
       this.gewischt = true; this.geh(x < g.x ? 1 : -1);
     },
-    anlegen(was) {
-      const i = this.i, id = this.kind(i); if (!id) return;
-      const g = (st().geschirr[id] = st().geschirr[id] || {}), a = this.haken(i, was), auf = was === "sattel" ? [mitte(i) - 20, 660] : [mitte(i) + 220, 520];
+    anlegen(was, dann) {
+      const i = this.i, id = this.kind(i); if (!id || (this.satteln && was === "strick")) return;
+      const g = (st().geschirr[id] = st().geschirr[id] || {}), a = this.haken(i, was), auf = was === "sattel" ? [mitte(i) - 20, 660] : was === "strick" ? [mitte(i) + 200, 640] : [mitte(i) + 220, 520];
       if (this.flug.some((f) => f.was === was)) return;
       const an = !g[was];
-      if (!an) { if (this.satteln) return; g[was] = 0; }
+      if (!an) { if (this.satteln) return; g[was] = 0; if (was === "strick") { const h = W.helden[this.eigen.indexOf(i)]; if (h) h.strick = false; R.hudNeu(); } }
       klang(an ? "auf" : "ab");
-      this.flug.push({ a: an ? a : auf, b: an ? auf : a, t: 0, v: 1.7, hoch: 170, bild: was, h: was === "sattel" ? 176 : 214, was, i, dann: () => {
+      this.flug.push({ a: an ? a : auf, b: an ? auf : a, t: 0, v: 1.7, hoch: 170, bild: was, h: HOCH[was], was, i, dann: () => {
         if (an) { g[was] = 1; klang("kleid"); stoss(auf[0], auf[1], GOLD, 22, 320); }
         R.sichern();
         if (!an) return;
+        if (dann) dann();
+        if (was === "strick") { klang("wieher"); return; }
         if (g.sattel && g.zaum) {
           klang("wieher"); stoss(mitte(i), 640, R.KIND[id].farben, 40, 460);
-          if (this.satteln && !this.weiter) { this.weiter = true; st().kinder.slice(0, 2).forEach((k) => { st().geschirr[k] = { sattel: 1, zaum: 1 }; }); R.sprich("sattel-3"); spaeter(2.6, () => { if (ST.an === "stall") R.raus("gesattelt"); }); } else if (!st().merk.sattel) { st().merk.sattel = 1; R.sprich("sattel-3"); }
+          if (this.satteln && !this.weiter) { this.weiter = true; st().kinder.slice(0, 2).forEach((k) => { st().geschirr[k] = { ...st().geschirr[k], sattel: 1, zaum: 1 }; }); R.sprich("sattel-3"); spaeter(2.6, () => { if (ST.an === "stall") R.raus("gesattelt"); }); } else if (!st().merk.sattel) { st().merk.sattel = 1; R.sprich("sattel-3"); }
         } else if (this.satteln) R.sprich(g.sattel ? "sattel-2" : "sattel-1");
       } });
     },
     fuettern() {
       const i = this.i, [kx, ky] = this.haken(i, "krippe");
       if (this.flug.some((f) => f.spirale)) return;
-      if (!(st().futter > 0)) { klang("stumpf"); R.sprich("futter-leer"); return; }
+      const art = A.krippe()[A.krippe().length - 1];
+      if (!art) { klang("stumpf"); R.sprich("futter-leer"); return; }
+      const glitzer = art === "glitzersack";
       klang("spirale");
-      this.flug.push({ a: [kx, ky - 80], b: [mitte(i) + 262, 640], t: 0, v: 0.95, hoch: 130, spirale: 1, bild: st().futter % 2 ? "e-rueebli" : "e-apfel", h: 92, dreh: 6.28, dann: () => {
-        st().futter -= 1; this.friss[i] = 1.4; klang("mampf"); stoss(mitte(i) + 270, 660, ["#f2872e", "#7fc24a", "#e8504f"], 16, 260, "~schnitz", 20);
+      this.flug.push({ a: [kx, ky - 80], b: [mitte(i) + 262, 640], t: 0, v: 0.95, hoch: 130, spirale: 1, bild: glitzer ? "glitzerhaufen" : art, h: glitzer ? 74 : 92, dreh: glitzer ? 0 : 6.28, dann: () => {
+        A.krippeRaus(); this.friss[i] = 1.4; klang("mampf");
+        if (glitzer) { klang("funkeln"); this.funkelt[i] = 30; this.glitzern(mitte(i) + 250, 640, 40); } else stoss(mitte(i) + 270, 660, ["#f2872e", "#7fc24a", "#e8504f"], 16, 260, "~schnitz", 20);
         for (let k = 0; k < 5; k++) P.wurf({ x: mitte(i) + 180 + rnd(-60, 60), y: 560, vx: rnd(-40, 40), vy: -120, form: "~herz", f: "#ff7fa8", s: rnd(24, 44), dauer: 1.2, licht: 0 });
-        W.helden.forEach((h) => { if (h.kind === this.kind(i)) h.eile = max(h.eile || 0, 40); });
-        if (this.eigen.includes(i)) R.sprich("futter-2"); R.sichern();
+        const h = W.helden[this.eigen.indexOf(i)] || A.alltag.drei[this.liste[i]];
+        if (h) A.frisst(h, art);
+        if (glitzer) { if (!st().merk.frissGlitzer || Math.random() < 0.3) { st().merk.frissGlitzer = 1; R.sprich("glitzer-friss"); } } else if (this.eigen.includes(i)) R.sprich("futter-2"); R.sichern();
       } });
     },
     tipp(x, y) {
@@ -183,9 +271,12 @@
       if (x < X - 650) { this.geh(-1); return; } if (x > X + 650) { this.geh(1); return; }
       if (nah("sattel", 130)) { this.anlegen("sattel"); return; }
       if (nah("zaum", 130)) { this.anlegen("zaum"); return; }
+      if (nah("strick", 110)) { this.anlegen("strick"); return; }
+      if (!this.satteln && hypot(x - this.haken(this.i, "sack")[0], y - this.haken(this.i, "sack")[1] + 90) < 105) { this.schaufeln(); return; }
       if (!this.fuehren && nah("krippe", 150)) { this.fuettern(); return; }
-      if (this.streut) { this.streue(x, y); return; }
-      if (abs(x - X) < 280 && y > 400 && y < 1040) { const id = this.kind(), gs = (id && st().geschirr[id]) || {}; if (!this.satteln && gs.sattel && abs(x - X + 20) < 110 && y > 560 && y < 760) { this.anlegen("sattel"); return; } if (!this.satteln && gs.zaum && x > X + 150 && y < 640) { this.anlegen("zaum"); return; } klang("wieher"); for (let i = 0; i < 5; i++) P.wurf({ x: X + 180 + rnd(-60, 60), y: 560, vx: rnd(-40, 40), vy: -120, form: "~herz", f: "#ff7fa8", s: rnd(24, 44), dauer: 1.2, licht: 0 }); }
+      if (this.streut) { this.streue(x, y); if (!this.fuehren) this.lauf(x, y); return; }
+      if (abs(x - X) < 280 && y > 400 && y < 1040) { if (R.DREI[this.liste[this.i]]) { this.zaubere(this.i); return; } const id = this.kind(), gs = (id && st().geschirr[id]) || {}; if (!this.satteln && gs.sattel && abs(x - X + 20) < 110 && y > 560 && y < 760) { this.anlegen("sattel"); return; } if (!this.satteln && gs.zaum && x > X + 150 && y < 640) { this.anlegen("zaum"); return; } klang("wieher"); for (let i = 0; i < 5; i++) P.wurf({ x: X + 180 + rnd(-60, 60), y: 560, vx: rnd(-40, 40), vy: -120, form: "~herz", f: "#ff7fa8", s: rnd(24, 44), dauer: 1.2, licht: 0 }); return; }
+      if (y > 1020) this.lauf(x, y); // auf den Boden getippt: dorthin laufen
     },
     zu() { R.sichern(); },
   };

@@ -85,6 +85,7 @@
     spaeter(0.3, () => { ST.weich = 0.1; });
     return true;
   };
+  ST.raum = () => RAUM[ST.an];
   ST.zu = () => { const n = ST.an; if (n && RAUM[n].zu) RAUM[n].zu(); ST.an = null; R.leisteZu(); R.B.stube(null); R.sichern(); };
   ST.tick = (dt) => {
     ST.zeit += dt;
@@ -118,6 +119,7 @@
   /* ---------------------------------------------------------------- *
    *  Das eigene Zimmer
    * ---------------------------------------------------------------- */
+  const SCHLAF = 16; // so lange schläft man, in Sekunden
   RAUM.zimmer = {
     auf(opt) {
       this.m = { x: 900, y: 1040, zx: 900, zy: 1040, dir: 1, dirS: 1, gang: 0, tempo: 0 };
@@ -159,7 +161,11 @@
       const dx = m.zx - m.x, dy = m.zy - m.y, d = hypot(dx, dy);
       if (d > 6 && !this.schlaeft) { const v = min(d, 420 * dt); m.x += (dx / d) * v; m.y += (dy / d) * v; m.tempo = 0.8; m.gang += dt * 11; if (abs(dx) > 8) m.dir = dx > 0 ? 1 : -1; } else { m.tempo = 0; if (m.dann) { const t = m.dann; m.dann = null; t(); } }
       m.dirS = misch(m.dirS, m.dir, 0.2);
-      if (this.schlaeft) this.schlaeft += dt;
+      if (this.schlaeft) {
+        this.schlaeft += dt;
+        if (this.schlaeft > SCHLAF - 1.6 && !this.graut) { this.graut = 1; ST.nachtZiel = 0; klang("hahn"); R.musik("hof"); }
+        if (this.schlaeft > SCHLAF) this.wachAuf();
+      }
       if (this.flug && (this.flug.t += dt * 1.7) >= 1) { stoss(...this.flug.nach, GOLD, 14, 240); this.flug = null; }
     },
     malen(B) {
@@ -184,7 +190,7 @@
       if (ab) pfeil(B, ab.p.x, ab.p.y - 385, 100);
       if (!ab && !st().merk.kasten && !this.fuehren && !this.abend && !this.kasten) pfeil(B, 1248, 470, 90);
     },
-    nacht(B) { schein(B, 802, 516, 300, "#7f8fff", 0.3); schein(B, 76, 500, 120, "#ffc877", 0.4); schein(B, 1500, 500, 120, "#ffc877", 0.4); },
+    nacht(B) { schein(B, 802, 516, 300, "#7f8fff", 0.3); schein(B, 76, 500, 120, "#ffc877", 0.4); schein(B, 1500, 500, 120, "#ffc877", 0.4); if (this.schlaeft) this.traum(B); },
     ab(x, y) {
       if (this.kasten || this.schlaeft) return;
       const l = [...st().zimmer].sort((a, b) => (DING[b.id].boden ? 0 : 1) - (DING[a.id].boden ? 0 : 1) || b.y - a.y);
@@ -193,7 +199,7 @@
     zieh(x, y) { if (this.zieht) { const { q, dx, dy } = this.zieht; const d = DING[q.id]; q.x = klemm(x + dx, 110, 1490); q.y = d.wand ? klemm(y + dy, 150, 800) : klemm(y + dy, 960, 1090); } },
     tipp(x, y) {
       const z = this.zieht; this.zieht = null;
-      if (this.schlaeft) return;
+      if (this.schlaeft) { if (this.schlaeft > 5 && this.schlaeft < SCHLAF - 1.7) this.schlaeft = SCHLAF - 1.7; return; } // antippen weckt
       if (!this.flug) for (const q of this.alle()) { const k = st().look[q.i].maske; if (!k) continue; const [hx, hy] = this.haken(q.i); if (k.an ? abs(x - q.p.x) < 100 && y > q.p.y - 390 && y < q.p.y + 20 : hypot(x - hx, y - hy) < 82) { this.maskeUm(q); return; } }
       if (this.kasten) return;
       if (x > 110 && x < 640 && y > 330 && y < 985 && !z) { this.bett(); return; }
@@ -216,9 +222,23 @@
       klang("tipp"); this.m.zx = 560; this.m.zy = 1010;
       this.m.dann = () => {
         this.schlaeft = 0.01; this.zieht = null; R.leisteZu(); ST.nachtZiel = 1; R.sprich("schlaf-6"); R.musik("schlaf");
-        spaeter(6, () => { ST.nachtZiel = 0; klang("hahn"); R.musik("hof"); });
-        spaeter(7.6, () => { this.schlaeft = 0; this.m.x = this.m.zx = 560; st().tag = (st().tag || 0) + 1; st().zins = (st().zins || 0) + Math.ceil(min(200, st().bank || 0) / 10); st().boxLeer = false; st().hufeisen.length = 0; R.sichern(); R.sprich("schlaf-7"); stoss(802, 516, GOLD, 40, 500); if (this.fuehren) { this.fuehren = false; spaeter(3.4, () => { if (ST.an === "zimmer") R.raus("schlafen"); }); } else this.leiste(); });
+        this.graut = 0;
       };
+    },
+    wachAuf() {
+      this.schlaeft = 0; this.m.x = this.m.zx = 560; st().tag = (st().tag || 0) + 1; st().zins = (st().zins || 0) + Math.ceil(min(200, st().bank || 0) / 10); st().boxLeer = false; st().hufeisen.length = 0; R.sichern(); R.sprich("schlaf-7"); stoss(802, 516, GOLD, 40, 500); if (this.fuehren) { this.fuehren = false; spaeter(3.4, () => { if (ST.an === "zimmer") R.raus("schlafen"); }); } else this.leiste();
+    },
+    // Im Traum fliegen die Einhörner durch die Wolken
+    traum(B) {
+      const t = this.schlaeft, u = klemm((t - 2.2) / 1.2, 0, 1) * klemm((SCHLAF - 1.4 - t) * 1.2, 0, 1); if (u <= 0) return;
+      const X = 980, Y = 470;
+      for (const [x, y, g, v] of [[470, 700, 46, 0], [560, 640, 74, 0.25], [660, 590, 104, 0.5]]) { B.ton("#ffffff", 0.92 * klemm(u * 2 - v, 0, 1)); B.bild("~scheibe", x, y + sin(t * 1.6 + v * 9) * 6, g, 0.5, 0.5); }
+      B.ton("#ffffff", 0.95 * u); for (const [x, y, g] of [[0, 0, 430], [-210, 40, 300], [210, 36, 310], [-90, -110, 290], [110, -100, 300], [-60, 110, 280], [100, 110, 290]]) B.bild("~scheibe", X + x, Y + y, g * (0.9 + 0.1 * u), 0.5, 0.5);
+      if (u < 0.6) { B.norm(); return; }
+      const k = st().kinder[0], l = [W.aussehen({ kind: k, K: R.KIND[k] }), ...(R.hatDrei() ? [R.DREI.schneewittli, R.DREI.carla, R.DREI.elio] : [])];
+      R.BOGEN.slice(0, 7).forEach((f, i) => { B.ton(f[0], 0.5); const pt = []; for (let j = 0; j <= 12; j++) { const w = Math.PI * (1 - j / 12); pt.push(X + cos(w) * (270 - i * 14), Y + 130 - sin(w) * (210 - i * 14)); } B.band(pt, 14); });
+      l.forEach((a, i) => { const w = t * 0.5 + i * 1.57; B.norm(); R.einhorn(B, a, X + (l.length > 1 ? cos(w) * 190 : sin(t * 0.7) * 120), Y + 92 + (l.length > 1 ? sin(w) * 64 : 0) + sin(t * 2.4 + i) * 14, 0, l.length > 1 ? 0.17 : 0.27, { dir: (l.length > 1 ? sin(w) : cos(t * 0.7)) > 0 ? (l.length > 1 ? -1 : 1) : l.length > 1 ? 1 : -1, horn: 1, fluegel: 1, zeit: t + i, gang: t * 7, tempo: 0.7 }); });
+      B.norm();
     },
     kleider() { this.kasten = true; st().merk.kasten = 1; klang("tuer"); this.m.x = this.m.zx = 1000; this.m.y = this.m.zy = 1050; this.m.dir = 1; ST.blick = [620, 420, 760, 680, 560]; kastenLeiste(this, "kleid"); if (!st().merk.kleid) { st().merk.kleid = 1; R.sprich("kasten-1"); } },
     kastenZu() { this.kasten = false; ST.blick = null; klang("tuer"); this.leiste(); },
