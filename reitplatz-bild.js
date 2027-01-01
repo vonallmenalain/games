@@ -376,7 +376,7 @@ void main(){
     let P = {}; // Programme
     let T = {}; // Texturen
     let vb, ib, fb;
-    const quellen = { atlas: [], malkasten: malkasten(), rausch: rauschBild(), stube: null };
+    const quellen = { atlas: [], malkasten: malkasten(), rausch: rauschBild(), stube: null, film: null };
     const B = { gl, breit: 1, hoch: 1, dichte: 1, guete: 1, zeit: 0, kam: { x: 0, y: 0, z: 1 }, bereit: false, verloren: false };
 
     function programm(v, f) {
@@ -438,6 +438,7 @@ void main(){
       T.mal = textur(quellen.malkasten);
       T.rausch = textur(quellen.rausch.d, quellen.rausch.N, quellen.rausch.N, { wiederholen: true, vormal: false });
       T.stube = quellen.stube ? textur(quellen.stube, 0, 0) : textur(new Uint8Array(4), 1, 1, { mip: false });
+      T.film = quellen.film ? textur(quellen.film) : null;
       T.leer = textur(new Uint8Array([0, 0, 0, 0]), 1, 1, { mip: false });
       if (quellen.land) landLaden();
       B.schatten = B.licht = null;
@@ -507,7 +508,7 @@ void main(){
     /* Es gibt mehr Bilderbogen, als eine Grafikkarte sicher auf einmal kennt (8).
        Darum bekommt jeder Bogen erst beim Zeichnen ein Fach; sind alle voll,
        geht der Schub hinaus und die Fächer werden frei. */
-    const MAL = 30, STUBE = 31;
+    const FILM = 29, MAL = 30, STUBE = 31;
     const fach = new Int8Array(32).fill(-1), inhalt = [];
     const holFach = (t) => { let f = fach[t]; if (f >= 0) return f; if (inhalt.length >= 8) B.schwung(); f = inhalt.length; fach[t] = f; inhalt.push(t); return f; };
     const leereFaecher = () => { fach.fill(-1); inhalt.length = 0; };
@@ -516,6 +517,7 @@ void main(){
       S[name] = { t: q[0], u0: q[1] / W, v0: q[2] / H, u1: (q[1] + q[3]) / W, v1: (q[2] + q[4]) / H, w: q[3], h: q[4] };
     }
     for (const [name, q] of Object.entries(FORMEN)) S[`~${name}`] = { t: MAL, u0: q[0] / 1024, v0: q[1] / 1024, u1: (q[0] + q[2]) / 1024, v1: (q[1] + q[3]) / 1024, w: q[2], h: q[3] };
+    for (const [name, q] of Object.entries(window.ReitplatzAtlas.film)) S[name] = { t: FILM, u0: q[0] / 2048, v0: q[1] / 2048, u1: (q[0] + q[2]) / 2048, v1: (q[1] + q[3]) / 2048, w: q[2], h: q[3] };
     S["#stube"] = { t: STUBE, u0: 0, v0: 0, u1: 1, v1: 1, w: 1600, h: 1200 };
     B.mass = (name) => S[name];
     const ecke = (i, x, y, u, v, t) => { const o = i * WERTE; F[o] = x; F[o + 1] = y; F[o + 2] = u; F[o + 3] = v; U[o + 4] = nurRiss ? 0xff000000 : deck < 1 ? matt(ton) : ton; U[o + 5] = haar; U[o + 6] = str; U[o + 7] = blitz; F[o + 8] = t; };
@@ -617,7 +619,7 @@ void main(){
       at("aOrt", 2, gl.FLOAT, false, 0); at("aUv", 2, gl.FLOAT, false, 8); at("aTon", 4, gl.UNSIGNED_BYTE, true, 16); at("aHaar", 4, gl.UNSIGNED_BYTE, true, 20);
       at("aStr", 4, gl.UNSIGNED_BYTE, true, 24); at("aBlitz", 4, gl.UNSIGNED_BYTE, true, 28); at("aBlatt", 1, gl.FLOAT, false, 32);
       gl.uniform2f(p.u.uGr, zielB, zielH);
-      for (let i = 0; i < 8; i++) { const b = inhalt[i]; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, (b === MAL ? T.mal : b === STUBE ? T.stube : T.atlas[b]) || T.leer); gl.uniform1i(p.u[`uT${i}`], i); }
+      for (let i = 0; i < 8; i++) { const b = inhalt[i]; gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, (b === MAL ? T.mal : b === STUBE ? T.stube : b === FILM ? T.film : T.atlas[b]) || T.leer); gl.uniform1i(p.u[`uT${i}`], i); }
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
       if (mal) gl.blendFunc(gl.DST_COLOR, gl.ZERO); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawElements(gl.TRIANGLES, n * 6, gl.UNSIGNED_SHORT, 0);
@@ -672,6 +674,13 @@ void main(){
       if (T.stube) gl.deleteTexture(T.stube);
       T.stube = bild ? textur(bild, 0, 0) : textur(new Uint8Array(4), 1, 1, { mip: false });
       if (bild) { S["#stube"].w = bild.naturalWidth || bild.width; S["#stube"].h = bild.naturalHeight || bild.height; }
+    };
+    /* Das Filmblatt (Kulissen, Ritter, Drache) liegt nur im Speicher, solange Kino, Show oder Bus offen sind */
+    B.filmblatt = (bild) => {
+      quellen.film = bild;
+      if (B.verloren) return;
+      if (T.film) gl.deleteTexture(T.film);
+      T.film = bild ? textur(bild) : null;
     };
     /* art: { maske: 0|1|2|3, leuchten, schatten, tuch }; farben: zwei Reihen zu 12 */
     B.boden = (farbenA, farbenB, welle, art) => {
