@@ -30,6 +30,8 @@
     wolken: reihe("#f3dfee #fbeaf3 #fffaf6 #ffe3c2 #f3c3a6 #fff1d2 #d9c9f1 #e6dbf7 #b9defa #8fc6f3 #6aa9ea #e2f3ff"),
     eis: reihe("#a9d3ea #bfe1f2 #d8eff9 #eaf7fc #92bfdc #f2fbfe #6fa9d1 #84badd #9fe0ee #57b9da #2f8fc1 #cbe9f6"),
     grau: reihe("#6fb35c #86c46c #9fd47e #f0c987 #d3a45f #f6d99a #c677b5 #d88dc4 #9fe3e0 #5cc4d6 #3c9ecb #f0a45a"),
+    gras: reihe("#3f7f3a #4e9443 #62aa4e #a9cf74 #7fae52 #c7e08e #2f6b38 #3a7a3f #a6e0dc #6fc7d2 #4aa9c6 #7fb84a"),
+    himmel: reihe("#f0e2f6 #faeef8 #ffffff #ffe3f0 #f3cbe0 #fff1f8 #d9c9f1 #e6dbf7 #d8eefd #a9d6f8 #7dbbf2 #e2f3ff"),
     duester: reihe("#58ab8c #6cbf9c #8bd3b1 #f4d3e2 #d49dbb #f8e2ec #7560ae #8a74c4 #aeeaf0 #63c9e2 #3d95d0 #c59de2"),
   };
 
@@ -169,6 +171,9 @@
     heide: { x: 8380, y: 900 },
     wild2: { x: 7750, y: 760 },
     tiger: { x: 6560, y: 3260 },
+    schule: { x: 3700, y: 2340 }, plakat: { x: 1835, y: 1500 }, show: { x: 1150, y: 4060 }, himmelstor: { x: 1600, y: 4130 }, halt1: { x: 3010, y: 2270 }, grastor: { x: 4100, y: 3980 },
+    // hinter den neuen Bergen: die Grasinsel, und hinter den nächsten Bergen die Häuserinsel
+    grasinsel: { x: 11400, y: 2420 }, halt2: { x: 11720, y: 2420 }, hausinsel: { x: 14450, y: 2160 }, halt3: { x: 14560, y: 2900 }, kino: { x: 14470, y: 1840 }, internet: { x: 14960, y: 1880 },
   };
 
   // Hier stehen die Töggel hinter den Bergen: Davor darf kein Baum sie verdecken
@@ -199,16 +204,21 @@
         zug(42, 6000, 1930, 6130, 2400, 6060, 2900, 6240, 3300, 6560, 3270), zug(38, 6240, 3300, 6300, 3560),
         zug(40, 6350, 2060, 6520, 1600, 6640, 1060), zug(40, 6640, 1060, 7150, 1120, 7750, 860, 8380, 880, 8900, 940),
         zug(38, 8650, 2790, 8420, 2850),
+        // Schulhaus, Bushaltestelle, Bühne und Himmelstor, Grastor
+        zug(40, 3700, 2350, 3690, 2440, 3680, 2530), kreis(3700, 2350, 70), zug(38, 2700, 2070, 2790, 2170, 2900, 2240, 3040, 2250), kreis(3010, 2240, 90),
+        zug(42, 1430, 3470, 1390, 3700, 1250, 3900, 1150, 4060), oval(1150, 4070, 260, 80), zug(38, 1300, 4080, 1460, 4130, 1600, 4140), zug(36, 4700, 3480, 4430, 3640, 4180, 3820, 4100, 3990), kreis(4100, 3990, 70),
+        zug(40, 11130, 2400, 11400, 2430, 11730, 2430),
+        zug(46, 13500, 2010, 13980, 1940, 14470, 1900, 14960, 1930, 15380, 2040), zug(46, 14470, 1900, 14480, 2200, 14470, 2520, 14540, 2880), zug(40, 13780, 2470, 14130, 2540, 14470, 2520, 14800, 2540, 15150, 2470), zug(40, 14080, 2890, 14300, 2900, 14560, 2900, 14960, 2910), kreis(14470, 2190, 150),
       ];
-      const steg = [zug(64, 3130, 1590, 3420, 1590), zug(60, 3130, 2390, 3480, 2470), zug(58, 3195, 2760, 3200, 3200), zug(58, 6960, 2690, 7760, 2730)];
+      const steg = [zug(215, 10150, -120, 10120, 1100, 10170, 2300, 10130, 3400, 10150, 4520), zug(215, 12760, -120, 12790, 1100, 12740, 2300, 12780, 3400, 12760, 4520), zug(64, 3130, 1590, 3420, 1590), zug(60, 3130, 2390, 3480, 2470), zug(58, 3195, 2760, 3200, 3200), zug(58, 6960, 2690, 7760, 2730)];
       return {
-        breit: 9600, hoch: 4400, farben: "sommer", jahreszeiten: true, saat: 5,
+        breit: 16000, hoch: 4400, farben: "sommer", jahreszeiten: true, saat: 5,
         weg: [...weg, ringbahn(1450, 3000, 760, 430, 74), kreis(1450, 1420, 120), kreis(2300, 2050, 170), kreis(4430, 1640, 90), oval(3200, 3330, 200, 130), kreis(6790, 2560, 110), kreis(8380, 880, 120), kreis(8650, 2800, 110)],
-        sand: [kasten(1500, 2010, 520, 250, 120), oval(8620, 2900, 1580, 1270), oval(8900, 3900, 1500, 620)],
-        gras: [oval(8650, 2720, 330, 205)], // auf der Insel wächst Gras aus dem Sand
+        sand: [kasten(1500, 2010, 520, 250, 120), oval(8620, 2900, 1580, 1270), oval(8900, 3900, 1500, 620), zug(95, 9640, -100, 9660, 900, 9700, 1900), oval(11400, 2250, 660, 490), oval(14450, 2300, 1290, 870)],
+        gras: [oval(8650, 2720, 330, 205), zug(280, 10150, -120, 10120, 1100, 10170, 2300, 10130, 3400, 10150, 4520), zug(280, 12760, -120, 12790, 1100, 12740, 2300, 12780, 3400, 12760, 4520), oval(11400, 2250, 560, 390), oval(14450, 2300, 1180, 760)], // auf der Insel wächst Gras aus dem Sand
         bruecken: [[6990, 2688, 7780, 2732, 118]],
-        wasser: [zug(74, 3240, -80, 3330, 500, 3220, 980, 3290, 1500, 3270, 1980, 3340, 2440, 3240, 2800), oval(3200, 3330, 560, 420), oval(4430, 1370, 330, 215), oval(700, 2500, 200, 130), oval(8700, 2900, 1450, 1130), oval(9100, 3900, 1500, 520), oval(6420, 3760, 190, 112), oval(9100, 1290, 230, 120)],
-        steg: [...steg, oval(3200, 3330, 330, 230), oval(8650, 2740, 450, 310)],
+        wasser: [zug(74, 3240, -80, 3330, 500, 3220, 980, 3290, 1500, 3270, 1980, 3340, 2440, 3240, 2800), oval(3200, 3330, 560, 420), oval(4430, 1370, 330, 215), oval(700, 2500, 200, 130), oval(8700, 2900, 1450, 1130), oval(9100, 3900, 1500, 520), oval(6420, 3760, 190, 112), oval(9100, 1290, 230, 120), kasten(12960, 2200, 3200, 2700, 200)], // und dann das grosse Meer
+        steg: [...steg, oval(3200, 3330, 330, 230), oval(8650, 2740, 450, 310), oval(11400, 2250, 650, 480), oval(14450, 2300, 1280, 860)],
         wald: [oval(4430, 1420, 1000, 860), kreis(3880, 1100, 380), oval(6640, 900, 640, 470)],
         moos: [oval(6650, 2950, 230, 130), oval(8380, 760, 240, 110), kreis(3420, 1690, 0.1), kreis(4950, 2100, 170), oval(4880, 1000, 200, 120), oval(3860, 1900, 190, 100)],
         dinge: [
@@ -253,6 +263,21 @@
           { art: "sandburg", x: 7100, y: 3080, h: 130, r: 46 }, { art: "sandburg", x: 7470, y: 1960, h: 110, r: 40 }, { art: "ufer-stein", x: 7330, y: 2260, h: 110, r: 60 }, { art: "ufer-stein", x: 6990, y: 3500, h: 130, r: 66 },
           { art: "palme", x: 8330, y: 2590, h: 300, r: 22 }, { art: "palme", x: 8980, y: 2640, h: 320, r: 22 }, { art: "palme", x: 8400, y: 2960, h: 290, r: 22 }, { art: "palme", x: 8900, y: 2950, h: 300, r: 22 },
           ...KETTE(z, 5400, 130, 4330),
+          // Schule, Plakat und Bühne, der Bus, das Grastor und das Tor über die Wolken
+          { art: "h-schule", x: 3700, y: 2260, h: 440, r: 165, ry: 56, tuer: "schule", id: "schule" },
+          { art: "plakat", x: 1835, y: 1420, h: 250, r: 60, ry: 20, id: "plakat" }, { art: "plakat", x: 760, y: 3980, h: 250, r: 60, ry: 20, id: "plakat2" },
+          { art: "h-buehne", x: 1150, y: 3950, h: 430, r: 205, ry: 60, tuer: "show", id: "buehne" },
+          { art: "t-himmel", x: 1600, y: 4040, h: 300, r: 104, ry: 34, tor: "himmel", id: "himmelstor", licht: "#ffe6f4" }, { art: "t-gras", x: 4100, y: 3900, h: 290, r: 104, ry: 34, tor: "gras", id: "grastor" },
+          { art: "h-halt", x: 2890, y: 2040, h: 250, r: 110, ry: 34, id: "halt1" }, { art: "bus", x: 3010, y: 2200, h: 215, r: 130, ry: 30, tuer: "bus", id: "bus1", halt: "halt1" },
+          // hinter den neuen Bergen
+          ...KETTE(z, 10150, 130, 4330), ...KETTE(z, 12770, 130, 4330),
+          { art: "t-gras", x: 11130, y: 2300, h: 290, r: 104, ry: 34, tor: "gras", id: "grastor2" }, { art: "ballon", x: 11420, y: 2060, h: 380, r: 40, ry: 24, still: 1, id: "ballon" },
+          { art: "h-halt", x: 11590, y: 2290, h: 250, r: 110, ry: 34, id: "halt2" }, { art: "bus", x: 11810, y: 2400, h: 215, r: 130, ry: 30, tuer: "bus", id: "bus2", halt: "halt2" },
+          { art: "palme", x: 11000, y: 2010, h: 300, r: 22, baum: 1 }, { art: "palme", x: 11850, y: 2060, h: 320, r: 22, baum: 1 }, { art: "palme", x: 11270, y: 2620, h: 290, r: 22, baum: 1 }, { art: "palme", x: 11660, y: 2600, h: 300, r: 22, baum: 1 }, { art: "sandburg", x: 11480, y: 2640, h: 120, r: 44 }, { art: "glitzersack", x: 11250, y: 2140, h: 78, r: 0, heb: 1, futter: 1 },
+          ...[["dorf-1", 13500, 1930], ["dorf-2", 13980, 1830], ["dorf-3", 15400, 1950], ["dorf-4", 13760, 2380], ["dorf-5", 15170, 2380], ["dorf-6", 14060, 2810]].map(([art, x, y]) => ({ art, x, y, h: 330, r: 168, ry: 50, dach: 0.9, id: art, licht: "#ffcf8a" })),
+          { art: "h-kino", x: 14470, y: 1800, h: 480, r: 200, ry: 58, tuer: "kino", id: "kino", dach: 0.8, licht: "#ffb0e0" }, { art: "h-internet", x: 14970, y: 1830, h: 450, r: 185, ry: 56, tuer: "internet", id: "internet", dach: 0.79, licht: "#9fe6ff" },
+          { art: "t-himmel", x: 14470, y: 2380, h: 300, r: 104, ry: 34, tor: "himmel", id: "himmelstor2", licht: "#ffe6f4" }, { art: "h-halt", x: 14420, y: 2780, h: 250, r: 110, ry: 34, id: "halt3" }, { art: "bus", x: 14660, y: 2870, h: 215, r: 130, ry: 30, tuer: "bus", id: "bus3", halt: "halt3" },
+          { art: "laterne", x: 14250, y: 2130, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 14690, y: 2130, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 13880, y: 2600, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 14980, y: 2650, h: 200, r: 14, licht: "#ffcf7a" },
           ...BERGE(z, [[5900, 330, 400], [6500, 250, 440], [7200, 280, 380], [7900, 250, 420], [8600, 290, 440], [9250, 330, 400], [9500, 800, 420], [9520, 1350, 380]]),
           { art: "stumpf", x: 2640, y: 2980, h: 170, r: 70, ry: 40 }, { art: "stumpf", x: 4900, y: 1700, h: 170, r: 70, ry: 40, licht: "#ffd98a" },
           { art: "festbaum", x: 2300, y: 1960, h: 420, r: 26, id: "festbaum", still: 1 },
@@ -276,8 +301,9 @@
           { art: "muschel", zahl: 20, h: [36, 56], r: 0, in: "sand", frei: 30, wo: [6700, 1500, 9500, 4300] },
           { art: "baum", zahl: 34, h: [235, 300], r: 26, in: "wiese", frei: 74, wo: [5720, 200, 9500, 4300] },
           { art: "tanne", zahl: 22, h: [240, 330], r: 24, in: "wiese", frei: 66, wo: [5720, 200, 9500, 1700] },
+          { art: "palme", zahl: 12, h: [260, 340], r: 22, in: "sand", frei: 60, wo: [13100, 1380, 15800, 3250] }, { art: "muschel", zahl: 16, h: [36, 56], r: 0, in: "sand", frei: 30, wo: [10700, 1380, 15800, 3250] }, { art: "baum", zahl: 7, h: [235, 290], r: 26, in: "wiese", frei: 110, wo: [13300, 2300, 15600, 3100] },
         ],
-        blumen: 1700, glitzer: 105, hufeisen: 9,
+        blumen: 2700, glitzer: 120, hufeisen: 9,
         tiere: [["reh", 13, 128], ["hase", 20, 62], ["igel", 8, 48], ["fuchs", 7, 84], ["eule", 5, 74]],
       };
     },
@@ -398,6 +424,35 @@
       blumen: 160, glitzer: 46, hufeisen: 1, tiere: [],
     }),
 
+    /* Grasland: alles voll Gras, hoch wie Büsche. Den Weg schneidet man mit Flugmessern frei. */
+    gras: () => {
+      const z = R.zufall(Math.floor(Math.random() * 1e6)), dinge = [], breit = 3300, hoch = 2300;
+      const tor = { art: "t-gras", x: 420, y: 1120, h: 310, r: 108, ry: 34, tor: "hof", id: "raus" };
+      const orte = [[900, 620], [1180, 1700], [1720, 980], [2250, 560], [2380, 1640], [2860, 1060]].map(([x, y]) => [x + (z() - 0.5) * 160, y + (z() - 0.5) * 140]);
+      for (let j = 0, y = 250; y < hoch - 90; y += 74, j++) for (let x = 130 + (j % 2) * 46; x < breit - 110; x += 92) {
+        const a = x + (z() - 0.5) * 22, b = y + (z() - 0.5) * 16;
+        if (Math.hypot(a - 440, (b - 1240) * 1.3) < 210 || (Math.abs(a - 420) < 190 && b < 1240 && b > 1040)) continue;
+        dinge.push({ art: z() < 0.72 ? "gras-1" : "gras-2", x: a, y: b, h: 128 + z() * 46, r: 50, ry: 36, sp: z() < 0.5 ? -1 : 1, halm: 1 });
+      }
+      return {
+        breit, hoch, farben: "gras", saat: 91, zaeh: 1, rahmen: "gras", orte,
+        weg: [Object.assign(oval(440, 1230, 190, 120))], sand: [], moos: [], wasser: [], steg: [], wald: [oval(1650, 1150, 1900, 1400)],
+        dinge: [tor, ...dinge], streu: [], blumen: 500, glitzer: 40, hufeisen: 0, tiere: [],
+      };
+    },
+
+    /* Der Flug über die Wolken: unten Himmelblau, darin Wolkenfelder, ringsum Ringe, Mond, Sterne, Ballone */
+    himmel: () => {
+      const z = R.zufall(137), feld = [[620, 1560, 400, 210], [1500, 760, 330, 170], [1750, 2250, 380, 180], [2720, 1420, 430, 210], [3500, 620, 340, 160], [3700, 2280, 400, 190], [4650, 1380, 420, 210], [5400, 720, 320, 170], [5500, 2250, 360, 180]];
+      return {
+        breit: 6100, hoch: 3000, farben: "himmel", saat: 131, flug: 1,
+        weg: [], sand: [], moos: [], wasser: [kasten(3050, 1500, 3200, 1700, 100)], steg: feld.map(([x, y, a, b]) => oval(x, y, a, b)), wald: [],
+        dinge: [{ art: "t-himmel", x: 560, y: 1500, h: 330, r: 110, ry: 36, tor: "hof", id: "raus" }, ...feld.slice(1).map(([x, y], i) => ({ art: "wolkeninsel", x: x + (i % 2 ? 120 : -130), y: y - 20, h: 300 + (i % 3) * 50, r: 0, still: 1 }))],
+        streu: [{ art: "wolke", zahl: 46, h: [80, 170], r: 0, in: "wiese", frei: 60 }, { art: "sternbaum", zahl: 18, h: [220, 290], r: 0, in: "wiese", licht: "#ffe6a0", frei: 70 }],
+        blumen: 260, glitzer: 30, hufeisen: 0, tiere: [], z: z(),
+      };
+    },
+
     eis: () => ({
       breit: 2700, hoch: 1900, farben: "eis", saat: 41, dunkel: 0.42, tuch: 1,
       weg: [zug(52, 420, 1080, 800, 1150, 1250, 1000, 1700, 1120, 2200, 960), zug(46, 1250, 1000, 1300, 640)], sand: [], moos: [oval(1900, 640, 220, 120)],
@@ -444,7 +499,11 @@
         const [x0, y0, x1, y1] = f.k;
         const i0 = Math.max(0, Math.floor((x0 - 100) / T)), i1 = Math.min(tb - 1, Math.ceil((x1 + 100) / T));
         const j0 = Math.max(0, Math.floor((y0 - 100) / T)), j1 = Math.min(th - 1, Math.ceil((y1 + 100) / T));
+        // Lange Wege: Blöcke, die weit daneben liegen, braucht niemand nachzurechnen
+        const fern = new Uint8Array(f.punkte ? ((i1 >> 3) + 1) * ((j1 >> 3) + 1) : 0), fw = (i1 >> 3) + 1;
+        if (f.punkte) for (let j = j0 >> 3; j <= j1 >> 3; j++) for (let i = i0 >> 3; i <= i1 >> 3; i++) if (f.d((i * 8 + 4) * T, (j * 8 + 4) * T) > 150) fern[j * fw + i] = 1;
         for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+          if (f.punkte && fern[(j >> 3) * fw + (i >> 3)]) { i |= 7; continue; }
           const o = j * tb + i;
           const d = f.d((i + 0.5) * T, (j + 0.5) * T);
           const e = a[o];
@@ -463,20 +522,27 @@
     const moos = ebene(l.moos);
     const s1 = new Uint8Array(N * 4);
     const s2 = new Uint8Array(N * 4);
+    // Das Rauschen ist das Teuerste: Es wird nur für jedes zweite Kästchen gerechnet und dazwischen gemischt
+    const rb = (tb >> 1) + 2, rh = (th >> 1) + 2, rg = [0, 1, 2, 3].map(() => new Float32Array(rb * rh));
+    for (let j = 0, o = 0; j < rh; j++) for (let i = 0; i < rb; i++, o++) {
+      const x = (i * 2 + 0.5) * T, y = (j * 2 + 0.5) * T;
+      rg[0][o] = (rau(x / 150, y / 150) - 0.5) * 44; rg[1][o] = (rau(x / 90 + 30, y / 90 + 8) - 0.5) * 20; rg[2][o] = (rau(x / 210 + 11, y / 210 + 40) - 0.5) * 110; rg[3][o] = (0.5 - rau(x / 430 + 3, y / 430 + 17)) * 300;
+    }
+    const halb = (k, i, j) => { const g = rg[k], o = (j >> 1) * rb + (i >> 1), a = i & 1, b = j & 1; return a ? (b ? (g[o] + g[o + 1] + g[o + rb] + g[o + rb + 1]) / 4 : (g[o] + g[o + 1]) / 2) : b ? (g[o] + g[o + rb]) / 2 : g[o]; };
     const w8 = (d) => Math.max(0, Math.min(255, Math.round((0.5 - d / 128) * 255)));
     for (let j = 0; j < th; j++) for (let i = 0; i < tb; i++) {
       const o = j * tb + i;
       const x = (i + 0.5) * T, y = (j + 0.5) * T;
-      const n1 = (rau(x / 150, y / 150) - 0.5) * 44;
-      const n2 = (rau(x / 90 + 30, y / 90 + 8) - 0.5) * 20;
-      const n3 = (rau(x / 210 + 11, y / 210 + 40) - 0.5) * 110;
+      const n1 = halb(0, i, j);
+      const n2 = halb(1, i, j);
+      const n3 = halb(2, i, j);
       s1[o * 4] = w8(weg[o] + n2);
       s1[o * 4 + 1] = w8(Math.max(wasser[o] + n1 * 0.7, -(steg[o] + n2) - 6));
       s1[o * 4 + 2] = w8(sand[o] + n2 * 0.35);
       s1[o * 4 + 3] = w8(wald[o] + n3);
       const rand = kastenRand(x, y, l.breit, l.hoch);
       s2[o * 4] = w8(rand + n1 * 0.5);
-      s2[o * 4 + 1] = w8((0.5 - rau(x / 430 + 3, y / 430 + 17)) * 300);
+      s2[o * 4 + 1] = w8(halb(3, i, j));
       s2[o * 4 + 2] = w8(moos[o] + n1);
       s2[o * 4 + 3] = 255;
     }

@@ -173,6 +173,9 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     reitplatz-stuben.js   die Stuben: Zimmer, Bäckerei, Feenhaus …
     reitplatz-haus.js     die neuen Häuser: der grosse Stall, Basteln, Kochen,
                           Bank, Feenpalast, böse Häuser, Thronsaal
+    reitplatz-schule.js   die Glocke, das Klassenzimmer, der Bus, die Wohnung
+    reitplatz-show.js     Plakat und Einhornshow, Kino, Internethaus, die Filme
+    reitplatz-ferne.js    Pokal am Himmel, neue Inseln, Dächer, Gras, Wolkenflug
     reitplatz-land.js     die Länder: Hof, Grummoria, Wolken, Eis, Grau, Düster
     reitplatz-figuren.js  Einhörner, Mädchen, Tiere und Gegner aus Teilen
     reitplatz-bild.js     die Zeichenfläche (WebGL): Papier, Schatten, Licht
@@ -15494,7 +15497,8 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   Krone → Rennen (sechs Übungsrunden, dann das richtige) → Waffe → Grummoria →
   Fest → über die Berge → Meer (Kochen) → Insel (Feenpalast) → Magieräuber →
   Nacht → Pokal (öffnet den goldenen Ring) → Düsterland → zweites Fest → Bauernhof →
-  steinernes Tor → frei.
+  steinernes Tor → Klassenzimmer → Einhornshow → Inseln und Dächer → Kino →
+  Wolkenflug → Grasland → Bus nach Hause → frei.
   Neue Kapitel kommen vor `frei`: Wer schon frei spielte, reitet dort weiter.
   Knöpfe kommen erst, wenn sie gebraucht werden (`stand.knopf`).
   Ein Kapitel braucht `start`, `tick` und `ziel`: Dorthin fliegen die
@@ -15543,6 +15547,26 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   befreit, geht die Burg auf: Im Thronsaal (`RAUM.hofstaat`) saugt die
   Königsfamilie die Magie weg, das Glöckchen holt sie zurück (nach 22 Sekunden
   läutet es von selbst). Dann wird das Land bunt, und das nächste Tor wächst.
+* **Klassenzimmer und Bus** (`reitplatz-schule.js`, Januar 2027): Alle paar
+  Minuten läutet die Glocke, die Freundinnen laufen zum Schulhaus
+  (`A.schule.S`). Drinnen kommen drei Rechenaufgaben (sie wachsen mit
+  `stand.schule` bis zehn) und drei Fragen zu Gefahren oder Einhornbabys; eine
+  falsche Karte führt nur zum gemeinsamen Zählen. Wer nicht hingeht, verpasst
+  nichts. Der Bus fährt von drei Haltestellen zu den anderen oder heim in die
+  eigene Wohnung (`RAUM.daheim`), ganz ohne Magie.
+* **Show, Kino, Internethaus** (`reitplatz-show.js`): Zwei Plakate sagen, in wie
+  vielen Minuten die Einhornshow beginnt (`A.show.U`); wer vor der Bühne steht,
+  wartet höchstens eine Viertelminute. Mithelfen oder vorne zuschauen, beides
+  gibt Glitzer. Die Filme (`FILME`) sind keine Videos, sondern gemalte Szenen mit
+  je einem Satz; der Riesenfilm im Internethaus wird Teil für Teil
+  zusammengesetzt. Währenddessen wischt man Glitzerstaub zu Glitzerfutter.
+* **Pokal, Inseln, Dächer, Gras und Wolken** (`reitplatz-ferne.js`): Der
+  Rösslipokal schiesst in den Himmel, dann stehen alle Bösen eine Minute still
+  (`W.starrBis`). Hinter dem Meer liegen Grasinsel und Häuserinsel; wer weit
+  genug übers Wasser geflogen ist (`stand.meerweit`), wird dort zum Ninja, der
+  von Dach zu Dach springt (`h.ninja === "dach"`). Im Grasland mähen die
+  Flugmesser den Weg frei. Show oder Film öffnen das Wolkentor
+  (`stand.himmel`): Dort fliegt man mit dem Einhorn oder allein durch Ringe.
 * **Masken** aus dem Bastelhaus zieht man im Zimmer mit einem Tipp auf das
   Mädchen ab (`maskeUm`); sie hängen dann an der Kastentür, und ein Tipp darauf
   zieht sie wieder an. Zu zweit stehen beide Mädchen im Zimmer.
@@ -15555,7 +15579,7 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
 * **Frei spielen.** Der Feldstecher zeigt als Bilder, was man machen kann
   (`A.vorschlaege`); dazwischen kommen Ereignisse. Glitzer kauft Farben, Kleider
   und Sachen fürs Zimmer, die Krone bestimmt Wetter und Jahreszeit.
-* **Die Bilder** sind Papierteile auf elf Bögen (`a-….webp`, Plan in
+* **Die Bilder** sind Papierteile auf zwölf Bögen (`a-….webp`, Plan in
   `reitplatz-atlas.js`), von `reitplatz-figuren.js` an Gelenken bewegt. Haar,
   Mähne und Kleider färbt die Zeichenfläche beim Malen um (`B.ton`). Ist ein
   Gerät zu langsam, sinkt die Auflösung (`B.guete`). Neue Bilder oder Klänge

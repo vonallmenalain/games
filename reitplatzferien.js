@@ -175,10 +175,11 @@
     H.stecher = el("button", "rpf-rund rpf-werk", zeichen("z-stecher"), { "aria-label": "Feldstecher: Was kann ich machen?", title: "Feldstecher", tipp: () => { stopPuls("stecher"); stecherAuf(); } });
     H.krone = el("button", "rpf-rund rpf-werk", zeichen("z-krone"), { "aria-label": "Krone: Wetter und Jahreszeit", title: "Krone", tipp: () => { stopPuls("krone"); kroneAuf(); } });
     H.glocke = el("button", "rpf-rund rpf-werk", zeichen("z-glocke"), { "aria-label": "Glöckchen: Einhörner rufen", title: "Glöckchen", tipp: () => { stopPuls("glocke"); A.glocke(); } });
+    H.pokal = el("button", "rpf-rund rpf-werk rpf-pokal", bildFoto("pokal", 200, "#fff3cf", 0.94), { "aria-label": "Pokal in den Himmel schiessen", title: "Pokal", tipp: () => { stopPuls("pokal"); A.pokalSchuss(); } });
     H.glitzer = el("div", "rpf-glitzer", [el("i"), el("b", "", String(S.glitzer))], { "aria-label": "Glitzer" });
     H.zaehler = el("div", "rpf-zaehler");
     const voll = window.LernappVollbild?.knopf("rpf-rund rpf-voll");
-    hud.append(el("div", "rpf-oben", [el("div", "rpf-links", [H.haus, H.stecher, H.krone, H.glocke]), el("div", "rpf-rechts", [H.glitzer, voll])]), H.zaehler);
+    hud.append(el("div", "rpf-oben", [el("div", "rpf-links", [H.haus, H.stecher, H.krone, H.glocke, H.pokal]), el("div", "rpf-rechts", [H.glitzer, voll])]), H.zaehler);
     H.spieler = [0, 1].slice(0, S.zwei ? 2 : 1).map((i) => {
       const k = R.KIND[S.kinder[i]];
       const h = () => W.helden[i];
@@ -220,7 +221,7 @@
     const stube = ansicht === "stube";
     hud.classList.toggle("ist-stube", stube);
     const frei = !stube && !A.rennen;
-    H.stecher.hidden = !(k.stecher && frei); H.krone.hidden = !(k.krone && frei && W.land && W.land.id === "hof" && !(A.nacht && A.nacht.phase === "schleichen")); H.glocke.hidden = !(k.glocke && !stube && !A.rennen);
+    H.stecher.hidden = !(k.stecher && frei); H.krone.hidden = !(k.krone && frei && W.land && W.land.id === "hof" && !(A.nacht && A.nacht.phase === "schleichen")); H.glocke.hidden = !(k.glocke && !stube && !A.rennen); H.pokal.hidden = !(A.pokalDarf() && frei);
     leeren(H.haus); H.haus.append(zeichnung(stube ? "raus" : "haus")); H.haus.setAttribute("aria-label", stube ? "Hinaus" : "Zum Titelbild");
     H.spieler.forEach((q, i) => {
       const h = W.helden[i];
@@ -240,18 +241,20 @@
       setzBild(q.sprung, S.horn && !h.pferd ? "z-fluegel" : "stange-1", S.horn && !h.pferd ? "" : "foto");
       q.stern.classList.toggle("ist-an", Boolean(h.pferd));
       // Als Ninja zeigt der Knopf das Mädchen: So geht es zurück
-      const nin = h.ninja ? `kopf-${JSON.stringify(S.looks[h.kind] || {})}` : "k-ninja";
-      if (q.ninja.dataset.bild !== nin) { q.ninja.dataset.bild = nin; leeren(q.ninja); const s = S.looks[h.kind] || {}; q.ninja.append(h.ninja ? R.kopfBild({ kopf: s.kopf || h.K.kopf, haar: s.haar || h.K.haar, str: s.str || h.K.str }, 80, FARBTOENE.papier) : bildFoto("k-ninja", 200, FARBTOENE.papier, 0.98)); }
+      const maske = A.dachDarf(h) ? "dach-1" : "k-ninja"; // auf der Häuserinsel wartet der Dach-Ninja
+      const nin = h.ninja ? `kopf-${JSON.stringify(S.looks[h.kind] || {})}` : maske;
+      if (q.ninja.dataset.bild !== nin) { q.ninja.dataset.bild = nin; leeren(q.ninja); const s = S.looks[h.kind] || {}; q.ninja.append(h.ninja ? R.kopfBild({ kopf: s.kopf || h.K.kopf, haar: s.haar || h.K.haar, str: s.str || h.K.str }, 80, FARBTOENE.papier) : bildFoto(maske, 200, FARBTOENE.papier, 0.98)); }
       q.ninja.classList.toggle("ist-an", Boolean(h.ninja));
       const zu = h.reitet ? `kopf-${h.kind}-${JSON.stringify(S.looks[h.kind] || {})}` : "einhorn";
       if (q.ab.dataset.bild !== zu) { q.ab.dataset.bild = zu; leeren(q.ab); const s = S.looks[h.kind] || {}; q.ab.append(h.reitet ? R.kopfBild({ kopf: s.kopf || h.K.kopf, haar: s.haar || h.K.haar, str: s.str || h.K.str }, 80, FARBTOENE.papier) : el("span", "rpf-abpferd", zeichen("einhorn"))); }
-      if (h.ninja) setzBild(q.magie, "k-ninja", "foto"); else if (h.reitet || !S.waffe) setzBild(q.magie, R.KIND[W.magieVon(h)].zeichen); else setzBild(q.magie, S.waffe);
+      if (W.land && W.land.art.zaeh) setzBild(q.magie, "messer"); else if (h.ninja) setzBild(q.magie, h.ninja === "dach" ? "dach-1" : "k-ninja", "foto"); else if (h.reitet || !S.waffe) setzBild(q.magie, R.KIND[W.magieVon(h)].zeichen); else setzBild(q.magie, S.waffe);
       q.magie.classList.toggle("ist-stumm", Boolean(h.gefangen || h.entzaubert));
     });
     H.glitzer.querySelector("b").textContent = String(S.glitzer);
   };
   function hudTakt() { // was von der Lage abhängt
-    H.spieler.forEach((q, i) => { const h = W.helden[i]; if (!h) return; const an = !A.rennen && S.horn && (h.traegt || (!h.imLoch && W.nahHeb(h))); if (q.spirale.hidden === Boolean(an)) { q.spirale.hidden = !an; if (an && !S.merk.spirale) { S.merk.spirale = 1; R.sprich("spirale-1"); q.spirale.classList.add("ist-puls"); window.setTimeout(() => q.spirale.classList.remove("ist-puls"), 6000); } } const reit = `${h.reitet ? 1 : 0}${h.strick ? 1 : 0}${h.imLoch || h.gefangen ? 1 : 0}${h.pferd ? 1 : 0}${h.ninja ? 1 : 0}`; if (q.reit !== reit) { q.reit = reit; R.hudNeu(); } });
+    if (!H.pokal.hidden) { const p = A.pokalStand(), v = `${p.an}${Math.round(p.teil * 50)}`; if (H.pokal.dataset.voll !== v) { H.pokal.dataset.voll = v; H.pokal.style.setProperty("--voll", `${p.teil * 360}deg`); H.pokal.classList.toggle("ist-an", Boolean(p.an)); H.pokal.classList.toggle("ist-leer", !p.an && p.teil < 1); } } else if (A.pokalDarf() && !A.rennen) R.hudNeu();
+    H.spieler.forEach((q, i) => { const h = W.helden[i]; if (!h) return; const an = !A.rennen && S.horn && (h.traegt || (!h.imLoch && W.nahHeb(h))); if (q.spirale.hidden === Boolean(an)) { q.spirale.hidden = !an; if (an && !S.merk.spirale) { S.merk.spirale = 1; R.sprich("spirale-1"); q.spirale.classList.add("ist-puls"); window.setTimeout(() => q.spirale.classList.remove("ist-puls"), 6000); } } const reit = `${h.reitet ? 1 : 0}${h.strick ? 1 : 0}${h.imLoch || h.gefangen ? 1 : 0}${h.pferd ? 1 : 0}${h.ninja ? 1 : 0}${A.ninjaDarf(h) ? 1 : 0}${A.dachDarf(h) ? 1 : 0}`; if (q.reit !== reit) { q.reit = reit; R.hudNeu(); } });
   }
   const pulse = {};
   const pulsKnoepfe = (name) => (["sprung", "magie", "ab", "strick", "stern", "ninja"].includes(name) ? H.spieler.map((q) => q[name]) : [H[name]]);
@@ -298,6 +301,13 @@
   R.magieWahl = (ids, cb) => { wahlAuf(ids.map((id) => { const K = R.KIND[id]; return { name: `${K.name} hilft`, inhalt: [R.kopfBild({ kopf: K.kopf, haar: K.haar, str: K.str }, 120, FARBTOENE.gelb), el("span", "rpf-marke", zeichen(K.zeichen))], stil: `--rand:${K.farbe}`, tu: () => cb(id) }; }), { zu: false, max: 170, klasse: "ist-unten", name: "Welche Magie hilft?" }); };
   R.waffenWahl = (cb) => { wahlAuf([["schwert", "Leuchtschwert"], ["messer", "Flugmesser"]].map(([id, name]) => ({ name, inhalt: bildFoto(id, 300, "#fff0b8", 0.84), tu: () => { cb(id); } })), { zu: false, max: 230, name: "Schwert oder Messer" }); };
   R.freundWahl = (l, cb) => { wahlAuf(l.map((K) => ({ name: K.name, inhalt: R.kopfBild({ kopf: K.kopf, haar: K.haar, str: K.str }, 120, FARBTOENE.gruen), stil: `--rand:${K.farbe}`, tu: () => { cb(K.id); } })), { max: 180, name: "Wen rufst du an?" }); };
+  // Wohin fährt der Bus? Was willst du bei der Show machen? Welchen Film?
+  const BUSZIEL = { haus: ["Nach Hause", "haustuer", "#ffdfe9"], halt1: ["Zum Hof", "h-hof", "#dff2cd"], halt2: ["Zur Grasinsel", "t-gras", "#d4f0c4"], halt3: ["Zur Häuserinsel", "dorf-3", "#bfe6fa"] };
+  R.busWahl = (ziele, cb, zu) => { wahlAuf(ziele.map((z) => ({ name: BUSZIEL[z][0], inhalt: bildFoto(BUSZIEL[z][1], 300, BUSZIEL[z][2], 0.84), tu: () => { cb(z); } })), { max: 210, name: "Wohin fährt der Bus?", dannZu: zu }); };
+  R.showWahl = (cb, zu) => { wahlAuf([{ name: "Mithelfen", inhalt: bildFoto("kanone", 300, "#fff0b8", 0.84), tu: () => { cb("mithelfen"); } }, { name: "Ganz vorne zuschauen", inhalt: bildFoto("popcorn", 300, "#ffdfe9", 0.84), tu: () => { cb("zuschauen"); } }], { max: 240, name: "Mithelfen oder zuschauen?", dannZu: zu }); };
+  const FILMNAME = { ritter: "Die Ritter am Berg", mond: "Das Einhornbaby und der Mond", drache: "Der Drache und das Glitzerschiff" };
+  R.filmWahl = (filme, cb, zu) => { wahlAuf(filme.map(([n, f]) => ({ name: FILMNAME[n], inhalt: bildFoto(f.bild, 300, f.grund, 0.84), tu: () => { cb(n); } })), { max: 220, name: "Welchen Film schauen wir?", dannZu: zu }); };
+  R.wahlOffen = () => Boolean(wahlFeld);
   R.bettWahl = (cb) => { wahlAuf([{ name: "Schlafen", inhalt: bildFoto("z-bett", 300, "#ffdfe9", 0.86), tu: () => { cb("schlafen"); } }, { name: "Leise hinausschleichen", inhalt: bildFoto("handlaterne", 300, FARBTOENE.nacht, 0.84), tu: () => { cb("hinaus"); } }], { max: 230, name: "Schlafen oder hinausschleichen?" }); };
   function kroneAuf() {
     R.klang("funkeln");
@@ -309,13 +319,18 @@
     ], { max: 170, name: "Wetter und Jahreszeit" });
   }
   const mondFoto = () => foto(240, 240, "#2c2a63", (B) => { for (const [x, y, g] of [[60, 60, 30], [206, 50, 24], [66, 186, 22], [188, 190, 32]]) { B.ton("#fff6c2"); B.bild("~stern", x, y, g, 0.5, 0.5); } B.ton("#ffe9a0"); B.bild("~scheibe", 116, 122, 128, 0.5, 0.5); B.ton("#2c2a63"); B.bild("~scheibe", 148, 104, 112, 0.5, 0.5); });
-  const WILLNAME = { basteln: "Masken basteln", bank: "Einhornbank", futter: "Rüebli holen", nacht: "Nacht", landschaft: "Über die Berge", kochen: "Kochen", meer: "Meer", palast: "Flirrfeen-Palast", toeggel: "Töggel suchen", dornen: "Dornenwald", wild2: "Wilde Einhörner", duester: "Düsterland", zurueck: "Zurück zum Hof", weiter: "Geschichte", springen: "Springen", rennen: "Rennen", hufeisen: "Hufeisen suchen", boese: "Böse besiegen", wild: "Wilde Einhörner", teich: "Leuchtteich", tunnel: "Tunnel", grummoria: "Grummoria", waffe: "Waffe holen", zimmer: "Zimmer", stall: "Stall", kamera: "Kameras", malen: "Malen", baeckerei: "Backen", stern: "Sterne", feen: "Flirrfeen", fest: "Fest", bauernhof: "Bauernhof", emiliana: "Emiliana teleportiert", ninja: "Ninja", altestor: "Altes Tor nach Hause", steintor: "Steinernes Tor" };
-  const WILLGRUND = { weiter: "#fff0b8", grummoria: "#cdbfe6", boese: "#e2d8f2", stern: "#c9c4ee", feen: "#cdf1ec", teich: "#cdf1ec", kamera: "#d8e2f0", rennen: "#ffe9c9", zimmer: "#ffdfe9", malen: "#ffdfe9", hufeisen: "#fff0c2", tunnel: "#d9ecf8", bauernhof: "#fde9c0", ninja: "#dfe3f2", steintor: "#e0d2e8", altestor: "#ffe9c9" };
-  function stecherAuf(fern = W.land.id === "hof" && W.helden[0].a.x > 5300, still = false) {
+  const WILLNAME = { basteln: "Masken basteln", bank: "Einhornbank", futter: "Rüebli holen", nacht: "Nacht", landschaft: "Über die Berge", kochen: "Kochen", meer: "Meer", palast: "Flirrfeen-Palast", toeggel: "Töggel suchen", dornen: "Dornenwald", wild2: "Wilde Einhörner", duester: "Düsterland", zurueck: "Zurück zum Hof", weiter: "Geschichte", springen: "Springen", rennen: "Rennen", hufeisen: "Hufeisen suchen", boese: "Böse besiegen", wild: "Wilde Einhörner", teich: "Leuchtteich", tunnel: "Tunnel", grummoria: "Grummoria", waffe: "Waffe holen", zimmer: "Zimmer", stall: "Stall", kamera: "Kameras", malen: "Malen", baeckerei: "Backen", stern: "Sterne", feen: "Flirrfeen", fest: "Fest", bauernhof: "Bauernhof", emiliana: "Emiliana teleportiert", ninja: "Ninja", altestor: "Altes Tor nach Hause", steintor: "Steinernes Tor", schule: "Schule", show: "Einhornshow", kino: "Einhornkino", internet: "Internethaus", himmel: "Über die Wolken", gras: "Grasland", bus: "Bus", grasinsel: "Grasinsel", hausinsel: "Häuserinsel", dach: "Dach-Ninja" };
+  const WILLGRUND = { weiter: "#fff0b8", grummoria: "#cdbfe6", boese: "#e2d8f2", stern: "#c9c4ee", feen: "#cdf1ec", teich: "#cdf1ec", kamera: "#d8e2f0", rennen: "#ffe9c9", zimmer: "#ffdfe9", malen: "#ffdfe9", hufeisen: "#fff0c2", tunnel: "#d9ecf8", bauernhof: "#fde9c0", ninja: "#dfe3f2", steintor: "#e0d2e8", altestor: "#ffe9c9", schule: "#fff0c2", show: "#d9d2f5", kino: "#e6d5f2", internet: "#cfeaf2", himmel: "#cfe6fa", bus: "#e6ecf5", grasinsel: "#bfe6fa", hausinsel: "#bfe6fa", dach: "#dfe3f2" };
+  // Drei Blätter: beim Reitplatz, hinter den Bergen, Schule mit Show und Inseln
+  const BLATT = [["Beim Reitplatz", "h-hof"], ["Hinter den Bergen", "berg-1"], ["Schule, Show und Inseln", "h-kino"]];
+  const blattJetzt = () => { const x = W.helden[0].a.x, k = A.kap && A.kap.id; return W.land.id !== "hof" ? 0 : x > 9700 || ["schule", "show", "ferne", "kino", "himmel", "gras", "bus"].includes(k) ? 2 : x > 5300 ? 1 : 0; };
+  function stecherAuf(blatt = blattJetzt(), still = false) {
     R.klang("funkeln"); if (!still) R.sprich("will-0");
-    const alle = A.vorschlaege(); const zwei = alle.some((v) => v.fern) && W.land.id === "hof";
-    const blaettern = zwei ? [{ name: fern ? "Beim Reitplatz" : "Hinter den Bergen", klasse: "ist-blatt", inhalt: [bildFoto(fern ? "h-hof" : "berg-1", 220, "#bfe6fa", 0.8), el("span", "rpf-blaettern", zeichnung(fern ? "links" : "rechts"))], tu: () => { window.setTimeout(() => stecherAuf(!fern, true), 0); } }] : [];
-    wahlAuf([...(fern ? blaettern : []), ...alle.filter((v) => !zwei || Boolean(v.fern) === Boolean(fern) || v.geschichte).map((v) => ({ name: WILLNAME[v.id] || v.id, inhalt: bildFoto(v.bild, 220, WILLGRUND[v.id] || FARBTOENE.gruen, 0.84), klasse: v.geschichte ? "ist-geschichte" : "", tu: () => { A.waehle(v); } })), ...(fern ? [] : blaettern)], { max: 150, name: "Was möchtest du machen?" });
+    const alle = A.vorschlaege(), teilen = W.land.id === "hof" && alle.some((v) => v.fern), da = BLATT.map((_, n) => alle.some((v) => !v.geschichte && (v.fern || 0) === n));
+    if (teilen && !da[blatt]) blatt = 0;
+    const pfeilKarte = (n, seite) => ({ name: BLATT[n][0], klasse: "ist-blatt", inhalt: [bildFoto(BLATT[n][1], 220, "#bfe6fa", 0.8), el("span", "rpf-blaettern", zeichnung(seite))], tu: () => { window.setTimeout(() => stecherAuf(n, true), 0); } });
+    const vor = teilen ? [1, 2].map((d) => blatt - d).find((n) => n >= 0 && da[n]) : undefined, nach = teilen ? [1, 2].map((d) => blatt + d).find((n) => n < 3 && da[n]) : undefined;
+    wahlAuf([...(vor === undefined ? [] : [pfeilKarte(vor, "links")]), ...alle.filter((v) => !teilen || (v.fern || 0) === blatt || v.geschichte).map((v) => ({ name: WILLNAME[v.id] || v.id, inhalt: bildFoto(v.bild, 220, WILLGRUND[v.id] || FARBTOENE.gruen, 0.84), klasse: v.geschichte ? "ist-geschichte" : "", tu: () => { A.waehle(v); } })), ...(nach === undefined ? [] : [pfeilKarte(nach, "rechts")])], { max: 150, name: "Was möchtest du machen?" });
   }
 
   /* ---- Leiste unten in den Stuben: Sachen, Kleider, Farben ---- */
@@ -444,15 +459,17 @@
   function tuerTakt(dt) {
     if (blaettert || A.rennen || W.zeit < W.sperre || wahlFeld) return;
     for (const t of W.tueren) {
-      const h = W.helden.find((q) => hypot(q.a.x - t.x, q.a.y - t.y) < 60 && q.a.z < 30 && !q.imLoch && !q.gefangen);
+      const h = W.helden.find((q) => hypot(q.a.x - t.x, q.a.y - t.y) < 60 && (q.a.z < 30 || W.land.id === "himmel") && !q.imLoch && !q.gefangen);
       if (!h) { t.drin = 0; if (t.ruhe && !W.helden.some((q) => hypot(q.a.x - t.x, q.a.y - t.y) < 105)) t.ruhe = false; continue; }
       if (t.ruhe || (t.aus && t.aus())) continue;
+      if (t.stube === "bus" && h.ziel && abs(h.ziel.x - t.x) > 170) continue; // wer nur am Bus vorbeireitet, steigt nicht ein
       t.drin = (t.drin || 0) + dt;
       if (t.drin < 0.22) continue;
       t.ruhe = true; t.drin = 0;
       if (t.stube) { let opt = {}; let name = t.stube; if (A.kap && A.kap.stube) { const s = A.kap.stube(name); if (s === "schlafen") { opt = { schlafen: 1 }; name = "stall"; } } if (A.zuerstStall(name)) return; Object.assign(opt, A.stubeWunsch(name)); opt.ding = t.ding; R.klang("tuer"); R.stube(name, opt); return; }
       const preis = t.preis ? t.preis() : 0;
       if (preis) { if (S.glitzer < preis) { R.klang("stumpf"); R.sprich(`preis-${preis}`); return; } R.verdiene(-preis); S.tore[t.tor] = 1; R.klang("schatz"); R.sprich("preis-auf"); R.sichern(); }
+      if (W.land.id === "hof") A.vonTor = t.ding && t.ding.id; // dorthin kommt man zurück
       if (t.tor === "haus") durchsAlteTor(); else reise(t.tor);
       return;
     }
@@ -472,7 +489,7 @@
     const von = W.land.id;
     umblaettern(async () => {
       tastenLos(); A.vorReise(tor);
-      if (tor === "hof") { const l = R.baueLand("hof"); const d = l.dinge.find((q) => q.tor === von); A.betrete("hof", d ? d.x : undefined, d ? d.y + d.ry + 110 : undefined); } else A.betrete(tor);
+      if (tor === "hof") { const l = R.baueLand("hof"); const d = l.dinge.find((q) => q.tor === von && q.id === A.vonTor) || l.dinge.find((q) => q.tor === von); A.betrete("hof", d ? d.x : undefined, d ? d.y + d.ry + 110 : undefined); } else A.betrete(tor);
       tuerenRuhe(); W.tagDa = W.tagDa === undefined ? S.tag : W.tagDa; R.hudNeu();
     });
   }
@@ -599,7 +616,7 @@
     if (erinnerung.t < 24 + erinnerung.mal * 12) return;
     erinnerung.t = 0; erinnerung.mal += 1;
     const imLoch = W.helden.some((h) => h.imLoch);
-    const satz = W.land.id === "boese" ? A.boeseSatz() : { springen: k.n ? null : "start-2", teich: "teich-2", zaubern: "zauber-1", moosloch: imLoch ? "loch-3" : "loch-1", regen: "schlaf-1", rennen: "rennen-0", waffe: k.da ? null : "waffe-1", grummoria: W.land.id === "hof" ? "gang-1" : W.helden[0].entzaubert ? "fessel-2" : S.haus.length < 6 ? "grumm-2" : S.fertig.troll ? null : "grumm-4", fest: k.da ? null : "fest-0", berge: k.da ? null : W.helden[0].reitet ? "berge-2" : "steig-1", meer: "meer-1", insel: k.br ? "insel-3" : "insel-2", raeuber: k.f ? "raeuber-3" : "raeuber-1", nacht: "nacht-2", pokal: k.da ? null : "pokal-1", duester: W.land.id === "duester" ? ((S.dhaus || []).length < 5 ? "duester-2" : "duester-4") : "duester-0", fest2: k.da ? null : "fest2-0", bauernhof: k.fertig ? null : A.farmSatz(), steintor: "steintor-0" }[k.id];
+    const satz = W.land.id === "boese" ? A.boeseSatz() : W.land.id === "himmel" ? (S.merk.himmelRinge ? null : "himmel-1") : W.land.id === "gras" ? (S.merk.grasGut ? null : "gras-2") : { springen: k.n ? null : "start-2", teich: "teich-2", zaubern: "zauber-1", moosloch: imLoch ? "loch-3" : "loch-1", regen: "schlaf-1", rennen: "rennen-0", waffe: k.da ? null : "waffe-1", grummoria: W.land.id === "hof" ? "gang-1" : W.helden[0].entzaubert ? "fessel-2" : S.haus.length < 6 ? "grumm-2" : S.fertig.troll ? null : "grumm-4", fest: k.da ? null : "fest-0", berge: k.da ? null : W.helden[0].reitet ? "berge-2" : "steig-1", meer: "meer-1", insel: k.br ? "insel-3" : "insel-2", raeuber: k.f ? "raeuber-3" : "raeuber-1", nacht: "nacht-2", pokal: k.da ? null : "pokal-1", duester: W.land.id === "duester" ? ((S.dhaus || []).length < 5 ? "duester-2" : "duester-4") : "duester-0", fest2: k.da ? null : "fest2-0", bauernhof: k.fertig ? null : A.farmSatz(), steintor: "steintor-0", schule: "schule-0", show: S.merk.plakat ? (A.show.U.offen > 0 ? "show-jetzt" : "will-show") : "show-0", ferne: A.ferneSatz(), kino: "kino-0", himmel: "himmel-0", gras: "gras-0", bus: "bus-0" }[k.id];
     if (satz) { R.sprich(satz); if (satz === "zauber-1" || satz === "loch-3") R.hudPuls("magie"); if (satz === "start-2") R.zeigeHand(); }
   }
 

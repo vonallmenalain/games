@@ -670,7 +670,7 @@
     frei: { ziel: () => null, start() { if (!st().fertig.alles) sprich("frei-1"); st().fertig.geschichte = st().fertig.alles = 1; } },
   };
   // Die zweite Hälfte (ab «berge») steht in reitplatz-weite.js
-  const REIHE = ["springen", "teich", "zaubern", "moosloch", "regen", "krone", "rennen", "waffe", "grummoria", "fest", "berge", "meer", "insel", "raeuber", "nacht", "pokal", "duester", "fest2", "bauernhof", "steintor", "frei"];
+  const REIHE = ["springen", "teich", "zaubern", "moosloch", "regen", "krone", "rennen", "waffe", "grummoria", "fest", "berge", "meer", "insel", "raeuber", "nacht", "pokal", "duester", "fest2", "bauernhof", "steintor", "schule", "show", "ferne", "kino", "himmel", "gras", "bus", "frei"]; // wer schon bei «frei» war, steht jetzt bei der Schule
   A.REIHE = REIHE;
   function weiter() { st().kapitel = min(REIHE.length - 1, st().kapitel + 1); R.sichern(); kapitel(); }
   A.weiter = weiter;
@@ -908,7 +908,7 @@
     if (e) {
       e.t += dt;
       if (e.def.tick(e, dt)) { const war = e.art; A.beende(!e.schade); if (A.kap && A.kap.id === "krone" && war === "edel" && !A.kap.fertig) { A.kap.fertig = 1; A.kap.gut(); } } else if (e.t > 100) A.beende(false);
-    } else if (W.land.id === "hof" && st().kapitel >= 6 && !A.rennen && !A.fest && !A.nacht && !A.abend && !A.hilfe && !(A.kap && A.kap.still) && W.zeit > W.sperre && !R.redet()) {
+    } else if (W.land.id === "hof" && st().kapitel >= 6 && !A.rennen && !A.fest && !A.nacht && !A.abend && !A.hilfe && !(A.kap && A.kap.still) && W.zeit > W.sperre && !R.redet() && !A.weitDraussen()) {
       A.naechstes -= dt;
       if (A.naechstes < 0) {
         if (!A.beutel.length) A.beutel = ["edel", "kette", "ball", "selbst", "fest", "sauger", "graben", "gommeli", "regen", "moosloch", ...(st().kapitel >= 9 ? ["horde", "blitze"] : []), ...(st().kapitel > REIHE.indexOf("raeuber") ? ["raeuber"] : [])].sort(() => Math.random() - 0.5);

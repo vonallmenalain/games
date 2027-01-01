@@ -83,10 +83,10 @@
       W.steigAbAuf(h, true); if (h.reitet) return;
       Object.assign(h.m, { z: 0, vz: 0 });
     }
-    h.ninja = true; h.busch = 0; h.strick = false; h.ziel = null;
+    h.ninja = A.dachDarf && A.dachDarf(h) ? "dach" : true; h.busch = 0; h.strick = false; h.ziel = null;
     st().merk.ninjaKnopf = 1;
     rauch(h.m.x, h.m.y); h.m.vz = 420; h.m.z = 2;
-    if (hof() && !A.nacht && W.zeit > N.sackBis && h.m.x < 5300 && weit(h.m, O.versteck) < 3000) { N.ph = "hin"; spaeter(0.9, () => { if (!einmal("ninja", "ninja-1", "ninja-2") && h.ninja) sprich("ninja-2"); }); } else spaeter(0.9, () => einmal("ninja", "ninja-1"));
+    if (hof() && !A.nacht && W.zeit > N.sackBis && h.m.x < 5300 && weit(h.m, O.versteck) < 3000) { N.ph = "hin"; spaeter(0.9, () => { if (!einmal("ninja", "ninja-1", "ninja-2") && h.ninja) sprich("ninja-2"); }); } else if (h.ninja === "dach") spaeter(0.9, () => { if (!einmal("dachNinja", "dach-1") && h.ninja && !R.redet()) sprich("dach-1"); }); else spaeter(0.9, () => einmal("ninja", "ninja-1"));
     R.hudNeu();
   };
   A.ninjaWeg = (h, zeigt) => {
@@ -132,6 +132,7 @@
   function wache(pt) {
     const s = { x: pt[0][0], y: pt[0][1], h: 158, dir: 1, dirS: 1, nr: 1, gang: 0, wart: rnd(0.4, 1.6), blind: 0, staunt: 0, auf: 0 };
     s.tick = (dt) => {
+      if ((W.starrBis || 0) > W.zeit) return; // der Pokal leuchtet: auch Wächter stehen still
       s.auf = min(1, s.auf + dt * 3); s.dirS = misch(s.dirS, s.dir, 1 - Math.exp(-dt * 7)); s.staunt = max(0, s.staunt - dt);
       const h = N.sack;
       if (h && h.ninja && !(h.busch > 0) && W.zeit > s.blind && !s.staunt) {
