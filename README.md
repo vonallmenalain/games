@@ -16805,7 +16805,7 @@ die Seite begann. Schreiben darf die Zettel nur der Admin (`firestore.rules`).
     npm run pruefen:spielrunde  die Spielrunde mit bis zu elf Geräten: beide
                               Links, ganze Partien beider Kartenspiele,
                               Tippen und Ziehen, Netz weg, zwei Tische,
-                              Zuschauer, Adminbereich (TEIL=1..8 nur ein
+                              Zuschauer, Adminbereich (TEIL=1..9 nur ein
                               Teil). Wie pruefen:live.
     npm run pruefen:zuschauen in jedem Spiel, in dem man ausscheidet, eine
                               Runde mit drei Robotern: Wer draussen ist,
