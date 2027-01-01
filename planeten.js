@@ -1611,8 +1611,6 @@
     host,
     title: "Planetenhüpfer",
     area: "gedaechtnis",
-    accent: "#7C5CE6",
-    accentDark: "#5a41b8",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); } },

@@ -12400,7 +12400,8 @@ unten ziehen schliesst es). Darin:
   Name und der Allzeit-Rekord: Krone, wer ihn hält, die Zahl – oder «Rekord
   frei». Auf dem Bild oben rechts der eigene Platz («Du 2.», die ersten drei
   golden, silbern, bronzen), oben links «Neu». Das Spiel, das gerade auf der
-  Bühne steht, hat einen Rahmen in seiner Farbe.
+  Bühne steht, hat einen Rahmen in Koralle – für jedes Spiel dieselbe Farbe
+  (die Bereichsfarben der Lern-App sind seit Januar 2027 weg).
 - **Filter mit einem Tipp**, jeder mit der Zahl seiner Spiele, alle zu sehen
   (auf dem Handy in zwei Zeilen):
   - *Alle* – in der Reihenfolge der Zeile.
@@ -12534,7 +12535,7 @@ Text wie möglich:
   dabei sind – und es gibt sie nicht.
   Daneben, in den Einzelheiten je Zeile und unter «Spiele» oben in jeder
   Karte, steht ein kleiner **Play-Knopf** – rund und weiss, das Dreieck in
-  der Farbe des Spiels, wie das grosse Play der Bühne und anders als der
+  Koralle, wie das grosse Play der Bühne und anders als der
   graue ▶ der Ranglisten. Er führt dorthin, wohin Play auf der Bühne führt
   (`wegFuer`: ins Spiel im Turnier); wo es dort ein Schloss gibt
   (Bonusspiel noch zu, alle Versuche gespielt, vorne liegen), fehlt er. In

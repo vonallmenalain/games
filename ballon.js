@@ -3651,8 +3651,6 @@
     host,
     title: "Windschichten",
     area: "problemloesen",
-    accent: "#3FA34D",
-    accentDark: "#2c7337",
     clock: false,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },

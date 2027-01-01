@@ -2837,15 +2837,13 @@
   }
 
   // Der kleine Play-Knopf im Fenster der Gesamtwertung: rund und weiss, das
-  // Dreieck in der Farbe des Spiels – wie das grosse Play auf der Bühne,
+  // Dreieck in Koralle – wie das grosse Play auf der Bühne,
   // und anders als der graue ▶ der Ranglisten, der nur einen Lauf zeigt.
   function playKnopf(spiel, link) {
     const knopf = mini()?.mitIcon?.("a", "tn-play", "play") || el("a", "tn-play", "▶");
     knopf.href = link;
     knopf.title = `${titel(spiel)} spielen`;
     knopf.setAttribute("aria-label", knopf.title);
-    const f = mini()?.farbe?.(spiel);
-    if (f) knopf.style.setProperty("--tn-play-farbe", f.dunkel);
     return knopf;
   }
 
@@ -3084,13 +3082,6 @@
     spiele.forEach((spiel) => {
       const karte = el("article", "tn-spiel");
       karte.dataset.spiel = spiel;
-      // Die Balken der Liste in der Farbe des Spiels, wie in seiner
-      // eigenen Rangliste.
-      const f = mini()?.farbe?.(spiel);
-      if (f) {
-        karte.style.setProperty("--mini-farbe", f.hell);
-        karte.style.setProperty("--mini-farbe-dunkel", f.dunkel);
-      }
       const kopf = el("header", "tn-spiel-kopf");
       const bild = el("img", "tn-spiel-bild");
       bild.alt = "";
@@ -3179,8 +3170,6 @@
       const name = nach.get(`${x.game}_${x.spieler}`)?.name || x.name;
       const ich = Boolean(kennung) && x.spieler === kennung;
       const zeile = el("li", `tn-rekord-zeile${steht ? " ist-stehend" : " ist-ueberboten"}${ich ? " ist-ich" : ""}`);
-      const f = mini()?.farbe?.(x.game);
-      if (f) zeile.style.setProperty("--mini-farbe", f.hell);
       const knopf = el(zuSpiel ? "button" : "div", "tn-rekord-knopf");
       if (zuSpiel) {
         knopf.type = "button";

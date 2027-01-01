@@ -111,10 +111,6 @@
   const titel = (id) => [...(mini()?.ZWEI_SPIELER || []), ...(mini()?.EIGENE_SPIELE || [])].find((s) => s.id === id)?.titel || hs()?.titel?.(id) || id;
   const zahlWort = (anzahl, eins, viele) => `${anzahl} ${anzahl === 1 ? eins : viele}`;
   const einheit = (id) => hs()?.spiel?.(id)?.einheit || "Punkte";
-  function farbe(id) {
-    const bereich = hs()?.spiel?.(id)?.bereich || "geschwindigkeit";
-    return mini()?.FARBEN?.[bereich] || { hell: "#F5A623", dunkel: "#b9741a" };
-  }
 
   function wann(ms) {
     const zahl = Number(ms) || 0;
@@ -990,7 +986,6 @@
   function wahlZeile(spiel, an, beiAenderung, zusatz = null, { beiFeld = null, unter = "" } = {}) {
     const zeile = el("div", "adm-wahl");
     zeile.dataset.spiel = spiel;
-    zeile.style.setProperty("--adm-farbe", farbe(spiel).hell);
     const haken = el("label", beiFeld ? "adm-wahl-haken nur-haken" : "adm-wahl-haken");
     const box = el("input");
     box.type = "checkbox";
@@ -1099,7 +1094,6 @@
     function zeile(spiel, i) {
       const li = el("li", "adm-reihe-zeile");
       li.dataset.spiel = spiel;
-      li.style.setProperty("--adm-farbe", farbe(spiel).hell);
       const griff = el("span", "adm-reihe-griff", "⠿");
       griff.title = "Ziehen, um das Spiel zu verschieben";
       griff.setAttribute("aria-hidden", "true");
@@ -3357,7 +3351,6 @@
 
     function bildchen(spiel, { bonus = false } = {}) {
       const b = el("span", `adm-woche-spiel${bonus ? " ist-bonus" : ""}`);
-      b.style.setProperty("--adm-farbe", farbe(spiel).hell);
       const img = el("img");
       img.alt = "";
       img.loading = "lazy";
@@ -6668,8 +6661,7 @@
 
   function spielName(spiel, bekannt) {
     const name = el("span", "adm-spielname");
-    name.style.setProperty("--adm-farbe", farbe(spiel).hell);
-    name.append(el("span", "adm-punkt"), el("span", "", bekannt ? titel(spiel) : `${spiel} (kein Spiel mehr)`));
+    name.append(el("span", "", bekannt ? titel(spiel) : `${spiel} (kein Spiel mehr)`));
     return name;
   }
 
@@ -7373,7 +7365,6 @@
     });
     const { karte } = fenster;
     karte.classList.add("adm-dash-spiel");
-    karte.style.setProperty("--adm-farbe", farbe(spiel).hell);
 
     // Unter dem Kopf, über die ganze Breite: Tier, ob es auf der Startseite
     // steht, ▶ Spielen – und, sobald gelesen ist, ob es seinen Lauf gibt,

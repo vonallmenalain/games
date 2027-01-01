@@ -1469,8 +1469,6 @@
     host,
     title: "Hügelflieger",
     area: "geschwindigkeit",
-    accent: "#F5A623",
-    accentDark: "#b9741a",
     clock: true,
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: zeitUm, zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },

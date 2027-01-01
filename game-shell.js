@@ -137,10 +137,14 @@
    *   title     Name des Spiels – das Einzige, was oben steht
    *   onRestart was der Neu-Knopf tut
    *
-   * area, accent, accentDark und onBack kommen aus der App mit. Die Farben
-   * gelten auch hier; area und onBack führten dort in die Spielauswahl, die es
-   * hier nicht gibt – sie bleiben in der Liste, damit sich ein Spiel
-   * unverändert herüberkopieren lässt.
+   *   accent, accentDark
+   *             eine eigene Farbe für Knöpfe, Uhr und Zahl – nur, wenn sie zum
+   *             Bild des Spiels gehört. Ohne sie gilt die Hausfarbe Koralle
+   *             (styles.css, .cm-stage).
+   *
+   * area und onBack kommen aus der App mit. Sie führten dort in die
+   * Spielauswahl, die es hier nicht gibt – sie bleiben in der Liste, damit
+   * sich ein Spiel unverändert herüberkopieren lässt.
    *
    *   live      { los, stopp, zuschauen } für den Live-Modus (live-spiel.js):
    *             los beginnt die Runde ohne Tipp, stopp beendet sie, wenn die
@@ -149,8 +153,8 @@
    *             die Runde mit onRestart.
    */
   function mount({ host, title, accent, accentDark, onRestart, clock = true, live: liveHaken = null }) {
-    host.style.setProperty("--cm-accent", accent);
-    host.style.setProperty("--cm-accent-dark", accentDark);
+    if (accent) host.style.setProperty("--cm-accent", accent);
+    if (accentDark) host.style.setProperty("--cm-accent-dark", accentDark);
     host.innerHTML = "";
     host.dataset.phase = "intro";
     // Für pwa.js: Eine laufende Runde verträgt kein Neuladen – von «play» bis
