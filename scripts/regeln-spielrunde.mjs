@@ -148,6 +148,7 @@ export async function pruefeSpielrunde({ darf, darfNicht, gast, admin, fremder }
   await darf("Admin gibt einen neuen Leitungs-Link aus", () => admin().ref(`bereichGeheim/${ID}`).set(NEU));
   await darfNicht("Der alte Leitungs-Link gilt nicht mehr", () => leitung({ [`${B}/info/offen`]: true }));
   await darf("Der neue Leitungs-Link gilt", () => leitung({ [`${B}/info/offen`]: true }, NEU));
+  await darf("Admin liest alle Tische («Wer spielt»)", () => admin().ref("tisch").get());
   await darf("Admin findet die Tische einer Spielrunde", () => admin().ref("tisch").orderByChild("info/bereich").equalTo(ID).get());
   await darf("Admin löscht die Spielrunde samt Tischen", () => admin().ref().update({ [B]: null, [`bereichGeheim/${ID}`]: null, [`bereichBeweis/${ID}`]: null, [`tisch/${R1}`]: null, [`tisch/${R2}`]: null, [`tisch/${R3}`]: null }));
   await darfNicht("Danach gilt auch der Leitungs-Link nicht mehr", () => leitung({ [`${B}/info`]: info() }, NEU));

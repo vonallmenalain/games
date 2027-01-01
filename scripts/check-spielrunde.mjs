@@ -3,7 +3,7 @@
  * Ausfälle, eine Runde an mehreren Tischen.
  * ---------------------------------------------------------------------------
  * Aufruf:  node scripts/check-spielrunde.mjs           (alles, rund 5 Minuten)
- *          TEIL=2 node scripts/check-spielrunde.mjs    (nur ein Teil, 1–11)
+ *          TEIL=2 node scripts/check-spielrunde.mjs    (nur ein Teil, 1–12)
  *   1  Zugang: beide Links, falsche Leitung, gleicher Name, geschlossen,
  *      hinausgenommen, Spielrunde aufgelöst
  *   2  Tiefstapler: vier Leute, eine ganze Partie, alle sehen dasselbe
@@ -20,6 +20,8 @@
  *      auch wenn zwischendurch das Netz weg war
  *  11  Zu früh getippt: drei Karten in einem Zug ohne Pause, eine Karte
  *      wählen oder die Ablage nehmen, während die anderen noch legen
+ *  12  «Wer spielt» im Adminbereich: eine echte Partie und ältere Daten; das
+ *      Nachschauen schreibt nichts, und die Spielrunde merkt nichts davon
  *
  * Läuft ganz im Emulator der Realtime Database mit den echten Regeln.
  */
@@ -29,7 +31,7 @@ mitEmulator(import.meta.url);
 const TEIL = Number(process.env.TEIL || 0);
 const H = await werkstatt();
 const { pruefe } = H;
-const ID = ["K7QMX2PA9Z", "K7QMX2PA9Y", "K7QMX2PA9X", "K7QMX2PA9W", "K7QMX2PA9V", "K7QMX2PA9U", "K7QMX2PA9T", "", "K7QMX2PA9S", "K7QMX2PA9R", "K7QMX2PA9Q"];
+const ID = ["K7QMX2PA9Z", "K7QMX2PA9Y", "K7QMX2PA9X", "K7QMX2PA9W", "K7QMX2PA9V", "K7QMX2PA9U", "K7QMX2PA9T", "", "K7QMX2PA9S", "K7QMX2PA9R", "K7QMX2PA9Q", "K7QMX2PA9P"];
 const GEHEIM = "abcdefghijklmnopqrstuvwx";
 const HANDY = { width: 390, height: 664 };
 const COMPUTER = { width: 1280, height: 760 };
@@ -346,8 +348,9 @@ await teil(7, "Zehn an einem Tisch", async (neu, id) => {
 // Der Block aus dem Adminbereich für sich allein: Die Anmeldung gehört zu
 // admin.js, und ob der Admin darf, prüft test-rules.mjs. Hier schreibt er als
 // Besitzer des Emulators.
-await teil(8, "Adminbereich", async (neu) => {
-  const a = await neu("Admin", { viewport: process.env.BREIT ? COMPUTER : HANDY });
+// Der Block «Spielrunden», ohne den übrigen Adminbereich und ohne Anmeldung.
+async function adminSeite(neu) {
+  const a = await neu("Admin", { viewport: process.env.BREIT ? COMPUTER : HANDY, test: { tempo: 0.04, takt: 2000 } });
   await a.seite.goto(`${H.BASIS}/admin-spielrunde.js`);
   a.seite.on("dialog", (d) => d.accept());
   await a.seite.setContent(`<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="styles.css"><body data-page="admin"><main class="adm-seite" data-probe></main><script src="admin-spielrunde.js"></script><script>
@@ -361,6 +364,10 @@ await teil(8, "Adminbereich", async (neu) => {
       return { block, inhalt, zahl, oeffne() {} };
     } });
   </script></body></html>`);
+  return a;
+}
+await teil(8, "Adminbereich", async (neu) => {
+  const a = await adminSeite(neu);
   pruefe(await bis(async () => /Noch keine Spielrunde|angelegt am/.test(await a.seite.innerText("main")), { ms: 5000 }), "Die Liste ist da");
   await a.seite.getByRole("button", { name: "Neue Spielrunde" }).click();
   await a.seite.getByLabel("Name").fill("Kartenrunde");
@@ -724,6 +731,79 @@ await teil(11, "Zu früh getippt", async (neu, id) => {
     const schlecht = l.filter(Boolean);
     pruefe(l.length && !schlecht.length, `${k} (${l.length} Fälle, ${schlecht.length} falsch)${schlecht.length ? `: ${schlecht.slice(0, 3).join(" | ")}` : ""}`);
   });
+});
+
+await teil(12, "Wer spielt", async (neu, id) => {
+  const { g, raum } = await ganzePartie(neu, id, "ts", { leute: ["Vera", "Nils"], bots: 1, regel: "50", ms: 90000 });
+  const echt = Object.values(await lies(`bereich/${id}/ergebnis`))[0];
+
+  // Dazu eine zweite Spielrunde mit Geschichte: zwei alte Partien, eine
+  // abgebrochene, eine laufende und eine allein gegen Computer.
+  const ZWEI = "K7QMX2PA9N";
+  const TAG = 86400000;
+  const k = (n) => `mini_probe${n}0000`;
+  const jetzt = Date.now();
+  const sitze = (...l) => Object.fromEntries(l.map(([kk, n], i) => [i, { k: kk, n }]));
+  const tischMit = (spiel, name, nr, ms, wer) => ({ info: { spiel, bereich: ZWEI, name, erstellt: ms }, wahl: { regel: "0", bots: 0 }, partie: { nr, saat: 5, regel: "0", ms, sitze: wer } });
+  await setze(`bereich/${ZWEI}`, {
+    info: { name: "Jassrunde", text: "", erstellt: jetzt - 50 * TAG, max: 12, spiele: "tiefstapler,zwoelferturm", aufnahme: true, tische: "alle", offen: true },
+    leute: { [k(1)]: { name: "Mara", online: true, seit: jetzt - 50 * TAG, tisch: "CCCCCCCCCC" }, [k(2)]: { name: "Timo", online: false, seit: jetzt - 50 * TAG }, [k(3)]: { name: "Lena", online: false, seit: jetzt - 3 * TAG } },
+    tische: { CCCCCCCCCC: { spiel: "tiefstapler", name: "Tisch 2", da: 1, leute: "Mara", laeuft: true, seit: jetzt } },
+    ergebnis: {
+      "BBBBBBBBBB-1": { raum: "BBBBBBBBBB", spiel: "zwoelferturm", ms: jetzt - 40 * TAG, liste: [{ k: k(1), n: "Mara", p: 1, z: 0 }, { k: k(2), n: "Timo", p: 2, z: 7 }] },
+      "BBBBBBBBBB-2": { raum: "BBBBBBBBBB", spiel: "zwoelferturm", ms: jetzt - 10 * TAG, liste: [{ k: k(2), n: "Timo", p: 1, z: 0 }, { k: k(1), n: "Mara", p: 2, z: 4 }, { n: "PC 1", p: 3, z: 9 }] },
+    },
+  });
+  await setze("tisch/BBBBBBBBBB", tischMit("zwoelferturm", "Tisch 1", 3, jetzt - 9 * TAG, sitze([k(1), "Mara"], [k(2), "Timo"])));
+  await setze("tisch/CCCCCCCCCC", tischMit("tiefstapler", "Tisch 2", 1, jetzt - 5000, sitze([k(1), "Mara"], [k(3), "Lena"])));
+  await setze("tisch/DDDDDDDDDD", tischMit("tiefstapler", "Tisch 3", 1, jetzt - 2 * TAG, sitze([k(3), "Lena"], ["bot1", "PC 1"])));
+
+  await warte(1500);
+  const ganz = async () => JSON.stringify([await lies("bereich"), await lies("bereichGeheim"), await lies("bereichBeweis")], (kk, v) => (kk === "seit" ? 0 : v));
+  const bild = () => g[0].seite.evaluate(() => document.body.innerText);
+  const [vorher, bildVorher] = [await ganz(), await bild()];
+  const a = await adminSeite(neu);
+  const schreibt = [];
+  a.seite.on("request", (r) => { if (/\.json/.test(r.url()) && !["GET", "OPTIONS"].includes(r.method())) schreibt.push(`${r.method()} ${r.url()}`); });
+  const wer = a.seite.locator(".adm-sr-wer");
+  await wer.waitFor({ timeout: 6000 });
+  const zeilen = () => wer.locator("tbody tr").evaluateAll((l) => l.map((r) => [...r.cells].map((c) => c.innerText.replace(/\s+/g, " ").trim()).join(" | ")));
+  const zahlen = async () => (await wer.locator(".adm-aktiv-zahl strong").allInnerTexts()).join(",");
+  const partien = () => wer.locator(".adm-sr-liste").last().locator("li").allInnerTexts();
+  await a.foto("12-wer-spielt");
+  const alle = await zeilen();
+  const zeile = (n) => alle.find((z) => z.startsWith(n)) || "";
+  pruefe(alle.length === 5 && await zahlen() === "3,5,2", `Fünf Leute, drei Partien, zwei ohne Ergebnis (${await zahlen()})`);
+  const sieger = echt.liste.filter((x) => x.p === 1).map((x) => x.n);
+  pruefe(["Vera", "Nils"].every((n) => zeile(n).startsWith(`${n} Tiefstapler 1 zuletzt heute `) && zeile(n).endsWith(` | 1 | ${sieger.includes(n) ? 1 : 0}`)), `Die echte Partie zählt für beide (${zeile("Vera")} / ${zeile("Nils")})`);
+  pruefe(zeile("Mara") === "Mara Zwölferturm 2 · ohne Ergebnis 1 spielt gerade | 2 | 1" && zeile("Lena") === "Lena ohne Ergebnis 1 spielt gerade | 0 | 0", `Frühere und offene Partien auch (${zeile("Mara")} / ${zeile("Lena")})`);
+  pruefe(!alle.some((z) => /PC \d/.test(z)), "Computer stehen nicht unter den Leuten");
+  const l = await partien();
+  pruefe(l.length === 6 && /läuft/.test(l.find((x) => /Mara · Lena/.test(x)) || "") && /allein gegen Computer/.test(l.find((x) => /Lena · PC 1/.test(x)) || "") && /nicht zu Ende/.test(l.find((x) => /Mara · Timo/.test(x)) || ""), "Laufend, abgebrochen und allein gespielt ist auseinandergehalten");
+  pruefe(echt.liste.every((x) => l.some((t) => t.includes(`${x.p}. ${x.n} (${x.z})`))), "Rang und Punkte stimmen mit dem Tisch überein");
+  pruefe(/Tisch 2 · Tiefstapler · läuft/.test(await wer.locator(".adm-sr-da").innerText()), "Gerade da: wer, und an welchem Tisch");
+
+  await wer.getByRole("button", { name: "30 Tage" }).click();
+  const monat = await zahlen();
+  await wer.getByRole("button", { name: "Heute" }).click();
+  pruefe(monat === "2,5,2" && await zahlen() === "1,4,0", `Der Zeitraum wirkt (${monat} / ${await zahlen()})`);
+  await wer.getByRole("button", { name: "Alles" }).click();
+  await wer.locator("select").selectOption({ label: "Jassrunde" });
+  pruefe(await zahlen() === "2,3,2" && (await zeilen()).length === 3, `Nur eine Spielrunde (${await zahlen()})`);
+  await wer.getByRole("button", { name: "Timo" }).click();
+  pruefe((await partien()).length === 3 && /Partien von Timo/.test(await wer.innerText()), "Ein Tipp auf einen Namen zeigt nur dessen Partien");
+  await a.foto("12-eine-person");
+  await wer.locator("select").selectOption("");
+
+  // Kommt etwas dazu, steht es da, ohne dass man neu lädt.
+  await setze(`bereich/${ZWEI}/ergebnis/CCCCCCCCCC-1`, { raum: "CCCCCCCCCC", spiel: "tiefstapler", ms: Date.now(), liste: [{ k: k(3), n: "Lena", p: 1, z: 20 }, { k: k(1), n: "Mara", p: 2, z: 31 }] });
+  pruefe(await bis(async () => await zahlen() === "4,5,2", { ms: 8000 }), "Eine neue Partie erscheint von selbst");
+  await setze(`bereich/${ZWEI}/ergebnis/CCCCCCCCCC-1`, null);
+
+  pruefe(!schreibt.length, `Nachschauen schreibt nichts (${schreibt.join(", ")})`);
+  pruefe(await ganz() === vorher, "Die Datenbank ist danach dieselbe");
+  pruefe(await bild() === bildVorher && !/Admin/.test(await bild()), "Auf dem Gerät der Leitung ändert sich nichts");
+  pruefe((await verlauf(raum, 1)).length > 0, "Der Tisch ist noch da");
 });
 
 await H.schluss("Spielrunde");
