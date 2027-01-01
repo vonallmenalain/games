@@ -564,7 +564,8 @@
     snowFight: 9,
     // Gruppenfoto: PLATZHALTER groupPhoto
     groupPhoto: 9,
-    // Hochwasser: PLATZHALTER floodDam
+    // Hochwasser: Der Finger schüttet Dämme auf und leitet den Bergbach auf die Mühlräder, aber ja nicht in die
+    // Häuser; das Wasser fliesst wirklich, und kein Damm hält ewig (Canvas 2D, alles von Hand gemalt).
     floodDam: 9,
     // Kofferraum: PLATZHALTER carTrunk
     carTrunk: 9,

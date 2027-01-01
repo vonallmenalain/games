@@ -12234,7 +12234,38 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
 
 ### Hochwasser (Januar 2027)
 
-**Hochwasser** (`hochwasser.js`, `floodDam`) PLATZHALTER
+**Hochwasser** (`hochwasser.js`, `floodDam`) ist ein Tal von oben und ein
+Bergbach, der anschwillt. Wo der Finger zieht, liegt sofort ein Damm, und das
+Wasser fliesst wirklich: Es staut sich, sucht die Lücke, läuft über und reisst
+eine Bresche. Auf ein Mühlrad geleitet gibt jede Umdrehung Punkte – mal die Zahl
+der Räder, die gerade zugleich drehen; die Säge zählt doppelt, das Kraftwerk
+dreifach. Im Bach saugt sich jeder Damm voll und bricht nach gut zehn Sekunden.
+Die Erde kommt von dem Haufen neben dem Bagger, und der ist begrenzt: Wer für
+drei Räder staut, hat vielleicht keine mehr für das Haus daneben. Steht das
+Wasser an einer Tür, läuft das Haus voll; die Leute schöpfen, steigen mit dem
+Regenschirm aufs Dach, und wer das Wasser noch wegleitet, rettet es. Das erste
+volle Haus ist das Ende, und der Besitzer treibt in der Badewanne davon.
+
+Alle 27 Sekunden gleitet das Bild ein Stück talabwärts: Alpwiese, Dorf (ab hier
+kommen Regenschübe und Baumstämme, die den ersten Damm rammen), Herbstwald (neue
+Quellen brechen aus dem Hang, fünf Sekunden vorher wird er nass), Schneeschmelze
+und Nachtgewitter, dann von vorn mit mehr Wasser. Jedes Talstück entsteht aus der
+Saat: fünf Plätze abwechselnd links und rechts, darauf Räder und Häuser.
+
+- **Wasser:** Flachwasser auf einem Raster von 48 × 128 Zellen, das als Ring mit
+  der Kamera wandert; zwei Teilschritte je Schritt, gut 0,1 ms. Der Kern rechnet
+  nur mit + − × ÷ und Wurzel, damit aus Saat und Hand überall derselbe Lauf wird.
+  Die Höhen haben kein Gefälle, es steckt als feste Kraft in der Rechnung.
+- **Aufzeichnung:** `a` ist der Ort quer zum Tal, `b` der Ort entlang (Viertel
+  einer Zelle, ab dem Bildrand), `c`, ob geschüttet wird. Ohne Finger bleiben `a`
+  und `b` stehen, sonst würde die Bahn zu lang.
+- **Bild:** Hochkant kommt der Bach von oben, auf breiten Schirmen von links; die
+  Welt ist dieselbe. Der Boden wird in Streifen vorgemalt, Wasser und Erde
+  entstehen je Bild als kleines Pixelbild (vier Punkte je Zelle) und werden nur
+  dort aufgelegt, wo es nass ist. Was der Kern auf breiten Schirmen nicht mehr
+  rechnet, fliesst im Bild auf der Höhe des Randes weiter.
+- **Maus und Tasten:** ziehen wie mit dem Finger, oder mit Pfeilen (WASD) eine
+  Schaufel führen und mit der Leertaste schütten.
 
 ### Kofferraum (Januar 2027)
 
