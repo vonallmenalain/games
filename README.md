@@ -12230,7 +12230,46 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
 
 ### Gruppenfoto (Januar 2027)
 
-**Gruppenfoto** (`gruppenfoto.js`, `groupPhoto`) PLATZHALTER
+**Gruppenfoto** (`gruppenfoto.js`, `groupPhoto`) ist eine Hochzeit, und du hast
+die Kamera. Wer abgelenkt ist, bleibt es, bis du ihn antippst: Dann schaut er in
+die Kamera, lacht nach einem Augenblick, hat bald genug und ist wieder weg. Der
+rote Knopf drückt ab (am Computer auch die Leertaste oder die Eingabetaste).
+Sehen alle in die Kamera, steht sofort die nächste Gruppe da. Schaut einer
+nicht, ist die Runde aus, und das Foto füllt das Bild, zeigt ihn und nennt ihn:
+«Tante Edith hatte die Augen zu». Derselbe Satz steht auf der Tafel.
+
+- **Punkte:** Jeder Kopf zählt einen Punkt. Lachen im selben Augenblick alle,
+  zählt jeder drei. Darum lohnt sich die Reihenfolge: Das Brautpaar hält neun
+  Sekunden still, ein Gast sieben, ein Kind knapp vier, das Baby zwei und der
+  Hund noch kürzer – die Zappeligen kommen zuletzt.
+- **Der Regen ist die Uhr.** Die Wolkenbank rückt von rechts herein; ohne Foto
+  regnet es nach 24 Sekunden. Jedes Foto verschafft Vorsprung, je mehr Leute
+  darauf sind, desto mehr, aber nie über den Anfangsstand hinaus.
+- **Wer alles kommt** (`LEUTE`, `PROGRAMM`): 40 Leute, jeder im ganzen Spiel
+  derselbe. Neues kommt einzeln: Handygucker, der Hund, Eingeschlafene, Tanten
+  mit Hut (wer dahintersteht, ist erst zu sehen, wenn der Hut weg ist), das Baby,
+  die Musik, Zwillinge, die sich gegenseitig anstecken, Blinzler (alle
+  anderthalb Sekunden kurz zu), Onkel Paul, der niest und die Nachbarn
+  erschreckt. Nach 21 Fotos wird gewürfelt (`spaeter`).
+- **Was dazwischenkommt:** Dem Vogel schauen die hinteren Reihen nach, Schaf und
+  Kellner stellen sich davor; ein Tipp schickt sie weg. Nur die Rakete über dem
+  Nachtfest lässt sich nicht aufhalten, da schauen alle hinauf.
+- **Sieben Orte**, je drei Fotos: Kirche, Garten, See, Alp, Rebberg, Dorf, Nacht.
+- **Schwieriger** wird es, weil alle immer kürzer still halten (`haltMal`) und
+  ein Foto immer weniger Vorsprung gibt (`vorsprung`).
+- **Tippen:** Das nächste Gesicht gewinnt, daneben gibt es nicht. Auch bei 320 px
+  Breite liegen zwei Gesichter nie näher als 44 px beisammen. Nach jedem Foto ist
+  der Auslöser zwei Drittel einer Sekunde gesperrt (der Hebel zieht den Film
+  weiter), damit ein Doppeldruck nicht die nächste Gruppe trifft.
+- **Aufzeichnung:** Züge TIPP (p ist der Platz in der Gruppe), KLICK und STOER.
+- **Lernkurve** (Median des Piloten): Neuling 48 s und 112 Punkte, geübt 62 s und
+  237, Könner 104 s und 541, fast fehlerlos 130 s und 980. Alle der Reihe nach
+  antippen und abdrücken, ohne hinzusehen, bringt 63.
+- **Bild:** Alles ist gezeichnet. Köpfe und Körper sind kleine Bilder, die nur
+  neu gemalt werden, wenn sich die Haltung ändert (`kopfBild`, `koerperBild`);
+  der Hintergrund wird je Ort einmal klein gemalt und weich vergrössert, darum
+  ist er unscharf wie auf einem Foto. Wie jemand aussieht, steht in `AUSSEHEN`,
+  womit er sich beschäftigt, in `TAT`.
 
 ### Hochwasser (Januar 2027)
 

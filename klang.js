@@ -1505,7 +1505,29 @@
     "schneeballschlacht.ende": { s: "sbs-ende" },
     // === Schneeballschlacht: Klangplätze – Ende ===
     // === Gruppenfoto: Klangplätze – Anfang ===
+    "gruppenfoto.he": { s: "gfo-he" },
+    "gruppenfoto.wuff": { s: "gfo-wuff" },
+    "gruppenfoto.klick": { s: "gfo-klick" },
+    "gruppenfoto.punkte": { s: "gfo-punkte" },
+    "gruppenfoto.lachen": { s: "gfo-lachen" },
+    "gruppenfoto.ort": { s: "gfo-ort" },
+    "gruppenfoto.weg": { s: "gfo-weg" },
+    "gruppenfoto.baby": { s: "gfo-baby" },
+    "gruppenfoto.tuba": { s: "gfo-tuba" },
+    "gruppenfoto.vogel": { s: "gfo-vogel" },
+    "gruppenfoto.flattern": { s: "flatter" },
+    "gruppenfoto.schaf": { s: "gfo-schaf" },
+    "gruppenfoto.kellner": { s: "gfo-kellner" },
+    "gruppenfoto.glas": { s: "gfo-glas" },
+    "gruppenfoto.rakete": { s: "gfo-rakete" },
+    "gruppenfoto.knall": { s: "gfo-knall" },
+    "gruppenfoto.haa": { s: "gfo-haa" },
+    "gruppenfoto.hatschi": { s: "gfo-hatschi" },
+    "gruppenfoto.grollen": { s: "gfo-grollen" },
+    "gruppenfoto.schirme": { s: "gfo-schirme" },
     "gruppenfoto.ende": { s: "gfo-ende" },
+    "gruppenfoto.leute": { s: "a-publikum", schleife: true },
+    "gruppenfoto.regen": { s: "a-regen", schleife: true },
     // === Gruppenfoto: Klangplätze – Ende ===
     // === Hochwasser: Klangplätze – Anfang ===
     "hochwasser.ende": { s: "hws-ende" },
@@ -3479,7 +3501,40 @@
     "sbs-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
     // === Schneeballschlacht: erzeugte Klänge – Ende ===
     // === Gruppenfoto: erzeugte Klänge – Anfang ===
-    "gfo-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
+    // «Hm?» – jemand schaut auf. hoehe: Kinder hoch, Männer tief.
+    "gfo-he": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.97 + Math.random() * 0.06); ton(148 * h, t, { typ: "sawtooth", f2: 212 * h, gleit: 0.075, a: 0.008, h: 0.035, r: 0.07, laut: 0.3, tief: 820 * Math.sqrt(h) }); ton(296 * h, t, { f2: 424 * h, gleit: 0.075, a: 0.008, h: 0.03, r: 0.06, laut: 0.14 }); rausch(t, { dauer: 0.05, f: 900 * h, q: 1.2, a: 0.004, r: 0.04, laut: 0.1 }); },
+    // Der Hund: ein Laut, kurz und trocken.
+    "gfo-wuff": (t, o) => { const h = Number(o?.hoehe) || 1; ton(210 * h, t, { typ: "sawtooth", f2: 105 * h, gleit: 0.07, a: 0.004, h: 0.02, r: 0.07, laut: 0.4, tief: 900 * h }); rausch(t, { dauer: 0.08, f: 620 * h, f2: 320 * h, q: 1.1, a: 0.003, r: 0.06, laut: 0.45 }); },
+    // Der Verschluss: Der Spiegel schlägt hoch, der Vorhang läuft durch, dann zieht der Hebel den Film weiter.
+    "gfo-klick": (t) => { ton(168, t, { f2: 62, gleit: 0.045, a: 0.0008, r: 0.08, laut: 0.62 }); rausch(t, { dauer: 0.035, typ: "lowpass", f: 3200, f2: 700, a: 0.0006, r: 0.03, laut: 0.7 }); rausch(t + 0.062, { dauer: 0.03, f: 1900, f2: 900, q: 0.9, a: 0.0006, r: 0.026, laut: 0.5 }); ton(120, t + 0.064, { f2: 70, gleit: 0.03, a: 0.001, r: 0.05, laut: 0.34 }); for (let i = 0; i < 7; i += 1) rausch(t + 0.24 + i * 0.034, { dauer: 0.012, f: 1150 + i * 70, q: 2.2, a: 0.0006, r: 0.01, laut: 0.17 }); },
+    // Ein Foto im Kasten; lachen alle, klingt es weiter hinauf.
+    "gfo-punkte": (t, o) => { const n = Math.min(4, Math.max(1, Number(o?.n) || 2)); [55, 59, 62, 67].slice(0, n).forEach((m, i) => { ton(note(m), t + 0.1 + i * 0.07, { a: 0.003, r: 0.3, laut: 0.3 }); ton(note(m + 12), t + 0.1 + i * 0.07, { a: 0.002, r: 0.1, laut: 0.1 }); }); },
+    // Alle lachen: mehrere Stimmen, o.n davon, jede ein wenig anders.
+    "gfo-lachen": (t, o) => { const n = Math.min(6, Math.max(2, Number(o?.n) || 3)); for (let k = 0; k < n; k += 1) { const f = [132, 208, 158, 246, 118, 292][k] * (0.96 + Math.random() * 0.08), s = Math.random() * 0.06; for (let i = 0; i < 4; i += 1) { ton(f * (1.16 - i * 0.06), t + s + i * (0.118 + k * 0.006), { typ: "sawtooth", f2: f * (1.0 - i * 0.05), gleit: 0.06, a: 0.008, h: 0.012, r: 0.05, laut: 0.16 / Math.sqrt(n), tief: 880 }); rausch(t + s + i * (0.118 + k * 0.006), { dauer: 0.05, f: 950 + f, q: 1, a: 0.005, r: 0.04, laut: 0.14 / Math.sqrt(n) }); } } },
+    // Die Gesellschaft zieht weiter: zwei Glockenschläge, tief und weich.
+    "gfo-ort": (t) => { [[196, 0.16], [147, 0.42]].forEach(([f, s]) => { ton(f, t + s, { a: 0.003, r: 0.9, laut: 0.3 }); ton(f * 2.01, t + s, { a: 0.002, r: 0.5, laut: 0.12 }); ton(f * 2.99, t + s, { a: 0.002, r: 0.24, laut: 0.06 }); }); },
+    // Jemand hat genug: die Luft geht hinaus.
+    "gfo-weg": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.13, f: 560 * h, f2: 330 * h, q: 0.9, a: 0.02, r: 0.09, laut: 0.34 }); ton(190 * h, t, { f2: 142 * h, gleit: 0.1, a: 0.012, r: 0.08, laut: 0.16 }); },
+    "gfo-baby": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.26].forEach((s, i) => { ton((395 - i * 25) * h, t + s, { typ: "sawtooth", f2: (330 - i * 20) * h, gleit: 0.18, a: 0.02, h: 0.1, r: 0.09, laut: 0.24, tief: 1250, vib: 9 }); rausch(t + s, { dauer: 0.16, f: 1000, q: 1.2, a: 0.02, r: 0.08, laut: 0.1 }); }); },
+    // Einer bläst wieder in sein Instrument.
+    "gfo-tuba": (t, o) => { const h = Number(o?.hoehe) || 1; ton(87 * h, t, { typ: "sawtooth", a: 0.03, h: 0.09, r: 0.1, laut: 0.34, tief: 520 * h }); ton(87 * h, t, { a: 0.02, h: 0.09, r: 0.12, laut: 0.36 }); },
+    "gfo-vogel": (t) => { [0, 0.19, 0.36].forEach((s, i) => { ton(520 - i * 30, t + s, { typ: "sawtooth", f2: 360 - i * 20, gleit: 0.11, a: 0.012, h: 0.03, r: 0.07, laut: 0.22, tief: 1500 }); rausch(t + s, { dauer: 0.12, f: 1100, f2: 760, q: 1.6, a: 0.012, r: 0.07, laut: 0.16 }); }); },
+    "gfo-schaf": (t, o) => { const h = Number(o?.hoehe) || 1; ton(262 * h, t, { typ: "sawtooth", f2: 218 * h, gleit: 0.4, a: 0.03, h: 0.3, r: 0.14, laut: 0.34, tief: 1100 * h, vib: 8 }); ton(524 * h, t, { f2: 436 * h, gleit: 0.4, a: 0.03, h: 0.26, r: 0.12, laut: 0.1, vib: 8 }); rausch(t, { dauer: 0.42, f: 900 * h, q: 1.6, a: 0.04, r: 0.14, laut: 0.12 }); },
+    // Gläser auf dem Tablett
+    "gfo-kellner": (t) => { [[930, 0], [1180, 0.09], [840, 0.2], [1060, 0.33]].forEach(([f, s]) => { ton(f, t + s, { a: 0.001, r: 0.16, laut: 0.16 }); ton(f * 1.51, t + s, { a: 0.001, r: 0.07, laut: 0.05 }); }); },
+    "gfo-glas": (t) => { for (let i = 0; i < 6; i += 1) { const f = 780 + Math.random() * 520, s = i * 0.045; ton(f, t + s, { a: 0.001, r: 0.1, laut: 0.18 }); } rausch(t, { dauer: 0.2, typ: "lowpass", f: 700, f2: 300, a: 0.01, r: 0.14, laut: 0.3 }); },
+    // Eine Rakete steigt, 1,3 Sekunden lang …
+    "gfo-rakete": (t) => { ton(240, t, { f2: 690, gleit: 1.2, a: 0.08, h: 1.0, r: 0.16, laut: 0.16 }); rausch(t, { dauer: 1.25, f: 700, f2: 1500, q: 0.8, a: 0.05, r: 0.2, laut: 0.24 }); },
+    // … und knallt.
+    "gfo-knall": (t) => { ton(120, t, { f2: 40, gleit: 0.12, a: 0.001, r: 0.34, laut: 0.7 }); rausch(t, { dauer: 0.4, typ: "lowpass", f: 2200, f2: 240, a: 0.001, r: 0.34, laut: 0.6 }); for (let i = 0; i < 12; i += 1) rausch(t + 0.16 + Math.random() * 0.55, { dauer: 0.02, f: 1300 + Math.random() * 900, q: 1.5, a: 0.0006, r: 0.016, laut: 0.16 }); },
+    // «Haa … haa …»: Gleich niest er.
+    "gfo-haa": (t) => { [0, 0.42].forEach((s, i) => { ton(168 + i * 34, t + s, { typ: "sawtooth", f2: 214 + i * 50, gleit: 0.26, a: 0.05, h: 0.16, r: 0.07, laut: 0.24, tief: 900 }); rausch(t + s, { dauer: 0.28, f: 820 + i * 240, q: 1, a: 0.06, r: 0.08, laut: 0.24 }); }); },
+    "gfo-hatschi": (t) => { rausch(t, { dauer: 0.15, f: 2300, f2: 1300, q: 0.7, a: 0.002, r: 0.12, laut: 0.75 }); ton(300, t, { typ: "sawtooth", f2: 130, gleit: 0.11, a: 0.003, h: 0.03, r: 0.1, laut: 0.4, tief: 1100 }); ton(96, t, { f2: 50, gleit: 0.08, a: 0.002, r: 0.12, laut: 0.4 }); },
+    "gfo-grollen": (t) => { rausch(t, { dauer: 1.4, typ: "lowpass", f: 210, f2: 80, a: 0.2, r: 1.0, laut: 0.7 }); [0.1, 0.46, 0.8].forEach((s, i) => ton(56 - i * 6, t + s, { f2: 36, gleit: 0.3, a: 0.06, r: 0.4, laut: 0.3 })); },
+    // Der Regen bricht los, und die Schirme gehen auf.
+    "gfo-schirme": (t) => { rausch(t, { dauer: 1.6, f: 1500, f2: 1100, q: 0.4, a: 0.1, r: 0.6, laut: 0.3 }); for (let i = 0; i < 6; i += 1) { const s = 0.14 + i * 0.075; ton(190 + Math.random() * 60, t + s, { f2: 90, gleit: 0.05, a: 0.001, r: 0.08, laut: 0.4 }); rausch(t + s, { dauer: 0.06, typ: "lowpass", f: 1500, f2: 400, a: 0.001, r: 0.05, laut: 0.42 }); } },
+    // Einer hat nicht geschaut: Die Tuba sagt, was alle denken.
+    "gfo-ende": (t, o) => { const h = Number(o?.hoehe) || 1; [[116.5, 0.62, 0.16], [110, 0.84, 0.16], [87.3, 1.06, 0.5]].forEach(([f, s, d], i) => { ton(f * h, t + s, { typ: "sawtooth", f2: i === 2 ? f * 0.94 * h : null, gleit: 0.5, a: 0.025, h: d * 0.7, r: 0.12 + d * 0.3, laut: 0.34, tief: 560, vib: i === 2 ? 5 : 0 }); ton(f * h, t + s, { a: 0.02, h: d * 0.7, r: 0.14 + d * 0.3, laut: 0.36 }); }); rausch(t + 0.1, { dauer: 0.07, typ: "lowpass", f: 1400, f2: 420, a: 0.001, r: 0.06, laut: 0.4 }); },
     // === Gruppenfoto: erzeugte Klänge – Ende ===
     // === Hochwasser: erzeugte Klänge – Anfang ===
     "hws-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(180 * h, t, { f2: 70 * h, gleit: 0.2, r: 0.3, laut: 0.5 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 900, f2: 200, r: 0.15, laut: 0.4 }); },
@@ -3675,7 +3730,8 @@
     "sbs-ende": 3,
     // Schneeballschlacht: Pegel – Ende
     // Gruppenfoto: Pegel – Anfang
-    "gfo-ende": 3,
+    "gfo-he": -2.8, "gfo-wuff": -2.6, "gfo-klick": -1.4, "gfo-punkte": -1, "gfo-lachen": 6.8, "gfo-ort": -1, "gfo-weg": 3.6, "gfo-baby": -1, "gfo-tuba": -10.4, "gfo-vogel": 1.2, "gfo-schaf": -4.4, "gfo-kellner": 4.6,
+    "gfo-glas": 5, "gfo-rakete": -3, "gfo-knall": -6.4, "gfo-haa": -0.4, "gfo-hatschi": -5.2, "gfo-grollen": 0.4, "gfo-schirme": 1.2, "gfo-ende": -9.4,
     // Gruppenfoto: Pegel – Ende
     // Hochwasser: Pegel – Anfang
     "hws-ende": 3,
