@@ -965,7 +965,7 @@
   function anfang(S = lauf()) { for (const p of TEILE) p.leben = 0; fuhre = null; view.k = 0; state.schlussT = 0; LEUTE.clear(); himmelT = stadtT = -9; if (S && view.cssW) { bildTakt(S, 0, true); if (S === state.S && state.phase !== "spiel") finger.h = S.y; } }
   function takt(dt) {
     state.zeit += dt;
-    if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt);
+    if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") { if (bereit) demoTakt(dt); }
     else if (state.phase === "spiel" && !state.endet) { if (state.halt > 0) state.halt -= dt; else spielTakt(dt); }
     // Nach dem Ende läuft die Uhr der Aufzeichnung weiter: So sieht man das
     // Unglück beim Zuschauen so lange wie damals.
