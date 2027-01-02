@@ -9954,8 +9954,9 @@ wohin sie zeigt. So rechnen die Regeln geradeaus, und man sieht Kurven. Gebaut
 wird in Stücken zu 40 Metern, 400 weit voraus (`landTakt`), höchstens eines je
 Bild. `LAND` hält fest, wie eine Welt aussieht (Licht, Dunst, Stoffe, Boden),
 `GELAENDE` ihr Tal, `balkenTeil` und `TOR` ihre Hindernisse, `gaesteFuer`, wer am
-Rand steht oder vorbeifliegt: nur, was in die Welt gehört – Dinosaurier, Papageien
-und Tukane im Dschungel, Leuchtfalter in der Grotte, Mammuts im Eis, keine Badeente, keine Pinguine. Wasser, nasse Strasse und Eis spiegeln (ein zweiter Durchgang), die
+Rand steht oder vorbeifliegt: nur, was in die Welt gehört – Papageien
+und Tukane im Dschungel, Leuchtfalter in der Grotte, Mammuts im Eis, keine Badeente, keine Pinguine, keine
+Dinosaurier (sie standen da wie Statuen). Wasser, nasse Strasse und Eis spiegeln (ein zweiter Durchgang), die
 Rakete wirft Licht und Schatten, dazu kommen Glühen, Bewegungsunschärfe und
 Teilchen. **Was man sieht, ist, was zählt:** Die Kanten liegen genau dort, wo
 die Regeln sie haben; `kanten` misst das für die Prüfung am gezeichneten Netz nach.
@@ -10848,38 +10849,44 @@ sind dieselben geblieben.
 
 **Hochwasser** (`hochwasser.js`, `floodDam`): zuerst bauen, dann zuschauen. Ein
 Tal von oben, der Bergbach fliesst noch ruhig, und Pfeile zeigen, woher die Flut
-kommt. Zwanzig Sekunden lang zieht der Finger Dämme, mit «Fertig» geht es früher
-los. Dann kommt das Hochwasser, zehn Sekunden lang, und niemand greift mehr ein:
-Das Wasser fliesst wirklich, es staut sich, sucht die Lücke, läuft über und
-reisst eine Bresche. Danach zieht Nebel über das Tal, und ein neues liegt da.
+kommt. Der Finger zieht Dämme, so viele man will; begrenzt ist nur die Zeit. Der
+Timer unten rechts ist zugleich der Knopf: Läuft er ab, kommt die Flut von selbst,
+und wer vorher fertig ist, tippt darauf («Ich bin bereit»). Dann schiesst das
+Wasser ins Tal, zehn Sekunden lang, und niemand greift mehr ein: Es fliesst
+wirklich, staut sich, sucht die Lücke, läuft über und reisst eine Bresche. Danach
+zieht Nebel über das Tal, und ein neues liegt da.
 
-Punkte geben die Mühlräder, und nur in der Flut. Je schneller eines dreht, desto
-mehr Umdrehungen, und jede zählt mal die Zahl der Räder, die gerade zugleich
-drehen; die Säge zählt doppelt, das Kraftwerk dreifach. Ohne Damm plätschert es
-an den meisten Rädern vorbei. Steht das Wasser an einer Haustür, läuft das Haus
-voll; die Leute schöpfen und steigen mit dem Regenschirm aufs Dach. Das erste
-volle Haus ist das Ende, und der Besitzer treibt in der Badewanne davon.
+Punkte geben die Mühlräder, und nur in der Flut. Das Tempo entscheidet: Langsam
+zählt eine Umdrehung einfach, ab 45 % des vollen Laufs doppelt, ab 75 % fünffach,
+und schneller drehen heisst auch öfter. In vollem Tempo bringt ein Rad so rund
+fünfzehnmal mehr als eines, das gemächlich läuft. Am Rad steht, wie viel gerade
+zählt (×1, ×2, ×5); die Säge zählt zudem doppelt, das Kraftwerk dreifach. Ohne
+Damm plätschert es an den meisten Rädern vorbei. Steht das Wasser an einer
+Haustür, läuft das Haus voll, in den ersten Tälern gemächlicher; die Leute
+schöpfen und steigen mit dem Regenschirm aufs Dach. Das erste volle Haus ist das
+Ende, und der Besitzer treibt in der Badewanne davon.
 
-Die Erde liegt am Haufen neben dem Bagger und reicht für etwa drei Dämme: Wer
-jedes Haus grosszügig einmauert, hat keine mehr für die Räder und kommt fast ohne
-Punkte durch die ersten Täler. Um jedes Haus liegt zudem ein Garten mit einer
-Zufahrt, dort fällt keine Erde (beim Schütten gestrichelt, beim Versuch rot). Ein
-schneller Strich gibt einen schmalen, losen Wall, den die Flut bald wegträgt.
+Ein schneller Strich gibt einen schmalen, losen Wall, den die Flut bald wegträgt.
 Bleibt der Finger liegen, ist der Damm nach gut drei Zehntelsekunden breit genug
-für den ganzen Bach, dazu höher und fest. «Zurück» legt den letzten Strich wieder
-auf den Haufen.
+für den ganzen Bach, dazu höher und fest. Der Pfeil neben dem Timer nimmt den
+letzten Strich zurück. Um jedes Haus liegt ein Garten mit einer Zufahrt, dort
+fällt keine Erde (beim Schütten gestrichelt, beim Versuch rot). Wer nur die Häuser
+einmauert, kommt weit, holt in den ersten sechs Tälern aber kaum Punkte und am
+Ende weniger als jemand mit Übung, der die Räder antreibt.
 
-Jedes Tal entsteht aus der Saat und bringt zuerst etwas Neues: Alpwiese (zwei
-Räder, ein Haus), Dorf (zwei Häuser), Herbstwald (von der Seite kommt ein zweiter
-Bach), Schneeschmelze (der Bach teilt sich um eine Insel, und Baumstämme rammen
-den ersten Damm), Nachtgewitter (aus dem Hang bricht eine Quelle). Danach mischt
-es sich, mit jedem Tal mehr Wasser und weniger Erde.
+Jedes Tal entsteht aus der Saat. Die ersten drei sind zum schönen Bauen da: nur
+Räder und Häuser, zwanzig Sekunden. Danach bringt jedes etwas Neues: einen zweiten
+Bach von der Seite (Tal 4), Baumstämme, die den ersten Damm rammen (5), eine Kuh,
+die im Bach steht, wo der Damm hingehört, und auf die man keine Erde schüttet (6),
+eine Insel (7), Quellen aus dem Hang (8). Ab dem neunten mischt es sich. Das Wasser
+nimmt mit jedem Tal zu, die Bauzeit sinkt auf fünfzehn, zwölf, am Schluss zehn
+Sekunden.
 
-- **Bis 2. Januar 2027** baute man, während die Flut schon lief, und das Bild glitt
-  alle 27 Sekunden talabwärts. Häuser standen dabei manchmal schon im Wasser,
-  und am sichersten war, sie rundum zuzubauen. Seit der Fassung `h3` gilt das
-  Obige. Die Bestenliste zählt bis dahin nach den alten Regeln; der Admin leert
-  sie beim Veröffentlichen («Bestenliste leeren»).
+- **Bis 2. Januar 2027** galten andere Regeln: In `h2` baute man, während die Flut
+  schon lief, in `h3` war die Erde auf etwa drei Dämme begrenzt, und es zählte,
+  wie viele Räder zugleich drehten. Seit der Fassung `h4` gilt das Obige. Die
+  Bestenliste zählt bis dahin nach den alten Regeln; der Admin leert sie beim
+  Veröffentlichen («Bestenliste leeren»).
 - **Wasser:** Flachwasser auf einem Raster von 48 × 128 Zellen, zwei Teilschritte
   je Schritt, gut 0,1 ms. Der Kern rechnet nur mit + − × ÷ und Wurzel, damit aus
   Saat und Hand überall derselbe Lauf wird. Die Höhen haben kein Gefälle, es

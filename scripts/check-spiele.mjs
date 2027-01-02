@@ -34790,24 +34790,24 @@ try {
   // Gruppenfoto: Ende.
 
   // --- 4g138. Hochwasser ----
-  // Zuerst bauen, dann zuschauen: Solange der Bach ruhig fliesst, zieht der Finger Dämme, mit «Fertig» oder nach zwanzig
-  // Sekunden kommt die Flut. Geprüft wird das Gemeinsame, dann jede Regel einzeln am Kern (die Ruhe vor der Flut, Umleiten,
-  // der begrenzte Haufen Erde, Halten, die Gärten, Zurücknehmen, was die Flut wegreisst, mehrere Räder zugleich, das Haus,
-  // das vollläuft, was wann dazukommt, und dass Einmauern allein wenig bringt), fünf blinde Muster, und im Browser die echte
-  // Maus, die Knöpfe, die Tasten und dass überall das ganze Tal zu sehen ist.
+  // Zuerst bauen, dann zuschauen: Solange der Bach ruhig fliesst, zieht der Finger Dämme; läuft der Timer ab oder tippt man
+  // darauf («Ich bin bereit»), schiesst die Flut ins Tal. Geprüft wird das Gemeinsame, dann jede Regel einzeln am Kern (die
+  // Ruhe vor der Flut, wie zügig sie kommt, Umleiten, genug Erde, Halten, die Gärten und die Kühe, Zurücknehmen, was die Flut
+  // wegreisst, das Tempo der Räder, das Haus, das vollläuft, was wann dazukommt, und dass Einmauern allein wenig bringt), fünf
+  // blinde Muster, und im Browser die echte Maus, der Timer, die Tasten und dass überall das ganze Tal zu sehen ist.
   {
     // Ein Strich nach dem anderen, ohne hinzusehen: f(n, z) gibt [x0, y0, x1, y1] in Zellen; nach m Strichen kommt die Flut
     const striche = (f, lang = 20, pause = 8, m = 5) => (nr, k) => { const z = k.wuerfel(nr * 31 + 7); let n = 0, t = 0, q = f(0, z), tal = -1; return (S) => { if (S.phase !== k.K.BAU) return { c: 0 }; if (tal !== S.k) { tal = S.k; n = t = 0; } if (n >= m) return { c: 4 }; if (t >= lang + pause) { t = 0; n += 1; q = f(n, z); if (n >= m) return { c: 4 }; } const p = Math.min(1, t / lang); t += 1; return { a: Math.round((q[0] + (q[2] - q[0]) * p) * 4), b: Math.round((q[1] + (q[3] - q[1]) * p) * 4), c: t <= lang ? 1 : 0 }; }; };
     const { kern, rein } = await kernSpiel({
-      pfad: "hochwasser", name: "Hochwasser", id: "floodDam", global: "LernappHochwasser", vor: "hws", art: "h", fassung: "h3",
-      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 32, 54, 106 und 116. Ein Mensch schaut länger, bevor er baut.
-      kurve: { neuling: [16, 50], geuebt: [32, 85], koenner: [60, 140], perfekt: [85, 190] },
+      pfad: "hochwasser", name: "Hochwasser", id: "floodDam", global: "LernappHochwasser", vor: "hws", art: "h", fassung: "h4",
+      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 67, 74, 97 und 150. Ein Mensch schaut länger, bevor er baut.
+      kurve: { neuling: [40, 95], geuebt: [50, 110], koenner: [70, 140], perfekt: [100, 200] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
       blind: {
         nichts: () => () => ({ a: 0, b: 0, c: 4 }), gehalten: () => () => ({ a: 96, b: 160, c: 1 }),
         quer: striche((n) => [6, 12 + n * 13, 42, 12 + n * 13]), ufer: striche((n) => (n % 2 ? [15, 3, 15, 72] : [33, 3, 33, 72]), 60, 8, 2),
         zufall: striche((n, z) => { const x = 4 + z() * 40, y = 10 + z() * 60; return [x, y, x + (z() - 0.5) * 24, y + (z() - 0.5) * 24].map((v) => Math.max(1, v)); }),
-      }, blindAnteil: 0.5, laeufe: 11,
+      }, blindAnteil: 0.5, laeufe: 17,
     });
     const { K } = kern, { B, L, RI, BAU, FLUT, EBBE } = K, ix = (x, y) => (Math.floor(y) & (RI - 1)) * B + Math.floor(x), still = { a: 0, b: 0, c: 0 }, los = { a: 0, b: 0, c: 4 };
     const neu = (nr, k = 0) => kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 7919 + 13)), k), ereignis = [];
@@ -34816,18 +34816,25 @@ try {
     const zieh = (S, [x0, y0, x1, y1], n = 16) => { for (let i = 0; i <= n; i += 1) lauf(S, 2, ort(S, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)); lauf(S, 2); };
     const erdeDa = (S) => { let n = 0; for (const e of S.e) n += e; return n; }, s = (n) => Math.round(n * kern.HZ), rund = (x) => Math.round(x * 100) / 100, flutAb = (S) => { lauf(S, 1, los); lauf(S, s(K.FLUT_S) + 4, still, (q) => q.phase !== FLUT); return S; };
 
-    // Die Ruhe vor der Flut: Zwanzig Sekunden lang zerfällt nichts, zählt nichts und läuft nirgends Wasser ins Haus. Dann kommt die
-    // Flut von selbst; was die Hand noch will, gilt nicht mehr. Vom ersten Wasser bis zum nächsten Tal vergehen höchstens 14 Sekunden.
+    // Die Ruhe vor der Flut: Solange die Bauzeit läuft, zerfällt nichts, zählt nichts und läuft nirgends Wasser ins Haus. Dann kommt
+    // die Flut von selbst; was die Hand noch will, gilt nicht mehr. Vom ersten Wasser bis zum nächsten Tal vergehen höchstens 14 Sekunden.
     {
       const S = neu(3), D = S.dinge.find((q) => q.art === "haus" && q.k === 0); zieh(S, [D.vor[0], D.vor[1], D.vor[2], D.vor[3]]); const da = erdeDa(S), n = lauf(S, s(30), still, (q) => q.phase !== BAU), bau = S.tick / kern.HZ, ruhig = { bau: rund(bau), gleich: rund(erdeDa(S) - da), punkte: S.punkte, voll: D.voll }, e1 = erdeDa(S);
       lauf(S, 30, ort(S, 24, 40)); const nichts = erdeDa(S) <= e1 + 1e-9, t0 = S.tick; lauf(S, s(30), still, (q) => q.k === 1 && q.phase === BAU); const sek = (S.tick - t0 + 30) / kern.HZ;
-      pruefe(n > 0 && Math.abs(bau - K.BAU_S) < 0.1 && ruhig.gleich === 0 && !ruhig.punkte && !ruhig.voll && nichts && (S.aus || (sek < 14 && S.erde === kern.vorrat(1) && erdeDa(S) === 0)), `Hochwasser: Vor der Flut geschieht schon etwas, sie kommt nicht von selbst, man kann noch eingreifen, oder das Zuschauen dauert zu lange: ${JSON.stringify({ ...ruhig, nichts, sek: rund(sek), aus: S.grund, erde: S.erde })}`);
+      pruefe(n > 0 && Math.abs(bau - kern.bauzeit(0)) < 0.1 && ruhig.gleich === 0 && !ruhig.punkte && !ruhig.voll && nichts && (S.aus || (sek < 14 && erdeDa(S) === 0)), `Hochwasser: Vor der Flut geschieht schon etwas, sie kommt nicht von selbst, man kann noch eingreifen, oder das Zuschauen dauert zu lange: ${JSON.stringify({ ...ruhig, nichts, sek: rund(sek), aus: S.grund })}`);
       // Nirgends steht beim Bauen schon ein Haus im Wasser.
       const nass = []; for (let nr = 1; nr <= 8; nr += 1) for (let k = 0; k <= 8; k += 1) { const T = neu(nr, k); lauf(T, s(4)); for (const q of T.dinge) if (q.art === "haus" && q.k === k && q.tief > 0.03) nass.push([nr, k, q.name, rund(q.tief)]); } pruefe(!nass.length, `Hochwasser: Ein Haus steht schon vor der Flut im Wasser: ${JSON.stringify(nass)}`);
     }
+    // In den ersten drei Tälern bleiben zwanzig Sekunden zum Bauen, danach nie mehr als vorher, aber immer wenigstens zehn. Wer
+    // vorher bereit ist, hat sie sofort: Nach einer Sekunde ist am oberen Ende die volle Flut, nach spätestens vier ist sie am unteren.
+    {
+      const zeit = Array.from({ length: 14 }, (_, k) => kern.bauzeit(k)), l = [];
+      for (const nr of [1, 2, 3, 4, 5]) for (const k of [0, 4]) { const S = neu(nr, k), fluss = (y) => { let q = 0; for (let x = 0; x < B; x += 1) q += S.d[ix(x, y)] * S.v[ix(x, y)] * K.TEILE * kern.HZ; return q; }, vor = fluss(S.cam + L - 4); lauf(S, s(2)); lauf(S, 1, los); let oben = 99, unten = 99; lauf(S, s(8), still, () => { if (oben === 99 && fluss(S.cam + 5) > kern.spitze(k) * 0.6) oben = S.t; if (unten === 99 && fluss(S.cam + L - 4) > Math.max(vor * 1.8, kern.spitze(k) * 0.4)) unten = S.t; return false; }); l.push([nr, k, rund(oben), rund(unten)]); }
+      pruefe(zeit.slice(0, 3).every((t) => t === 20) && zeit.every((t, i) => t >= 10 && (!i || t <= zeit[i - 1])) && zeit[13] < 15 && l.every(([, , oben, unten]) => oben < 1 && unten < 4), `Hochwasser: Die Bauzeit passt nicht, oder die Flut kommt nicht zügig (Saat, Tal, oben, unten in s): ${JSON.stringify({ zeit, l })}`);
+    }
     // Umleiten: Ohne Damm plätschert es am Rad vorbei; quer unter seiner Abzweigung ein Damm, und es dreht schnell. Schneller gibt mehr Punkte.
     {
-      const l = []; for (const nr of [1, 2, 3, 4, 5, 6]) { const ohne = neu(nr), mit = neu(nr), R = (S) => S.dinge.find((D) => D.art === "rad" && D.k === 0), m = [0, 0]; zieh(mit, R(mit).quer); [ohne, mit].forEach((S, i) => { lauf(S, 1, los); lauf(S, s(8), still, (q) => { m[i] = Math.max(m[i], R(q).lauf); return false; }); }); l.push([rund(m[0]), rund(m[1]), R(ohne).ertrag, R(mit).ertrag]); }
+      const l = []; for (const nr of [1, 2, 3, 4, 5, 6]) { const ohne = neu(nr), mit = neu(nr), R = (S) => S.dinge.find((D) => D.art === "rad" && D.k === 0), m = [0, 0]; zieh(mit, R(mit).quer, 30); [ohne, mit].forEach((S, i) => { lauf(S, 1, los); lauf(S, s(8), still, (q) => { m[i] = Math.max(m[i], R(q).lauf); return false; }); }); l.push([rund(m[0]), rund(m[1]), R(ohne).ertrag, R(mit).ertrag]); }
       pruefe(l.every(([a, b, c, d]) => b > 0.5 && b > a * 1.8 && d >= c * 2 + 2) && kern.umdrehungen(1) > kern.umdrehungen(0.3) * 2.5 && kern.umdrehungen(0) === 0, `Hochwasser: Ein Damm unter der Abzweigung bringt das Rad nicht auf Touren (Lauf ohne, mit, Punkte ohne, mit): ${JSON.stringify(l)}`);
     }
     // Der Damm staut: Darüber steigt das Wasser, darunter fällt es; nirgends entsteht aus der Rechnung Unsinn.
@@ -34838,13 +34845,13 @@ try {
       const P = kern.pilotNeu({ guete: "geuebt", saat: 4 }); let krumm = 0, tiefste = 0; const T = rein(7, (Z) => { for (let i = 0; i < Z.d.length; i += 7) { if (!(Z.d[i] >= 0) || !(Z.e[i] >= 0) || !Number.isFinite(Z.u[i] + Z.v[i])) krumm += 1; tiefste = Math.max(tiefste, Z.d[i]); } return kern.pilot(Z, P); });
       pruefe(krumm === 0 && tiefste < 4 && T.aus, `Hochwasser: Das Wasser rechnet sich krumm: ${JSON.stringify({ krumm, tiefste: rund(tiefste), aus: T.aus })}`);
     }
-    // Erde: Was liegt, fehlt am Haufen; ist er leer, kommt in diesem Tal nichts mehr. Ein schneller Wisch gibt trotzdem einen Wall ohne
-    // Lücke. «Zurück» legt Strich um Strich wieder auf den Haufen.
+    // Erde: Ein schneller Wisch gibt einen Wall ohne Lücke, «Zurück» nimmt Strich um Strich wieder weg. Und sie geht nie aus: Der
+    // zwölfte Damm quer durchs Tal wird so dick wie der erste.
     {
-      const S = neu(2), vor = S.erde, grund = Float64Array.from(S.g); zieh(S, [30, 40, 44, 40], 3); const liegt = erdeDa(S), weg = vor - S.erde; let luecke = 0; for (let x = 31; x <= 43; x += 1) if (!S.zone[ix(x, 40)] && !S.fest[ix(x, 40)] && S.e[ix(x, 40)] < 0.3) luecke += 1;
-      zieh(S, [30, 50, 44, 50], 3); const zwei = erdeDa(S), z1 = (lauf(S, 1, { a: 0, b: 0, c: 2 }), erdeDa(S)), z2 = (lauf(S, 2, { a: 0, b: 0, c: 2 }), erdeDa(S)), z3 = (lauf(S, 1), lauf(S, 1, { a: 0, b: 0, c: 2 }), erdeDa(S)), ganz = S.erde, eben = S.g.every((h, i) => Math.abs(h - grund[i]) < 1e-9);
-      pruefe(liegt > 15 && Math.abs(weg - liegt) < 1e-6 && luecke === 0 && zwei > liegt + 15 && Math.abs(z1 - liegt) < 1e-9 && z2 === z1 && z3 === 0 && ganz === vor && eben, `Hochwasser: Ein Strich verbraucht nicht, was liegt, er hat Lücken, oder «Zurück» nimmt nicht genau den letzten zurück: ${JSON.stringify({ liegt: rund(liegt), weg: rund(weg), luecke, zwei: rund(zwei), z1: rund(z1), z2: rund(z2), z3: rund(z3), ganz, vor, eben })}`);
-      for (let i = 0; i < 12 && S.erde > 0.5; i += 1) zieh(S, [4, 6 + i * 6, 44, 6 + i * 6], 12); const leer = S.erde, da = erdeDa(S); zieh(S, [3, 3, 20, 3], 6); lauf(S, s(1.5)); pruefe(leer < 1 && erdeDa(S) - da < 1 && S.erde < 1, `Hochwasser: Der Haufen wird nicht leer oder füllt sich nach: ${JSON.stringify({ leer: rund(leer), mehr: rund(erdeDa(S) - da), erde: rund(S.erde) })}`);
+      const S = neu(2), grund = Float64Array.from(S.g); zieh(S, [30, 40, 44, 40], 3); const liegt = erdeDa(S), weg = S.geschuettet; let luecke = 0; for (let x = 31; x <= 43; x += 1) if (!S.zone[ix(x, 40)] && !S.fest[ix(x, 40)] && S.e[ix(x, 40)] < 0.3) luecke += 1;
+      zieh(S, [30, 50, 44, 50], 3); const zwei = erdeDa(S), z1 = (lauf(S, 1, { a: 0, b: 0, c: 2 }), erdeDa(S)), z2 = (lauf(S, 2, { a: 0, b: 0, c: 2 }), erdeDa(S)), z3 = (lauf(S, 1), lauf(S, 1, { a: 0, b: 0, c: 2 }), erdeDa(S)), ganz = S.geschuettet, eben = S.g.every((h, i) => Math.abs(h - grund[i]) < 1e-9);
+      pruefe(liegt > 15 && Math.abs(weg - liegt) < 1e-6 && luecke === 0 && zwei > liegt + 15 && Math.abs(z1 - liegt) < 1e-9 && z2 === z1 && z3 === 0 && ganz === 0 && eben, `Hochwasser: Ein Strich zählt nicht, was liegt, er hat Lücken, oder «Zurück» nimmt nicht genau den letzten zurück: ${JSON.stringify({ liegt: rund(liegt), weg: rund(weg), luecke, zwei: rund(zwei), z1: rund(z1), z2: rund(z2), z3: rund(z3), ganz, eben })}`);
+      const je = []; for (let i = 0; i < 12; i += 1) { const da = erdeDa(S); zieh(S, [4, 4 + i * 6, 44, 4 + i * 6], 12); je.push(Math.round(erdeDa(S) - da)); } pruefe(S.phase === BAU && Math.min(...je.slice(1)) > je[0] * 0.5 && je[11] > 60, `Hochwasser: Die Erde geht aus (je Damm quer durchs Tal): ${JSON.stringify(je)}`);
     }
     // Halten: Nach vier Zehntelsekunden steht ein Damm von Ufer zu Ufer, breiter, höher und fest. In der Flut ist der hingewischte bald weg, der feste hält.
     {
@@ -34857,14 +34864,23 @@ try {
     }
     // Die Gärten: Dort fällt keine Erde, und die Zufahrt bleibt offen, auch wenn man das Haus einmal ganz umrundet.
     {
-      const l = []; for (const nr of [1, 2, 3, 4]) for (const k of [0, 1, 3]) { const S = neu(nr, k); for (const D of S.dinge.filter((q) => q.art === "haus" && q.k === k)) { S.erde = 900; for (let i = 0; i <= 40; i += 1) { const w = i / 40 * Math.PI * 2; lauf(S, 2, ort(S, Math.max(0.5, Math.min(B - 0.5, D.hx + 0.5 + Math.cos(w) * 7.2)), D.hy + 0.5 + Math.sin(w) * 6.6)); } lauf(S, 2); zieh(S, [D.hx - 3, D.hy + 3, D.hx + 4, D.hy + 3]);
+      const l = []; for (const nr of [1, 2, 3, 4]) for (const k of [0, 1, 3]) { const S = neu(nr, k); for (const D of S.dinge.filter((q) => q.art === "haus" && q.k === k)) { for (let i = 0; i <= 40; i += 1) { const w = i / 40 * Math.PI * 2; lauf(S, 2, ort(S, Math.max(0.5, Math.min(B - 0.5, D.hx + 0.5 + Math.cos(w) * 7.2)), D.hy + 0.5 + Math.sin(w) * 6.6)); } lauf(S, 2); zieh(S, [D.hx - 3, D.hy + 3, D.hx + 4, D.hy + 3]);
         let drin = 0, zu = 0, ring = 0; for (let y = -9; y <= 9; y += 1) for (let x = -10; x <= 10; x += 1) { const X = Math.round(D.hx) + x, Y = Math.round(D.hy) + y; if (X < 0 || X >= B || Y < S.cam + 1 || Y >= S.cam + L - 1) continue; const e = S.e[ix(X, Y)]; if (kern.imGarten(D, X + 0.5, Y + 0.5)) drin = Math.max(drin, e); else ring += e > 0.5 ? 1 : 0; } if (!D.insel) for (let x = 4; x <= 10; x += 1) { const X = Math.round(D.hx + D.s * x); if (X >= 0 && X < B) zu = Math.max(zu, S.e[ix(X, D.hy + 3)]); } l.push([nr, k, D.name, rund(drin), rund(zu), ring]); } }
       pruefe(l.length >= 12 && l.every(([, , , drin, zu, ring]) => drin === 0 && zu === 0 && ring > 40), `Hochwasser: In einem Garten oder auf der Zufahrt liegt Erde, oder rundherum lässt sich gar nichts bauen: ${JSON.stringify(l)}`);
     }
-    // Drehen mehrere Räder zugleich, zählt jede Umdrehung mal ihre Zahl, und nur in der Flut; die Tafel rechnet genau dieselben Punkte vor.
+    // Die Kühe stehen im Bach unter der Abzweigung eines Rads, nie beim obersten. Solange die Hand über einer Kuh ist, fällt keine Erde, aber mit einem Damm
+    // weiter unten kommt das Rad trotzdem in Schwung.
     {
-      const werte = new Set(); let falsch = 0, summe = 0, tal = 0; const P = kern.pilotNeu({ guete: "koenner", saat: 9 }), S = neu(8), H = { a: 0, b: 0, c: 0 }; let p = 0; while (!S.aus && S.tick < 9000) { if (S.tick % 2 === 0) Object.assign(H, kern.pilot(S, P)); const phase = S.phase; kern.schritt(S, H); for (const e of S.ereignis) { if (e.art === "runde") { summe += e.wert; tal += e.wert; werte.add(e.wert); if (e.wert !== S.dreht * e.D.wert || phase !== FLUT) falsch += 1; } if (e.art === "ebbe") { if (e.punkte !== tal || tal !== S.dinge.reduce((a, D) => a + D.ertrag, 0)) falsch += 1; tal = 0; } } S.ereignis.length = 0; if (S.punkte < p) falsch += 1; p = S.punkte; }
-      pruefe(falsch === 0 && summe === S.punkte && S.je.reduce((a, b) => a + b, 0) === S.punkte && werte.size >= 4 && Math.max(...werte) >= 4, `Hochwasser: Die Punkte der Räder gehen nicht auf: ${JSON.stringify({ falsch, summe, punkte: S.punkte, je: S.je, werte: [...werte] })}`);
+      const l = []; for (const nr of [1, 2, 3, 4, 5, 6]) { const S = neu(nr, 5), C = S.kuehe.find((q) => q.k === 5), R = C && S.dinge.find((D) => D.art === "rad" && D.k === 5 && Math.abs(D.fy + 3.4 - C.y) < 0.01), m = C ? kern.bachX(kern.abschnitt(S.W, 5), C.y) : 99; if (!R) { l.push([nr, "keine"]); continue; } lauf(S, s(0.5), ort(S, C.x, C.y)); lauf(S, 2); const drauf = erdeDa(S); zieh(S, [24 - R.s * 20, R.quer[1] - 2.5, R.quer[0], R.quer[1]], 24); zieh(S, R.quer, 40); let schnell = 0; lauf(S, 1, los); lauf(S, s(8), still, () => { schnell = Math.max(schnell, R.lauf); return false; }); l.push([nr, rund(Math.abs(C.x - m)), R.y - S.cam > 22, drauf, rund(schnell)]); }
+      pruefe(l.every(([, weg, tief, drauf, schnell]) => weg < 0.01 && tief && drauf === 0) && l.filter((q) => q[4] >= K.GANG2).length >= 5, `Hochwasser: Die Kuh steht falsch, auf ihr liegt Erde, oder das Rad dahinter ist verloren (Saat, neben dem Bach, nicht zuoberst, Erde, Lauf): ${JSON.stringify(l)}`);
+    }
+    // Das Tempo entscheidet: langsam zählt eine Umdrehung einfach, schnell doppelt, in vollem Tempo fünffach, mal den Wert des Rads und nur in
+    // der Flut; je Sekunde bringt volles Tempo mehr als das Zehnfache. Die Tafel rechnet genau dieselben Punkte vor.
+    {
+      const werte = new Set(); let falsch = 0, summe = 0, tal = 0; const P = kern.pilotNeu({ guete: "koenner", saat: 9 }), S = neu(8), H = { a: 0, b: 0, c: 0 }; let p = 0; while (!S.aus && S.tick < 9000) { if (S.tick % 2 === 0) Object.assign(H, kern.pilot(S, P)); const phase = S.phase; kern.schritt(S, H); for (const e of S.ereignis) { if (e.art === "runde") { summe += e.wert; tal += e.wert; werte.add(e.wert); if (e.wert !== K.GANG_MAL[e.D.gang] * e.D.wert || phase !== FLUT) falsch += 1; } if (e.art === "ebbe") { if (e.punkte !== tal || tal !== S.dinge.reduce((a, D) => a + D.ertrag, 0)) falsch += 1; tal = 0; } } S.ereignis.length = 0; if (S.punkte < p) falsch += 1; p = S.punkte; }
+      const jeS = (l) => kern.umdrehungen(l) * K.GANG_MAL[kern.gang(l)], gaenge = [0, 0.3, 0.6, 0.9].map(kern.gang), mal = [jeS(0.3), jeS(0.6), jeS(0.9)];
+      pruefe(gaenge.join() === "0,1,2,3" && K.GANG_MAL.join() === "0,1,2,5" && mal[1] > mal[0] * 3 && mal[2] > mal[0] * 10, `Hochwasser: Schnelle Räder geben nicht deutlich mehr: ${JSON.stringify({ gaenge, mal: mal.map(rund) })}`);
+      pruefe(falsch === 0 && summe === S.punkte && S.je.reduce((a, b) => a + b, 0) === S.punkte && werte.size >= 4 && Math.max(...werte) >= 5, `Hochwasser: Die Punkte der Räder gehen nicht auf: ${JSON.stringify({ falsch, summe, punkte: S.punkte, je: S.je, werte: [...werte] })}`);
     }
     // Das Haus: Steht in der Flut das Wasser an der Tür, läuft es voll, das dauert Sekunden. Kommt keines mehr, läuft es wieder leer; sonst ist es aus, und der Grund nennt das Haus.
     {
@@ -34873,24 +34889,24 @@ try {
       pruefe(t1 === s(2) && voll > 0.25 && voll < 0.9 && gerettet < voll - 0.15 && !aus1 && S.aus && S.grund === D.name && S.opfer === D && t2 > s(1.5), `Hochwasser: Das Haus läuft nicht voll, nicht wieder leer, oder der Grund stimmt nicht: ${JSON.stringify({ voll: rund(voll), gerettet: rund(gerettet), aus1, grund: S.grund, haus: D.name, sek: rund(t2 / kern.HZ) })}`);
       const punkte = S.punkte, tick = S.tick; for (let i = 0; i < 50; i += 1) kern.schritt(S, { a: 96, b: 120, c: 1 }); pruefe(S.tick === tick && S.punkte === punkte, "Hochwasser: Nach dem Ende geht es im Kern weiter.");
     }
-    // Jedes Tal ein neues Szenario: im dritten ein zweiter Bach, im vierten eine Insel und die Stämme, im fünften die Quellen; es kommt immer
-    // mehr Wasser. Kein Tal ist unlösbar, und wer nur die Häuser einmauert, kommt zwar durch die ersten, aber fast ohne Punkte.
+    // Die ersten drei Täler sind nur zum schönen Bauen da. Dann bringt jedes eine Schwierigkeit: im vierten ein zweiter Bach, dann Stämme,
+    // eine Kuh, eine Insel, Quellen; es kommt immer mehr Wasser. Wer sauber baut, kommt immer durch die ersten drei und meist viel weiter; wer nur die Häuser einmauert, kommt zwar durch die ersten, aber fast ohne Punkte.
     {
-      const erst = { stamm: 99, quelle: 99, seite: 99, insel: 99 }, gruende = new Set(), weit = [], drei = []; let rammt = 0, kaputt = 0;
+      const erst = { stamm: 99, quelle: 99, seite: 99, insel: 99, kuh: 99 }, gruende = new Set(), weit = [], drei = []; let rammt = 0, kaputt = 0;
       for (let nr = 21; nr <= 29; nr += 1) {
-        const S = neu(nr), P = kern.pilotNeu({ guete: "perfekt", saat: nr }), H = { a: 0, b: 0, c: 0 }; let p3 = 0; while (!S.aus && S.tick < 9000) { if (S.tick % 2 === 0) Object.assign(H, kern.pilot(S, P)); kern.schritt(S, H); if (S.k < 3) p3 = S.punkte; const A = kern.abschnitt(S.W, S.k); if (A.arm) erst.insel = Math.min(erst.insel, S.k); for (const Q of A.quellen) erst[Q.seite ? "seite" : "quelle"] = Math.min(erst[Q.seite ? "seite" : "quelle"], S.k); for (const e of S.ereignis) { if (e.art === "stamm") erst.stamm = Math.min(erst.stamm, S.k); if (e.art === "ramme") { rammt += 1; if (e.weg > 0) kaputt += 1; } } S.ereignis.length = 0; }
+        const S = neu(nr), P = kern.pilotNeu({ guete: "perfekt", saat: nr }), H = { a: 0, b: 0, c: 0 }; let p3 = 0; while (!S.aus && S.tick < 9000) { if (S.tick % 2 === 0) Object.assign(H, kern.pilot(S, P)); kern.schritt(S, H); if (S.k < 3) p3 = S.punkte; const A = kern.abschnitt(S.W, S.k); if (A.arm) erst.insel = Math.min(erst.insel, S.k); if (A.kuehe.length) erst.kuh = Math.min(erst.kuh, S.k); for (const Q of A.quellen) erst[Q.seite ? "seite" : "quelle"] = Math.min(erst[Q.seite ? "seite" : "quelle"], S.k); for (const e of S.ereignis) { if (e.art === "stamm") erst.stamm = Math.min(erst.stamm, S.k); if (e.art === "ramme") { rammt += 1; if (e.weg > 0) kaputt += 1; } } S.ereignis.length = 0; }
         gruende.add(S.grund); weit.push(S.k); drei.push(p3);
       }
-      pruefe(erst.stamm === 3 && erst.insel === 3 && erst.seite === 2 && erst.quelle === 4 && rammt >= 5 && kaputt === rammt && [0, 1, 2, 3, 4, 5, 6, 7].every((k) => kern.spitze(k + 1) > kern.spitze(k)), `Hochwasser: Stämme, Insel, Seitenbach oder Quellen kommen zu früh oder ohne Wirkung: ${JSON.stringify({ erst, rammt, kaputt })}`);
-      pruefe(weit.every((k) => k >= 1) && weit.filter((k) => k >= 4).length >= 6 && gruende.size >= 3, `Hochwasser: Fast fehlerlos kommt man nicht weit genug, oder es endet immer gleich: ${JSON.stringify({ weit, gruende: [...gruende] })}`);
+      pruefe(erst.seite === 3 && erst.stamm === 4 && erst.kuh === 5 && erst.insel === 6 && erst.quelle === 7 && rammt >= 5 && kaputt === rammt && [0, 1, 2, 3, 4, 5, 6, 7].every((k) => kern.spitze(k + 1) > kern.spitze(k)), `Hochwasser: Seitenbach, Stämme, Kuh, Insel oder Quellen kommen zu früh, zu spät oder ohne Wirkung: ${JSON.stringify({ erst, rammt, kaputt })}`);
+      pruefe(weit.every((k) => k >= 3) && weit.filter((k) => k >= 5).length >= 6 && gruende.size >= 3, `Hochwasser: Fast fehlerlos kommt man nicht weit genug, oder es endet immer gleich: ${JSON.stringify({ weit, gruende: [...gruende] })}`);
       // Einmauern: um jedes Haus ein Ring, sonst nichts
       const ring = []; for (let nr = 21; nr <= 29; nr += 1) {
         const T = 2.2, S = neu(nr); while (!S.aus && S.k < 3) { const ds = S.dinge.filter((D) => D.k === S.k && D.art === "haus"), i = Math.floor(S.t / T), w = (S.t - i * T) / T * 1.12 - 0.05, D = ds[i]; kern.schritt(S, S.phase !== BAU ? still : !D ? los : w < 0 || w > 1 ? still : ort(S, Math.max(0, Math.min(B, D.hx + 0.5 + Math.sin(w * 6.283) * 8.2)), D.hy + 0.5 - Math.cos(w * 6.283) * 7.6)); S.ereignis.length = 0; } ring.push(S.punkte);
       }
-      const mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1]; pruefe(mitte(ring) < mitte(drei) * 0.45, `Hochwasser: Häuser einmauern bringt in den ersten drei Tälern fast so viel wie die Räder anzutreiben: ${JSON.stringify({ ring, drei })}`);
+      const mitte = (l) => [...l].sort((a, b) => a - b)[l.length >> 1]; pruefe(mitte(ring) < mitte(drei) * 0.25, `Hochwasser: Häuser einmauern bringt in den ersten drei Tälern fast so viel wie die Räder anzutreiben: ${JSON.stringify({ ring, drei })}`);
     }
 
-    // Im Browser: die echte Maus, die Knöpfe, die Tasten, der einmalige Hinweis, und überall das ganze Tal
+    // Im Browser: die echte Maus, der Timer, die Tasten, der einmalige Hinweis, und überall das ganze Tal
     {
       const { kontext, seite } = await neueSeite({ width: 390, height: 664 });
       await seite.goto(`${BASIS}/hochwasser`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappHochwasser?.bereit?.(), null, { timeout: 30000 });
@@ -34903,14 +34919,14 @@ try {
       const vorStart = await seite.evaluate(() => document.querySelector(".hws-steuer").hidden); await seite.mouse.move(200, 400); await seite.mouse.down(); await seite.mouse.up(); await seite.waitForFunction(() => window.LernappHochwasser.state.phase === "spiel" && window.LernappHochwasser.state.S.tick > 20, null, { timeout: 5000 }).catch(() => {});
       const bild = (x, y) => seite.evaluate(([x, y]) => { const G = window.LernappHochwasser, r = document.querySelector(".hws-canvas").getBoundingClientRect(), [a, b] = G.zuBild(x, y + G.state.S.cam); return [a + r.left, b + r.top]; }, [x, y]);
       const erde = (x, y) => seite.evaluate(([x, y]) => { const S = window.LernappHochwasser.state.S; return Math.round(S.e[((Math.floor(y) & 127) * 48) + Math.floor(x)] * 100) / 100; }, [x, y]);
-      const stand = () => seite.evaluate(() => { const G = window.LernappHochwasser, S = G.state.S, k = (q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return { zu: e.disabled || !r.width, b: Math.round(Math.min(r.width, r.height)), drin: r.right <= innerWidth && r.bottom <= innerHeight, text: e.textContent }; }; return { tick: S.tick, phase: S.phase, wege: S.wege.length, liegt: Math.round(S.geschuettet * 10) / 10, erde: Math.round(S.erde), hinweis: G.bildwert.hinweis, zu: S.hc, fertig: k(".hws-fertig"), zurueck: k(".hws-zurueck") }; });
+      const stand = () => seite.evaluate(() => { const G = window.LernappHochwasser, S = G.state.S, k = (q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return { zu: e.disabled || !r.width, b: Math.round(Math.min(r.width, r.height)), drin: r.right <= innerWidth && r.bottom <= innerHeight, text: e.textContent }; }; return { tick: S.tick, phase: S.phase, wege: S.wege.length, liegt: Math.round(S.geschuettet * 10) / 10, hinweis: G.bildwert.hinweis, zu: S.hc, fertig: k(".hws-fertig"), zurueck: k(".hws-zurueck") }; });
       const vorher = await stand(), [ax, ay] = await bild(3, 5), [bx, by] = await bild(13, 5); await seite.mouse.move(ax, ay); await seite.mouse.down(); await seite.waitForTimeout(70); const punkt = await erde(3, 5); await seite.mouse.move(bx, by, { steps: 2 }); await seite.waitForTimeout(90); const wall = [await erde(5, 5), await erde(8, 5), await erde(12, 5)], beim = await stand(); await seite.mouse.up(); await seite.waitForTimeout(90); const losgelassen = await stand(); await seite.waitForTimeout(400); const nachher = await stand();
       pruefe(vorStart && vorher.liegt === 0 && vorher.hinweis === 1 && vorher.zurueck.zu && !vorher.fertig.zu && punkt >= 0.28 && wall.every((e) => e >= 0.28) && beim.zu === 1 && losgelassen.zu === 0 && nachher.liegt === losgelassen.liegt && nachher.hinweis < 0.1 && nachher.wege === 1, `Hochwasser: Ziehen mit der Maus schüttet nicht sofort einen Wall, es hört beim Loslassen nicht auf, oder der Hinweis bleibt: ${JSON.stringify({ vorStart, vorher, punkt, wall, beim, losgelassen, nachher })}`);
       // Tasten: Die Pfeile führen die Schaufel, mit der Leertaste schüttet sie. Der Knopf «Zurück» nimmt ihren Strich wieder weg, dann den ersten.
       const sch = () => seite.evaluate(() => { const q = window.LernappHochwasser.schaufel; return [q.an, Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10]; }), s0 = await sch(); await seite.keyboard.down("ArrowRight"); await seite.waitForTimeout(260); await seite.keyboard.up("ArrowRight"); const s1 = await sch(), l1 = await stand(); await seite.keyboard.down("Space"); await seite.keyboard.down("KeyS"); await seite.waitForTimeout(260); await seite.keyboard.up("KeyS"); await seite.keyboard.up("Space"); await seite.waitForTimeout(80); const s2 = await sch(), l2 = await stand();
       pruefe(!s0[0] && s1[0] && s1[1] > s0[1] + 2 && Math.abs(s1[2] - s0[2]) < 0.2 && l1.liegt === nachher.liegt && s2[2] > s1[2] + 2 && l2.liegt > l1.liegt + 3, `Hochwasser: Pfeile und Leertaste führen die Schaufel nicht: ${JSON.stringify({ s0, s1, s2, l1, l2 })}`);
-      await seite.click(".hws-zurueck"); await seite.waitForTimeout(120); const r1 = await stand(); await seite.keyboard.press("Backspace"); await seite.waitForTimeout(120); const r2 = await stand(); await seite.click(".hws-fertig"); await seite.waitForTimeout(200); const r3 = await stand();
-      pruefe(l2.wege === 2 && r1.wege === 1 && r1.erde === l1.erde && r2.wege === 0 && r2.erde === vorher.erde && r2.zurueck.zu && r2.phase === 0 && /Fertig/.test(r2.fertig.text) && r3.phase === 1 && r3.fertig.zu && /Flut/.test(r3.fertig.text) && r3.zurueck.zu && vorher.fertig.b >= 44 && l2.zurueck.b >= 44 && vorher.fertig.drin, `Hochwasser: «Zurück» oder «Fertig» tun nicht, was draufsteht: ${JSON.stringify({ l2, r1, r2, r3 })}`);
+      await seite.click(".hws-zurueck"); await seite.waitForTimeout(120); const r1 = await stand(); await seite.keyboard.press("Backspace"); await seite.waitForTimeout(120); const r2 = await stand(); const uhr = await seite.evaluate(() => [Number(document.querySelector(".hws-zahl").textContent), window.LernappHochwasser.kern.bauzeit(0) - window.LernappHochwasser.state.S.t]); await seite.click(".hws-zahl"); await seite.waitForTimeout(200); const r3 = await stand();
+      pruefe(l2.wege === 2 && r1.wege === 1 && r1.liegt === l1.liegt && r2.wege === 0 && r2.liegt === 0 && r2.zurueck.zu && r2.phase === 0 && /Ich.bin bereit/.test(r2.fertig.text) && Math.abs(uhr[0] - uhr[1] - 0.5) <= 0.8 && r3.phase === 1 && r3.fertig.zu && /Flut/.test(r3.fertig.text) && r3.zurueck.zu && vorher.fertig.b >= 44 && l2.zurueck.b >= 44 && vorher.fertig.drin, `Hochwasser: «Zurück» nimmt nicht zurück, der Timer zeigt nicht, was bleibt, oder wer darauf tippt, bekommt die Flut nicht sofort: ${JSON.stringify({ l2, r1, r2, r3, uhr })}`);
       // Die zweite Runde beginnt ohne Hinweis; Enter lässt die Flut kommen.
       const zweite = await seite.evaluate(() => { const G = window.LernappHochwasser, st = G.state; G.stopLoop(); for (let n = 0; n < 9000 && !st.endet; n += 1) G.takt(1 / 60); for (let n = 0; n < 400 && st.phase === "spiel"; n += 1) G.takt(1 / 60); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.losGehts(); const h = G.bildwert.hinweis; document.activeElement?.blur?.(); G.stopLoop(); document.dispatchEvent(new KeyboardEvent("keydown", { code: "Enter", key: "Enter", bubbles: true })); for (let n = 0; n < 6; n += 1) G.takt(1 / 60); return [st.phase, h, st.S.phase]; });
       pruefe(zweite[0] === "spiel" && zweite[1] === 0 && zweite[2] === 1, `Hochwasser: Der Hinweis kommt in der zweiten Runde wieder, oder Enter lässt die Flut nicht kommen: ${JSON.stringify(zweite)}`);
@@ -39886,7 +39902,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1390, `klang.js kennt nicht alle 1390 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1391, `klang.js kennt nicht alle 1391 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),
