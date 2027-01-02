@@ -994,8 +994,8 @@
     // seit z5 sagt jeder Zug, an welchen Griff es geht, seit z6 zählen Tempo und Kerne anders.
     goliath: { fassung: "z6" },
     // Riss: Die Züge sind Drücken und Loslassen, a der Schritt (120 je Sekunde), b was, c die Nummer –
-    // riss.js, meldeZug. z2 waren Striche mit dem Finger.
-    worldRift: { fassung: "z3" },
+    // riss.js, meldeZug. z2 waren Striche mit dem Finger, seit z4 kommen Ketten, mehr Bewegtes und mehr Tempo.
+    worldRift: { fassung: "z4" },
     // Schwarzes Loch: Die Züge sind Loch auf, ziehen und zu, a der Schritt (60 je Sekunde), b der Ort,
     // c Nummer und Art – schwarzes-loch.js, meldeZug. Daraus entsteht derselbe Flug neu.
     blackHole: { fassung: "z3" },
