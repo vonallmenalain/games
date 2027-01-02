@@ -30,7 +30,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
 
     index.html            die Startseite «arcade»: alle Spiele als Bilder,
                           ihre Bestenlisten
-    turmbau.html …        dreiundvierzig Spielseiten, erzeugt
+    turmbau.html …        die Spielseiten, erzeugt
     turnier.html          die Turnierseite, erzeugt
     live.html             der Multiplayer, erzeugt
     viererreihe.html      Viererreihe, erzeugt
@@ -240,6 +240,9 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     database.rules.json   die Regeln der Realtime Database (Multiplayer),
                           auf demselben Weg
 
+    archiv/               Spiele, die es in der App nicht mehr gibt, je in einem
+                          Ordner (archiv/README.md). Nie ausgeliefert.
+
     scripts/seiten-bauen.mjs   baut die erzeugten Dateien aus einer Tabelle
     scripts/pruefen.mjs        hält alles zusammen, ohne Browser
     scripts/check-spiele.mjs   spielt jedes Spiel einmal durch, im Browser
@@ -301,6 +304,16 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
    Wochen lang steht es dann im Regal der Startseite unter «Neu».
 3. `npm run bauen && npm run pruefen`
 
+**Ein Spiel herausnehmen.** Was nicht mehr in die App gehört, zieht nach
+`archiv/` um, mit Bildern, Stil, Prüfabschnitt und seinen Zeilen aus den
+gemeinsamen Dateien (`archiv/README.md` sagt, was wohin kommt und wie man es
+zurückholt). Dort liegen seit dem 2. Januar 2027 einundzwanzig Spiele.
+Ausgeliefert wird davon nichts. Ihre ids stehen in `ARCHIV`
+(`scripts/seiten-bauen.mjs` und `mini-games.js`): Ein alter Link auf eines
+davon führt auf die Startseite, im Adminbereich kommen sie nicht mehr vor, und
+was damit gespielt wurde, bleibt mit Titel in der Aktivität und in der
+Datenbank. Ein Turnier, das eines enthielt, zeigt es nicht mehr an.
+
 Ein Spiel, das würfelt, nimmt seine Zahlen aus `LernappZufall.fuer(<spiel>)`
 statt aus `Math.random` – und ruft `neu()` zu Beginn jeder Runde. Ohne Turnier
 in der Adresse würfelt `neu()` eine frische Saat (aus `Math.random`), so
@@ -361,21 +374,11 @@ richtig. Ein ruhendes Bild vor dem Start geht genauso gut.
 
 Kurze Runden, schnell schwerer, viel Können: Jedes würfelt seine Welt aus
 `zufall.js` (im Turnier für alle dieselbe), und in jedem beweist ein
-Autopilot in `npm run pruefen:browser` (Abschnitte 4g18–4g24), dass die Welt
+Autopilot in `npm run pruefen:browser` (ab Abschnitt 4g19), dass die Welt
 schaffbar ist. Am 28. Oktober ersetzte das Turmspringen das Skispringen
 (dessen Bestenliste `skiJump` bleibt in der Datenbank liegen, die Regeln
-nehmen keine neuen Einträge mehr an), und der Freitaucher kam dazu. Die Schrauben für die Schwierigkeit stehen als Konstanten oben
+nehmen keine neuen Einträge mehr an). Die Schrauben für die Schwierigkeit stehen als Konstanten oben
 in der jeweiligen Datei.
-
-**Jongleur** (`jongleur.js`, `juggler`) – In der Zirkusmanege jongliert ein
-Jongleur im Scheinwerferlicht. Ein Tipp links wirft mit der linken Hand,
-rechts mit der rechten. Jeder Ball fliegt in die andere Hand, und keine Hand
-darf zwei halten. Wer gleich nach dem Fang wirft, wirft perfekt: Der Ball
-zieht eine goldene Spur und rückt in den gleichmässigen Takt. Länger halten
-wirft höher und schafft Platz. Alle zehn Fänge wirft ein Clown mit
-Trommelwirbel ein weiteres Ding ein, später auch Keulen, Fackeln, schwere
-Kugeln und einen Apfel, und die Bälle fliegen immer schneller. Gezählt werden
-die Fänge. Die besten Runden lassen sich Zug um Zug anschauen.
 
 **Turmspringen** (`turmspringen.js`, `highDive`) – Ein Sprungturm aus Stahl
 in einem Bergsee, die Alpen dahinter, auf den Booten das Publikum. Acht
@@ -456,23 +459,6 @@ Balken, der abläuft – Stehenbleiben kostet keine Punkte, nur diesen Bonus.
 Am Tor steht nur der Tempo-Bonus («Tempo-Bonus +6»), auch beim Zuschauen;
 die 10 Punkte des Raums zählen still mit. Der erste Treffer beendet die Runde. Die Räume werden immer dichter, und
 beim Zuschauen stehen Pfeile und Klingen genau dort, wo sie damals waren.
-
-**Freitaucher** (`freitaucher.js`, `freeDive`) – Ein Atemzug, so tief man
-sich traut: fünf Tauchgänge an fünf Plätzen (Bucht, Riffkante, Quallenfeld,
-Muränenriff, Nachttauchgang), jeder tiefer, von 21 bis 42 m. Halten heisst
-schwimmen – Flossenschlag um Flossenschlag dorthin, wo der Finger liegt (am
-Rechner mit den Pfeiltasten) –, Loslassen gleiten. Wie beim echten
-Freitauchen trägt das Wasser oben, in 11 m schwebt der Taucher, darunter
-sinkt er von selbst, immer schneller: Hinunter ist leicht, hinauf teuer.
-Jeder Schlag kostet Luft, gleiten fast keine; der Luftring um den Taucher
-läuft leer, und sein weisser Strich sagt, wie viel der Weg nach oben kostet.
-Auf dem Grund liegen Muscheln mit Perlen – je tiefer, desto wertvoller (1,
-2, 3, 5, 8) –, sie zählen erst, wenn sie oben sind. Strömung zieht quer,
-Quallen stechen (Luft weg, kurz kein Schlag), Muränen reissen die beste
-Perle aus dem Netz, nachts leuchten nur Perlen und Quallen. Geht die Luft
-aus, ist es ein Blackout: Das Netz ist weg und die Runde vorbei. Wer zu
-lange an der Oberfläche liegt, lässt den Platz aus. Gezählt werden die
-Perlen.
 
 ### Drei Umbauten (November 2026): zurück zu einer Regel
 
@@ -975,8 +961,7 @@ Gerechnet wird in 240 Schritten je Sekunde und nur mit Plus, Minus, Mal und
 Geteilt (`periodeBei` nimmt mal statt `Math.pow`): So ist eine Runde auf
 jedem Gerät dieselbe. Aufgezeichnet werden die Züge – jedes Drücken und
 Loslassen mit seinem Schritt (`meldeZug`) –, und wer zuschaut, rechnet
-dieselbe Runde mit denselben Zügen nach (`zuschauenTakt`, wie beim
-Jongleur). Gewürfelt wird nur die Folge der Figuren, je Strophe sieben
+dieselbe Runde mit denselben Zügen nach (`zuschauenTakt`). Gewürfelt wird nur die Folge der Figuren, je Strophe sieben
 Zahlen; im Turnier bekommen alle dieselbe.
 
 Das Bild: Der Hintergrund ist einmal gemalt (`hintergrundBauen`), das Seil
@@ -1757,114 +1742,6 @@ Felswände), `T_PAUSE` und `REIHE_T0`/`REIHE_T_MIN` (wie dicht die Tore
 kommen), die des Falken (`FALKE_…`), die Masse der Hindernisse – und
 `ABEND`, die fünf Lichter mit Sonnenstand und Farben.
 
-### Die Welle (November 2026)
-
-**Die Welle** (`welle.js`, `waveRide`) – Eine riesige, durchscheinende Welle
-bei Sonnenuntergang, und eine Surferin, die sie entlangfährt; die Kamera
-sitzt dicht hinter ihr, wie eine Helmkamera in der Röhre. Hinter ihr bricht
-die Welle – der Schaum jagt sie. Gelenkt wird in drei Richtungen: links
-halten fährt die Wand hinauf (dort ist sie), rechts halten hinunter, und
-wer loslässt, fährt geradeaus und sinkt dabei nur ganz langsam. Ein Finger,
-der über die Mitte gleitet, nimmt die Richtung mit; liegen zwei, gilt der
-zuletzt gesetzte. Am Rechner: Pfeil nach oben oder links, W, A und die
-Leertaste hinauf – Pfeil nach unten oder rechts, S und D hinunter. Vor dem
-ersten Druck stehen unten links und rechts die zwei Felder mit ihren
-Sätzen; während der Fahrt leuchten sie leise auf, solange sie gedrückt
-sind (auf einem Gerät mit Fingern immer, am Rechner nur am Anfang).
-
-Zwei Grössen entscheiden: `h`, wie hoch sie an der Wand steht (0 das Tal, 1
-die Lippe), und `d`, wie viele Meter sie vor dem Schaum ist. **Ihr Tempo ist
-Schwung, der bleibt** (`physik`): Hinunter gibt der Hang das volle Tempo
-(`HANG`), hinauf kostet er nur einen Teil davon (`HEBT` – die Welle hebt
-mit). Darum gibt jedes Auf und Ab Schwung: Wer rhythmisch rauf und runter
-pumpt, wird schneller als auf jeder Linie (gemessen gut 15 %), und wer von
-hoch oben hinunterschiesst, holt sich einen Stoss Tempo. Was sie über das
-Tempo ihrer Linie hinaus hat, verliert sie nur langsam (`TRAEG_SCHWUNG`) –
-hoch an der Wand aber rasch (`TRAEG_HOCH`, ab `BREMS_AB`): Dort bremst es,
-und dort fällt sie tiefer in die Röhre. Die Höhe stellt also die Tiefe ein,
-Pumpen holt sie wieder heraus. Ganz unten im Flachen verhungert sie, unter
-der Lippe geht es zäh hinauf (`ZAEH`), und wer davonfährt, dem fehlt bald
-die Kraft der Welle (die Tasche: nahe am Schaum schiebt sie am stärksten).
-Bringt ein Abstieg deutlich Tempo, steht kurz «Schwung!» an der Surferin;
-oben links stehen unter dem Abstand ihr Tempo in km/h und Pfeile – grün
-nach rechts, wenn sie dem Schaum davonfährt, rot nach links, wenn er
-aufholt.
-
-Punkte gibt es nur in der Röhre, dort, wo das Dach über ihr zu ist (`d`
-unter 9 m, `ROEHRE`): je Sekunde umso mehr, je tiefer sie darin steckt
-(`punkteBei`), mal die Serie – sie wächst in 30 Sekunden ohne Unterbruch von
-×1 auf ×4 und beginnt neu, sobald sie die Röhre verlässt. Ganz dicht am
-Schaum reisst der Sog zurück (`SOG`): Wer zu gierig ist, kommt nur mit
-Pumpen wieder heraus. Verschluckt sie der Schaum (`d` unter null) oder
-trägt es sie über die Lippe (`h` über 1), ist die Runde vorbei. Sonst läuft
-die Welle nach 80 Sekunden am Strand aus, mit einem kleinen Bonus – und
-unterwegs sinkt die Sonne von der goldenen Stunde ins Abendrot.
-
-Wie die anderen würfelt es seine Welt aus `zufall.js`: die Abschnitte der
-Welle. In einem schnellen zieht der Schaum für zwei bis vier Sekunden an, in
-einem langsamen lässt er nach, später kommen kurze Doppelschläge; mit der
-Zeit werden die Pausen kürzer, die Welle schneller (`C0` bis `C1`) und die
-Schulter kleiner (`TASCHE_FERN`). Wo ein schneller Abschnitt kommt, läuft
-voraus weisse Gischt die Lippe entlang, und oben links wandert ein roter
-Strich über dem Balken auf den Schaum zu. Der Schaum hängt nur an der Zeit
-(`schaumBei`), nie daran, wie jemand fährt. Schaffbar bleibt jede Welle: Wer
-so gut pumpt wie ein geübter Mensch (`PUMP_IDEAL`), behält nachgerechnet
-`RESERVE` Meter Luft (`ideallinie` – wo nicht, zieht der Abschnitt weniger
-stark an, für alle gleich). Der Autopilot in `npm run pruefen:browser`
-(Abschnitt 4g26) pumpt bis an den Strand, ein zweiter stellt mit der Höhe
-seine Tiefe in der Röhre ein und holt dort ein Vielfaches der Punkte; wer
-nichts tut, sinkt ins Flache und wird verschluckt. Aufgezeichnet werden
-Strecke, Höhe an der Wand und Abstand zum Schaum (`a`, `b`, `c`, je mal
-100), seit der neuen Steuerung in Fassung `t2`; beim Anschauen fährt die
-Surferin auf derselben Welle, und die Gegner fahren als Surfer aus Licht
-mit – so tief in der Röhre, wie sie damals waren.
-
-**Gezeichnet wird wie der Schwarm mit WebGL 2**, in einem Durchgang. Die
-Welle ist ein Netz, von dem jede Ecke nur weiss, in welcher Reihe und wo im
-Querschnitt sie liegt; die Form entsteht im Programm aus zwei Zahlen je
-Reihe (`formBei`): wie weit die Lippe überwirft und wie eng der Bogen ist –
-voraus eine runde Dünung, zum Schaum hin die Röhre mit dem fallenden
-Vorhang. Die Farbe des Wassers ist, was durchscheint (dünn golden, dicker
-smaragdgrün, ganz dick fast nichts mehr), was sich spiegelt (der Himmel,
-unter dem Dach die Röhre selbst) und der Schaum, der in Streifen die Wand
-hinaufzieht. Dazu Himmel und offenes Meer in einem Programm, die Surferin,
-die Spur ihres Bretts mit einem weichen Schatten darunter, Gischt, Tropfen
-und Sprühnebel als weiche Scheiben – und auf der zweiten Leinwand die
-Zahlen und, wenn es knapp war, Tropfen auf der Linse. Drei Klänge: die
-Brandung (der Fahrtwind, in der Röhre lauter), ein hohles Rauschen, wenn
-sich das Dach schliesst, und der Brecher am Schluss.
-
-**Die Surferin** (`surferinBauen`) ist aus glatten Flächen gebaut, jede ein
-Gitter aus Ringen (`netzSchreiber`, `roehre`): der Rumpf Ring um Ring vom
-Becken bis zum Hals (`RUMPF` – breit in den Hüften, schmal in der Taille),
-Arme und Beine als Röhren, die sich an Knie und Ellbogen rund biegen
-(`gelenkLinie`; wo die Gelenke liegen, rechnet `gelenk` aus den Längen der
-Glieder), Hände, Füsse flach auf dem Deck, ein Kopf mit Haar und einem
-Pferdeschwanz mit Haarband. Sie trägt einen Neoprenanzug mit langen Ärmeln
-und kurzen Beinen, türkis über den Schultern, an den Seiten ein Streifen in
-Koralle. Das Brett: ein Shortboard von 1,86 m mit Rocker, runden Kanten,
-hellem Deck mit Holzstreifen, türkisem Boden, drei Finnen, einem gerillten
-Pad am Heck und einer Leash zum hinteren Knöchel (`BRETT_UMRISS`,
-`BRETT_DICKE`, `BRETT_ROCKER`). Ihr Netz entsteht in jedem Bild neu aus
-ihrer Haltung (`haltungBei`) – geduckt in der Röhre, beim Hinauf in den
-Knien, beim Hinunter gestreckt, die Arme im Gleichgewicht, tief in der
-Röhre die hintere Hand an der Wand; der Körper richtet sich gegenüber dem
-Brett zur Senkrechten auf, und der Pferdeschwanz flattert im Fahrtwind und
-schwingt in den Kurven nach (`haltungTakt`). Die Zahl der Ecken, die
-Dreiecke, Farben und Stoffe bleiben dabei dieselben; das Programm der Figur
-gibt jedem Stoff (Haut, Anzug, Deck, Boden, Haar, Finne) sein Licht und sein
-Muster. Die Gegner fahren mit zwei festen Haltungen (aufrecht, geduckt) als
-Licht.
-
-Die Schrauben stehen oben in der Datei: `DAUER`, `ROEHRE`, `C0`/`C1`,
-`PSI_AUF`/`PSI_AB`/`PSI_FREI` (wie steil hinauf, hinunter und wie sacht sie
-ohne Lenken sinkt), `LINIE` (wie schnell die Welle in welcher Höhe trägt),
-`HANG`/`HEBT` (wie viel Schwung ein Auf und Ab gibt), `TRAEG_SCHWUNG`/
-`TRAEG_HOCH`/`TRAEG_SCHUB`, `ZAEH`, `TASCHE_NAH`/`TASCHE_FERN`, `SOG`,
-`STEIL_OBEN`, die Punkte (`P_RAND`, `P_TIEF`, `P_HOCH`, `SERIE_VOLL`),
-`PUMP_IDEAL` und `RESERVE` – und `ABEND`, die drei Lichter, sowie `FORM`,
-der Querschnitt nach dem Abstand vor dem Schaum.
-
 ### Steinhüpfer (November 2026)
 
 **Steinhüpfer** (`steinhuepfer.js`, `stoneSkip`, Fassung `t2`) – Ein
@@ -2007,79 +1884,6 @@ Die Schrauben stehen oben in der Datei: `V_AUF`, `G`, `HALT_MIN`/`HALT_MAX`,
 `LUFT0`/`LUFT_MIN`/`LUFT_WEG`/`LUFT_UFER` (Luft), `SCHWER_WEG`, `FREI_BIS`,
 `PFLUG`, `KNAPP_UEBER` – und `MORGEN`, die fünf Lichter.
 
-### Eiskanal (November 2026)
-
-**Eiskanal** (`eiskanal.js`, `iceRun`) – Eine Bobfahrt bei Nacht, aus dem
-Schlitten gesehen: eine Rinne aus Eis im Flutlicht, 1400 m lang, 110 m
-Gefälle, vom Starthaus (40 km/h) bis ins Ziel (bei voller Fahrt gut
-130 km/h). Wer links aufs Bild hält, lenkt nach links, wer rechts hält, nach
-rechts (am Rechner Pfeiltasten oder A/D; liegen zwei Finger auf, gilt der
-letzte). Quer in der Rinne ist der Schlitten ein Pendel: In der Kurve drückt
-ihn die Fliehkraft die Aussenwand hinauf, die Schwerkraft zieht ihn zurück,
-und dazwischen schwingt er um die ruhige Linie (`linieBei`). Lenken schiebt
-ihn zur Seite – und kostet Tempo, in einer schnellen Kurve mehr als auf der
-Geraden. Auf den Geraden stehen niedrige Banden: Jede Berührung nimmt Tempo,
-und der dritte harte Schlag (`HART`, `SCHLAEGE`) kippt den Bob. In den Kurven
-wächst die Aussenwand zur Steilwand mit einer Lippe aus Licht und einem
-Sonnensegel darüber; wer über die Lippe hinausschiesst, ist draussen.
-
-Gezählt wird die Strecke – je 10 m ein Punkt, 140 im Ziel – und im Ziel die
-Zeit: Jede Zehntelsekunde unter der Richtzeit (`RICHTZEIT`, 61 s) bringt
-fünf Punkte dazu (`BONUS_JE_ZEHNTEL`). Eine Fahrt mit viel Lenken kommt so
-auf gut 200, eine gute auf 300, die beste auf über 450. An zwei Toren steht
-die Zwischenzeit gegen die eigene beste Fahrt auf diesem Gerät, grün oder
-rot (die Bahn ist jedes Mal eine andere, aber immer gleich lang und gleich
-steil). Oben links der Tacho, die Zeit, die Strecke und drei Kufen für die
-Schläge, die der Bob noch aushält; oben in der Mitte die Ansage der nächsten
-Kurve; unten auf der Haube der Querschnitt der Rinne mit dem Schlitten
-darin – das Ende ist weiss, wo eine Bande steht, und orange, wo es eine
-Lippe ist, ein grüner Strich zeigt die ruhige Linie.
-
-Wie die anderen würfelt es seine Welt aus `zufall.js`: Geraden, Kurven,
-S-Kurven, ein Kreisel (mit Gegenkurve, damit die Bahn sich nicht kreuzt) und
-ein Labyrinth aus schnellen Wechseln, nach unten enger (`RADIUS0`/`RADIUS1`,
-`UEBERGANG0`/`UEBERGANG1`) – immer genau 1400 m. Kreuzt sich ein Wurf, fehlt
-ihm Kreisel oder Labyrinth oder müsste eine Wand höher sein, als sie sein
-kann, wird neu gewürfelt, aus demselben Zufall. Wie hoch jede Wand ist,
-folgt aus der Bahn selbst: `bahnRechnen` fährt sie einmal bei vollem Tempo
-ab (`vf`, ohne Lenkkosten) mit einem Schlitten, der ruhig gegen sein Pendeln
-lenkt und nur einen Teil der Lenkung braucht (die Sollfahrt, `bahn.soll`,
-Schrauben `SOLL_…`). Die Wand reicht dort so hoch, wie er kommt, plus Luft:
-oben 30 Grad, unten 14 (`LUFT0`, `LUFT1`, `LUFT_FORM`) – das ist die
-Schraube für «schwer». Unter 16 Grad über der Bande (`STEIL`) bleibt es eine
-Bande, darüber ist es eine Lippe. So ist jede Bahn ohne Bande fahrbar; der
-Abschnitt 4g27 in `npm run pruefen:browser` rechnet die Sollfahrt nach, und
-ein Autopilot fährt ins Ziel. Wer nichts tut, schiesst nach einem Drittel
-der Bahn über eine Lippe. Aufgezeichnet werden Strecke, Lage von Rand zu
-Rand und Tempo (`a`, `b`, `c`); beim Anschauen liegt der Bob Bild für Bild
-dort, wo er damals lag. Die Gegner fahren als Bob aus Licht mit.
-
-**Gezeichnet wird mit WebGL 2** wie im Schwarm, in einem Durchgang und mit
-sechs Programmen: der Himmel (Nacht, Sterne, Mond mit Hof, Nordlicht, Berge
-– und unter dem Horizont das Tal mit den Lichtern der Dörfer), die Bahn,
-alles Feste daneben (Tannen, Masten, Tore), der Bob, der Schneefall und
-alles, was leuchtet. Die Bahn ist ein einziges Netz entlang ihrer Raumkurve,
-einmal je Runde gebaut (`bahnNetz`): Jede Ecke weiss, wo sie im Querschnitt
-liegt und woraus sie ist – Eis, Bande oder Lippe, Schnee, Sonnensegel,
-Tafel. Die Flutlichter hängen alle 24 m mitten über der Bahn; wo die
-nächsten drei sind, folgt darum aus der Strecke allein, und Licht und Glanz
-entstehen je Bildpunkt, ohne dass ein Licht übergeben wird. Auf dem Eis ist
-der Glanz in Fahrtrichtung gestreckt: Die Lichter ziehen als Streifen über
-die Wände, dazu Kufenrillen, Reif, Fugen, die vorbeifliegen, und zwei blanke
-Spuren entlang der Sollfahrt – sie zeigen die Linie. Die Kamera sitzt im
-Schlitten und rollt mit der Lage in der Rinne; unten im Bild die Haube, in
-deren Lack die Flutlichter wandern. Die Flocken des Schneefalls ziehen mit
-dem Tempo Striche. Kommen die Bilder zu langsam, zeichnet das Spiel die Welt
-mit weniger Bildpunkten (`gueteTakt`). Vier Klänge, alle aus vorhandenen:
-die Kufen auf dem Eis und der Fahrtwind als Kulissen, die mit dem Tempo
-gehen, ein dumpfer Schlag an der Bande und der Sturz.
-
-Die Schrauben stehen oben in der Datei: `LAENGE`, `GEFAELLE`, `ROHR`,
-`BANDE`, `STEIL`, `LUFT0`/`LUFT1`/`LUFT_FORM`, die Fahrt (`V_START`, `ROLL`,
-`LUFT_W`, `GRIFF`, `DAEMPFUNG`, `LENK_KOSTEN`), die Bande (`HART`, `SANFT`,
-`BANDE_FEST`, `BANDE_JE`, `SCHLAEGE`) und die Punkte (`RICHTZEIT`,
-`BONUS_JE_ZEHNTEL`).
-
 ### Felsflug (November 2026)
 
 **Felsflug** (`felsflug.js`, `cliffFlight`) – Im Wingsuit durch eine
@@ -2183,78 +1987,6 @@ Die Schrauben stehen oben in der Datei: `Z_ENDE`, `V0`/`V_MAX`,
 `SERIE_…`, `HAAR`, `HAAR_PUNKTE`, `SPALT_PUNKTE`, `LANDE_PUNKTE`) und in
 `abschnitt()`, ab wann welches Hindernis vorkommt.
 
-### Kranhafen: jedes Schiff ein Auftrag (November 2026)
-
-**Kranhafen** (`kranhafen.js`, `craneHarbor`, Fassung `z2`) – Das Spiel
-bleibt ein Tipp: Der Container pendelt, die Laufkatze fährt, das Schiff
-schaukelt, ein Tipp lässt los, und ein Container im Wasser beendet die
-Runde. Neu ist, was die Schiffe wollen: Jedes bringt einen **Auftrag**,
-schon das erste – jeder der fünf einmal in gewürfelter Reihenfolge, dann
-ein Schiff zum Durchatmen, das nur gestapelt werden will, dann wieder alle
-(`auftragsFolge`, aus `zufall.js` – im Turnier für alle dieselben; bis zum
-13. November wollten die ersten zwei Schiffe nur gestapelt werden). Ist das
-erste Schiff eine Eilfracht, läuft ihre Uhr erst ab dem ersten Tipp
-(`fristAb`):
-
-| Auftrag | Was er verlangt |
-|---|---|
-| Hochhaus | neun, später zehn Container auf einen Stapel (bisher höchstens acht); hängt der Stapel hoch, hängt der Container tiefer (`FALL_MIN`, `SEIL_MIN`) |
-| Treppe | drei Stellplätze, Umrisse für 1 – 2 – 3 (später 2 – 3 – 4), auf- oder abwärts |
-| Sortieren | zwei, später drei Stellplätze mit Farbflagge (rot, blau, grün, gelb, lila – `SORTIER_FARBEN`); jeder Container auf den Platz seiner Farbe |
-| Eilfracht | fünf oder sechs Container, bevor die Uhr abläuft (gut zwei Sekunden je Container) – sonst legt das Schiff halbvoll ab |
-| Gefahrgut | Container mit Warnraute: Eine knappe Landung an der Kante ist hier schon daneben |
-
-Beim Einlaufen springt unten auf dem Wasser ein **Frachtbrief** auf
-(Schiff, Auftrag, ein Satz, was er bringt) und ist wieder weg, bevor der
-erste Container frei ist; am Vormast weht ein Wimpel mit dem Zeichen des
-Auftrags, oben links steht er neben dem Schiff, mit dem Bonus, der noch zu
-holen ist, und bei der Eilfracht mit der Uhr (die letzten drei Sekunden
-zählen hörbar herunter).
-
-**Gezählt werden Punkte**, nicht mehr Container: Jeder Container zählt 1,
-perfekt 2, perfekt in Folge 3 und 4 (`PERFEKT_MAX`). Ein erfüllter Auftrag
-gibt beim Ablegen 5 dazu (`BONUS`), makellos – jeder Container perfekt –
-10 (`BONUS_MAKELLOS`). Wer einen Container falsch hinstellt, verpatzt den
-Auftrag: Er bleibt stehen, das Schiff legt trotzdem ab, nur ohne Bonus. Die
-Bestenliste zählte bis dahin Container – der Admin leert sie beim
-Veröffentlichen («Bestenliste leeren»); alte Läufe (Fassung `z1`) werden
-nicht mehr abgespielt.
-
-**Mehrere Stellplätze.** Die Schiffe für Treppe und Sortieren sind länger
-(eine Luke je Platz, `SPALTE_P` auseinander, `schiffMalen`) und schaukeln
-weniger weit; die Laufkatze fährt langsam über alle hinweg, welcher Platz
-es wird, entscheidet der Augenblick des Loslassens. Wo ein Container
-aufschlägt, rechnet `kontakt()`: auf dem Höchsten, was unter ihm liegt und
-sich mit ihm überschneidet – Luke oder Container (`auflagen()`). Wie auf
-einem echten Containerschiff halten Zellführungen die Stapel gerade: Ein
-Container steht höchstens `FUEHRUNG` neben der Mitte seines Platzes; wer
-seitlich an einen Stapel stösst oder auf dessen Kante keinen Halt findet,
-rutscht daran entlang in den Schacht daneben (`fallBisKontakt`). Ins
-Wasser geht dort nur, wer ganz aussen am Schiff vorbeifällt. Ohne die
-Führungen lehnten ungenaue Stapel in den Platz daneben und sperrten ihn.
-Berührt wird nur, was auch auf seiner Höhe ist: Wer tiefer fällt als die
-Unterkante eines Stapels, ist an ihm vorbei (bis zum 13. November prallte
-ein Container dort noch ab und fiel unsichtbar ewig weiter – es kam kein
-neuer). Dazu wacht `waechter()`: Fehlt im Spiel der Container, hängt sofort
-ein neuer da; fällt einer länger als fünf Sekunden, ist er daneben. Ein
-Fehler in einem Bild hält die Schleife nicht mehr an, und nach der
-Zurück-Geste oder aus dem Hintergrund läuft sie wieder (`weiterLaufen`).
-
-Zuschauen und Anschauen: Jeder Zug sagt den ganzen Stand – Schiff,
-Container, Stellplatz, wo er steht, die Punkte danach (siehe `meldeZug`).
-Legt die Eilfracht ab, weil ihre Zeit um ist, sagt es ein eigener Zug
-(`c` endet auf 3) – oder, wenn es nach einer Landung geschieht, derselbe.
-
-Die Prüfung 4g15 spielt mehrere Häfen über vierzehn Schiffe (die Folge:
-fünf Aufträge, ein Schiff zum Stapeln, wieder fünf): Ein genauer
-Autopilot erfüllt jeden Auftrag makellos (die Eilfracht in ihrer Zeit) und
-findet für jeden Container in höchstens acht Sekunden einen Augenblick; ein
-ungenauer erfüllt ebenso jeden; ein falsch sortierter Container verpatzt
-genau seinen Auftrag; eine Eilfracht, die man verstreichen lässt, legt
-leer ab; ein Container neben einem Stapel unter dessen Unterkante ist
-daneben, auch mit Wind gegen den Stapel; ein fehlender wird ersetzt; und ein
-Fehlwurf beendet die Runde.
-
 ### Nach zwei Turnierabenden (November 2026)
 
 Neun Leute, zwei Abende, ein Turnier mit Link und ein Multiplayer mit acht
@@ -2266,7 +1998,7 @@ jeder Browser WebKit, und WebKit rastert eine Leinwand (canvas 2D) Bild für
 Bild auf dem Prozessor. Das kostet nach Bildpunkten, und die Spiele malten
 mit bis zu 2,5 je CSS-Pixel. Mit Rastern auf dem Prozessor gemessen braucht
 der Lianenschwung bei 2,5 rund 10 ms je Bild, bei 2 rund 6 ms; Drift-Rennen,
-Höhlenfahrt, Planetenhüpfer, Froschsprung, Windschichten und Tunnelflug
+Höhlenfahrt, Planetenhüpfer, Froschsprung und Tunnelflug
 liegen ähnlich hoch oder höher.
 Darum misst jedes Spiel seine Leinwand jetzt mit der Bühne
 (`game-shell.js`):
@@ -4519,74 +4251,6 @@ schnell, und das Fenster der Ecke liegt zwischen drei und sechseinhalb
 Zehnteln; Wischen und Tasten tun, was sie sollen; ein eigener Lauf wird
 hinterlegt und sieht angeschaut gleich aus.
 
-### Flipperturm (Dezember 2026)
-
-**Flipperturm** (`flipperturm.js`, `flipperTower`, Fassung `t1`) – ein alter
-mechanischer Flipperkasten aus Nussbaum und Messing, hochkant und ohne Ende
-(2D-Canvas): Etage über Etage, jede mit zwei Flippern und einem Schild, dessen
-Glühbirnen aufleuchten, sobald die Kugel sie erreicht. Eine Regel: **Links
-hebt alle linken Flipper, rechts alle rechten** – tippen schlägt, halten hält
-sie oben, beide zugleich geht auch (am Rechner A und D oder die Pfeiltasten).
-Hinauf geht es durch die **Klappe**: ein leuchtendes Stück in einer der beiden
-Rampen der nächsten Etage. Von unten lässt sie die Kugel durch, von oben trägt
-sie. Jede erreichte Etage zählt einen Punkt. Vorbei ist es erst, wenn der
-**Boden** die Kugel holt – eine genietete Eisenplatte mit Glut darunter, die
-von unten nachrückt wie der Rauch beim Kaminfeger, immer schneller
-(`BLENDE_V0`, `BLENDE_A`), und nie weiter als `BLENDE_FERN` unter der höchsten
-Etage zurückbleibt.
-
-**Zielen und Fangen.** Wohin ein Schlag geht, bestimmt allein der Platz der
-Kugel auf dem Flipper (`ZIEL`, `zielU`): nah am Drehpunkt steil hinauf auf die
-eigene Seite, von der Spitze hinüber auf die andere, dazwischen in die tote
-Mitte. Der Flipper trägt die Kugel dazu starr mit, bis er oben ist (`ritt`),
-und entlässt sie mit festem Tempo auf gerader Bahn zum Zielpunkt – gleiche
-Lage, gleicher Schuss. Weil die Kugel über den Flipper rollt (gemächlich:
-`ROLL`, `ROLL_MAX`, Filz), ist der Platz eine Frage des Augenblicks. Wer es
-genau will, fängt sie zuerst: Auf dem gehobenen Flipper rollt sie in die Kehle
-am Drehpunkt und bleibt liegen, solange er gehalten wird. Loslassen, sie
-rollt zur Spitze, und im rechten Moment schlagen. Aus dem Fang steht das
-Fenster für die breite Klappe der ersten Etagen gut 0,2 Sekunden offen, für
-die schmalste noch 0,06.
-
-**Fair.** Fällt die Kugel zwischen den Flippern durch, lenkt sie der Giebel
-darunter zur Seite, und sie landet eine Etage tiefer wieder auf einer Rampe:
-Das kostet Zeit, nicht die Runde. Die Etagen 0 bis 3 haben einen Steg zwischen
-den Flippern – da fällt nichts durch, und die Kugel bleibt an der Spitze
-liegen, von wo der Schlag die breite Klappe gegenüber trifft. Liegt die Kugel
-einmal still, wo kein Flipper hinkommt, stösst der Turm sie sanft an
-(`schubs`). Gerechnet wird in festen Schritten (`TAKT`, 480 je Sekunde), mit
-dem Durchgang durch die Klappe als Kreuzung der Bahn – nichts tunnelt, und
-dieselben Eingaben geben denselben Lauf.
-
-**Die Kurve.** Etagen 1 bis 5: Klappen von der Wand bis 20, im Wechsel rechts
-und links. Ab 6 werden sie schmaler (`breiteBei`: 19,5 → 12,5 in Etage 12 →
-8,5) und sitzen, wo `LernappZufall` will; ab 4 fehlt der Steg. Ab `STIFTE_AB`
-(8) hängen Messingstifte im Raum, meist dicht neben einer der beiden
-Ideal-Bahnen und nie auf ihnen, ab `BOCK_AB` (11) ein Prellbock, ab
-`SCHIEBER_AB` (14) ein Schieber, der vor der Klappe hin und her fährt. Der
-Boden steigt mit 6 Einheiten je Sekunde und 0,4 je Sekunde mehr (eine Etage
-ist 112 hoch): Wer nichts tut, hat zwölf Sekunden; nach einer Minute holt er
-alle vier Sekunden eine Etage. Ausgespielt mit nachgebildeten Spielern (je 24
-Läufe, Mitte): Wer fängt und mit 20 ms Streuung schlägt, kommt 60 Sekunden
-und 19 Etagen weit, mit 35 ms 43 s und 14, mit 60 ms 39 s und 10, mit 100 ms
-34 s und 6. Wer nie fängt und im Lauf schlägt: 30 ms 44 s und 15, 120 ms 36 s
-und 9. Blindes Tippen: 28 s und 6. Die Modelle kennen den Zielplatz und
-zögern nie – ein Mensch liegt darunter. Die Schrauben: `BLENDE_A`,
-`BLENDE_FERN`, `SCHMAL`, `SCHMAL_ZUG`, `STEG_BIS`, `ROLL_MAX`.
-
-Aufgezeichnet werden der Ort der Kugel und welche Flipper oben sind (und dass
-der Boden sie geholt hat, `ortC`), nach der Spielzeit (`uhr`): Gegner rollen
-als Kugeln aus Licht mit, und ein angeschauter Lauf baut mit seiner Saat
-denselben Turm. Der eingebaute Pilot (`pilot`) spielt für die Vorführung und
-die Prüfung. Zehn Klänge, alle aus vorhandenen. Prüfung 4g57: Der Pilot ist in
-vier festen Türmen nach 45 Sekunden weit oben, zweimal gleich; die Etagen
-führen ihr Vokabular der Reihe nach ein; der erste Schlag trifft; auf dem
-gehobenen Flipper bleibt die Kugel liegen; ein Schlag geht genau dann durch
-die Klappe, wenn dorthin gezielt war; wer durchfällt, landet eine Etage tiefer
-und kommt wieder hinauf; blindes Tippen bringt sie nie durch eine Wand;
-genaue Spieler kommen klar höher als ungenaue; Finger und Tasten tun, was sie
-sollen; ein eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
-
 ### Brio-Bahn (Dezember 2026, bis zum 30.12. «Stellwerk»)
 
 **Brio-Bahn** (`brio-bahn.js`, `signalBox`, Fassung `z6`) – eine Holzbahn auf
@@ -5063,69 +4727,6 @@ genug, und wer dort nicht oder zu viel spult, scheitert; genaue Spieler
 kommen klar weiter als ungenaue; Finger, Taste und Hinweis; die Tafel; ein
 eigener Lauf wird hinterlegt und sieht angeschaut gleich aus.
 
-### Dünnes Eis (Dezember 2026)
-
-**Dünnes Eis** (`duenneseis.js`, `thinIce`, Fassung `t1`) – ein zugefrorener
-Bergsee in der Mondnacht, mit Nordlicht, verschneiten Tannen und Laternen auf
-dem Eis, von hinten gesehen und in 3D (WebGL2 ohne Bibliothek: das Eis als
-eine Fläche, die Löcher, dünne Stellen, Risse, Spiegelung und die Bruchkante
-selbst rechnet, dazu Welt, Himmel und Funken als eigene Programme). Eine
-Läuferin mit Mütze und Schal fährt von selbst von unten nach oben über den
-See. Eine Regel: **Halten lenkt.** Ein Finger auf der linken Hälfte zieht sie
-nach links, auf der rechten nach rechts; loslassen, und sie fährt wieder
-geradeaus (am Rechner die Pfeiltasten oder A und D; von zwei Fingern gilt der
-zuletzt gekommene). Hinter ihr bricht das Eis: Die **Bruchkante** kommt nach,
-immer schneller (`VK0` 4,2 bis `VK1` 11 m/s). Allein gleitet sie langsamer,
-als die Kante nachkommt (`gleitBei`, 1,25 bis 1,8 m/s darunter) – Schwung
-geben nur die **Laternen**: Jede, an der sie vorbeistreift, bringt `SCHUB`
-(2,4 m/s) und zählt einen Punkt. Vorbei ist es, wenn sie in ein Wasserloch
-fährt oder die Kante sie einholt.
-
-**Lesbar.** Löcher sind dunkles, offenes Wasser mit Eisschollen am Rand;
-dünnes Eis ist dunkel und voller Risse und bremst (`BREMS`), beendet aber
-nichts; der Uferschnee bremst noch mehr und schiebt sie zurück aufs Eis. Die
-Kante ist eine gezackte Bruchlinie mit Schollen im offenen Wasser dahinter;
-kommt sie nahe, weicht die Kamera zurück, unten dunkelt es ein, und das
-Grollen wird lauter. Eine Kratzspur zeigt, wo sie gefahren ist.
-
-**Fair.** Durch jeden See führt ein unsichtbarer, sicherer Weg (`pfad`), und
-kein Loch kommt ihm näher als `abstandBei` (1,7 m, später 0,9); jedes
-Lochfeld lässt auf dem Weg eine Durchfahrt (`lueckeBei`, 4 m, später 2,2).
-Der Rand eines Lochs trägt noch (`GNADE`). Die Kante beginnt 15 m hinter ihr
-und bleibt nie weiter als `GUMMI` zurück – wer vorne ist, hat Luft, aber nie
-viel. Gerechnet wird in festen Schritten (`TAKT`, 120 je Sekunde).
-
-**Die Kurve.** Die ersten 70 Meter gibt es nur Laternen, ab `Z_DUENN` dünnes Eis – das erste neben dem Weg –, ab `Z_LOCH`
-(140 m) Löcher – das erste allein –, ab `Z_FELD` (240 m) Lochfelder quer über
-den See mit einer Durchfahrt – vor dem ersten bleibt es still –, ab `Z_FALLE`
-(360 m) manchmal eine zweite Durchfahrt mit einer Laterne darin, die weit vom
-Weg weglockt, und dahinter ein Loch in ihrer Flucht. Mit `hartBei` (`HART`,
-220 m) wird der See dichter: mehr und grössere Löcher, engere Durchfahrten,
-weitere Schwünge des Wegs, mehr Laternen neben ihm (`NEBEN0` 0,3 bis
-`NEBEN1` 0,55) und hie und da dünnes Eis auf dem Weg. Ausgespielt mit
-nachgebildeten Spielern (je 24 Läufe, Mitte; der Fahrer sieht den See um eine
-Reaktionszeit zu spät, und sein Ziel liegt um eine langsam wandernde
-Streuung daneben): 250 ms und 0,25 m kommen 128 Sekunden weit (71 Laternen),
-320 ms und 0,4 m 95 s (49), 400 ms und 0,55 m 81 s (37), 480 ms und 0,75 m
-60 s (27), 550 ms und 0,95 m, dazu wenig gierig, 48 s (17). Wer nichts tut,
-hat 26 Sekunden. Die Modelle kennen den Weg und zögern nie – ein Mensch liegt
-darunter. Die Schrauben: `VK1`, `TK`, `DEF0`, `DEF1`, `SCHUB`, `HART`,
-`FREI1`, `LUECKE1`, `ABSTAND1`.
-
-Aufgezeichnet werden die Strecke, die Lage quer und wie sie fährt (steht,
-fährt, auf dünnem Eis, wie gestürzt – `ortC`), nach der Spielzeit (`uhr`):
-Gegner fahren als Figuren aus Licht mit, und ein angeschauter Lauf baut mit
-seiner Saat denselben See. Der eingebaute Fahrer (`pilot`) spielt für die
-Vorführung und die Prüfung; die Laterne in der zweiten Durchfahrt lässt er
-liegen. Neun Klänge, alle aus vorhandenen. Prüfung 4g59: Der Fahrer kommt in
-vier festen Seen zwei Minuten weit; eine Laterne gibt Schwung, dünnes Eis
-bremst; die Elemente kommen der Reihe nach und zuerst allein; der Weg hält
-Abstand zu jedem Loch und bleibt auf dem Eis; wer nichts tut, wird
-eingeholt oder fährt ins Wasser, wer ins Loch lenkt, fällt hinein; ohne
-Laternen holt die Kante auf; genaue Spieler kommen klar weiter als ungenaue;
-Finger und Tasten lenken, wie sie sollen; ein eigener Lauf wird hinterlegt
-und sieht angeschaut gleich aus.
-
 ### Hütehund (Dezember 2026)
 
 **Hütehund** (`huetehund.js`, `sheepDog`, Fassung `t4`, Einheit «Punkte») –
@@ -5351,149 +4952,6 @@ ist der Hund gleich dort, steigt die Kamera, steigt er unter dem ruhenden
 Finger mit, und Absetzen und neu Ansetzen springt nicht; die Tafel nennt die
 verlorenen Schafe und woran; ein eigener Lauf wird hinterlegt und läuft
 angeschaut genau gleich.
-
-### Fischteich (Dezember 2026)
-
-**Fischteich** (`fischteich.js`, `fishPond`, Fassung `z3`) – ein Teich von
-oben, Fische in zwölf Farben. Eine Regel: **Tippe jeden Fisch an, bevor er
-davonschwimmt – wer zuerst kam, geht zuerst.** Wer einen antippt, hat ihn:
-Häkchen, ein Spritzer, und in 0,32 s ist er weggetaucht (`TAUCH_MS`).
-Entwischt einer, den man nicht hatte, ist die Runde vorbei. Ein Punkt je
-Fisch, kein Bonus. Ursprünglich aus der Kinder-App kopiert (Teiche mit 4, 5,
-6 … Fischen); Anfang Dezember 2026 ein Strom, in dem Gefangene weiterschwammen
-und ein zweiter Tipp auf einen davon die Runde beendete (#263). Das war
-viel zu schwer: Der Nutzer kam nach fünf Versuchen nicht über zwei, drei
-Fische. Deshalb neu gebaut, mit ruhigem Anfang.
-
-**Wer zuerst kam, geht zuerst.** Die Fische kommen einer nach dem anderen
-vom Rand (nie vom selben wie der vor ihnen) und gehen streng in dieser
-Reihenfolge: Jeder erreicht den Rand mindestens 0,45 s nach dem vor ihm
-(`ABGANG_ABSTAND`), auch wenn sie dicht nacheinander kamen und später kürzer
-bleiben – etwa jeder fünfte wird dafür ein wenig länger behalten. Der
-älteste, den man nicht hat, ist also immer der dringendste. Dass einer geht,
-sieht man ihm 1,25 s vorher an (`abgang`, später 1 s): Er dreht zum nächsten
-Rand, schlägt dreimal so schnell mit dem Schwanz und zieht an. Erreicht er
-mit der Mitte den Rand, endet die Runde in genau diesem Augenblick, mit rotem
-Ring um ihn («Der rote Fisch ist dir entwischt.»).
-
-**Der Anfang.** Ein Fisch steht still im Teich, bis zum ersten Tipp – erst
-dann läuft die Uhr (und im Turnier der Versuch). Trifft der erste Tipp ihn,
-ist er schon gefangen. Der zweite und der dritte kommen je gut 1,2 s später
-(`ERSTE_ABSTAENDE`), dann alle 1,2 s einer. Bis zur achten Sekunde – den
-ersten sieben Fischen – schwimmen sie langsam (0,075 Teichbreiten je Sekunde)
-in sanften Bögen: lange Strecken, höchstens 30° abgebogen, am Rand so wenig
-wie möglich, keine Haken, keine Spurts.
-
-**Der Steigerungslauf** (`KURVE`, Stützpunkte über die Sekunden der Runde,
-dazwischen linear, kein Schritt): Ab dem achten Fisch kommen sie dichter,
-bleiben kürzer, schwimmen schneller und unruhiger. Die Unruhe (`unruhe`, 0
-bis 1) macht die Strecken kürzer, die Haken schärfer (bis 30° + 120° ×
-Unruhe; über 75° ist ein Haken ein Wegpunkt, an dem der Fisch abbremst und
-in die neue Richtung schiesst), bringt Zickzack (abwechselnd links und
-rechts, bis 50 % der Strecken) und Spurts (2,2-mal so schnell, bis 35 %).
-Median über 200 Saaten:
-
-    Fisch  Sekunde  zugleich¹  im Teich²  Tempo³  Unruhe  Spurts  Haken bis  neue/s
-      1       0       1         6,3 s     0,075   0       –        30°      0,83
-      3       2,5     2,5       7,7 s     0,075   0       –        30°      0,83
-      8       8,5     6,5       7,6 s     0,076   0,01    0 %      31°      0,84
-     10      10,8     6,5       7,5 s     0,083   0,05    2 %      36°      0,86
-     15      16,5     6,6       7,2 s     0,10    0,14    5 %      47°      0,92
-     20      21,8     6,8       6,9 s     0,12    0,23    8 %      58°      0,97
-     30      31,6     7,0       6,4 s     0,14    0,38   13 %      76°      1,08
-     40      40,5     7,1       6,0 s     0,17    0,50   18 %      90°      1,18
-     50      48,7     7,3       5,7 s     0,19    0,60   21 %     102°      1,27
-     60      56,3     7,4       5,4 s     0,21    0,68   24 %     112°      1,36
-     80      70,2     7,8       5,1 s     0,24    0,79   28 %     125°      1,52
-    100      82,8     8,1       4,9 s     0,26    0,87   30 %     134°      1,67
-    120      94,4     8,5       4,7 s     0,28    0,92   32 %     140°      1,79
-
-    ¹ so viele wären im Teich, wenn keiner gefangen würde
-    ² vom Hereinschwimmen, bis er mit der Mitte am Rand ist
-    ³ Reisetempo in Teichbreiten je Sekunde
-
-**Getroffen?** Der Nutzer schrieb, die Fische liessen sich «fast nicht
-anklicken». Nachgemessen am Handy (Playwright, Touch, 390 × 844, der Finger
-landet dort, wo der Fisch 80–150 ms vorher war): In der Fassung von #263
-trafen nur gut sieben von zehn Tipps, die Fische waren klein (51 px, der
-Körper gut 30 × 20 px), flink und spurteten von Anfang an – und ein Tipp
-daneben landete oft auf einem schon gefangenen Fisch, der gleich aussah: Die
-Runde war vorbei. Jetzt: Ein Fisch ist hochkant gut ein Fünftel der
-Teichbreite gross (74 px statt 51), getroffen ist er in einer Ellipse längs
-der Figur, das 1,3-fache von Länge und Höhe und mindestens 52 px in jede
-Richtung (`MIN_TREFFER`, `trefferWert`), und auch dort, wo er in den letzten
-0,12 s war (`NACHLAUF`) – mitten im Spurt eine halbe Länge. Mit demselben
-Finger: 129 von 130 Tipps getroffen (der eine kam 0,3 s zu spät). Liegen
-zwei Figuren unter dem Finger, beide im Kern, gewinnt der dringendste (der
-zuerst geht): Dort kann niemand auf den einen gezielt haben, und es ist der,
-an dem sonst die Runde endet. Sonst gewinnt der, auf dem der Finger liegt –
-ein Fisch daneben wird nie dem vorgezogen, auf den man getippt hat
-(`waehleTreffer`). Es gibt keine Sperre nach einem Fang mehr: Zwei Tipps
-kurz nacheinander auf zwei Fische zählen beide, und ein zweiter Tipp auf
-denselben geht ins Wasser – er ist ja weg.
-
-**Ein Tipp ins Wasser kostet eine halbe Sekunde** (`ZOEGERN_MS`): So lange
-fängt kein Tipp. Ein dunkler Ring zieht sich in dieser Zeit zusammen, ein
-Tipp darin hinterlässt nur einen kleinen Punkt. Ohne diese Kosten wäre
-Trommeln mit zwei Daumen der beste Weg: Im Spielermodell (siehe unten)
-hielt ein Trommler mit 7–8 Tipps je Sekunde, der dem Fisch mit gut 0,2 s
-Verspätung folgt, jede Runde bis an die Grenze von 400 s durch. Mit der
-halben Sekunde fängt ein ungenauer Trommler (Streuung 22 px) 52 Fische, ein
-sehr genauer 80 – ein guter, zielender Spieler 72. Wer zielt, merkt die
-halbe Sekunde kaum: Bis er nach einem Fehltipp neu gezielt hat, ist sie um.
-Der Tipp, der die Runde beginnt, kostet nichts, auch ins Wasser.
-
-**Rein aus der Saat.** Der Strom (`neuerStrom`) ist eine Rechnung aus einer
-einzigen Zahl, die die Runde aus `LernappZufall` zieht: wann welcher Fisch
-kommt, wie er aussieht und seine ganze Bahn bis hinaus – Wegpunkte mit
-Zeiten, dazwischen ein kubischer Bogen (Hermite, `ort`). Wo ein Fisch ist,
-folgt aus der Uhr der Runde, nicht aus dem Bild davor; der Spieler nimmt nur
-Fische heraus. Im Turnier schwimmt deshalb für alle derselbe Fisch dieselbe
-Bahn, und wer zuschaut – im Multiplayer oder einen Lauf aus der Hall of Fame
-–, sieht dieselbe Runde. Jede Farbe ist im Teich nur einmal, solange es geht
-(erst wieder 0,8 s nach ihrem letzten Fisch, `FARB_PAUSE`); Geschwister und
-Zwillinge gibt es nicht mehr – ohne Doppeltipp-Regel muss sich niemand mehr
-merken, wen er schon hatte. Nur Schwanzschlag und Spritzer nehmen
-`Math.random`. Ein Tab im Hintergrund beendet die Runde («Weggeschaut»): Die
-Uhr liefe dort weiter, und anhalten hiesse, jeder Wechsel wäre eine Pause.
-
-**Ausgespielt** mit nachgebildeten Spielern gegen den echten Strom und die
-echte Treffer-Rechnung (je 200 Läufe, Teich 390 × 716): Tippzeit je Fisch
-lognormal plus Zuschlag für Tempo und Unruhe des Ziels, der Finger dort, wo
-der Fisch 80–150 ms vorher war, mit Streuung (mehr bei flinken Fischen),
-nicht immer der älteste zuerst. Median (Quartile):
-
-    Neuling   (0,8 s je Fisch)    30 Fische (26–33), 38 s
-    mittel    (0,6 s)             48 Fische (44–51), 53 s
-    gut       (0,45 s)            72 Fische (68–77), 70 s
-
-Die Modelle taugen nur zum Vergleich: Für #263 sagten sie schwachen
-Spielern zehn Fische voraus, der Nutzer schaffte zwei, drei. Ein Mensch
-liegt darunter – gewollt sind nach den ersten Runden 10–20 Fische, und dass
-auch gute nach gut einer Minute scheitern. Die Schrauben: `KURVE`,
-`ERSTE_ABSTAENDE`, `ABGANG_ABSTAND`, `ZOEGERN_MS`, die Grösse in `masse`.
-
-Aufgezeichnet werden die Fänge (`geist.js`, `zuege`; im Multiplayer dieselben
-Züge, `meldeZug`), immer der ganze Stand: `b` wie viele vom ersten an
-lückenlos gefangen sind, `a` welche danach als Bits, `c` was geschah (0 Fang
-oder Anfang, 1 Seite verlassen, 2 entwischt). Wer entwischt ist, steht nicht
-mehr im Zug: Es ist immer Fisch `b`, der erste, den man nicht hatte – wer
-zuerst kam, geht zuerst. Läufe der Fassungen `z1` (die Teiche) und `z2` (der
-Strom mit Doppeltipp) lassen sich nicht mehr anschauen, und ihre Bestwerte
-sind mit den neuen nicht zu vergleichen. Prüfung 4g64: Der Strom ist dieselbe
-Rechnung aus derselben Saat, beginnt mit einem Fisch, der zweite und dritte
-folgen nach 1 bis 1,5 s; wer zuerst kam, geht zuerst, mindestens 0,45 s
-auseinander; die ersten fünf schwimmen langsam und ohne Haken, die Steigerung
-beginnt zwischen Fisch 5 und 10 und steigt stetig (Ankünfte, Tempo, Haken);
-die Trefferfläche ist mindestens 48 px und gut das 1,3-fache der Figur, zählt
-auch, wo ein Fisch im Spurt vor 0,11 s war, und wählt unter zweien richtig;
-am Handy mit dem Finger: Der erste Tipp startet und fängt, der Fisch taucht
-weg, zwei Tipps kurz nacheinander zählen beide, ein zweiter auf denselben
-beendet nichts, nach einem Tipp ins Wasser fängt der nächste erst nach dem
-Zögern; der älteste, den man nicht hat, entwischt am Rand, und die Tafel
-nennt ihn; eine verlassene Seite beendet die Runde; im Turnier haben zwei
-Spieler denselben Strom, im zweiten Versuch einen anderen; ein eigener Lauf
-läuft angeschaut genau gleich ab.
 
 ### Kreidebahn (Dezember 2026)
 
@@ -5985,118 +5443,6 @@ Knöpfen, der Fangbogen ist gut zu sehen, das Aufleuchten bleibt unter 50 %
 läuft angeschaut genau gleich, mit derselben Welt, denselben Ableitern und
 demselben Ende.
 
-### Lawinenpieps (Dezember 2026)
-
-**Lawinenpieps** (`lawinenpieps.js`, `avalancheBeacon`, Fassung `l1`,
-Einheit «Punkte», Bereich Problemlösen) – ein Lawinenkegel am Hang, von oben
-und leicht schräg gesehen (2D-Canvas), im klaren Winterlicht: Pulverschnee
-mit Windrippeln und Skispuren, die Sturzbahn ausgefegt, der Kegel voller
-Schneebrocken und Fliessrillen, oben der Anriss, aussen Tannen und Felsen mit
-langen blauen Schatten, ab und zu zieht der Schatten eines Hubschraubers
-vorbei. Unter dem Schnee liegt jemand, und sein Suchgerät sendet. Deines
-steht oben im Bild: **Distanz und Pfeil**, und es piepst, immer schneller, je
-näher du kommst.
-
-Die Regeln: Der Sender ist ein Dipol, der irgendwie im Schnee liegt. Der
-Pfeil folgt darum nicht der geraden Linie, sondern **der Feldlinie** – er
-führt im Bogen hin (der waagrechte Teil von 3(m·r̂)r̂ − m, zum Sender hin
-gedreht). Die Distanz rechnet das Gerät aus der Feldstärke; in der Ferne
-liest es je nach Lage bis gut ein Zehntel mehr oder weniger, nah (unter 3 m
-waagrecht, `NAH`) misst es den wahren Abstand: **Direkt darüber zeigt es die
-Tiefe – weniger nie.** Weiter als 40 m (`REICHWEITE`) zeigt es nichts («kein
-Signal»): Dann geht man den Kegel ab, bis es anschlägt. Unter 3 m (`FEIN`)
-verschwindet der Pfeil, ein Kreuz erscheint, und es bleibt die Zahl – **die
-Feinsuche**: Wo sie am kleinsten ist, liegt er darunter. Dort **sondiert**
-man: Die Sonde sticht 0,46 s; trifft sie bis 0,6 m neben dem Sender
-(`TREFFER`), wird **gegraben**, sonst bleibt ein Loch im Schnee, und man
-sticht daneben noch einmal. Gegraben wird, **solange der Knopf gehalten
-wird** – losgelassen ruht die Schaufel –, 0,53 s plus 1,39 s je Meter Tiefe
-(0,8 m: 1,65 s; 1,8 m: 3,0 s). Wer einen ausgräbt, bekommt **die Sekunden,
-die seine Überlebensuhr noch zeigt, als Punkte**. Sind alle einer Lawine
-draussen, kommt die nächste; läuft die Uhr ab, ist die Runde vorbei. Bei
-mehreren zeigt das Gerät den stärksten und hält ihn, bis er draussen ist
-(darunter «2 Signale»); ausgegrabene markiert es von selbst.
-
-**Steuerung.** Am Handy führt der Finger den Retter **wie ein Touchpad**:
-Er kann irgendwo liegen (meist unten im Bild), Aufsetzen packt den Retter,
-wo er steht, und seine Bewegung zieht ihn eins zu eins mit (`TOUCHPAD` 1, in
-Metern des Bildes), so schnell, wie er im Schnee rennen kann – was der
-Finger schneller zieht, verfällt jenseits von 1,2 m (`VORSPRUNG`), und
-losgelassen bleibt er stehen. Der grosse runde **Knopf unten rechts**
-sondiert («Sondieren»), und auf einem Treffer wird er zur Schaufel («Halten:
-graben»); sein Ring zeigt, wie weit gegraben ist, in der Feinsuche leuchtet
-sein Rand. Am Rechner geht er **zur Maus** (wo sie im Bild ist, geht er hin
-und bleibt), ein Klick sondiert, gehalten gräbt er; dazu Pfeiltasten oder
-WASD, Leertaste und Enter. Damit die Maus ein Zeiger bleibt und kein
-Joystick wird, folgt **die Kamera** erst, wenn er aus der Mitte des Bildes
-geht (24 % der Breite, 20 % der Höhe). Zu Beginn jeder Lawine sieht man den
-ganzen Kegel samt Start, dann fährt die Kamera zum Retter; nah am Sender
-geht sie näher heran (statt 24 m nur noch 8,5 m auf der kurzen Bildseite),
-beim Graben ganz. Ein Schild zu Beginn sagt, welche
-Lawine, wie viele, wie viel Zeit – und was neu ist.
-
-**Die Lawinen** führen eins nach dem andern ein, jedes zuerst allein: 1 nah
-und flach (0,8 m, 13–16 m vom Start), 2 von unten, 3 ohne Signal am Start
-(gut 46 m), 4 tief (1,8 m), 5 mit starkem Bogen (die Achse 75–90° schief,
-der Pfeil zeigt am Start 65–90° neben den Verschütteten, dem Pfeil nach ist
-der Weg 1,3- bis 1,4-mal so lang), 6 zwei Verschüttete, 7 **Schollen**, die
-bremsen (dort geht er mit 42 % des Tempos, auf dem Kegel mit 85 %, im Pulver
-6,5 m/s), 8 ein **Helfer, dessen Handy stört** (bis 9 m wackeln Zahl und
-Pfeil, «Störung») – geht man zu ihm hin (1,6 m), schaltet er es aus, 9 zwei
-mit Scholle, 10 drei Verschüttete. Danach würfelt der Zufall (`zufall.js` –
-im Turnier für alle dieselben Lawinen, je Lawine eine Saat): grössere Kegel,
-tiefer (bis 2,5 m), schiefer, öfter mehrere, Schollen und Störung. **Die
-Uhr** misst die Zeit eines sauberen Laufs (dem Pfeil nach mit 85 % Tempo,
-dazu je Verschüttetem 2,2 s Feinsuche, ein Stich und das Graben) und gibt
-davon das 2,3fache plus 14 s – beides sinkt je Lawine (−0,09, −1,3 s) bis
-zum 1,32fachen plus 1 s. Zum Beispiel: Lawine 1 31 s (sauber 7 s), 3 43 s
-(15 s), 6 39 s (17 s), 8 23 s (10,5 s), 10 40 s (25 s), ab 11 gut das
-Anderthalbfache. Die ersten vier Lawinen sind darum grosszügig: Nachgebildete
-ungenaue Spieler (350 ms Verzug, die Hand um 0,5 m daneben, der Finger
-höchstens 4 m/s) kommen alle über Lawine 4 hinaus und erreichen Lawine 5 bis
-9 (im Schnitt 97 Punkte), genaue (150 ms, 0,15 m, 7 m/s) Lawine 6 bis 9
-(123 Punkte). Der eingebaute Pilot kommt in vier Minuten bis Lawine 11 bis
-14 (290 bis 330 Punkte); wer nichts tut, ist nach 32 s draussen.
-
-Gerechnet wird in festen Schritten von 33 ms, in Metern, mit Grundrechenarten
-und Wurzeln; der Retter steht auf einem Raster von 2 cm. Aufgezeichnet wird
-je Schritt, wo er steht (`a`, `b` in 2 cm), und in `c`, ob der Knopf
-gehalten ist (Bit 1), ob die Runde vorbei ist (Bit 2) und wie oft er gedrückt
-wurde (ab Bit 4, die letzten sechs Bits) – nach der Spielzeit (`uhr`). Ein
-angeschauter Lauf baut mit seiner Saat dieselben Lawinen, und der Retter geht
-Schritt für Schritt, wo er damals ging, mit denselben Drücken; Sonde, Graben
-und Uhr rechnet der Kern neu. Gegner zeigen sich nur als Punkte oben – im
-Bild verrieten sie, wo die Verschütteten liegen. Nach dem Ende zeigt das
-Bild, wo die übrigen lagen. Der eingebaute Pilot (`pilot`) weiss nur, was
-sein Gerät zeigt: ohne Signal geht er den Kegel ab, mit Signal dem Pfeil
-nach, unter 3 m sucht er im Kreuz die kleinste Zahl und sticht dort, sonst im
-Kreis darum; am Handy eines Helfers geht er zuerst vorbei. Er spielt für die
-Vorführung und die Prüfung. Der Boden wird in Kacheln von 512 px gemalt, je
-Massstabstufe (8, 16, 32, 64 px je Meter) einmal und höchstens zwei neue je
-Bild (bis dahin die gröbere Stufe), Bäume, Felsen und Hubschrauber als
-vorgemalte Bilder: Das Bild bleibt auch auf älteren iPhones flüssig. Mit
-`prefers-reduced-motion` fliegen weniger Teilchen, kein Pulver und kein
-Glitzer, und nichts wackelt. Elf Klänge (`lawinenpieps.*`), fünf davon neu
-in `klang.js`: das Piepsen des Geräts (ein runder, kurzer Sinuston, nah
-höher), das Knirschen der Schritte, der Stich der Sonde, die Schaufel und ein
-warmes Aufatmen, wenn einer draussen ist; dazu Wind, ein weiches Treffen,
-das Klacken des Handys, das Rauschen der Störung, die Böe einer neuen Lawine
-und ein sanftes Ende. Prüfung 4g70: dieselbe Saat gibt dieselben Lawinen;
-das Neue kommt allein und in fester Folge (Tiefe, Bogen, Abstand); dem Pfeil
-nach kommt man immer hin (höchstens 1,6-mal so weit), über ihm zeigt das
-Gerät die Tiefe, nirgends weniger; die Uhr wird stetig knapper; am Start von
-Lawine 3 kein Signal; das Handy stört nur nah und geht aus, wenn man zu ihm
-geht; daneben gestochen bleibt ein Loch, getroffen gräbt nur der gehaltene
-Knopf, so lange, wie die Tiefe verlangt, und es gibt die Sekunden der Uhr;
-Scholle, Kegel und Pulver sind verschieden schnell; der Pilot kommt in vier
-festen Welten über Lawine 10 hinaus, zweimal gleich; wer nichts tut, ist
-nach der ersten Uhr draussen; genaue Spieler holen klar mehr als ungenaue,
-und auch die ungenauen kommen über die ersten Lawinen; Maus, Tasten, Finger
-(eins zu eins, zu rasch verfällt) und Knopf (drücken sticht, halten gräbt)
-tun, was sie sollen; die Tafel nennt Grund, Lawine, Ausgegrabene und
-Sekunden; ein eigener Lauf wird hinterlegt (Fassung `l1`) und läuft
-angeschaut genau gleich.
-
 ### Dominobahn (Dezember 2026)
 
 **Dominobahn** (`dominobahn.js`, `dominoRun`, Fassung `d2`, Einheit
@@ -6219,145 +5565,6 @@ hält ihn an, ein Zug zurück nimmt Steine auf; auf drei Formaten ist der
 ganze Tisch und die ganze Sicht im Bild; ein eigener Lauf wird hinterlegt
 (Fassung d2) und läuft angeschaut genau gleich, mit denselben Fähnchen und
 ihrem Ton.
-
-### Schneemann im Sommer (Dezember 2026)
-
-**Schneemann im Sommer** (`schneemann.js`, `summerSnowman`, Fassung `s1`,
-Einheit «Meter») – ein Dorfplatz im Hochsommer, von oben und ein wenig schräg
-gesehen (2D-Canvas, hochkant, endlos nach oben): Kopfsteinpflaster,
-Café-Terrassen auf Sandsteinplatten, ein Park mit Linden und Kiesweg, die
-Promenade, der Markt, ein Velostreifen, eine Strasse mit Fussgängerstreifen,
-die Liegewiese der Badi. Daneben die Dächer des Dorfs (Ziegel, Schiefer,
-flach mit Kies; Kamine, Dachfenster, Sonnenzellen, jedes Haus mit Schatten),
-Gärten mit Bäumen, Planschbecken und Trampolin, bei der Badi der See oder das
-Becken mit Bahnen. In den Kacheln der Startseite und in den Listen heisst es kurz
-«Schneemann» – der ganze Titel wäre dort abgeschnitten. Mitten drin ein
-Schneemann – drei Kugeln, Kohleknöpfe,
-Karotte, Zylinder, roter Schal, Zweigarme. Eine Regel: **Bleib im Schatten –
-die Sonne schmilzt ihn.**
-
-**Der Schneemann** watschelt (Schritte, Wiegen, Blick in die Richtung, in
-die er geht), 21 Einheiten je Sekunde (`V0`, 4 Einheiten sind ein Meter),
-geschmolzen bis 9 schneller (`V_KLEIN`). Wie viel von ihm noch da ist (`k`,
-1 bis 0), sieht man: Er wird kleiner (bis auf 46 %), in der Sonne glänzt er
-nass, tropft, dampft auf Asphalt, am Grill und in der Hitze, und hinter ihm
-bleibt eine nasse Spur; im Schatten glitzert Reif. Ein Band oben zeigt `k`.
-Bei null bleibt eine Pfütze mit Karotte, Kohle, Zweigen und Hut. **Schmelzen
-je Sekunde** (Anteil der ganzen Grösse): in der Sonne am Morgen 0,12
-(`SONNE0`), bis zum Mittag (110 s Spielzeit, `MITTAG`) 0,26 (`SONNE_MAX`) –
-ein ganzer Schneemann hält in der Sonne erst gut 8, am Mittag knapp 4
-Sekunden; auf Asphalt mal 1,7 (`ASPHALT`); im Schatten kühlt er 0,07 nach
-(`KUEHL`), im Nebel des Brunnens 0,3 (`NEBEL`, 2,75 m um ihn). Am Grill
-(2,25 m, `GRILL_R`) 0,4 mehr (`GRILL`), im Strahl des Rasensprengers 0,6 mehr
-(`SPRENGER`) – auch im Schatten. **Die Hilfen:** ein Eiswürfel gibt 0,25
-(`EIS`), der Glacestand am Tresen 0,5 (`GLACE`), je einmal.
-
-**Die Schatten** werfen Wolken (sie ziehen), Sonnenschirme, Klappschirme (sie
-flattern, klappen zu, bleiben zu und gehen wieder auf), Bäume (sie wiegen
-sich), Marktstände und der Glacestand, Leute mit Sonnenschirm (sie gehen
-quer), Velos und Lieferwagen (sie fahren), der Zeppelin und der Ballon (sie
-ziehen langsam, mit grossem Schatten). Die Sonne steht oben rechts: Schatten
-fallen nach unten und ein wenig nach links, am Morgen lang (1,3 mal die Höhe,
-`LANG0`), am Mittag kurz (0,45, `LANG_MITTAG`). Gerechnet wird mit den Formen
-(Kreise, Ellipsen, Kästen), gemalt mit denselben – was man sieht, gilt.
-
-**Die Mittagshitze** steigt von unten nach: Sie beginnt 5 m unter ihm (`H0`),
-steigt 3,4 Einheiten je Sekunde (`VH0`), je Sekunde 0,045 schneller, höchstens
-9,5 (`VH_A`, `VH_MAX`); wer weiter als 8,5 m voraus ist (`VOR0`), treibt sie
-an (0,07 je Einheit darüber, `K_VOR`), und weiter als 23 m (`VOR_MAX`) geht
-er ihr nicht voraus. In ihr schmilzt er 0,8 je Sekunde (`HITZE`), auch im
-Schatten. Sie liegt als flimmerndes Orange am unteren Rand, 3 m über ihm
-(`UNTEN`); wer weit vorne geht, dem folgt das Bild, so dass höchstens 46 %
-der Höhe unter ihm liegen (`VORN`). Die Meter: wie weit er kam.
-
-**Die Steuerung.** Am Handy wie ein Touchpad (wie im Hütehund): Der Finger
-liegt irgendwo, Aufsetzen packt den Schneemann, wo er ist, und seine Bewegung
-zieht ihn eins zu eins mit (`TOUCHPAD` 1) – an der Leine: höchstens 2,5
-Einheiten vor ihm (`LEINE`); was der Finger weiter zieht, verfällt. Ruht der
-Finger, geht er mit der Hitze mit; Loslassen heisst stehen bleiben. Am
-Rechner geht er zur Maus (ohne Taste; der erste Klick startet), oder mit den
-Pfeiltasten, solange eine gedrückt ist. Kein Neigen.
-
-**Die Kurve.** Ein Abschnitt ist 50 Einheiten (12,5 m). Die ersten 15 führen
-eins nach dem andern ein, immer an derselben Stelle: Am Anfang steht er im
-Schatten der Dorflinde, dann Wolken, der Brunnen (25 m), Sonnenschirme, der
-erste Eiswürfel, ein Park mit Bäumen, Klappschirme, Velostreifen, die
-Promenade mit Leuten, der Markt mit dem Glacestand, der Zeppelin, die Strasse
-mit Lieferwagen, der Grill, der Rasensprenger, Schleierwolken (sie lösen
-sich auf und ziehen sich wieder zusammen). Danach würfelt `LernappZufall`
-zwei Bausteine je Abschnitt, und von 50 bis 350 m (Abschnitt 4 bis 28) wird
-es schwerer: Die Schatten werden um ein Drittel kleiner und ziehen 1,9-mal so
-schnell, Schleierwolken, Klappschirme und Wagen kommen öfter, die Klappschirme
-klappen schneller, Grill oder Sprenger stehen in 24 bis 64 % der Abschnitte
-(nie zwei in einem). Ein Brunnen steht alle sieben Abschnitte, der
-Glacestand alle neun, dazwischen ab und zu ein Eiswürfel. Wer nichts tut,
-ist nach knapp 7 Sekunden in der Mittagshitze geschmolzen. Ausgespielt mit
-nachgebildeten Spielern, die wollen, was der Pilot will, aber verspätet,
-gestreut und mit einem Finger, der nicht springt (je 7 Dörfer):
-150 ms Verzug, 2 Einheiten Streuung: Mitte 96 s, 199 m; 250 ms, 4 Einheiten:
-70 s, 138 m; 350 ms, 7 Einheiten: 51 s, 106 m (am kürzesten 43 s). Fast
-alle schmelzen in der Sonne, wenn ein Schatten zu früh weiterzieht. Der Pilot
-geht gut zweieinhalb Minuten weit. Nachgebildete Spieler sind zu gut – sie
-sehen voraus, wie die Schatten ziehen –, darum ist der Anfang grosszügig
-(grosse, langsame Schatten, die Dorflinde, der Brunnen früh); erwartet sind
-nach zwei, drei Runden 45 bis 80 Sekunden. Die Schrauben: `SONNE0`,
-`SONNE_MAX`, `MITTAG`, `VH0`, `VH_A`, `VOR0`, `K_VOR`, und in
-`abschnittBauen` die Steigerung (`g`, `gr`, `tp`) und die Gefahren.
-
-Gerechnet wird in festen Schritten von 11 ms, nur mit Grundrechenarten,
-Wurzeln und einem Sinus als Polynom; der Finger zählt alle drei Schritte
-(33 ms). Aufgezeichnet wird, wohin er will (`a`, `b` in halben Einheiten),
-ob Finger, Maus oder Taste führen (`c` 1) und dass er geschmolzen ist (plus
-4), nach der Spielzeit: Gegner gehen als blasse Schneemänner mit Namen und
-Abstand in Metern mit, und ein angeschauter Lauf baut mit seiner Saat
-dasselbe Dorf und geht genau gleich – mit denselben Eiswürfeln und Klängen,
-und erst nach der Pfütze kommt die Tafel. Der eingebaute Pilot (`pilot`)
-schaut alle 100 ms Ziele in Reichweite an (was ihn der Weg dorthin kostet,
-ob er dort im Schatten bleibt, wie nah die Hitze ist) – für die Vorführung
-und die Prüfung. Die Tafel zeigt «Deine Meter», darunter den Grund («In der
-Sonne geschmolzen», «Die Mittagshitze hat ihn eingeholt», «Auf dem heissen
-Asphalt geschmolzen», «Am Grill geschmolzen», «Vom Rasensprenger
-zerflossen»), die Sekunden und die Eiswürfel und Glaces.
-
-**Das Bild.** Der Boden ist je Abschnitt eine vorgemalte Kachel über die
-ganze Breite (Pflaster, Platten, Rasen, Kies, Dächer, Gärten, Becken, Strasse
-mit Randsteinen, Velostreifen, Brunnenbecken, Kreidemeter am Rand alle
-25 m); Schirme, Kronen, Stände, Velos, Wagen, Zeppelin und der Schneemann
-(Kugeln für Sonne und Schatten) sind vorgemalte Bilder und werden 1:1
-aufgelegt. Die Schatten aller Dinge kommen je Bild in eine eigene Ebene (in
-fünf Stufen weich gerandet) und werden multipliziert aufgelegt, kühl
-getönt. Das Licht der Sonne (warm von oben rechts, heller zum Mittag) liegt
-als CSS-Ebene darüber, nicht im Canvas. Ein Dach, das den Schneemann
-verdecken würde, kommt halb durchsichtig hinter ihn. Beim ersten Öffnen
-gleitet der Blick vom Platz zu ihm herab, und er winkt. Mit
-`prefers-reduced-motion` gleitet nichts, es gibt weniger Tropfen und Funken,
-und Wellen und Flattern ruhen. Sechzehn Klänge, leise und sommerlich, ohne
-Glocken: Grillen (die Kulisse), die Badi von fern, das Plätschern am
-Brunnen, das Brutzeln am Grill, das Rauschen des Sprengers, der Propeller
-des Zeppelins, ein leises Zischen, solange er schmilzt (heller, je schneller),
-knirschende Schritte, Tropfen, ein kühler Hauch, wenn er aus der Sonne in den
-Schatten kommt, das Knacken eines Eiswürfels, ein Blubb an der Glace, der
-Klappschirm, Velo und Lieferwagen im Vorbeifahren, und ein Platsch am Ende.
-Neu erzeugt: `knirsch`, `eiswuerfel` und die Schleifen `a-zischen`,
-`a-brutzeln`, `a-badi`.
-
-Prüfung 4g69: Der Pilot ist in vier festen Dörfern nach einer Minute nicht
-geschmolzen und mindestens 80 m weit, zweimal gleich; wer nichts tut,
-schmilzt nach 4 bis 10 s in der Mittagshitze; das Dorf führt in sechs
-Dörfern alles der Reihe nach ein, die Dorflinde steht am Anfang (und er in
-ihrem Schatten), Brunnen und Glacestand kommen im festen Abstand, nie zwei
-Gefahren in einem Abschnitt, und die Steigerung läuft von Abschnitt 4 bis
-28; über 20 Dörfer sind die Schatten später kleiner und schneller, Grill und
-Sprenger häufiger; die Sonne wird stärker und die Schatten kürzer, die
-Mittagshitze steigt immer schneller und schneller für den, der weit vorne
-geht; Sonne, Schatten, Nebel, Asphalt, Grill, Sprenger und Mittagshitze
-wirken genau wie beschrieben (und geben den richtigen Grund), Eiswürfel und
-Glace je einmal; genaue Spieler kommen klar weiter als ungenaue, die
-mittleren in 45 bis 110 s, und auch die ungenauen nicht nur ein paar
-Sekunden; die Maus führt ihn dorthin, wo sie ist, der Finger eins zu eins an
-der Leine, die Pfeiltasten, solange gedrückt; die Tafel zeigt Meter, Grund
-und Sekunden; ein eigener Lauf wird hinterlegt (Fassung s1) und läuft
-angeschaut genau gleich, mit denselben Eiswürfeln und ihrem Klang.
 
 ### Auge des Sturms (Dezember 2026)
 
@@ -8423,98 +7630,6 @@ gleiche Saat = gleicher Lauf, Neues an fester Stelle, immer ein Weg, Kurve,
 Seile und Rollen, Wind (angesagt, spürbar, zu halten) und Seilruck, vier Spielerstufen, Gegenproben, Finger,
 Tasten und Maus, Tafel, Bild ohne WebGL, Aufzeichnung und zweimal Zuschauen.
 
-### Trychler (Dezember 2026)
-
-**Trychler** (`trychler.js`, `bellRinger`, Fassung `t1`, Einheit «Punkte») –
-Altjahrswoche im Haslital, von oben: Ein Trychler zieht mit der schweren
-Treichel durch die Nacht und vertreibt die Geister. Eine Regel: **Der Finger
-führt den Trychler, die Glocke schwingt am Lederriemen hinterher. Nur eine
-schnelle Glocke vertreibt Geister – lass dich nicht berühren.**
-
-**Die Glocke.** Arm und Riemen federn (`ARM`, `LRUHE`), der Riemen hält sie
-bei 17 Einheiten (`L0`; der Platz misst 100 × 160) und lenkt ihren Schwung in
-den Bogen um (`UMLENK`), und jeder Ruck des Trychlers gibt ihr einen
-Gegenschwung mit (`WURF`): Ein kurzer Ruck hin und zurück reisst sie kräftig
-herum. Ab Tempo 70 vertreibt sie (`SCHNELL`) – dann glüht sie, zieht eine
-Sichel durch die Luft und schlägt an. Es zählt ihr Tempo über den Boden und
-gegen den Trychler, hinterherziehen reicht also nicht. Jeder Treffer nimmt
-ihr 13 % (`BREMSE`). Der n-te Geist im selben Schwung zählt n Punkte
-(«+1 +2 +3» am Ort, das Hackbrett steigt mit); ein Schwung endet, wenn die
-Glocke langsam wird, umkehrt oder einmal ganz herum ist. Wer immer in
-dieselbe Richtung dreht, dem wickelt sich der Riemen um den Leib: Nach 1,2
-freien Umdrehungen (`FREI`) wird er mit jeder weiteren 5,4 Einheiten kürzer,
-und ganz aufgewickelt steckt man 1,1 s fest (`WIRR_MS`). Andersherum geht er
-dreimal so schnell wieder auf.
-
-**Die Geister** (`ARTEN`) kommen von den Rändern, jede Art zuerst allein und
-immer zur selben Zeit: Irrlichter (0,5 s, langsam, in Reihen und Ketten –
-Futter für weite Schwünge), Holzmasken (16 s – sie lauern ausser Reichweite,
-weichen der Glocke aus und stossen zu, wenn sie auf der falschen Seite ist),
-die Schnabelgeiss (28 s – bleibt stehen, zielt mit einer Linie im Schnee,
-schiesst vor und ist dann ausser Atem), ein Rudel Nachthunde (39 s) und der
-Bozen (48 s – gross, wirft die Glocke zurück; er braucht vollen Schwung oder
-zwei Treffer und zählt dreifach). Von der 63. Sekunde an kommen Wellen aus
-dem Topf, zuerst alle 5 s, je Sekunde 27 ms früher bis alle 1,5 s (`DICHT`,
-`DICHT_JE`, `DICHT_MIN`), und alle 26 s wächst jede Welle; dazu werden alle
-Arten mit der Zeit schneller (`je`), nach Mitternacht nochmals 12 %. Der Zug
-wandert vom Dorfplatz an den Waldrand (27 s), in die Schlucht (57 s) und auf
-den Kirchplatz um Mitternacht (90 s, `ORTE`); von 60 bis 78 und von 104 bis
-118 s liegt Nebel (`NEBEL`), in dem man nur sieht, was nah am Licht ist oder
-was eine Klangwelle gerade aufreisst.
-
-Ausgespielt mit nachgebildeten Spielern (je 40 Nächte, Zeit und Punkte im
-Mittel): ungeübt 23 s und 13, geübt 40 s und 30, gut 62 s und 64, der
-eingebaute Pilot 127 s und 268 (höchstens knapp drei Minuten). Dumme Hände
-scheitern früh: stehen bleiben 6 s, enge Kreise 13 s, weite 8 s, rütteln 8 s,
-im Kreis rennen 14 s.
-
-**Die Steuerung.** Der Finger liegt irgendwo und führt den Trychler um
-seinen Weg, etwas verstärkt (`verstaerkung`: 1,65-mal, auf grossen Geräten
-mindestens 0,27 Einheiten je Pixel); am Rand kehrt er sofort um, man muss
-nie nachgreifen. Die Maus zeigt, wohin er läuft; Pfeile und WASD laufen im
-Bild. Er rennt höchstens 135 Einheiten je Sekunde (`VMAX`, für alle gleich).
-Neulinge (die ersten drei Runden) lesen kurze Hinweise am Ort.
-
-Gerechnet wird in festen Schritten von 33 ms (je vier Teilschritte für den
-Riemen), nur mit Grundrechenarten und Wurzeln. Der Plan der Nacht kommt aus
-der Saat (`LernappZufall`) und hängt an der Spielzeit, nie daran, wie jemand
-spielt. Aufgezeichnet wird je Schritt nur, wohin der Finger führt (`a`, `b`
-in Viertel-Einheiten, `c` = 1 am Schluss); wer zuschaut, sieht den Lauf neu
-entstehen, Glocke und jeder Geist auf die Stelle genau. Fürs Bild rechnet
-`kern.vorschau` vom letzten Schritt bis zu diesem Bild weiter – jede Eingabe
-wirkt im selben Bild. Die Tafel zeigt die Punkte, darunter Geister, Bozen × 3
-und was mehrere im selben Schwung dazugaben, wer ihn erwischt hat, Sekunden
-und den besten Schwung.
-
-**Das Bild** ist ein Holzschnitt, der lebt. Unten liegt eine WebGL-Leinwand
-mit einem einzigen Programm (`SCHNITT_FS`): Der Schnee besteht aus
-gestochenen Linien, im Licht dünner, im Dunkeln dicker; jeder Schlag fährt
-als Klangwelle hindurch, verbiegt Linien, Häuser und Berge und reisst den
-Nebel auf; der nächste Ort kommt als Ring aus der Glocke. Darüber malt eine
-2D-Leinwand Figuren (vorgemalte Bilder), Fackeln, Sichel, Riemen, Schnee und
-Zahlen. Die Bilder der nächsten Orte entstehen in Häppchen von 2,5 ms
-während des Spiels; der Zug wandert erst weiter, wenn sein Ort fertig ist.
-Ein Regler (`gueteTakt`) malt den Holzschnitt gröber, dann auch die Figuren,
-wenn die Bilder zu lange brauchen – und wieder fein, wenn das nichts bringt.
-Ohne WebGL (oder ohne Grafikchip) liegt unten dasselbe als gemaltes Bild
-(`grundMalen`), und ein zweites, hell beleuchtetes scheint um den Trychler
-und in den Klangwellen durch. Vor dem Start zieht hinter
-dem Satz ein Trychler am Waldrand durch die Nacht; der erste Tipp fegt seine
-Geister weg, und eine Klangwelle öffnet den Dorfplatz. Im Querformat liegt die Welt gedreht im Bild, der Lauf ist
-derselbe. Vierzehn Klänge aus vorhandenen: Glocke, Hackbrett, Verpuffen,
-Atem am Rand, Klack der Maske, Holzblock für den Schnabel, Donner für den
-Bozen, Wind und Schritte.
-
-Prüfung 4g89: Der Pilot spielt vier feste Nächte vierzig Sekunden, dieselbe
-gibt denselben Lauf, hoch wie quer; wer nichts tut, wird vom ersten Irrlicht
-geholt; in zwölf Nächten kommt jede Art zuerst allein und zur selben Zeit;
-die ruhende Glocke vertreibt nicht, ein Ruck macht sie schnell, drei im
-selben Schwung zählen 1 + 2 + 3, stures Drehen wickelt den Riemen auf;
-Kreisen, Rütteln und Rennen scheitern früh, gute Spieler kommen klar weiter
-als ungeübte; Finger, Pfeile und Maus führen den Trychler; die Tafel rechnet
-richtig; ohne WebGL läuft dieselbe Runde; ein eigener Lauf, zweimal
-angeschaut, ist auf die Stelle genau derselbe.
-
 ### Apfelschuss (Dezember 2026)
 
 Ein altes Schweizer Reiseplakat, das lebt: Tell kniet mit der Armbrust auf dem
@@ -8882,113 +7997,6 @@ und Scherben kommen aus der Saat (`LernappZufall`), hoch wie quer gleich;
 beim Zuschauen rechnet der Kern denselben Lauf noch einmal. Gegner sind
 Lichter mit Namen aussen am Ring, in der Richtung, in der ihre Perle steht –
 im Rund selbst hielte man sie für ein Spiegelbild. Geprüft im Block 4g92.
-
-### Zapping (Dezember 2026)
-
-**Zapping** (`zapping.js`, `channelZap`, Fassung `z1`, Einheit «Punkte») –
-Grosis alter Röhrenfernseher schaltet von selbst um (2D-Canvas in
-Schichten). Er steht in einer Stube aus den Siebzigern: Ogee-Tapete, Teak,
-Häkeldeckli, Gummibaum, hinter dem Vorhang wird es Nacht; auf dem Gerät
-sitzt der Kater und schaut mit. Alle paar Sekunden kommt ein anderer Kanal
-mit einem eigenen Bild und einer Aufgabe in einem Wort. Eine Regel: **Mach,
-was das Wort verlangt. Geht es daneben, brennt eine von drei Sicherungen
-durch.** Sind alle drei durch, fällt das Bild zu einem Punkt zusammen, und
-die Runde ist fertig.
-
-**Die Punkte.** Ein geschaffter Kanal gibt zehn Punkte (`PUNKTE`) und bis zu
-fünf dazu (`BONUS`) – je nach Kanal für Genauigkeit, Tempo oder Mut; im Bild
-steht «+13», darunter «10 + 3 GENAU». Im Spielfilm zählt jeder Sprung und
-jedes Tor fünf (`FILM_STUECK`), der ganze Film zwanzig (`FILM_GANZ`) und
-eine neue Sicherung. Die Tafel rechnet vor: Kanäle × 10, Bonus, Spielfilme.
-
-**Die Kanäle.** Einundzwanzig, je 2 bis 4 Sekunden, jeder in drei Stufen:
-
-| Kanal | Wort | Geste | Bild |
-| --- | --- | --- | --- |
-| Kaminfeger | SPRING! | tippen | Bilderbuch bei Nacht |
-| Turmbau | ABSETZEN! | tippen | Pixelgrafik |
-| Tresor | KNACK IHN! | tippen | Film noir |
-| Drehscheibe | WIRF! | tippen | Fernsehshow der Siebziger |
-| Tagesschau | KLATSCH! | tippen, wenn die Fliege sitzt | Nachrichtenstudio |
-| Western | WARTE … | tippen, wenn die Glocke schlägt | Stummfilm in Sepia |
-| Dachläufer | DRÜBER! | halten | Neonstadt |
-| Brückenbauer | BAU! | halten | Papierbastelei |
-| Liftboy | BÜNDIG! | halten | Hotel im Querschnitt |
-| Skispringen | ABSPRUNG! | halten, loslassen | Steindruckplakat |
-| Slalom | SLALOM! | links, rechts | Direktübertragung |
-| Penalty | HECHTE! | links, rechts | Flutlicht |
-| Quizshow | RECHNE! | links, rechts | Studio der Achtziger |
-| Seiltänzer | BALANCE! | links, rechts | Zirkusplakat |
-| Holzfäller | SÄGEN! | hin und her ziehen | Holzschnitt |
-| Fallschirm | ZIEH! | nach unten ziehen | Luftbild |
-| Kochsendung | WENDEN! | nach oben wischen | Rösti in der Pfanne |
-| Wetterbericht | WISCH! | in eine Richtung wischen | Wetterkarte der Schweiz |
-| Heisser Draht | FOLGE! | auf und ab führen | Oszilloskop |
-| Blitzfänger | DRUNTER! | hin und her führen | Tuschezeichnung |
-| Roter Knopf | FINGER WEG! | nichts tun | Hochglanz-Werbespot |
-
-Jeder Kanal ist ein Eintrag in `KANAL` (Titel, Wort, Geste, `neu`,
-`schritt`, `ende`, `pilot`) und ein Eintrag in `BILD` (`hg` malt den Grund
-einmal, `mal` das Bewegte je Bild) – ein neuer Kanal braucht nur diese zwei.
-
-**Das Programm.** `LernappZufall` würfelt aus der Saat die Reihenfolge: Kein
-Kanal kommt wieder, bis alle einmal dran waren, der erste ist einer der
-leichtesten, in den ersten sechs kommt keiner der heiklen, und möglichst nie
-folgt zweimal dieselbe Geste. Alle sechs Kanäle (`BLOCK`) kommt die
-**Sendepause** mit Testbild: Danach läuft alles 0,65-mal schneller (`T_PLUS`,
-ab dem vierten Block noch 0,23), die Musik auch, einen Halbton höher, und draussen
-wird es später – Abendgold, Abendrot, blaue Stunde, Mondnacht, Schnee,
-Nordlicht. Die ersten vier Kanäle sind freundlich, ab dem fünften gilt die
-zweite Stufe, ab dem neunten die dritte (`STUFE2`, `STUFE3`: mehr Hürden,
-kleinere Ziele, Finten). Alle zwölf Kanäle (`FILM`)
-kommt nach der Sendepause ein **Spielfilm**: «Der Kaminfeger» (sechs
-Sprünge), «Die Verfolgung» (fünf Dächer), «Die Lawine» (sieben Tore). Zwischen
-zwei Kanälen liegen gut eine Sekunde (erst 0,46 s, bis das Ergebnis gelesen
-ist, dann 0,72 s, `NACH`, `VOR`, später kürzer); das nächste Wort und das
-Zeichen der Geste stehen schon im Schnee. Beim ersten Kanal sind es 1,05 s.
-
-**Fairness.** Der Pilot schafft jeden Kanal auf jeder Stufe. Ein geübter
-nachgebildeter Mensch (250 ms Verzug, 45 ms Streuung) schafft 99 % auf der
-ersten, 97 % auf der zweiten, 88 % auf der dritten Stufe. Ein Wisch zählt bei
-jedem Tempo gleich, und die Fenster von Fallschirm und Rösti werden nie kürzer
-als 0,2 und 0,16 s. In den ersten drei Läufen steht zwölf Kanäle lang ein
-Hinweis im Bild. Wer nichts tut,
-schafft fast nur den roten Knopf; wer sechsmal in der Sekunde drückt, rät in der
-Quizshow richtig und verliert sonst. Wer beim Umschalten noch vom letzten
-Kanal her drückt, muss erst loslassen. Nach jedem Fehler steht im Bild, was
-es war («zu spät gezogen», «falsch gerechnet»).
-
-Ausgespielt mit nachgebildeten Spielern (je 300 Läufe, Mitte): neu
-37 s, 103 Punkte, 8 Kanäle; geübt 68 s, 286 Punkte, 18 Kanäle; Könner 87 s, 395 Punkte, 24 Kanäle (bester 166 s, 827); Pilot 246 s, 1605 Punkte, 90 Kanäle. Nichts tun: 14 s und null Punkte,
-dauernd halten und hämmern gleich viel.
-
-**Die Steuerung.** Tippen, halten und ziehen geht überall auf dem Schirm,
-gezogen wird immer relativ; links und rechts ist die Hälfte, auf der man
-drückt. Ein Tipp, der kürzer ist als ein Rechenschritt, zählt trotzdem; ein
-zweiter Finger gilt als neuer Druck. Mit der Maus gleich (ziehen auch ohne
-Taste). Mit den Tasten: Leertaste tippt und hält, die Pfeile sind links,
-rechts, wischen und führen – jeder Kanal geht damit.
-
-**Das Bild.** Die Stube (`stubeMalen`), das Glas mit Wölbung, Zeilen und
-Spiegelung (`glasMalen`), der Himmel im Fenster und der Lichtschein des
-Fernsehers an der Wand sind eigene Leinwände, einmal gemalt; je Bild wird
-nur die Röhre neu gemalt (höchstens 960 × 864 Bildpunkte), der Kater jedes
-zweite Bild, das Bedienfeld nur bei einer Änderung. Den Grund des nächsten
-Kanals malt `grundHolen` im Schneegestöber, seine Figuren liegen als Bilder
-im `lager`, das der übernächste Kanal wieder räumt. Der Kater döst, spitzt beim
-Umschalten die Ohren, freut sich und macht bei jeder Sicherung einen Buckel.
-Vor dem Start zappt das Gerät für sich durch die Kanäle, ab dem fünfzehnten
-und bei Nacht vor dem Fenster. Wer reduzierte
-Bewegung wünscht, sieht kein Wackeln und kein Reissen. In der Live-Runde
-leuchtet am unteren Bildrand je Person ein Lämpchen, solange ihr Gerät läuft.
-
-Gerechnet wird in festen Schritten von 11 ms (`kern`, ohne DOM); gezogen
-wird alle drei Schritte abgetastet (`EIN`). Aufgezeichnet wird, wie weit
-gezogen war (`a`, `b`, Achtel einer Einheit), und je Schritt gedrückt, links,
-rechts (`c`, Bit 512: Gerät aus). Beim **Zuschauen** rechnet derselbe Kern
-aus Saat und Eingabe den Lauf neu, mit allen Klängen. Block 4g97 prüft das
-Programm, jeden Kanal (Pilot, Mensch, nichts, hämmern, nur Tasten), ganze
-Läufe, hoch gleich quer, Finger und Tasten, die Tafel und zweimal zuschauen.
 
 ### Rösselsprung (Dezember 2026)
 
@@ -9450,201 +8458,6 @@ am Kern, dieselbe Saat hoch und quer, dumme Strategien, feste Stellen für Neues
 Kurve, Güte, Finger, Maus und Tasten, Tafel, Klänge, Mitspieler, ohne WebGL, ein
 Lauf von Hand aufgezeichnet und zweimal angesehen.
 
-### Boxbude (Dezember 2026)
-
-**Boxbude** (`boxbude.js`, `boxingBooth`, Fassung `b1`, Einheit «Punkte») –
-Jahrmarkt um 1900, sieben Gegner, zwei Fäuste. Man steht selbst im Ring und
-schaut aus den eigenen Augen: unten die eigenen roten Handschuhe, vor sich ein
-Koloss, gemalt wie ein Plakat vom Lithografen (dicke Tuschränder, wenige
-Farben, Schatten aus Kreidekorn, Gaslicht von unten). **Wischen weicht aus
-(links, rechts, nach unten duckt), Tippen links oder rechts schlägt mit dieser
-Faust;** Pfeile und A/D (auch F/J) ebenso, die Maus wie der Finger.
-
-**Der Tipp, der ein Wischen wird.** Beim Aufsetzen weiss noch niemand, was es
-gibt. Die Faust hebt sich darum im selben Bild; nach 45 ms Ruhe (`RUHIG`) oder
-beim Loslassen schlägt sie zu, ab 11 Punkten Weg (`WISCH`) ist es ein Wischen.
-Kommt es erst danach, bricht der Kern die Faust ab, die noch unterwegs ist, und
-sie klebt auch nicht in der Deckung fest (Eingaben 6 bis 8). Vom Losschlagen
-bis zum Einschlag sind es 88 ms (`SCHLAG`).
-
-**Der Kampf.** Jeder Schlag hat drei Teile: die Eigenheit des Gegners, das
-Zeichen und den Flug der Faust. Im Zeichen leuchtet genau die Faust auf, die
-kommt: Farbe, Strahlenkranz, hochgezogene Schulter, wütende Brauen und ein Ruf,
-der tief klingt, wenn sie von links kommt, hell von rechts und nach unten
-wegsackt, wenn man ducken muss. Wer wegwischt, lässt ihn ins Leere laufen:
-Er steht offen, Sterne kreisen, und jeder Schlag trifft. Eine Bewegung schützt
-von 44 bis 517 ms nach der Eingabe (`AUS_AB`, `AUS_BIS`). Wer in die Deckung
-schlägt, prallt ab, steht einen Moment still und macht ihn hastig (`HASTIG`):
-Hämmern ist nach sieben Sekunden vorbei.
-
-**Die Gegner,** jeder mit eigenem Zelt, eigener Stimme und eigener Schwäche,
-die auch auf seinem Plakat steht:
-
-- **Bäckermeister Bürli** – wischt sich vor jedem Schwinger die Hand an der
-  Schürze ab, und zwar die, die kommt.
-- **Matrose Hein** (rund 9 s) – schaukelt, lässt den Arm kreisen und schlägt
-  immer zweimal, erst die eine, dann die andere Seite; später dreimal.
-- **Turnlehrer Zack** (rund 19 s) – täuscht an. Erst wenn der Schnauz zuckt, gilt es.
-- **Kraftmensch Herkules** (rund 29 s) – holt tief Luft, dann der Rundschlag: ducken.
-  Ab dem dritten Angriff mischt er den Hammer von oben darunter. Lange offen.
-- **Känguru Hopsa** (rund 38 s) – hüpft, hüpft, und beim dritten Mal kommen die Füsse:
-  zur Seite, egal welche. Der Takt ist jedes Mal ein anderer.
-- **Baron von Fein** (rund 50 s) – zieht den Hut, und seine Augen (das rechte hinter
-  einem Monokel) gehen die drei blitzschnellen Schläge der Reihe nach durch.
-- **Der Box-Automat** (rund 65 s) – Zahnräder, Dampf, zwei Druckmesser als Augen, deren
-  Nadeln auf die Seite zeigen; vier, dann bis zu neun Schläge, jeder schneller
-  als der vorige.
-
-Die Zeiten gelten für jemanden, der jeden sauber schlägt. Danach kommen alle
-sieben gemischt aus der Saat, nie zweimal derselbe, mit mehr Ausdauer und
-schneller (`eile`).
-
-**Kein Lebensbalken.** Beim ersten Treffer schwillt ein Auge zu (der Rand wird
-dunkel und unscharf), beim zweiten das andere, und das Bild schwankt; der
-dritte ist der K. o. Wer einen Gegner umhaut, sieht wieder eine Stufe klarer.
-Dem Gegner sieht man es ebenso an: Hut oder Perücke fliegen, wenn er ein
-gutes Drittel eingesteckt hat.
-
-**Punkte.** Jeder Treffer einer; in den letzten 0,22 s des Fensters (`GOLD`, die
-Sterne ziehen sich golden zusammen) zwei, dafür schliesst es sich. Jeder K. o.
-zehn. Und einer, von dem im Spiel nichts steht: der **Kreuzkonter**. Wer mit
-einem einzigen, sauberen Schlag genau dann trifft, wenn der andere losschlägt
-(±55 ms, `KREUZ`; davor mindestens 1,6 s keinen Schlag, `SAUBER`), schickt ihn
-durch die Zeltwand, und im Loch bleibt sein Umriss vor dem Nachthimmel.
-
-**Die Kurve.** Vom ersten Zucken bis zum Einschlag vergehen beim Bäcker 1,7 s;
-Zeichen und Flug zusammen dauern bei ihm mindestens 0,71 s, beim Baron
-0,44 s, in der dritten Runde noch 0,23 s. Wer trödelt, bekommt es mit einem
-Ungeduldigen zu tun: Jeder weitere Angriff desselben Gegners ist 3 % schneller.
-Ausgespielt mit nachgebildeten Menschen (je 200 Kämpfe; sie sehen nur das Zeichen,
-reagieren verzögert, streuen, verwechseln und lesen Neues langsamer), 10/50/90 %:
-Neulinge 12/21/25 s und 4/20/21 Punkte, Geübte 53/75/85 s und 81/117/128,
-Könner 77/116/143 s und 127/201/255 (längster Kampf 163 s). Der eingebaute
-Pilot, der jeden Schlag auf 165 ms genau sieht, geht in der Mitte nach vier
-Minuten k. o. Nichts tun endet nach 9 s mit null Punkten, Hämmern in jedem Takt
-nach 7 s mit null, blindes Ausweichen spätestens nach 40 s mit null.
-
-**Das Bild.** Jede Figur ist in Teile zerlegt (Rumpf, Kopf, Nase, Schnauz,
-Brauen, Hut, Arme, Hände, fünf Münder), die beim Erscheinen aus Kurven gemalt
-und mit einem Kreidekorn schattiert werden (`stein`); sie liegen auf einem
-Bogen von 2048 Punkten. Der Bogen des nächsten Gegners entsteht nebenher in
-Scheiben von rund drei Millisekunden (`schreiber`, `abspielen`, `voraus`).
-Danach rechnet der Prozessor je Bild nur Ecken: 23 Federn stellen die Haltung
-(`figurTakt`), jede Faust drückt eine Beule ins Netz, die nachschwabbelt
-(`DELLEN`), dann die Kamera, die mit dem Kopf ausweicht. Der Hintergrund sind
-drei «Steine» (Streifen, Schatten, Tusche), die erst im Shader mit den Farben
-des Gegners gedruckt werden; bei jedem Treffer verrutscht der Passer. Ohne
-WebGL 2 malt dieselbe Zeichnung in 2D (`?ohnegl` zum Ansehen), und geht der
-Grafikkontext verloren, wechselt das Spiel nach 0,8 s dorthin. Bei
-`prefers-reduced-motion` stossen Kamera und Passer nicht.
-
-**Aufzeichnung.** Nur die Eingaben: `c` hält je Probe (33 ms) die drei Schritte
-zur Basis 9, dazu 729 am Ende; beim Zuschauen entsteht der Kampf aus Saat und
-Eingaben neu. Mitspieler sind als Schattenboxer an der Zeltwand zu sehen, jeder
-boxt dort seinen eigenen Kampf.
-
-**Klang.** Drehorgel mit eigenem Walzer, deren Kurbel mit jedem Gegner schneller
-geht (`a-box-orgel`); eigen sind auch Backe, Bauch, Deckung, der Schlag im
-eigenen Schädel mit klappernden Zähnen, die Rufe (`box-hepp`) und die
-Eigenheiten der sieben (`box-eigen`) sowie der Gong. Geprüft in Block 4g103.
-
-### Champagner (Dezember 2026)
-
-`champagner.js`, Seite `/champagner`, Spiel `champagneTray`, Einheit «Punkte», Fassung `c1`.
-
-**Regel.** Man trägt ein Silbertablett voller Champagnerschalen durch einen
-Ballsaal der Zwanzigerjahre. Vorwärts geht es von selbst, immer schneller; der
-Finger führt nach links und rechts (relativ, überall; die Maus führt dahin, wo
-sie ist, ← → oder A und D schieben). Wer die Hand hebt, nimmt im Vorbeigehen
-ein Glas. Schluss ist beim Zusammenstoss – oder wenn das letzte Glas gefallen ist.
-
-**Punkte.** Das erste Glas einer Serie einen, das zweite zwei, bis fünf
-(`SERIE_BIS`); über dem Gast steht, was er gibt. Fällt ein Glas herunter,
-beginnt die Serie von vorn. Die Tafel rechnet vor: Gläser + Serien.
-
-**Das Tablett** (`glaeser`): Jede Schale ist eine Scheibe mit Haftung,
-Gleitreibung und Stössen, jede ein wenig anders (`SORTE`). Sie spürt `KOPPEL` der
-seitlichen Beschleunigung. Ein Meter in 0,45 s kostet nichts, zwei Meter in
-0,3 s werfen zwei von fünf Gläsern hinaus (in den ersten Sekunden verzeiht das
-Tablett mehr). Am Rand kippt eine Schale über die Lippe
-(`KIPP`), wenn sie zu schnell ankommt oder zu lange hinausgedrückt wird; fährt
-man ihr nach, richtet sie sich wieder auf. Das Gewicht neigt das Tablett mit.
-
-**Der Saal** (`reihe`, `gast`, `bar`): Alles hat eine Ankunftszeit; weil das
-Tempo nur an der Zeit hängt, ist der Saal für alle derselbe. Jede Reihe sperrt,
-wo man gerade geht, und lässt eine Gasse, die man von der letzten aus erreicht
-(95 cm breit, später 42). An der Bar füllt sich das Tablett auf 6 bis 14 Gläser,
-wenn man in die grüne Spur geht (`BAR_X`). Neues kommt allein und an fester
-Stelle (`FEST`):
-
-| Sekunde | Neu |
-| --- | --- |
-| 2,5 / 6 / 9 | erster Gast, erstes Tanzpaar, erste Bar |
-| 14 | Walzerpaare, die quer tanzen (rote Punkte zeigen ihren Weg) |
-| 19 / 21,6 | Spiegelsaal; Säulen |
-| 25,5 | der Dackel rennt quer – er bellt vorher |
-| 30,5 | drei Stufen: Die Gläser hüpfen und haften 0,13 s lang nicht |
-| 33 | Pagen kommen entgegen |
-| 35,5 | Eisbecher: hoch, schwer, kippen früher |
-| 41 / 43 | Wintergarten; Charleston: schneller, der Boden stampft |
-| 51,5 / 54 | eine Bar, dann die Drehbühne: Es zieht erst zur einen, dann zur anderen Seite |
-| 60,5 | Konfettikanone: 1,6 s Trommelwirbel, dann ein Stoss von der Seite |
-| 64 | das Schiff: Der ganze Saal schwankt, immer stärker |
-| 68,5 | die kleine Pyramide: drei Schalen, eine obenauf |
-
-**Der versteckte Kniff** (im Spiel nirgends erklärt): Wiegt man das Tablett
-sanft im Takt (etwa 20 cm hin und her, anderthalbmal je Sekunde), stossen alle
-Gläser in einem Augenblick aneinander (`akkord`, ab fünf Gläsern). Es klingt ein
-reiner Akkord, der ganze Saal hebt das Glas, und die nächsten vier Gäste nehmen
-eines, egal wie weit weg man vorbeigeht. Alle 9 s einmal möglich.
-
-**Schwierigkeit.** Tempo 4,3 m/s, 6,8 nach 30 s, 11,8 nach 100 s, 23 nach vier
-Minuten; der Abstand der Reihen sinkt von 1,75 auf 0,54 s. Gemessen mit
-nachgebildeten Spielern (sie sehen 0,22–0,3 s verspätet, zielen und schätzen
-ungenau), 10. / 50. / 90. Perzentil:
-
-| Spieler | Sekunden | Punkte |
-| --- | --- | --- |
-| Neuling | 22 / 40 / 75 | 10 / 23 / 50 |
-| geübt | 25 / 76 / 110 | 18 / 60 / 99 |
-| Könner | 75 / 100 / 150 | 65 / 92 / 123 |
-
-Nachgebildete Spieler sind erfahrungsgemäss geschickter als echte; darum ist der
-Anfang so gelassen, wie er ist. Wer nichts tut, wild reisst, zittert oder pendelt,
-endet im Median nach 6 s mit höchstens 3 Punkten, wer am Rand steht, nach 17
-bis 22 s mit 3 bis 6.
-
-**Fairness.** Zusammenstösse zählen 20 cm um die Körpermitte und mit einer
-Ellipse, die schmaler ist als das Bild; Gäste greifen einen Meter weit. Rot
-heisst überall: nicht hier durch. Gold und Grün: hierher. Wer zum ersten
-bis dritten Mal spielt, bekommt beim ersten Tanzpaar, bei der ersten Bar und
-bei allem Neuen ein Wort an Ort und Stelle.
-
-**Das Bild.** WebGL 2 ohne Bibliothek. Alle Figuren sind gedrehte und gezogene
-Körper wie Statuetten (`netzNeu`, `paarBauen` …), beleuchtet aus sechzehn
-gemalten Kugeln (`KUGELN`: Gold, Silber, Lack, Seide …) – das kostet einen
-Griff in ein Bild je Punkt und keine Lichtrechnung. Der Boden spiegelt, weil der Saal darunter noch
-einmal auf dem Kopf steht. Für die Gläser wird der Saal jedes zweite Bild klein
-ein zweites Mal gemalt (160 × 160): Sie brechen ihn, das Tablett spiegelt die
-Leuchter. Der Champagner ist ein eigener Körper bis zum Pegel, der wie ein Pendel
-schwappt (`schauTakt`). Regenbogen, Schatten, Funken und Ziffern liegen in einem
-einzigen Rutsch (`fkSenden`). Kommen die Bilder zu langsam, sinkt die Auflösung
-(`gueteTakt`); ohne WebGL (`?ohnegl`) malt `maleFlach` denselben Saal flach.
-
-**Klang.** Jedes Glas hat seinen eigenen Ton aus einem C6/9-Akkord – wie sie auch
-aneinanderstossen, es passt zur Kapelle (`a-cha-kapelle`: Bass, Banjo, Besen,
-gestopfte Trompete), die mit dem Tempo anzieht.
-
-**Aufzeichnung.** `a` wohin die Hand will (mm, alle 33 ms), `b` wo der Kellner
-geht (cm), `c` 1 = hier war Schluss. Der Kern rechnet in festen Schritten von
-11 ms, nur mit Grundrechenarten und Wurzeln; beim Zuschauen entsteht der Lauf neu.
-
-**Prüfung.** Block `4g106`: Der Pilot trägt über eine Minute, dieselbe Saat gibt
-hoch wie quer denselben Lauf, Nichtstun, Randstehen und Reissen bleiben kurz,
-Neues steht an seiner Stelle und jede Reihe lässt eine Gasse, das Tablett hält
-sanfte Hände aus und scharfe nicht; dazu Serie, Bar, der versteckte Kniff,
-Finger, Maus und Tasten, die Tafel, `?ohnegl` und zweimal Zuschauen.
-
 ### Abbruch (Dezember 2026)
 
 Bis zum 25. Dezember 2026 hiess es «Abbruchbirne» unter `/abbruchbirne`;
@@ -9745,193 +8558,6 @@ Punkte je Schlag, Denkmal und bewohntes Haus, der Schwung beim Einziehen, dumme
 Strategien, hoch wie quer derselbe Lauf, Finger, Maus und Tasten, Tafel, zweimal
 Zuschauen.
 
-### Fahnenschwinger (Dezember 2026)
-
-**Fahnenschwinger** (`fahnenschwinger.js`, `flagThrow`, Fassung `f1`,
-Einheit «Punkte») – ein Plakat der Schweizer Moderne, das lebt: wenige
-ruhige Flächen (Himmel, Alpenkamm, Wiese), davor eine riesige Fahne aus
-Seide, durch die das Licht scheint, und darunter klein der Schwinger in
-Tracht. **Finger unten: die Hand hält den Stock und folgt dem Finger.
-Loslassen im Schwung: die Fahne fliegt. Wieder aufsetzen: die Hand greift
-dort zu, wo der Finger ist – gefangen ist sie nur am freien Griff** (hell,
-rot geringelt, am Ende der Knauf aus Messing), nicht am Tuch. Mit der Maus
-ebenso; mit den Tasten bewegen die Pfeile (oder WASD) die Hand, die
-gehaltene Leertaste schwingt im Kreis, Loslassen wirft, Drücken greift zu.
-
-**Die Regel.** Quer über den Platz hängt ein Band. Jeder Wurf muss darüber,
-und mit jedem gelungenen steigt es (`hoehe(n)`: 3,95 m am Anfang, 6,3 m beim
-9. Wurf, 10,3 m beim 24.). Bleibt die Fahne darunter, reisst es: eine
-Verwarnung (die gelbe Karte oben rechts). Der Alphornbläser am Rand hält
-seinen Ton nur so lange, wie der Ring um die Hand reicht (`ton(n)`: 7,5 s,
-nach fünf Würfen 5,6, nach 15 noch 3,7, nach 50 noch 1,7) – wer bis dahin
-nicht wirft, bekommt ebenfalls eine. Die zweite im selben Akt beendet die
-Runde, ein neuer Akt löscht sie. Berührt die Fahne den Boden, ist sofort
-Schluss – nur beim allerersten Wurf hebt er sie mit einer Verwarnung auf. **Punkte**, gutgeschrieben erst beim Fangen: 1 für den Wurf, 1 für
-jede halbe Drehung in der Luft (die grosse Zahl am Himmel zählt mit), 2 für
-den Knauf, das äusserste Ende des Griffs, 5 für einen gefangenen Zuwurf.
-Hoch und mit viel Drall zu werfen bringt also ein Mehrfaches – und die
-Fahne ist oben länger dem Wind ausgesetzt.
-
-**Der Ablauf** ist fest (`PLAN`), gewürfelt sind nur Richtungen, Stärken und
-Orte. Jedes Neue kommt zuerst allein und wird oben kurz angesagt:
-
-- Würfe 1–3 ruhige Luft, **Wind** ab dem 4. (Rauch, Gras und Wimpel zeigen
-  ihn), **Böen** ab dem 6.: Bögen laufen 1,2 s vorher übers Bild, am Rand
-  blinken drei Winkel in ihre Richtung.
-- **Zwei Bänder** ab dem 9.: Der Scheitel muss dazwischen liegen.
-- **Die grosse Fahne** ab dem 11.: 1,22-mal so gross, träge.
-- **Dohlen** ab dem 13.: Sie sitzen auf dem Band und fliegen auf, sobald man
-  wirft; wen sie im Tuch treffen, dem geben sie einen Drall.
-- **Zuwurf** ab dem 16.: Ein zweiter Schwinger ruft und wirft seine Fahne,
-  während die eigene fliegt: fangen, zurückgeben, die eigene fangen.
-- Danach mischt die Saat (`SPAETER`).
-
-Alle fünf Würfe ein **neuer Akt**: Eine Farbwelle färbt die Fahne neu ein
-(Kreuz, Sonne, Steinbock, Edelweiss, Bär, Stern – eigene, geflammte
-Zeichen), und das Licht wechselt in anderthalb Sekunden: Morgen, Mittag,
-Föhn, Abendglühen mit der Sonne im Rücken des Tuchs, Fackelnacht mit
-Feuerwerk, Schnee.
-
-**Das Verborgene.** Wer die Fahne am Stück zweimal ganz im Kreis führt
-(`ROLL`), wickelt das Tuch um den Stock: Losgelassen fliegt sie wie ein
-Speer, rund doppelt so hoch, entfaltet sich im Scheitel mit einem Knall und
-wirbelt fast ungebremst herunter: mehr halbe Drehungen, aber viel schwerer zu
-fangen.
-Im Spiel steht davon nichts.
-
-**Milde.** Ohne Schwung nach oben (`WURF0`) lässt er sie nicht los: Wer nur
-antippt oder absetzt, verliert nichts. Die Hand zählt beim Wurf mit dem
-besten der letzten neun Schritte (0,1 s); ein kurzer Tipper greift 33 ms
-lang; die Hand bleibt nach dem Aufsetzen am Anfang 0,3 s offen, später 0,2 s
-(`OFFEN`), und der Griff fängt in 0,82 m Umkreis, nach 18 Würfen in 0,56 m
-(`R0`…`R2`) – je weiter der Blick zurückgeht, desto weiter greift sie.
-
-**Der Kern** (`kernBauen`, `pilotBauen`) rechnet in festen Schritten von
-11 ms nur mit Grundrechenarten und Wurzeln (eigener Sinus): Die Hand ist eine
-Feder zum Finger, der Stock ein träger Stab mit Schwerpunkt ausserhalb der
-Hand (`halten`), in der Luft ein freier Körper; das Tuch bremst, dreht und
-treibt ihn über eine feste Formel (`fliegen`). Beim Greifen geht der Schwung
-in die Drehung um die Hand über (`fangen`). Dieselbe Saat und derselbe Finger
-geben auf jedem Gerät denselben Lauf.
-
-**Aufgezeichnet** wird alle drei Schritte, wo der Finger ist (a, b in cm) und
-in welchen der drei er aufliegt (c: 1, 2, 4; 64 am Ende). Zuschauen spielt
-den Lauf daraus Schritt für Schritt nach; die Gegner stehen als blasse
-Schwinger auf der Wiese.
-
-**Die Seide** (`tuchTakt`) ist ein Gitter aus 15 × 19 Punkten in drei
-Dimensionen (Verlet, 120-mal in der Sekunde): Luft drückt quer aufs Tuch,
-Fäden halten die Abstände, kein Punkt kommt weiter vom Stock weg, als das Tuch
-lang ist. Fürs Bild wird es doppelt so fein gerechnet und von einem eigenen
-Programm beleuchtet: Licht von vorn, Licht durchs Gewebe (die Farbe wird
-satter), Schatten in den Falten, ein Glanz quer zum Faden, die Sonne als
-Scheibe dahinter, nachts die Fackeln von unten. Sie entscheidet nichts. Alles
-Übrige sind Dreiecke in einem einzigen Puffer. Ohne WebGL (`?ohnegl` zum
-Ansehen) malt dieselbe Welt in die 2D-Leinwand.
-
-**Klang:** Die Seide rauscht und knattert nach dem Tempo des Tuchs
-(`a-fah-seide`), das Alphorn hält einen Naturton, der mit dem Band steigt und
-gegen Ende zittert (`a-fah-alphorn`), dazu eigene Geräusche für Schnalzen,
-Griff, «Ahh», Treichel, Riss, Dohle, «Hopp!», Ruf und Boden.
-
-**Abgestimmt** mit einem Piloten, der verspätet sieht, streut und Neues erst
-liest (im Kern gerechnet, je 60 Läufe, mittlerer Lauf): erste Runde 20 s und
-7 Punkte, geübt 31 s und 42, Könner 67 s und 128, ohne Fehler 116 s und 246.
-Nichts tun, nur halten und hämmern enden nach 15 bis 19 s ohne Punkt.
-
-### Hosenlupf (Dezember 2026)
-
-**Hosenlupf** (`hosenlupf.js`, `swissWrestling`, Fassung `h1`, Einheit
-«Punkte») – Schwingen: zwei Männer in Zwilchhosen, am Gurt verhakt, in einem
-gewaltigen Rund voller Menschen (2D-Canvas). **Links halten drückt nach
-links, rechts halten nach rechts, beide zugleich lupfen** (oder ein Wisch
-nach oben; Tasten ← →, A D, ↑, W, Leertaste). Wer mit beiden Schultern im
-Sägemehl liegt, hat den Gang verloren. Der eigene ist das Ende; nach dem des
-andern kommt der Nächste, etwas schneller und fester. Keine Uhr: Wer nur
-wartet, wird geworfen.
-
-**Die Physik.** Jeder Schwinger ist Hüfte, Nacken und zwei Füsse
-(`figur`, `muskeln`, `unterschritt`): Beine als Federn, der Rumpf richtet
-sich auf, der Griff hält den Nacken des einen an der Hüfte des andern. Die
-Füsse setzen nach, sobald der Schwerpunkt über den Stand hinausläuft – wer
-gerade einen Fuss in der Luft hat, steht schlecht. Darauf kommt es an:
-
-- **Wiegen.** Drücken, warten, bis er sich dagegenstemmt, dann umkehren: Er
-  stolpert über den eigenen Gegendruck.
-- **Lupfen.** `lupfWert` misst, wie schlecht er steht und ob er schon in die
-  Richtung unterwegs ist. Unter `LUPF_MIN` geht der Lupf ins Leere, man
-  steht auf einem Bein und wird leicht umgeworfen. Vergebene Lupfe kosten
-  Atem (`atem`) – Hämmern scheitert darum am zweiten Gegner.
-- **Dagegenhalten.** Den Angriff kündigt jeder an: Er senkt die Hüfte,
-  schnaubt, scharrt mit dem Fuss, und Pfeile im Sägemehl zeigen wohin.
-  Dagegenhalten fängt ihn ab; wer in den Angriff hineinlupft, nimmt seinen
-  Schwung mit.
-
-**Punkte.** Je Gang 10, dazu 1 bis 10 für den Wurf: bis 6,5 für die
-Flughöhe, bis 4,4 für die Drehung (`gewonnen`). Beides steigt dort auf, wo
-er landet.
-
-**Die Gegner** kommen neun Gänge lang in fester Folge, danach mischt die Saat
-(`FOLGE`, `SPAETER`). Name und Eigenart stehen beim Antreten kurz am Himmel.
-
-- **Lehrling** – leicht und wacklig, wartet lange.
-- **Metzger** (um 5 s) – schwer, schiebt nur.
-- **Senn** (um 10 s) – zieht an sich.
-- **Der Lange** (um 16 s) – hebelt von oben, kippt selber leicht.
-- **Turner** (um 22 s) – kurze Schritte, springt einen an.
-- **Zwillinge** (um 28 s) – zwei nacheinander, ohne Pause dazwischen.
-- **Der Böse** (um 39 s) – mit Eichenkranz; täuscht an und greift dann von
-  der andern Seite an, kontert jeden zu frühen Lupf.
-- **Junger Muni** (um 46 s) – der Lebendpreis, doppelt so schwer; muss
-  zweimal aufs Kreuz.
-
-Die Zeiten gelten für den eingebauten Schwinger.
-
-**Das Wetter** zieht von links über den Platz und wechselt alle zwei Gänge
-(`wetterBei`): Morgen; Mittag; Föhn mit Böen, die beide schieben (die Fahnen
-zeigen sie 1,15 s vorher, `BOE_A`); Gewitter mit nassem, rutschigem
-Sägemehl; der Schlussgang im Abendrot.
-
-**Die Kurve.** Bis zum zehnten Gang warten alle immer kürzer, danach werden
-sie mit jedem Gang schneller, stärker und standfester (`gegnerBauen`).
-Zwischen Ansage und Angriff bleiben immer mindestens 0,7 s. Nachgebildete
-Menschen (je 60 bis 80 Welten; unteres Zehntel /
-Mitte / oberes Zehntel): Neulinge 11 / 18 / 31 s, Geübte 11 / 29 / 58 s,
-Könner 17 / 58 / 112 s; Könner, die in jeden Angriff hineinlupfen, 24 / 80 /
-135 s. Nichts tun endet nach 7 s mit 0 Punkten, dauernd drücken nach
-höchstens 14 s, Hämmern nach 7 s.
-
-**Der Kniff** (im Spiel steht er nirgends): der Nachlupf. Wer unter dem
-Fallenden stehen bleibt und nochmals lupft, wenn er auf Brusthöhe kommt,
-wirft ihn ein zweites Mal hoch – je 5 Punkte mehr, bis fünfmal (`NACH_MAX`,
-`NACH_P`).
-
-**Das Bild** – im Geist von Ferdinand Hodler: kräftige Konturen, klare
-Flächen, Bergketten in Bändern, Wolken als wiederholtes Ornament. Fünf
-Schichten je Wetter (Himmel, Volk, Jubel, Boden, erste Reihe) sind
-vorgemalt; das nächste Wetter malt `malTakt` in kleinen Stücken, während noch
-geschwungen wird. Das Publikum liegt in 14 Streifen – eine La Ola hebt sie
-nacheinander. Die Schwinger zeichnet jedes Bild neu: Edelweisshemd, Zwilch,
-Schnauz, Gesichter mit Mühe, Schreck, Wut und Freude; das Sägemehl haftet am
-Rücken, bis der Sieger es dem Verlierer abwischt. Neulinge (weniger als drei
-Runden) bekommen kurze Hinweise über den Köpfen. `prefers-reduced-motion`:
-kein Rütteln, kein Blitz, ein Drittel der Teilchen.
-
-**Der Klang.** 14 Plätze, fünf davon eigens gebaut: Zwilch, Aufprall,
-Schnauben, Keuchen, Jauchzer. Das Rund (`hosenlupf.publikum`) raunt, wenn
-einer wankt, und braust auf, wenn einer fliegt.
-
-**Aufzeichnung.** `a` und `b` sind die Hüften (cm, für die Geister), `c`
-hält je Probe (33 ms, drei Schritte zu 11 ms) links und rechts, 64 heisst
-Schluss. `zuschauenTakt` rechnet daraus denselben Lauf Schritt für Schritt
-neu. Die Saat gibt zwei getrennte Folgen (`folge`): eine für die Gegner, eine
-für den Kampf – ein Blick voraus (`kursText`) verschiebt darum nichts.
-
-**Prüfung** (Block 4g105): vier Gänge des eingebauten Schwingers im Spiel,
-hoch wie quer gleich; zwölf Welten am Kern; dumme Strategien scheitern früh;
-feste Folge und Wetter; Ansage mindestens 0,7 s; Finger, Maus, Tasten, Wisch;
-Tafel mit Rechnung; ein eigener Lauf, zweimal angeschaut.
-
 ### Primadonna (Dezember 2026)
 
 **Primadonna** (`primadonna.js`, `primaDonna`, Fassung `p1`, Einheit «Punkte»)
@@ -10010,198 +8636,6 @@ Steht nirgends im Spiel.
 Welten, drei Bildraten, hoch und quer derselbe Lauf, die Gegenproben, Neues an
 seiner Stelle, Finger, Maus und Tasten, die Tafel, dann ein Lauf ohne WebGL,
 aufgezeichnet und zweimal angeschaut.
-
-### Geisselchlöpfer (Dezember 2026)
-
-Ein verschneiter Schwyzer Dorfplatz in der blauen Stunde vor dem
-Dreikönigstag, Nebel so dicht, dass man die Häuser nur ahnt. Aus dem Nebel
-kommen Wintergeister mit roten Holzmasken auf drei Laternen zu; in der Mitte
-steht der Chlöpfer im weissen Hirthemd mit der Geissel. **Nur der Knall löst
-Geister auf** – die Schnur allein tut ihnen nichts –, und jeder Knall reisst
-den Nebel ringförmig auf, bis man dahinter Dorf, Kirchturm und die beiden
-Mythen im Mondlicht sieht. Geht die letzte Laterne aus, ist die Nacht verloren.
-
-**Steuerung.** Der Finger führt die Hand, nicht die Schnur: Er liegt irgendwo,
-und die Hand folgt seiner Bewegung im Kreis um die Schulter (39 CSS-Pixel sind
-eine Einheit, auf jedem Gerät gleich). Mit der Maus genügt Bewegen ohne
-Drücken; mit Tasten drehen ← →, ↑ ↓ stellen die Weite, die Leertaste schlägt.
-Ausholen, zuschlagen, zurückziehen: Die Bewegung läuft als Welle durch die
-Geissel, und wo die Spitze umschlägt, knallt es. Länger gezogen knallt weiter
-draussen; blosses Rühren gibt kaum je einen Knall.
-
-**Die Geissel** ist gerechnet: ein Stecken und eine Kette aus 25 Gliedern, zur
-Spitze immer leichter (Verlet, Teilschritte von 1,1 ms, `geisselTeil`). Drei
-sanfte Hilfen machen sie verlässlich, ohne dass man sie sieht: Die Welle der
-Hand wird unterwegs verstärkt, die Schnur in die Richtung des Zugs geführt und
-zu scharfe Knicke geglättet. Von 48 geprüften Zügen (acht Richtungen, drei
-Längen, zwei Tempi) knallen mindestens 42, höchstens fünf liegen mehr als 13°
-daneben. Auch ein Zug ohne Ausholen oder ohne Zurückziehen knallt, nur zu
-gemächlich (100 Pixel in mehr als einer Drittelsekunde) oder zu kurz darf er
-nicht sein. Wer sofort wieder schlägt, knallt matter: Volle Wucht hat die
-Geissel nach 0,46 s.
-
-**Punkte.** 1 je Geist; mehrere mit einem Knall geben 1 + 2 + 3 …, die Zahlen
-stehen am Ort. Warten, bis ein Rudel beisammen ist, lohnt sich also – und ist
-gefährlich, denn ein Geist an der Laterne bläst sie in 0,64 s aus. Der Wilde
-Mann gibt 2 + 3 + 5.
-
-**Die Nacht** (`PLAN`) hat eine feste Reihenfolge, gewürfelt ist nur, woher was
-kommt; Neues kommt einzeln und mit einer Zeile angesagt:
-
-| ab | Neues | Was es verlangt |
-| --- | --- | --- |
-| 0 s | Nebelhuschen, ab 8 s zu zweit | ein Knall |
-| 15 s | Holzmaske mit Hörnern | zwei Knalle: der erste zerbricht die Maske |
-| 22 s | der Schnelle | kommt im Bogen; Pfiff und Licht am Rand 1,3 s vorher |
-| 29 s | Kinder mit Räbeliechtli | kein Knall darf sie treffen, sonst geht vor Schreck eine Laterne aus |
-| 37 s | der Wilde Mann | drei Glocken in der leuchtenden Reihenfolge, 15 s Zeit; dafür brennt eine Laterne wieder, sonst stampft er eine aus |
-| 50 s | Westwind | drückt die Geissel ab: gegenhalten |
-| 64 s | Nebelbank | verbirgt, was darin ist; nur ein Knall reisst sie auf |
-| 72 s | Sternsinger | wie die Kinder, breiter |
-| 99 s | der Hund | wie die Kinder, viel schneller |
-
-Danach mischt sich alles, zwei und drei Störungen zugleich, und jeder sechste
-Abschnitt bringt den Wilden Mann. Das Tempo der Geister steigt von 1,1 auf 2,6
-nach einer, 3,6 nach zwei und 4,7 Einheiten je Sekunde nach drei Minuten, der
-Abstand zwischen zweien fällt von 2,0 auf 0,84, 0,5 und 0,34 s.
-
-Simuliert mit je 30 Läufen und nachgebildeten Händen (Reaktion, Streuung,
-Verwechslungen; jeweils die Mitte): beim allerersten Mal 25 s und 10 Punkte,
-Neulinge 63 s / 47, Geübte 78 s / 80, Könner 108 s / 134; der Pilot kommt auf
-123 s / 214. Nichts tun oder Rühren ist nach 9–12 s vorbei und gibt 0 Punkte,
-blind reihum schlagen nach rund 41 s mit 19 Punkten. Echte Hände sind
-eher ungeschickter als die nachgebildeten.
-
-**Der versteckte Kniff** (steht nirgends im Spiel): der **Doppelchlapf**. Wer
-0,15 bis 0,47 s nach einem vollen Knall im Gegenschwung – also in die
-Gegenrichtung – noch einmal knallt, dessen zweiter Knall ist riesig (Halbmesser
-2,7 statt 1,2 Einheiten), zerbricht Masken auf einmal und räumt eine Nebelbank
-weg. Danach braucht er 2,2 s, bis er wieder gelingt.
-
-**Das Bild.** WebGL 2: Der Platz wird je Bildgrösse einmal gemalt, aber nicht
-in Farben, sondern als Helligkeit, eigenes Licht und Nähe; der Shader färbt ihn
-nach der Stunde ein (Blau, Nacht, Violett, Morgenrot) und lässt die Laternen
-darauf leuchten. Darüber liegt der Nebel: Die Dichte rechnet ein grobes Gitter,
-in das jeder Knall ein Loch mit Wulst reisst, das sich langsam schliesst; die
-Struktur kommt aus einer Rauschtextur, die der Knall mitverzerrt. Mit jeder
-ausgeblasenen Laterne wird er dichter und dunkler. Figuren, Funken und die
-Geissel als goldener Pinselzug sind Vierecke aus einem Bogen. Fast alles ist
-silberblau – nur Gold und das Rot der Masken nicht. Ohne WebGL
-(`?ohne-webgl=1`) malt eine 2D-Leinwand dasselbe einfacher, bei Kontextverlust
-wird neu aufgebaut, ein Regler senkt bei zähen Geräten die Bildpunkte. Der
-Knall klingt je nach Tempo der Spitze anders, mit dem Echo von vier Hauswänden;
-davor zischt die Schnur.
-
-**Aufzeichnung** (Fassung `g1`): Die Geissel hängt am Finger und rechnet mit
-ihm, der Platz rechnet in festen Schritten von 11 ms und erfährt von ihr nur
-den Knall – gerundet auf genau die Zahl, die auch gespeichert wird (Ort auf
-1/32 Einheit, Tempo in 16 Stufen, Schritt). Alle 33 ms stehen in a und b die
-Hand, in c der Knall. Beim Zuschauen entsteht aus Saat und Knallen derselbe
-Lauf Schritt für Schritt; die Schnur zeichnet die Hand nach, und ihre Spitze
-wird dorthin geführt, wo es damals knallte.
-
-**Prüfung** (Block 4g101): der Pilot in festen Welten, dieselbe Saat = derselbe
-Lauf hoch, quer und ohne WebGL, die 48 Züge, jede Regel einzeln, Neues an
-fester Stelle, Finger, Maus und Tasten, die Tafel mit der Rechnung und zweimal
-Zuschauen.
-
-### Burgbelagerung (Dezember 2026)
-
-Eine Buchseite, die lebt: Hasen mit Spiessen, Ritter auf Schnecken und ein
-Drache aus der Initiale ziehen gegen die eigene Burg. Drücken, schwingen,
-loslassen – **wer die Mauer erreicht, bricht sie; danach entscheidet das Tor**
-(`burgbelagerung.js`, Kennung `castleSiege`, Einheit «Punkte»).
-
-**Steuerung.** Ein Finger irgendwo, die Maus oder eine Taste (Leertaste,
-Enter, ↑, →). Drücken lässt das Gegengewicht fallen, der Arm schwingt;
-Loslassen öffnet die Schlinge. Nach 0,22 s (`N0`) fliegt der Stein steil und
-nah (4,9 Ellen), nach 0,57 s (`N1`) am weitesten (14,4), danach bis 0,9 s
-(`N2`) immer flacher und härter: Er rollt und mäht. Vor 0,22 s plumpst er
-herunter. Nachladen 0,5 s; wer schon drückt, schwingt, sobald der Stein
-liegt. In den ersten drei Runden zeigen Punkte den Anfang der Bahn. Alle
-laufen weiter, während der Stein fliegt (1,6–1,9 s): vorhalten.
-
-**Punkte.** Der erste Angreifer eines Steins zählt 1, der zweite 2, der
-dritte 3 … Ein gekippter Turm gibt 5 dazu, und wen er begräbt, zählt in
-derselben Reihe weiter. Der Drache gibt 10 dazu, ein abgeschossener fremder
-Stein zählt wie ein Angreifer. Unter der Zahl auf der Tafel steht die Rechnung.
-
-**Die Seiten** (`NEU`, `seiteBauen`): Nach jeder Welle blättert das Pergament
-um (0,95 s; der Arm schwingt weiter, der Stein fliegt weiter), und die Mauer
-steht wieder. Was neu ist, steht fest, kommt zuerst allein und langsam und
-wird einmal je Runde als Rubrik angekündigt:
-
-| Seite | ab etwa | Neu | Regel |
-| --- | --- | --- | --- |
-| 1 Gold | 0 s | Hasen | einer, zwei, drei, vier |
-| 2 Zinnober | 10 s | Schnecke, Leiter | nur von oben (flach prallt ab); rennt |
-| 3 Nacht | 25 s | Turm, Schildkröte | oben treffen, er kippt nach hinten; nur flach unten durch |
-| 4 Winter | 40 s | Schleuder, Storch | schiesst zurück, ihr Stein ist abfangbar; bringt eine Bombe – getroffen lässt er sie auf die Seinen fallen |
-| 5 Lapis | 60 s | Rammbock | drei Treffer |
-| 6 Hölle | 75 s | Drache | vier Treffer; er kriecht aus der Initiale |
-| 7 … | | alles gemischt | der Drache auf jeder vierten Seite wieder |
-
-Nach 14 und dann je 22 Treffern liegt etwas Besonderes in der Schlinge: eine
-Kuh (walzt alles nieder), ein Fass Bienen, brennendes Pech.
-
-**Der versteckte Kniff.** Wer über den Anschlag hinaus hält (über 1,0 s),
-dessen Arm schwingt zurück; lässt er dort los, fliegt der Stein verkehrt
-herum gegen die eigene Glocke. Der Schlag verwirrt das Heer zwei Sekunden lang –
-einmal je Seite. Im Spiel steht davon nichts.
-
-**Zweimal derselbe Wurf.** Wer zweimal fast im selben Augenblick loslässt (vier
-Schritte, 44 ms), dessen zweiten Wurf kennen die Hasen: Über den flachen
-hüpfen sie hinweg, vor dem steilen springen sie zur Seite. Nach 2,75 s
-(`MERKT`) haben sie ihn vergessen. Kuh, Bienen und Pech treffen immer,
-Schnecke, Turm und die anderen Grossen merken sich nichts. Beim ersten Mal je
-Runde steht im Bild, warum. Vorher legte ein fester Takt einen Riegel, durch
-den niemand kam (Loslassen nach 0,45 s: im besten Lauf 113 s und 658 Punkte);
-jetzt muss man hinschauen.
-
-**Die Kurve.** Tempo +5 % je Seite, ab der siebten +7 %, dazu dichtere
-Gruppen. Nachgebildete Spieler (sehen Neues 0,25–0,5 s später, lassen auf
-14–75 ms genau los, 100 Läufe je Stufe, in Klammern acht von zehn Läufen):
-
-| | Zeit | Punkte |
-| --- | --- | --- |
-| Neuling | 19 s (13–45) | 15 |
-| Nach zehn Runden | 61 s (28–89) | 358 |
-| Geübt | 79 s (48–128) | 455 |
-| Könner | 91 s (69–150) | 586 |
-| Fast fehlerlos | 114 s (70–158), nie über 214 | 842 |
-
-Nichts tun, Dauerhalten und schnelles Tippen enden nach 12–13 s mit 0 Punkten,
-wildes Drücken nach 27 s mit 40. Blind im Gleichtakt, jede Haltezeit von 0,2
-bis 1,3 s in Schritten von 0,05 s, je 30 Welten: höchstens 16 s und 6 Punkte;
-mit zittriger Hand (30 ms) im schlimmsten Median 17 s und 12 Punkte, im besten
-einzelnen Lauf 31 s und 87.
-
-**Rechnen und Zuschauen.** Feste Schritte von 11 ms in Ellen, nur
-Grundrechenarten und Wurzeln; der Schwung ist eine Tabelle (`WURF`). Jede Seite
-hat ihren eigenen Würfel aus der Saat. Aufgezeichnet wird, in welchem Schritt
-gedrückt und losgelassen wurde (`c`); daraus entsteht beim Zuschauen derselbe
-Lauf neu.
-
-**Das Bild.** Jede Seite wird einmal gemalt – Himmel aus Rauten, Schach oder
-Damast, Hügel, Burg, Rahmen, Vers mit Initiale, Ranken, Randwesen –, in
-kleinen Stücken, während die vorige noch gespielt wird (`seiteMalen`,
-`malTakt`). Die Schrift ist eine eigene Textura aus Federzügen (`BUCH`,
-`schreibe`). Die Figuren sind Gelenkpuppen aus gemalten Teilen (`BILD`), alle
-auf einem Bogen von 2048 × 2048. Zusammengefügt wird mit WebGL (`malerGL`):
-Blattgold ist eine einzige Farbe (`GOLD`), die sonst nirgends vorkommt; der
-Shader erkennt sie und lässt sie im Kerzenlicht schimmern. Die Seitenwende ist ein
-Netz, das sich um eine Walze rollt. Ohne WebGL – oder wenn es mitten im Spiel
-verloren geht – malt `maler2D` mit denselben Aufrufen dasselbe Bild, das Gold
-dann als Verlauf. Um den Rahmen wächst mit jedem Treffer eine Ranke. Die Gegner
-(Platz 1, Bestmarke, Alle) stehen mit einer kleinen Schleuder in ihrer Farbe
-auf Wolken im Himmel und werfen, wie sie damals geworfen haben.
-
-**Prüfen.** `4g109` in `scripts/check-spiele.mjs`: der Pilot in festen Welten,
-dieselbe Saat gleich (auch quer), die nachgebildeten Spieler und Gegenproben
-(auch blind im Gleichtakt über alle Haltezeiten),
-Neues an fester Stelle, die Regeln je Angreifer, Finger, Maus und Tasten, der
-Wechsel auf 2D mitten im Spiel, die Tafel mit Rechnung und ein Lauf, zweimal
-angeschaut.
 
 ### Kugellabyrinth (Dezember 2026)
 
@@ -10307,105 +8741,6 @@ gleiche Saat = gleicher Lauf, Neues an fester Stelle, kein Loch auf dem Weg, Kur
 Rand (fallen, retten), Ansage von Türen und Brettern, vier Spielerstufen,
 Gegenproben, Finger, Tasten und Maus, Tafel, Bild ohne WebGL, Aufzeichnung und
 zweimal Zuschauen.
-
-### Wanderfalke (Dezember 2026)
-
-**Wanderfalke** (`wanderfalke.js`, `falconDive`, Fassung `w1`, Einheit
-«Punkte») – der schnellste Sturz der Welt. Man schaut einem Wanderfalken über
-den Rücken, unter ihm liegt ein Alpental. **Halten legt die Flügel an: Er
-stürzt, bis gegen 395 km/h. Loslassen öffnet sie: Er fängt sich ab und
-schiesst mit dem Schwung wieder hinauf.** Der Finger lenkt mit dem Weg, den er
-macht, egal, wo er liegt; ebenso die Maus. Tasten: Leertaste, ↓ oder S
-stürzt, ← → oder A und D lenken.
-
-**Höhe wird zu Tempo, Tempo zu Höhe** (`flug`). Angelegt bremst ihn fast
-nichts (`WT`), offen kostet jede Sekunde (`wc`, mit der Strecke mehr): Wer nur
-gleitet, sinkt bis auf den Boden. Kraft gibt die Beute – je Schlag 7 m/s
-(`KRAFT`), mit jedem Glied der Serie 5 mehr (`SCHWUNG`, bis neun Glieder); dazu
-gleitet er in der Serie leichter (`TRAEGT`). Er schlägt nur im Sturz und ab 155 km/h
-(`V_SCHLAG`); dann wird der Ring um den Vogel golden. Sonst weicht der Vogel
-aus. Wer ungefähr hinter und über ihm stürzt, trifft: Der Falke hält selbst
-darauf zu (`peilen`) – ausser ein Tor oder eine Felsnase liegt dazwischen. Gleich nach dem Schlag steht die Zeit fünf Schritte lang
-fast still.
-
-**Punkte.** Ein Schlag zählt nach Tempo 1 bis 5 (`STUFE`, fünf ab 375 km/h),
-jeder weitere innert 6,5 s einen mehr (`SERIE`, höchstens zwölf dazu). Aus dem
-Sturz knapp über See oder Wiese abfangen: +1 unter 14 Metern, +3 unter
-sieben, dazu Schwung. Das zählt als zwei bis vier Glieder der Serie, und
-**solange sie hält, gibt jeder Schlag das Doppelte** (`doppelt`; die Spuren der
-Flügel werden breiter). Durch den Felsbogen +3, dem Adler entwischt +2.
-
-**Was dazukommt,** jedes zuerst allein und an fester Stelle (`FEST`; die
-Zeiten eines Laufs ohne Umwege):
-
-- **Tauben,** geradeaus (von Anfang an).
-- **Aufwind** (500 m, rund 9 s) – eine goldene Säule mit kreisenden Blättern,
-  sie trägt hinauf.
-- **Schnepfen** (770 m, 14 s) – sie schlagen Haken.
-- **Felsbogen** (1090 m, 20 s) – hindurch oder darüber.
-- **Seilbahn** (1390 m, 25 s) – Seile mit roten Kugeln, eine Gondel.
-- **Enten** (1620 m, 29 s) – zu dritt tief über dem See.
-- **Nebelmeer** (1900 m, 34 s) – das Tal bricht ab, vier Tauben führen hinab,
-  darunter liegt das nächste.
-- **Steinadler** (2200 m, 40 s) – er schreit, rot umrandet, und stösst 1,55 s
-  später zu; wer stürzt oder ausweicht, entwischt. Sonst wirft er ihn aus der
-  Bahn.
-- **Heissluftballone** (2570 m, 47 s) – daran federt er ab.
-- **Felsnase** (2790 m, 50 s), das zweite **Nebelmeer** (3900 m, 70 s).
-- **Böe** (4200 m, 75 s, im Gewitter) – 1,35 s vorher sieht und hört man sie.
-
-Danach mischt die Saat; Beute gibt es alle rund 110 m, dazwischen etwas aus
-einem Sack mit elf Losen. Die Zeit läuft mit der Strecke schneller (`tempo`,
-1,1 bis 1,5), das Tal wird schmal (`breite`, halb 94 bis 48 m) und hügelig.
-
-**Der versteckte Kniff** (`kniff`; das Spiel sagt nichts davon): Wer einen
-schnellen Sturz genau in einem Aufwind abfängt, schiesst über die Gipfel
-hinaus und ist einen Augenblick schwerelos.
-
-**Fair.** Ein Schatten in Falkenform läuft auf dem Boden dorthin voraus, wo
-der Sturz ihn hinträgt. Um ihn wächst ein Ring, gelb, dann rot (`not` rechnet
-den Sturz voraus): Vom ersten Gelb bis zu spät vergehen überall mindestens
-1,3 s, Rot heisst, dass noch eine Viertelsekunde bleibt; der Wind steigt dazu im
-Ton. Ganz
-am Anfang (bis 330 m) fängt er sich einmal selbst ab. Das Tor ist etwas weiter
-und der Fels etwas niedriger, als sie aussehen, die Trefferfläche der Beute
-grösser als der Vogel. Alles hängt an Saat und Spielzeit (`LernappZufall`),
-nie an der Bildrate. Neue (unter drei Runden) lesen ein paar Worte, wenn
-etwas zum ersten Mal kommt.
-
-**Wie weit man kommt** (`.bau/mensch.mjs`, je 200 Läufe nachgebildeter Hände
-mit Verzögerung, Schätzfehlern und Übersehenem; Mitte, in Klammern das zehnte
-und neunzigste Hundertstel): neu 27 s (16–49), 30 Punkte (7–136),
-geübt 61 s (41–90), 66 Punkte (30–144), gut
-63 s (40–96), 139 Punkte (67–266); der Pilot des
-Spiels, der gut vier Sekunden vorausrechnet, 104 s (67–119), 547 Punkte. Wer
-nichts tut, sinkt nach rund 28 s auf den Boden (0 bis 3 Punkte), wer immer hält,
-liegt nach 7 s im See, Hämmern reicht 19 s weit. Wer lange nichts schlägt, wird müde:
-Der Aufwind trägt ihn nach 16 s immer weniger (`satt`).
-
-**Das Bild** (WebGL 2, ohne Bibliothek). Das Tal ist ein Höhenfeld (`land`),
-mit dem auch der Kern rechnet; daraus entstehen Stücke von 120 m
-(`stueckNeu`), jedes ein Netz aus grossen Flächen mit eingebackenem Schatten,
-Bäumen, Dörfern, Kühen und Felsbögen – ein Zeichenaufruf je Stück, in kleinen
-Schritten über viele Bilder gebaut (`talBauen`, 1,6 ms je Bild). Licht und
-Dunst rechnet der Eckenshader, je Bildpunkt bleibt ein Rauschbild. Tag und
-Jahr wandern mit (`LICHTER`, `JAHR`): Morgen und Mittag im Sommer, Herbst im
-Abendlicht, Mondnacht mit Gewitter, Winter im Morgenrot. Das Nebelmeer ist
-eine Schicht im Shader (`NEBEL_GL`), kein Bild. Der Falke besteht aus 108
-Federn (`falkeStellen`): Schulter, Ellbogen und Handgelenk klappen ein, die
-Schwingen schieben sich übereinander, der Stoss steuert, bei Tempo zittert er.
-Er wird zuerst gezeichnet, was er verdeckt, malt niemand. Wird es zäh, sinkt
-die Auflösung (`gueteTakt`). Fehlt WebGL (`?ohnegl` zum Probieren), malt
-`maleFlach` dasselbe Tal als gestaffelte Silhouetten.
-
-**Der Klang.** Der Wind (`a-wfk-wind`) geht vom Hauch bis zum Brüllen, eigene
-Klänge haben Schlag, Ruf, Flügel, Adler, Kuhglocken, Gischt, Gras, Seil und
-Aufwind (`wfk-…`).
-
-**Aufgezeichnet** (`geist.js`) sind a, wie weit er ist, b, wie hoch, und c,
-wohin die Hand lenkt (Viertelmeter mal 16), ob sie in jedem der drei Schritte
-hielt (1, 2, 4) und 8 am Ende. Der Kern rechnet nur mit diesen Werten; beim
-Zuschauen fliegt der Falke Schritt für Schritt neu. Prüfblock 4g108.
 
 ### Wunderkerzen (Dezember 2026)
 
@@ -12265,64 +10600,6 @@ Welt zieht darunter durch, und die Kamera steigt, je breiter es wird.
   Rechner beim Aufnehmen langsamer malt als das Spiel läuft, rechnet
   `vorMitBild(Sekunden)` die Einstürze mit; `vor(Sekunden)` überspringt sie.
 
-### Rundlauf (Januar 2027)
-
-**Rundlauf** (`rundlauf.js`, `tableRun`) ist der Pingpong-Rundlauf vom Pausenplatz:
-Sechs rennen um den Tisch, jeder schlägt einmal und rennt ans andere Ende. Die
-eigene Figur ist die rote, sonst trägt niemand Rot.
-
-- **Steuerung:** Drücken holt aus, Loslassen schlägt (Finger, Maus, Leertaste;
-  wo man drückt, ist gleich). Kurz getippt fliegt der Ball flach und schnell,
-  länger gehalten hoch. Gerannt wird von selbst, immer gleich schnell. Zu früh
-  geschlagen geht ins Leere und darf wiederholt werden; wer noch unterwegs ist
-  und rechtzeitig loslässt, trifft im Hechtsprung.
-- **Aufschlag:** Wer jemanden hinauswirft, schlägt den nächsten Ball auf; niemand
-  wirft von aussen ein. Einmal tippen wirft den Ball auf (`aufwerfen`), das zweite
-  Tippen schlägt ihn. Daneben gehauen darf man noch einmal, beim zweiten Mal ist
-  Schluss (`WUERFE`, Grund «aufschlag»). Wer 8 Sekunden nichts tut, wirft von selbst
-  auf (`WARTET`). Ins Netz geht ein Aufschlag nie.
-- **Einspielen:** Solange man noch keinen Ball getroffen hat, kostet ein verpasster
-  nichts: Zweimal schlägt drüben gleich der Nächste neu auf (`GESCHENKT`).
-- **An der Reihe:** Über der eigenen Figur hängt ein Schild «DU». Klein und blass
-  heisst warten, weiss heisst gleich, gross und rot heisst dran. Solange der Ball zu
-  einem selbst fliegt, ist zudem die eigene Tischhälfte hell und seine Spur rot
-  (`dranStufe`, `maleSchild`, `maleHaelfte`). Beim ersten eigenen Aufschlag steht
-  dort einmal «Tippen: aufwerfen» und «Tippen: schlagen».
-- **Die eine Regel, aus der alles folgt:** An jedem Ende steht man an. Steht
-  drüben niemand mehr, kommt der eigene Ball zu einem selbst. Zu zweit ist das
-  jeder zweite Schlag, allein jeder – dann reicht ein flacher Ball nicht mehr zum
-  Hinüberrennen. Von sechs Kindern bis zum Spiel gegen sich selbst braucht es
-  darum keine weitere Regel.
-- **Tempo:** Der Ball fliegt für alle gleich schnell, ob die andern unter sich
-  spielen oder zu einem selbst (`flugZeit`), am Anfang rund 0,75 Sekunden je Schlag,
-  mit jedem eigenen Treffer etwas schneller. Bis Januar 2027 spielten die andern
-  unter sich viermal so schnell wie zu einem selbst; das wirkte wie eine Zeitlupe,
-  sobald man dran war. Der erste eigene Ball ist nach knapp zwei Sekunden da, zu
-  sechst ist man im Mittel alle drei bis vier Sekunden wieder dran.
-- **Punkte:** je Schlag 1 (ganz hoch) bis 4 (flach), mal die Hitze des
-  Ballwechsels, genau getroffen doppelt; je Hinauswurf 10, an jedem Ort 5 mehr;
-  allein 5, 10, 15 … Die Tafel zeigt die drei Teile einzeln.
-- **Kerze:** Wer allein ganz lange ausholt, schlägt den Ball in die Wolken. Er
-  kommt an einem andern Ort herunter, bei den nächsten fünf: Pausenplatz, Badi
-  (Pfützen bremsen den Ball), Dorffest (Wind, man sieht ihn an den Lampions),
-  Turnhalle, Pausenplatz bei Flutlicht (das Licht fällt manchmal aus),
-  Altersheim. Danach von vorn, schneller. Allein weiterzuspielen gibt mehr Punkte, wird aber
-  mit jedem Ball schneller.
-- **Die andern** schlagen verschieden: normal, als Schmetterer (flach und hart),
-  mit Anschnitt (zu einem selbst bleibt der Ball nach dem Aufsprung fast liegen)
-  oder gemächlich hoch.
-  Wer hoch schlagen will, geht sichtbar tief in die Knie.
-- **Der Kern** rechnet 60 Schritte in der Sekunde und hält nie an. Das kurze
-  Kleben des Balls am Schläger beim Treffer gibt es nur im Bild (`ballLage`),
-  sonst liefe beim Zuschauen etwas anderes als beim Spielen.
-- **Das Bild** ist von Hand gezeichnet: eine eigene Lochkamera (`pw`, `pk`),
-  hochkant der Länge nach, quer von der Seite; Figuren aus Gelenken mit Haltungen
-  (`haltungSpiel`, `haltungEnde`, `haltungAb`). Hochkant verdeckt der Tisch am
-  fernen Ende, was am Boden liegt: Dort hechtet und taumelt man nach hinten
-  hinaus (`hechten`, `taumeln`), damit man sieht, woran es lag. Die Orte sind vorgemalt
-  (`bildVon`), bewegt wird nur, was sich bewegt.
-- **Startbilder:** `node scripts/filme-aufnehmen.mjs --standbild rundlauf`.
-
 ### Laserpunkt (Januar 2027)
 
 **Laserpunkt** (`laserpunkt.js`, `laserCat`) zeigt ein aufgeschnittenes Haus bei
@@ -12838,9 +11115,7 @@ zu viel.
 
 **Je Spiel** gibt es eigene Klänge (Kick, Tor, Platsch, Schnitt, Echo-Ruf …)
 und leise **Kulissen**, die mit dem Spiel gehen: der Motor mit dem Tempo, der
-Wind mit der Schicht, der Brenner nur solange gedrückt, der Fahrtwind des
-Turmspringers im Fall, der Herzschlag des Ninjas mit der Weltzeit, das Meer
-des Freitauchers mit der Tiefe und sein Herz, sobald die Luft knapp wird.
+Fahrtwind des Turmspringers im Fall, der Herzschlag des Ninjas mit der Weltzeit.
 Ein sauberes Eintauchen klingt nach einem leisen Plopp, ein Klatscher nach
 Platsch. Der Schwarm hat seinen Fahrtwind, ein Flattern, wenn Vögel
 am Fels hängen bleiben, ein kurzes Rauschen beim Ballen, eine Perle für
@@ -13115,10 +11390,10 @@ schlägt. «Alle» zeigt, auf welchem Platz man unter allen gerade liegt.
 
     Geist im Bild   Lianenschwung, Tunnelflug, Drift-Rennen,
                     Planetenhüpfer, Mondlandung, Schwerkraft-Läufer,
-                    Hügelflieger, Windschichten, Slalom, Froschsprung,
+                    Hügelflieger, Slalom, Froschsprung,
                     Seiltänzer, Heisser Draht, Ball hochhalten,
                     Turmspringen, Fallschirm, Fledermaus,
-                    Zeitlupen-Ninja, Freitaucher, Höhlenfahrt, Zwei
+                    Zeitlupen-Ninja, Höhlenfahrt, Zwei
                     Rotoren.
                     Aufgezeichnet wird der Weg
                     (wo, wann, in welcher Lage), und der Gegner fliegt,
@@ -13134,8 +11409,8 @@ schlägt. «Alle» zeigt, auf welchem Platz man unter allen gerade liegt.
     mitlaufend      Blätter im Strom, Zwei Spuren: der Gegner läuft mit
                     seinem Stand von damals mit, Viertelsekunde für
                     Viertelsekunde – als Zahl, ohne Figur.
-    Zielmarke       Turmbau, Brückenbauer, Drehscheibe, Fischteich,
-                    Kacheln-Knobeln, Kranhafen: Spiele ohne Uhr. Der
+    Zielmarke       Turmbau, Brückenbauer, Drehscheibe,
+                    Kacheln-Knobeln: Spiele ohne Uhr. Der
                     Gegner ist eine Zahl; im Turmbau eine Linie in der Höhe
                     seines besten Turms. Im Tunnelflug, Drift-Rennen und
                     Schwerkraft-Läufer stehen Platz 1 und die Bestmarke
@@ -13226,9 +11501,9 @@ Knöpfe. Prüfung: Block 4g66d in `scripts/check-spiele.mjs` (Kreidebahn und
 Turmbau: drei Knöpfe, Replay bis zur Tafel, zurück ins Spiel, ohne gemerkten
 Lauf «Der Lauf von eben ist nicht mehr da»).
 
-Die zwölf Spiele ohne Figur im Bild (Turmbau, Brückenbauer, Drehscheibe,
-Fischteich, Kacheln-Knobeln, Wo hält der Zug?, Augenmass, Der Heizer,
-Blätter im Strom, Kranhafen, Jongleur, Holzfäller)
+Spiele ohne Figur im Bild (Turmbau, Brückenbauer, Drehscheibe,
+Kacheln-Knobeln, Wo hält der Zug?, Augenmass, Der Heizer, Blätter im Strom,
+Holzfäller und andere, `ANSEHBAR_ZUEGE`)
 zeichnen statt eines Weges ihre Züge auf (`geist.js`, `zuege`): dieselben,
 die sie im Multiplayer melden, mit der Zeit seit dem Start, der Saat und dem
 Ende der Runde. Beim Anschauen baut das Spiel sie nach – genau so, wie es im
@@ -13563,7 +11838,7 @@ hat, schaut nicht mehr zu. Wie der Zettel nur mit Namen und nie im
 Multiplayer.
 
 «live» auf der Startseite zeigt dazu, wer in einem **öffentlichen**
-Turnier spielt, das gerade läuft – «Joshua spielt Fischteich, im Turnier
+Turnier spielt, das gerade läuft – «Joshua spielt Turmbau, im Turnier
 Herbstcup» –: Sie hört auch die Zettel dieser Turniere (`turnier.js`,
 `oeffentlichLaufend`; die Liste frisch alle fünf Minuten). Ein Turnier «nur
 mit Link» kennt die Startseite gar nicht, es bleibt für sich. Umgekehrt
@@ -13591,8 +11866,7 @@ lang mit 0 da und eine fertige 0 für immer: Im Wochencup reichte ein Blick
 ins Spiel für Platz 2.
 
 Wo hält der Zug?, das seine Runde früher schon beim Öffnen begann, beginnt
-sie jetzt mit dem ersten Griff aufs Gleis (`losGehts`) – und der Fischteich
-seit Dezember 2026 mit dem ersten Tipp in den Teich. Kacheln-Knobeln beginnt
+sie jetzt mit dem ersten Griff aufs Gleis (`losGehts`). Kacheln-Knobeln beginnt
 weiter beim Öffnen, dort läuft die Runde ohne Zutun los.
 
 **Nur mit Link heisst: nirgends aufgeführt.** Die Startseite fragt nur nach
@@ -13968,11 +12242,10 @@ beginnt, wie sie endet, wenn die Zeit des Abends um ist, und – wo man
 ausscheidet – wie es einem anderen zuschaut. Eine Runde gibt es nur einmal –
 kein «Noch einmal», kein Weg hinaus ausser über den Multiplayer.
 
-**Die anderen im Bild.** In den achtzehn Spielen mit Figur (Lianenschwung,
+**Die anderen im Bild.** In den Spielen mit Figur (Lianenschwung,
 Tunnelflug, Drift-Rennen, Planetenhüpfer, Mondlandung, Schwerkraft-Läufer,
-Hügelflieger, Windschichten, Slalom, Froschsprung, Seiltänzer, Heisser Draht,
-Ball hochhalten, Turmspringen, Fallschirm, Fledermaus, Zeitlupen-Ninja,
-Freitaucher)
+Hügelflieger, Slalom, Froschsprung, Seiltänzer, Heisser Draht,
+Ball hochhalten, Turmspringen, Fallschirm, Fledermaus, Zeitlupen-Ninja)
 misst jedes Gerät dreissigmal je Sekunde, wo seine Figur ist, und schickt
 das zehnmal je Sekunde hinaus (`lage`): die neueste Probe in `t`, `a`, `b`,
 `c`, `p`, die zwei davor als kurzer Text in `v` («Abstand,a,b,c,p;…»). So
@@ -14012,12 +12285,12 @@ damit die Kamera ruhig bleibt. Der Planetenhüpfer stellt dabei die Uhr seiner
 Planeten nach der Zeit, die gerade im Bild ist.
 
 In den Spielen ohne Figur (Turmbau, Brückenbauer, Drehscheibe,
-Kacheln-Knobeln, Fischteich, Heizer, Zahlengleis, Jongleur, Holzfäller) gibt es nichts, dem eine
+Kacheln-Knobeln, Heizer, Zahlengleis, Holzfäller) gibt es nichts, dem eine
 Kamera folgen könnte – dort baut das Spiel des Zuschauers nach, was der
 andere tut. Jedes Gerät meldet dafür seine Züge (`live-spiel.js`, `zug`):
 sofort, nicht im Takt, und immer mit dem ganzen Stand in `a`, `b`, `c` – wie
 viele Blöcke und wo der oberste liegt, wann der Balken kippt und wie lang er
-ist, wo ein Pfeil steckt, welche Kacheln und Fische gefunden sind, wie die
+ist, wo ein Pfeil steckt, welche Kacheln gefunden sind, wie die
 Kessel stehen, wo die Lok hält. Was zwischen zwei Zügen geschieht, rechnet
 der Zuschauer selbst: Die Welt kommt aus derselben Saat, der Block fällt,
 der Arbeiter geht, die Scheibe dreht sich, die Kessel leeren sich (als
@@ -16632,9 +14905,9 @@ Knopf je Tier: Er nimmt das ganze Tier dazu – oder, wenn
 es schon ganz gewählt ist, wieder weg. Solange nie eingeteilt wurde, gilt die
 Vorgabe aus `mini-games.js` (`TIERS_VORGABE`): Tier 1 Turmbau, Brückenbauer,
 Lianenschwung, Tunnelflug, Drift-Rennen, Hügelflieger und die danach
-gebauten (Windschichten, Slalom, Froschsprung, Kranhafen, Seiltänzer, Heisser
-Draht, Zwei Spuren, Ball hochhalten, Jongleur, Turmspringen, Fallschirm,
-Holzfäller, Fledermaus, Zeitlupen-Ninja, Freitaucher), Tier 2 Blätter im Strom, Drehscheibe,
+gebauten (Slalom, Froschsprung, Seiltänzer, Heisser Draht, Zwei Spuren, Ball
+hochhalten, Turmspringen, Fallschirm, Holzfäller, Fledermaus,
+Zeitlupen-Ninja), Tier 2 Blätter im Strom, Drehscheibe,
 Planetenhüpfer und Der Heizer, Tier 3 der Rest; Tier 4 und 5 sind in der
 Vorgabe leer (seit dem 12. November 2026) – dorthin teilt nur der Admin ein.
 Ein leeres Tier bekommt im Turnierformular keinen Knopf. Ein Spiel, das es nicht mehr

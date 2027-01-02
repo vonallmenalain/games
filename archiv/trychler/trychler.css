@@ -1,0 +1,64 @@
+/* Trychler: der Stil von früher, aus styles.css herausgelöst. Die ersten Regeln
+   (-platz, -feld, -prompt …) teilte es sich dort mit den anderen Spielen. */
+
+.tyl-platz {
+  position: absolute;
+  inset: 0;
+}
+
+.tyl-feld {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.tyl-prompt {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: var(--ar-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  text-shadow: none;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.tyl-stage {
+  --cm-accent: #FFB02E;
+  --cm-accent-dark: #a8521a;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+.tyl-stage:not([data-phase="intro"]) .tyl-prompt { opacity: 0; }
+
+.tyl-prompt { transition: opacity 0.4s ease; text-wrap: balance; }
+
+.tyl-feld { width: 100%; background: #17103f; }
+
+/* Zwei Leinwände übereinander: der Holzschnitt (WebGL), darüber die Figuren. */
+.tyl-schnitt, .tyl-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+.tyl-canvas { pointer-events: none; }
+
+@media (max-width: 760px), (max-height: 500px) {
+.tyl-prompt {
+    top: calc(var(--cm-oben) + 8px);
+  }
+}

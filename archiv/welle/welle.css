@@ -1,0 +1,76 @@
+/* Die Welle: der Stil von früher, aus styles.css herausgelöst. Die ersten Regeln
+   (-platz, -feld, -prompt …) teilte es sich dort mit den anderen Spielen. */
+
+.wl-feld {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.wl-prompt {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: var(--ar-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  text-shadow: none;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.wl-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.wl-stage:not([data-phase="intro"]) .wl-prompt { opacity: 0; }
+
+.wl-feld { width: 100%; background: #0b1a22; }
+
+/* Zwei Leinwände übereinander: die Welt (WebGL), darüber Zahlen und Namen. */
+.wl-canvas, .wl-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+.wl-hud { pointer-events: none; }
+
+/* Ein dunkler Rand ums Bild, wie durch die Linse einer Helmkamera. */
+.wl-feld::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 55%, rgba(3, 12, 18, 0.4) 100%);
+}
+
+.wl-ohne {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  color: var(--ar-text);
+  font-weight: 800;
+  text-align: center;
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+.wl-prompt {
+    top: calc(var(--cm-oben) + 8px);
+  }
+}

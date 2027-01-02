@@ -1,0 +1,63 @@
+/* Fahnenschwinger: der Stil von früher, aus styles.css herausgelöst. Die ersten Regeln
+   (-platz, -feld, -prompt …) teilte es sich dort mit den anderen Spielen. */
+
+.fah-platz {
+  position: absolute;
+  inset: 0;
+}
+
+.fah-feld {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.fah-prompt {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: var(--ar-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  text-shadow: none;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.fah-stage {
+  --cm-accent: #E3001B;
+  --cm-accent-dark: #8f0a18;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+.fah-stage:not([data-phase="intro"]) .fah-prompt { opacity: 0; }
+
+.fah-prompt { transition: opacity 0.3s ease; }
+
+.fah-feld { width: 100%; background: #f6efe3; }
+
+.fah-canvas { display: block; width: 100%; height: 100%; }
+
+.fah-canvas[hidden] { display: none; }
+
+@media (max-width: 760px), (max-height: 500px) {
+.fah-prompt {
+    top: calc(var(--cm-oben) + 8px);
+  }
+}
