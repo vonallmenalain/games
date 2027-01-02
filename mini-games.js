@@ -566,8 +566,8 @@
     // Gruppenfoto: Hochzeitsbilder – antippen, wer nicht schaut, und abdrücken, solange alle in die Kamera sehen; lachen
     // alle, zählt es dreifach. Baby und Hund halten am kürzesten still, und der Regen kommt (alles gezeichnet, keine Bilder).
     groupPhoto: 9,
-    // Hochwasser: Der Finger schüttet Dämme auf und leitet den Bergbach auf die Mühlräder, aber ja nicht in die
-    // Häuser; das Wasser fliesst wirklich, und kein Damm hält ewig (Canvas 2D, alles von Hand gemalt).
+    // Hochwasser: zuerst Dämme bauen (20 Sekunden, begrenzte Erde), dann kommt die Flut, und man schaut zu: Wasser auf die
+    // Mühlräder gibt Punkte, in den Häusern ist es das Ende. Es fliesst wirklich (Canvas 2D, alles von Hand gemalt).
     floodDam: 9,
     // Kofferraum: Gepäck in den Kofferraum ziehen, antippen dreht es; randvoll zählt das Vielfache, und die Schlange
     // der Autos darf nicht bis aufs Gleis reichen (Canvas 2D, alles von Hand gemalt).
@@ -1007,8 +1007,8 @@
     // laserpunkt.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     laserCat: { fassung: "h2", eingabe: "abc" },
     // Hochwasser: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
-    // hochwasser.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
-    floodDam: { fassung: "h2", eingabe: "abc" },
+    // hochwasser.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu. Bis h2 schüttete man, während die Flut schon lief.
+    floodDam: { fassung: "h3", eingabe: "abc" },
     // Stosszeit: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // stosszeit.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     liftRush: { fassung: "h2", eingabe: "abc" },

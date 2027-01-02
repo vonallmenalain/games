@@ -5205,6 +5205,46 @@ h2 {
 .hws-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
 .hws-feld { width: 100%; background: #3a4a3c; }
 .hws-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+/* Beim Bauen, unten rechts: den letzten Damm zurücknehmen, und «Fertig» mit der Zeit, die noch bleibt. */
+.hws-steuer { position: absolute; right: 12px; bottom: calc(12px + var(--safe-bottom)); display: flex; align-items: center; gap: 10px; }
+.hws-steuer[hidden] { display: none; }
+.hws-zurueck,
+.hws-fertig {
+  height: 52px;
+  margin: 0;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 26px;
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(8, 20, 34, 0.42);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease-out, opacity 0.2s ease;
+}
+.hws-zurueck:active,
+.hws-fertig:active { transform: scale(0.95); }
+.hws-zurueck { width: 52px; padding: 0; background: rgba(24, 24, 32, 0.8); }
+.hws-zurueck svg { display: block; width: 26px; height: 26px; margin: auto; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hws-zurueck:disabled { opacity: 0.45; cursor: default; }
+.hws-fertig { display: flex; align-items: center; gap: 9px; padding: 0 18px 0 5px; background: #1f72b8; font: inherit; font-size: 18px; font-weight: 800; }
+.hws-zahl {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #10395f 79%, transparent 81%), conic-gradient(#e9fbff calc(var(--rest, 1) * 360deg), rgba(255, 255, 255, 0.22) 0);
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+}
+/* Während der Flut ist es kein Knopf mehr, nur noch die Uhr. */
+.hws-zurueck[hidden] { display: none; }
+.hws-steuer.is-flut { pointer-events: none; }
+.hws-steuer.is-flut .hws-fertig { background: rgba(24, 24, 32, 0.8); opacity: 1; }
+.hws-steuer.is-flut .hws-zahl { background: radial-gradient(closest-side, #241d1a 79%, transparent 81%), conic-gradient(#d3a878 calc(var(--rest, 1) * 360deg), rgba(255, 255, 255, 0.18) 0); }
+.hws-wort { line-height: 1; }
+.hws-fertig.is-knapp { background: #c4472c; }
+.hws-fertig.is-knapp .hws-zahl { background: radial-gradient(closest-side, #6d1f12 79%, transparent 81%), conic-gradient(#ffe9dc calc(var(--rest, 1) * 360deg), rgba(255, 255, 255, 0.22) 0); }
 /* === Hochwasser – Ende === */
 
 /* === Kofferraum (kofferraum.js) – Anfang === */
