@@ -13,11 +13,12 @@
  *
  *   node netlify/build.mjs          (so steht es in netlify.toml)
  */
-import { cpSync, mkdirSync, rmSync, readdirSync, existsSync, statSync } from "node:fs";
+import { cpSync, mkdirSync, rmSync, readdirSync, existsSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { alleDateien } from "../scripts/seiten-bauen.mjs";
 import { readFileSync } from "node:fs";
+import { abdruck, version } from "./version.mjs";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ZIEL = path.join(WURZEL, "dist");
@@ -74,4 +75,29 @@ for (const verboten of ["node_modules", "scripts", "netlify", "archiv", "package
   if (existsSync(path.join(ZIEL, verboten))) throw new Error(`${verboten} ist in dist/ gelandet – das gehört nicht auf die Site.`);
 }
 
+// Jede Veröffentlichung, die an der App etwas ändert, ist eine neue Fassung –
+// ohne dass jemand FASSUNG erhöht (version.mjs, abdruck).
+const stempel = abdruck(ZIEL);
+{
+  const wo = path.join(ZIEL, "service-worker.js");
+  const sw = readFileSync(wo, "utf8");
+  const neu = sw.replace(/^const APP_VERSION = "([^"]+)";/, (_, fassung) => `const APP_VERSION = "${fassung}-${stempel}";`);
+  if (neu === sw) throw new Error("service-worker.js beginnt nicht mit APP_VERSION – die Fassung lässt sich nicht stempeln.");
+  writeFileSync(wo, neu);
+}
+
+// Der Adminbereich zeigt oben, welche Version geladen ist, und fragt
+// version.json, ob es inzwischen eine neuere gibt (admin-version.js).
+const diese = version({ wurzel: WURZEL });
+{
+  const wo = path.join(ZIEL, "admin.html");
+  const html = readFileSync(wo, "utf8");
+  const text = (t) => String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const neu = html.replace('<body data-page="admin">', `<body data-page="admin" data-version="${text(JSON.stringify(diese))}">`);
+  if (neu === html) throw new Error("admin.html hat keinen <body>, an den die Version passt.");
+  writeFileSync(wo, neu);
+}
+writeFileSync(path.join(ZIEL, "version.json"), `${JSON.stringify({ commit: diese.commit, pr: diese.pr })}\n`);
+
+console.log(`Version: ${diese.pr ? `#${diese.pr} · ` : ""}${diese.commit.slice(0, 7) || "ohne Commit"}, Fassung der App …-${stempel}`);
 console.log(`dist/: ${dateien} Dateien – die Mini-Games, sonst nichts.`);

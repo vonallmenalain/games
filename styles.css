@@ -7983,6 +7983,10 @@ h2 {
 .adm-lead { margin: 6px 0 0; color: var(--ar-leise); }
 .adm-klein { margin: 4px 0 0; font-size: 0.85rem; color: var(--ar-leise); }
 .adm-klein-link { font-size: 0.85rem; color: var(--ar-leise); }
+/* Welche Version geladen ist (admin-version.js). */
+.adm-version { font-variant-numeric: tabular-nums; }
+.adm-version-link { color: var(--ar-text); font-weight: 700; text-underline-offset: 2px; }
+.adm-version-neu { display: block; color: var(--ar-text); }
 
 .adm-kopf {
   display: flex;

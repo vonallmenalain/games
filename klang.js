@@ -4434,7 +4434,9 @@
   // ---------------------------------------------------------------------------
   const puffer = new Map();   // datei → AudioBuffer
   const laden = new Map();    // datei → Promise
-  const FASSUNG = (document.currentScript?.src.match(/[?&]v=([^&]+)/) || [])[1] || "";
+  // Der Abdruck aller Aufnahmen (seiten-bauen.mjs, MEDIEN): Ist eine neu,
+  // holt der Browser sie neu, sonst nicht.
+  const FASSUNG = document.currentScript?.dataset?.medien || (document.currentScript?.src.match(/[?&]v=([^&]+)/) || [])[1] || "";
 
   function ladeDatei(datei) {
     if (puffer.has(datei)) return Promise.resolve(puffer.get(datei));
