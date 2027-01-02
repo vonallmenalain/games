@@ -1519,6 +1519,11 @@
     "sessellift.rums": { s: "sel-rums" },
     "sessellift.buegel": { s: "sel-buegel" },
     "sessellift.voll": { s: "sel-voll" },
+    // Was als Nächstes kommt, hört man: Sessel für 2, 4, 6 und 8
+    "sessellift.zwei": { s: "sel-zwei" },
+    "sessellift.vier": { s: "sel-vier" },
+    "sessellift.sechs": { s: "sel-sechs" },
+    "sessellift.acht": { s: "sel-acht" },
     "sessellift.schreck": { s: "sel-schreck" },
     "sessellift.plumps": { s: "sel-plumps" },
     "sessellift.fall": { s: "sel-fall" },
@@ -1890,6 +1895,14 @@
     ton(110, t, { f2: 60, gleit: 0.15, r: 0.2, laut: 0.4 });
     rausch(t, { dauer: 0.1, typ: "lowpass", f: 300, r: 0.08, laut: 0.15 });
   };
+  // Sessellift: eine Glocke, je Ton ein Schlag. teile: [Vielfaches, Ausklang, Stärke];
+  // blech: wie stark sie schnarrt. Der letzte Schlag klingt aus, die andern machen Platz.
+  const sesselGlocke = (t, toene, teile, typ = "sine", blech = 0) => toene.forEach((f, i) => {
+    const s = t + i * 0.09, schluss = i === toene.length - 1, kurz = schluss ? 1 : 0.55;
+    teile.forEach(([k, r, laut], j) => ton(f * k, s, { typ: j ? "sine" : typ, a: 0.002, r: r * kurz, laut: laut * (schluss || !i ? 1 : 0.85) }));
+    if (blech) ton(f, s, { typ: "sawtooth", a: 0.003, r: teile[0][1] * kurz * 0.7, laut: blech, tief: 1400 });
+    rausch(s, { dauer: 0.014, f: Math.min(2200, f * 3), q: 1.4, a: 0.001, r: 0.011, laut: 0.2 });
+  });
   // Die Einmal-Klänge. t ist der Zeitpunkt im AudioContext, o die Wahl aus
   // ton() (stufe).
   const SYNTH = {
@@ -3375,8 +3388,16 @@
     "sel-rums": (t, o) => { const h = Number(o?.hoehe) || 1; ton(142 * h, t, { f2: 46 * h, gleit: 0.12, a: 0.002, r: 0.22, laut: 0.85 }); ton(232 * h, t, { typ: "triangle", f2: 110 * h, gleit: 0.07, a: 0.002, r: 0.1, laut: 0.34 }); rausch(t, { dauer: 0.11, typ: "lowpass", f: 760, f2: 240, a: 0.002, r: 0.09, laut: 0.6 }); [311, 467].forEach((f, i) => ton(f * h, t + 0.035 + i * 0.03, { typ: "triangle", a: 0.002, r: 0.12 - i * 0.03, laut: 0.1 })); },
     // Der Bügel schnappt zu
     "sel-buegel": (t) => { for (const [s, l] of [[0, 0.6], [0.045, 1]]) { ton(520, t + s, { typ: "square", f2: 330, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.2 * l, tief: 1500 }); ton(196, t + s, { typ: "triangle", a: 0.001, r: 0.07, laut: 0.34 * l }); rausch(t + s, { dauer: 0.022, f: 1250, q: 1.5, a: 0.001, r: 0.018, laut: 0.34 * l }); } },
-    // Genau voll: eine Treichle am Sessel, mit der Serie höher
-    "sel-voll": (t, o) => { const h = Number(o?.hoehe) || 1; [[1, 0.42, 0.5], [1.51, 0.3, 0.26], [2.37, 0.2, 0.14], [3.1, 0.12, 0.07]].forEach(([k, r, l]) => ton(174 * h * k, t, { typ: k < 2 ? "triangle" : "sine", a: 0.002, r, laut: l })); rausch(t, { dauer: 0.02, f: 900 * h, q: 1.6, a: 0.001, r: 0.016, laut: 0.24 }); ton(174 * h, t + 0.16, { typ: "triangle", a: 0.002, r: 0.26, laut: 0.18 }); },
+    // Genau voll: Das Drehkreuz klackt, mit der Serie höher. Kurz und hölzern, denn
+    // gleichzeitig läutet schon die Glocke für den nächsten Sessel.
+    "sel-voll": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [s, l] of [[0, 0.7], [0.055, 1]]) { ton(236 * h, t + s, { typ: "triangle", f2: 214 * h, gleit: 0.03, a: 0.001, r: 0.065, laut: 0.5 * l }); rausch(t + s, { dauer: 0.03, f: 980 * h, q: 2.4, a: 0.001, r: 0.024, laut: 0.5 * l }); } },
+    // Welcher Sessel als Nächstes kommt: je grösser, desto grösser die Glocke, und je
+    // zwei Plätze ein Schlag. Schon der erste Schlag sagt es (die vier Glocken liegen je
+    // gut eine Quarte auseinander und überschneiden sich nie), die weiteren bestätigen es.
+    "sel-zwei": (t) => sesselGlocke(t, [784], [[1, 0.5, 0.5], [2, 0.3, 0.12], [2.76, 0.14, 0.1]]),
+    "sel-vier": (t) => sesselGlocke(t, [523, 587], [[1, 0.36, 0.5], [2, 0.24, 0.16], [2.72, 0.12, 0.12]], "triangle"),
+    "sel-sechs": (t) => sesselGlocke(t, [330, 392, 440], [[1, 0.28, 0.46], [2, 0.2, 0.22], [3, 0.14, 0.14], [4.1, 0.07, 0.08]], "triangle"),
+    "sel-acht": (t) => sesselGlocke(t, [196, 220, 262, 294], [[1, 0.3, 0.44], [2, 0.24, 0.3], [3, 0.17, 0.2], [4, 0.11, 0.12]], "triangle", 0.24),
     // Einer baumelt: ein Jauchzer, der ins Jammern kippt
     "sel-schreck": (t) => { for (const [f, l, m] of [[196, 0.3, 900], [392, 0.1, 1500]]) { ton(f, t, { typ: "sawtooth", f2: f * 1.95, gleit: 0.16, a: 0.02, h: 0.12, r: 0.08, laut: l, tief: m, vib: 7 }); ton(f * 1.9, t + 0.24, { typ: "sawtooth", f2: f * 1.05, gleit: 0.6, a: 0.03, h: 0.4, r: 0.2, laut: l * 0.9, tief: m * 0.9, vib: 9 }); } },
     // Kopfüber in den Schnee
@@ -3728,8 +3749,8 @@
     "mck-zeitung": -3, "mck-doppelt": -3.5, "mck-pfumpf": -5, "mck-autsch": -5, "mck-brummelt": -6, "mck-kratzt": 4, "mck-ko": -2, "mck-fenster": -1, "mck-lampe": -2, "mck-matt": -1.5, "mck-patsch": -5.5, "mck-zufrieden": -4,
     // Mücke: Pegel – Ende
     // Sessellift: Pegel – Anfang
-    "sel-rutsch": -2, "sel-rums": -3, "sel-buegel": 4, "sel-voll": -1, "sel-schreck": -7.5, "sel-plumps": 1, "sel-fall": 4,
-    "sel-hupe": -8, "sel-bremse": -8, "sel-alphorn": -12.5, "sel-renn": -2, "sel-besetzt": 6, "sel-offen": 2, "sel-steht": -9,
+    "sel-rutsch": -2, "sel-rums": -3, "sel-buegel": 4, "sel-voll": 3, "sel-zwei": -3, "sel-vier": -5, "sel-sechs": -3, "sel-acht": -3, "sel-schreck": -7.5, "sel-plumps": 1, "sel-fall": 4,
+    "sel-hupe": -8, "sel-bremse": -8, "sel-alphorn": -15, "sel-renn": -2, "sel-besetzt": 6, "sel-offen": 2, "sel-steht": -9,
     // Sessellift: Pegel – Ende
     // Möwe: Pegel – Anfang
     "mwe-schnapp": -1.5, "mwe-empoert": -1.5, "mwe-schluck": -4.5, "mwe-ruf": -2.5, "mwe-fluegel": -1.5, "mwe-anlegen": 9.5, 

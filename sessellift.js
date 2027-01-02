@@ -13,6 +13,9 @@
  * der Strasse, ist Schluss; und auch, wenn auf der Bank drei Gestürzte zugleich
  * sitzen. Es geht immer genau auf, sonst lässt jemand eine kleinere Gruppe vor.
  *
+ * Welcher Sessel als Nächstes kommt, hört man, ohne hinzuschauen: Im Augenblick der
+ * Abfahrt läutet seine Glocke, je grösser desto tiefer, und je zwei Plätze ein Schlag.
+ *
  * Unterwegs gehen zwei weitere Schlangen auf, es kommen Sessel für sechs, zwei und
  * acht, ein Alphorn (braucht zwei Plätze), ein Rennfahrer (drängt vor, wartet nicht,
  * zählt doppelt) und die Skischule zu fünft; und aus dem Morgen werden Tag,
@@ -619,7 +622,7 @@
   // ---------------------------------------------------------------------------
   // B.gr: die Gruppen nach ihrer Nummer, jede mit ihren Leuten; B.sessel: die
   // Sessel nach ihrer Nummer; spur: wohin das Seil bis wann gelaufen ist.
-  const B = { gr: new Map(), sessel: new Map(), bahn: [], breite: 3, uhr: 0, spur: [], phi: 0, phiV: 0, schwung: 0, schwungV: 0, rad: 0, bank: [], weg: [], wart: { e: 0, t: 9 }, bus: 9, busSoll: 9, von: "seite", zeit: 0, misch: 1, tafel: { wert: 1, alt: 1, t: 9 }, sturz: null, schluss: null, hupe: 0, abfahrer: [] };
+  const B = { gr: new Map(), sessel: new Map(), bahn: [], breite: 3, uhr: 0, spur: [], phi: 0, phiV: 0, schwung: 0, schwungV: 0, rad: 0, bank: [], weg: [], wart: { e: 0, t: 9 }, bus: 9, busSoll: 9, von: "seite", zeit: 0, misch: 1, tafel: { wert: 1, alt: 1, t: 9 }, sturz: null, schluss: null, ansage: null, hupe: 0, abfahrer: [] };
   const WARTE = 0.4, NAH = 0.05;
   const platzX = (i, N) => i - (N - 1) / 2;
   const slotY = (j) => L.yF + (L.slot[j] ?? L.slot[6] + (j - 6) * 0.8);
@@ -700,7 +703,7 @@
     const alt = B.phi; B.phi = seilStand(S); const v = dt > 0 ? (B.phi - alt) / dt : 0; B.schwungV += (v - B.phiV) * 0.11 - B.schwung * 90 * dt - B.schwungV * 4 * dt; B.phiV = v; B.schwung = clamp(B.schwung + B.schwungV * dt, -0.5, 0.5); B.rad += v * dt * L.ab / L.R; B.tempo = lerp(B.tempo || 0, Math.min(1, v / 2.4), Math.min(1, dt * 8));
     for (let c = S.c - 1; c >= S.c - 2; c -= 1) { const q = B.sessel.get(c); if (q && !q.da && B.phi >= c - 0.02) einsteigen(S, q); }
     for (const [c, q] of B.sessel) { if (c < S.c - 16) { B.sessel.delete(c); continue; } if (q.da) { q.buegel = Math.min(1, q.buegel + dt * 7); q.wippV += (-q.wipp * 260 - q.wippV * 9) * dt; q.wipp += q.wippV * dt; } }
-    if (B.sturz) sturzTakt(S, dt);
+    ansageTakt(S, dt); if (B.sturz) sturzTakt(S, dt);
     B.Nalt = lerp(B.Nalt || 4, S.sessel[0], Math.min(1, dt * 9)); B.wart.t += dt; B.tafel.t += dt; const mal = kern.malZu(S); if (mal !== B.tafel.wert) { B.tafel.alt = B.tafel.wert; B.tafel.wert = mal; B.tafel.t = 0; }
     // Das Postauto: fährt vor, lässt alle heraus, fährt weiter. Steht jemand auf der Strasse, hupt es.
     B.busSoll = S.bus <= K.BUSFAHRT * 0.5 || S.busNoch > 0 || S.strasse > 0 ? 0 : 9; B.bus += clamp(B.busSoll - B.bus, -dt * 5.5, dt * 4); if (S.strasse > 0) { B.hupe -= dt; if (B.hupe <= 0) { B.hupe = 1.1; ton("sessellift.hupe", {}, 300); B.hupt = 0.35; } } else B.hupe = 0.5; B.hupt = Math.max(0, (B.hupt || 0) - dt);
@@ -718,7 +721,7 @@
     for (let i = 0; i < n * 3; i += 1) teil(platzX(i / 3, q.N) + zufallig(-0.2, 0.2), L.yL + 0.05, zufallig(-1.6, 1.6), zufallig(-2.4, -0.6), 0.45, 0.09, i % 3 ? "#ffffff" : "#c7dcf3", { fall: 7, bremse: 1 });
     ton("sessellift.rums", { laut: 0.55 + 0.45 * n / q.N, hoehe: 1.12 - q.N * 0.03 }); ton("sessellift.buegel", { verzoegerung: 0.09 }); ruck(e.voll ? 0.16 + 0.03 * q.N : 0.12); if (e.voll) zittern(12);
     if (e.voll) ton("sessellift.voll", { hoehe: HALB[Math.min(HALB.length - 1, e.reihe)] }); for (const p of q.leute) if (p.art === "horn") ton("sessellift.alphorn", { verzoegerung: 0.25 }, 300);
-    if (e.punkte) zahl(e.voll ? `${q.N} × ${e.mal}${e.renn ? " × 2" : ""}` : `${e.punkte}`, 0, L.yL - 0.3, e.voll ? "#ffffff" : "#d7e3f2", e.voll ? 1 + 0.05 * e.mal : 0.72, L.quer ? 3.4 : 2.1);
+    if (e.punkte) zahl(e.voll ? `${q.N} × ${e.mal}${e.renn ? " × 2" : ""}` : `${e.punkte}`, 0.3, L.yL - (L.quer ? 0.7 : 1.05), e.voll ? "#ffffff" : "#d7e3f2", e.voll ? 1 + 0.05 * e.mal : 0.72, L.quer ? 3.4 : 2.1);
   }
   const HALB = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16].map((n) => 2 ** (n / 12));
   // Einer zu viel: baumelt, fällt, steckt kopfüber im Schnee, hinkt zur Bank
@@ -788,7 +791,7 @@
     const lin = sprite(`linie${N}${z.n}`, N + 0.5, 0.8, N / 2 + 0.25, 0.4, (q) => {
       const frei = z.nacht ? "#8ea4d8" : misch(z.sch, "#5f93cf", 0.25), breit = N / 2 + 0.12; eck(q, -breit, 0.2, 2 * breit, 0.1, 0.04, "#c5382c"); eck(q, -breit, 0.27, 2 * breit, 0.05, 0.02, "#8d2520");
       for (let i = 0; i < N; i += 1) { const x = platzX(i, N); eck(q, x - 0.42, -0.34, 0.84, 0.52, 0.14, frei); for (const s of [-0.17, 0.17]) eck(q, x + s - 0.06, -0.28, 0.12, 0.4, 0.05, "rgba(255,255,255,.72)"); }
-    }); g.drawImage(lin, -N / 2 - 0.25, L.yL - 0.4, N + 0.5, 0.8);
+    }); g.drawImage(lin, -N / 2 - 0.25, L.yL - 0.4, N + 0.5, 0.8); maleAnsage(N);
     // Seile zwischen den Schlangen
     const seil = sprite(`seil${z.nacht ? "n" : ""}`, 0.4, L.h - L.yF + 2, 0.2, 1.5 - L.yF, (q) => {
       q.strokeStyle = z.nacht ? "#8d2f33" : "#c5382c"; q.lineWidth = 0.05; for (let j = 0; j < 4; j += 1) { const y = L.yF - 0.75 + j * 1.75, y2 = y + 1.75; if (y2 > L.strasse) break; q.beginPath(); q.moveTo(0, y - 0.5); q.lineTo(0, y2 - 0.5); q.stroke(); }
@@ -800,6 +803,13 @@
     g.fillStyle = z.sch; g.globalAlpha = z.nacht ? 0.5 : 0.62; g.beginPath(); for (const [, , p] of figuren) { const k = p.klein ? 0.75 : 1; g.moveTo(p.x - 0.28 * k, p.y); g.lineTo(p.x + 0.28 * k, p.y - 0.03); g.lineTo(p.x + 1.02 * k, p.y + 0.34 * k); g.quadraticCurveTo(p.x + 1.2 * k, p.y + 0.52 * k, p.x + 0.86 * k, p.y + 0.5 * k); g.closePath(); } g.fill(); g.globalAlpha = 1;
     maleBank(S); maleWart(S); let strasse = false;
     for (const [y, G, p] of figuren) { if (!strasse && y > L.strasse) { strasse = true; } maleMensch(S, G, p); } maleFondue(S); maleEilig(S); maleBus(S); maleGefallen(S);
+  }
+  // Zu jedem Glockenschlag leuchten zwei Plätze auf und verblassen wieder.
+  function maleAnsage(N) {
+    const a = B.ansage; if (!a || a.N !== N || a.t < 0) return;
+    const paar = sprite("ansage", 2.3, 1.1, 1.15, 0.58, (q) => { for (const x of [-0.5, 0.5]) { eck(q, x - 0.5, -0.44, 1, 0.72, 0.2, "rgba(255,190,40,.35)"); eck(q, x - 0.43, -0.36, 0.86, 0.56, 0.15, "#ffc22e"); eck(q, x - 0.3, -0.29, 0.6, 0.13, 0.06, "rgba(255,250,225,.85)"); } });
+    for (let i = 0; i < N / 2; i += 1) { const t = a.t - i * SCHLAG_S; if (t < 0 || t > LEUCHT_S) continue; const k = 1 + 0.14 * Math.max(0, 1 - t / 0.12), x = platzX(2 * i, N) + 0.5; g.globalAlpha = Math.min(1, 1.5 * (1 - t / LEUCHT_S)); g.drawImage(paar, x - 1.15 * k, L.yL - 0.58 * k, 2.3 * k, 1.1 * k); }
+    g.globalAlpha = 1;
   }
   // Jemand in der Schlange oder auf der Linie: dreht den Kopf, stampft, freut sich
   function maleMensch(S, G, p) {
@@ -862,6 +872,12 @@
   // ---------------------------------------------------------------------------
   // Was im Kern geschieht, wird Bild und Klang
   // ---------------------------------------------------------------------------
+  // Die Glocke des nächsten Sessels: je zwei Plätze ein Schlag, und zu jedem leuchten zwei Plätze
+  // auf der Linie auf. Sie läutet sofort, noch bevor der volle Sessel da ist; nach einem Sturz erst,
+  // wenn der Schrei vorbei ist und der Lift gleich wieder anfährt.
+  const GLOCKE = { 2: "sessellift.zwei", 4: "sessellift.vier", 6: "sessellift.sechs", 8: "sessellift.acht" }, SCHLAG_S = 0.09, LEUCHT_S = 0.55, NACH_STURZ_S = 1.35;
+  function ansagen(S, warte = 0) { B.ansage = { N: S.sessel[0], t: -warte, da: false }; ansageTakt(S, 0); }
+  function ansageTakt(S, dt) { const a = B.ansage; if (!a) return; a.t += dt; if (a.t >= 0 && !a.da) { a.da = true; if (!S.aus) ton(GLOCKE[a.N]); } if (a.t > LEUCHT_S + SCHLAG_S * 4) B.ansage = null; }
   function ereignisse(S) {
     if (!S.ereignis.length) return;
     for (const e of S.ereignis) {
@@ -885,7 +901,7 @@
   function abfahrtBild(S, e) {
     const q = sesselZu(S, e.c, true); q.N = e.N; q.e = e; q.nrn = []; for (const r of e.linie) { const G = B.gr.get(r.nr); if (!G) continue; G.wo = "linie"; q.nrn.push(r.nr); for (const p of G.leute) if (p.platz < e.N) q.leute.push(p); else if (e.zuviel && !B.sturzP) B.sturzP = p; }
     if (e.zuviel) { q.haengt = true; const p = B.sturzP || q.leute[q.leute.length - 1]; B.sturz = { c: e.c, p, t: 0, x: 0 }; B.sturzP = null; B.von = "linie"; stelle(S); B.von = "seite"; }
-    seilLos(e.c, e.zuviel ? "sturz" : e.voll ? "voll" : "leer", S);
+    seilLos(e.c, e.zuviel ? "sturz" : e.voll ? "voll" : "leer", S); if (!S.aus) ansagen(S, e.zuviel ? NACH_STURZ_S : 0);
   }
   // Der Lauf ist aus: Die Welt steht still, nur das Unglück läuft noch ab.
   // So viele Sekunden, je Grund; danach kommt die Tafel.
@@ -987,7 +1003,7 @@
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
   function anfang(S, behalte = false) {
     if (!behalte) { for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; } if (!S) return; wahl = -1;
-    B.gr.clear(); B.sessel.clear(); B.fondue = 0; B.nachtAb = 0; B.spur = []; B.bank = []; B.weg = []; B.sturz = null; B.schluss = null; B.schwung = B.schwungV = 0; B.breite = S.offen; B.bus = 9; B.hupt = 0; B.wart.t = 9; B.tafel = { wert: kern.malZu(S), alt: 1, t: 9 }; B.Nalt = B.N = S.sessel[0];
+    B.gr.clear(); B.sessel.clear(); B.fondue = 0; B.nachtAb = 0; B.spur = []; B.bank = []; B.weg = []; B.sturz = null; B.schluss = null; B.ansage = null; B.schwung = B.schwungV = 0; B.breite = S.offen; B.bus = 9; B.hupt = 0; B.wart.t = 9; B.tafel = { wert: kern.malZu(S), alt: 1, t: 9 }; B.Nalt = B.N = S.sessel[0];
     const a = L.bahn(B.breite); B.a = a; for (let i = 0; i < K.BAHNEN; i += 1) B.bahn[i] = (i - (B.breite - 1) / 2) * a; stelle(S, true); B.zeit = zeitNr(S.tick / HZ); B.misch = 1; B.flocken = ZEITEN[B.zeit].flocken; B.phi = seilStand(S);
     let p0 = 0; for (const q of S.linie) { const G = neuG(q); G.wo = "linie"; for (const p of G.leute) { p.platz = p0 + p.i; } p0 += q.n; legeHin(G); B.gr.set(q.nr, G); } S.bank.forEach((_, i) => { const kl = KLEIDER[(i * 4 + 2) % KLEIDER.length]; B.bank.push({ kl, haut: i, haar: i, von: L.bx, t: 9, platz: i }); });
   }
@@ -1027,7 +1043,7 @@
   function zuschauenStarten() {
     if (!zuschauer?.lauf || !zuschauer.seit) return;
     startRun(); state.demo = null; state.phase = "zuschauen"; state.neuling = false; anfang(state.S); shell.setPhase("play");
-    gesehenBis = -Infinity; zugListe = []; zugNaechster = 0; zugAnker = -1; zugErwartet = 0; zuschauer.los?.(); kulissenAn(); zuschauenTakt();
+    gesehenBis = -Infinity; zugListe = []; zugNaechster = 0; zugAnker = -1; zugErwartet = 0; zuschauer.los?.(); kulissenAn(); ansagen(state.S, 0.12); zuschauenTakt();
   }
 
   // ---------------------------------------------------------------------------
@@ -1035,7 +1051,7 @@
   // ---------------------------------------------------------------------------
   function losGehts() {
     if (state.phase !== "bereit") return; state.phase = "spiel"; state.demo = null; state.rest = 0; state.zeit = 0; anfang(state.S);
-    shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); kids()?.vibrate?.(8);
+    shell.setPhase("play"); gegner?.los(); aufnahme?.los(); meldeZug(TU.START); kulissenAn(); ansagen(state.S, 0.12); kids()?.vibrate?.(8);
   }
   function startRun() {
     clearStep(); stopLoop(); kulissenAus(); shell.closeOverlay(); zufall.neu(); shell.setPhase("intro"); state.S = kern.neuerLauf(kern.neueWelt(() => zufall.zahl()));
@@ -1049,7 +1065,7 @@
     const weiter = (now) => { if (!zahlEl.isConnected) return; const k = Math.min(1, (now - start) / dauer); zahlEl.textContent = String(Math.round(ziel * (1 - (1 - k) * (1 - k)))); if (k < 1) window.requestAnimationFrame(weiter); }; window.requestAnimationFrame(weiter);
   }
   // Der Satz vor dem Start: die ganze Regel.
-  const PROMPT = "Tipp die Gruppen an, die zusammen den Sessel genau füllen. Ist einer zu viel, steht der Lift – und die Schlange wächst bis auf die Strasse.";
+  const PROMPT = "Tipp die Gruppen an, die zusammen den Sessel genau füllen, bevor die Schlange auf der Strasse steht. Die Glocke verrät den nächsten: je zwei Plätze ein Schlag.";
   // Woran es lag: derselbe Grund, den man im Bild sieht.
   const GRUND = { zeit: "", strasse: "Die Schlange stand auf der Strasse", bank: "Die Bank war voll mit Gestürzten" };
   function finish() {
