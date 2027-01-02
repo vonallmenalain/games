@@ -1,12 +1,13 @@
 /* =====================================================================
    Reitplatzferien – die Schule und der Bus
 
-     Schule    Immer wieder läutet die Glocke auf dem Schulhaus. Alle
-               laufen ins Klassenzimmer: Zuerst wird an der Tafel
-               gerechnet, dann lernt man, was gefährlich ist, oder etwas
-               über Einhornbabys. Wer nicht kommt, verpasst nichts – beim
-               nächsten Läuten geht es wieder los, und hinein darf man
-               jederzeit.
+     Schule    Immer wieder läutet die Glocke auf dem Schulhaus. Dann
+               müssen wirklich alle ins Klassenzimmer, von jeder Insel:
+               Die Freundinnen laufen los, man selber hat etwas Zeit, um
+               hinzureiten – wer dann noch draussen ist, den trägt der
+               Schulwind hinüber. Nach der Stunde steht man wieder dort,
+               wo man war. Zuerst wird an der Tafel gerechnet, dann lernt
+               man, was gefährlich ist, oder etwas über Einhornbabys.
      Rechnen   Zählen, Zusammenzählen, Wegnehmen, «Wo sind mehr?». Jede
                Aufgabe wird vorgelesen; was auf der Tafel klebt, lässt
                sich antippen und zählt dabei mit. Mit jeder Schulstunde
@@ -40,7 +41,7 @@
   /* ---------------------------------------------------------------- *
    *  Die Glocke draussen
    * ---------------------------------------------------------------- */
-  const S = { uhr: 150, ruft: 0, kling: 0, drin: 0, PAUSE: 270, WARTET: 100 };
+  const S = { uhr: 150, ruft: 0, kling: 0, drin: 0, holt: 0, PAUSE: 270, WARTET: 36 };
   const abKapitel = () => st().kapitel >= A.REIHE.indexOf("schule");
   const frei = () => hof() && !A.ereignis && !A.nacht && !A.abend && !W.nacht && !A.fest && !A.rennen && !A.hilfe && W.zeit > W.sperre && !(A.tore && A.tore.N.ph) && !W.helden.some((h) => h.imLoch || h.gefangen || h.entzaubert);
   const turm = () => { const d = W.land.dinge.find((q) => q.id === "schule"); return d ? { x: d.x, y: d.y, h: d.h } : null; };
@@ -50,7 +51,8 @@
   // Alle Freundinnen traben zur Schule und verschwinden in der Tür
   function alleHinein() {
     for (const f of echte()) {
-      if (f.schulKi || f.folgt > 0 || f.renn) continue;
+      if (f.schulKi || f.renn) continue;
+      f.folgt = 0;
       f.schulKi = f.ki;
       f.ki = (q) => { const dx = O.schule.x - q.p.x, dy = O.schule.y - q.p.y, d = hypot(dx, dy) || 1; if (d > 900 && !R.B.sicht(q.p.x, q.p.y, 260)) { q.p.x = O.schule.x + (q.p.x < O.schule.x ? -620 : 620); q.p.y = O.schule.y + rnd(60, 160); } if (d < 60) { if (!q.fort) { q.fort = true; if (R.B.sicht(q.p.x, q.p.y, 100)) klang("tuer"); } return [0, 0]; } return [dx / d, dy / d]; };
     }
@@ -58,18 +60,28 @@
   function alleHeraus() {
     echte().forEach((f, i) => { if (!f.schulKi) return; f.ki = f.schulKi; f.schulKi = null; if (f.fort) { f.fort = false; f.p.x = O.schule.x + (i - 1.5) * 90; f.p.y = O.schule.y + 30; f.p.vz = 300; f.p.z = 1; } });
   }
-  A.schuleLaeuten = () => { S.ruft = 0.01; S.mahnt = 0; S.uhr = S.PAUSE; glockenschlag(); sprich("schule-laeutet"); alleHinein(); };
+  // Wer noch draussen ist, den holt der Schulwind: Alle müssen hinein
+  function schulwind() {
+    S.holt = 1; W.sperre = W.zeit + 3; klang("wind"); klang("funkeln"); sprich("schule-holt");
+    for (const h of W.helden) {
+      h.ziel = null;
+      W.effekte.push({ t: 0, dauer: 2.8, y: 0, tick() { for (let i = 0; i < 3; i++) { const w = this.t * 7 + i * 2.1, u = rnd(0, 1), r = 130 - u * 50; P.wurf({ x: h.a.x + cos(w) * r, y: h.a.y + sin(w) * r * 0.3, z: 10 + u * 230, vx: -sin(w) * 190, vz: 70, form: wahl(["~funke", "~note", "~blatt"]), f: wahl(wahl(R.BOGEN)), s: rnd(18, 38), vd: 4, dauer: 0.8, licht: 0.4 }); } } });
+    }
+    spaeter(2.7, () => { S.holt = 0; if (S.ruft && hof() && !ST.an) R.stube("schule", { geholt: 1 }); });
+  }
+  A.schuleLaeuten = () => { S.ruft = 0.01; S.mahnt = 0; S.uhr = S.PAUSE; glockenschlag(); sprich("schule-ruft"); alleHinein(); };
   function tickSchule(dt) {
     S.kling = max(0, S.kling - dt);
     const t = turm();
     if (t && S.kling && Math.random() < dt * 9) P.wurf({ x: t.x + rnd(-50, 50), y: t.y, z: t.h * 0.86 + rnd(-10, 30), vx: rnd(-90, 90), vz: rnd(20, 90), form: "~note", f: wahl(GOLD), s: rnd(24, 44), dauer: 1.5, licht: 0 });
     if (S.ruft) {
       S.ruft += dt; A.naechstes = max(A.naechstes, 12);
-      const n = floor(S.ruft / 16); if (n !== S.mahnt) { S.mahnt = n; if (frei()) { glockenschlag(); if (n === 3 && !R.redet()) sprich("schule-warte"); } }
-      if (S.ruft > S.WARTET || !hof()) { S.ruft = 0; S.uhr = S.PAUSE; if (hof() && !R.redet()) einmal("schuleOhne", "schule-ohne"); spaeter(20, alleHeraus); }
+      if (!hof() || W.nacht || A.nacht || S.ruft > 400) { S.ruft = 0; S.uhr = S.PAUSE; alleHeraus(); return; } // in der Nacht ist keine Schule
+      const n = floor(S.ruft / 15); if (n !== S.mahnt) { S.mahnt = n; if (frei() && !S.holt) { glockenschlag(); if (n === 1 && !R.redet()) sprich("schule-eilt"); } }
+      if (S.ruft > S.WARTET && !S.holt && frei()) schulwind();
       return;
     }
-    if (!abKapitel() || !frei() || held().a.x > 5300 || (A.kap && A.kap.id === "show")) return;
+    if (!abKapitel() || !frei() || (A.kap && A.kap.id === "show")) return;
     S.uhr -= dt;
     if (S.uhr < 0 && !R.redet() && !A.wunsch) A.schuleLaeuten();
   }
@@ -107,8 +119,10 @@
   SICHT.schule = [150, 120, 1300, 1060, 960];
   const TAFEL = [436, 318, 720, 400]; // x, y, breit, hoch
   RAUM.schule = {
-    auf() {
-      S.ruft = 0; S.uhr = S.PAUSE; S.drin = 1; R.musik("wunder");
+    treppe() { return !this.pflicht && !this.ende; }, // hat die Glocke geläutet, geht zuerst der Unterricht vor
+    bleibt() { S.drin = 1; R.musik("wunder"); if (this.nr < 0 || this.fertig || !this.auf_) this.weiter(); else this.sag(this.auf_.satz); },
+    auf(opt = {}) {
+      this.pflicht = Boolean(S.ruft || opt.geholt); S.ruft = 0; S.uhr = S.PAUSE; S.drin = 1; R.musik("wunder");
       this.hoch = R.B.breit < R.B.hoch * 0.8; ST.blick = this.hoch ? [330, 110, 940, 1210] : null;
       this.t = 0; this.nr = -1; this.auf_ = null; this.jubel = 0; this.redet = 0; this.kling = 2.2; this.ende = 0; this.medaille = 0; this.gezaehlt = []; this.idle = 0;
       const s = st().schule || 0;

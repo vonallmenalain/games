@@ -75,20 +75,21 @@
 
   ST.auf = async (name, opt = {}) => {
     if (!RAUM[name]) return false;
-    const ohne = name === "malen" || name === "film" || name === "bus"; // zeichnen sich ganz selber
+    const ohne = name === "malen" || name === "film" || name === "bus" || name === "piste"; // zeichnen sich ganz selber
     const bild = ohne ? null : await R.lade(name === "stall" ? "s-box" : `s-${name}`);
     if (!ohne && !bild) return false;
     if (RAUM[name].filmblatt) R.B.filmblatt(await R.lade("f-film"));
+    if (RAUM[name].hausblatt) R.B.hausblatt(await R.lade("f-haus"));
     if (bild) R.B.stube(bild);
     ST.an = name; ST.opt = opt; ST.sicht = null; ST.blick = null; ST.weich = 1; ST.uhr.length = 0; ST.griff = null; ST.leisteHoch = 0; ST.wer = 0; ST.nacht = 0; ST.nachtZiel = 0;
     P.leer();
     R.leisteZu();
-    RAUM[name].auf(opt);
+    if (!opt.vonTreppe) RAUM[name].auf(opt); else if (RAUM[name].bleibt) RAUM[name].bleibt(opt); else { const rede = R.sprich; R.sprich = () => {}; try { RAUM[name].auf(opt); } finally { R.sprich = rede; } } // zurück von der Treppe: nicht nochmals begrüssen
     spaeter(0.3, () => { ST.weich = 0.1; });
     return true;
   };
   ST.raum = () => RAUM[ST.an];
-  ST.zu = () => { const n = ST.an; if (n && RAUM[n].zu) RAUM[n].zu(); ST.an = null; R.leisteZu(); R.B.stube(null); if (n && RAUM[n].filmblatt) R.B.filmblatt(null); R.sichern(); };
+  ST.zu = () => { const n = ST.an; if (n && RAUM[n].zu) RAUM[n].zu(); ST.an = null; R.leisteZu(); R.B.stube(null); if (n && RAUM[n].filmblatt) R.B.filmblatt(null); if (n && RAUM[n].hausblatt) R.B.hausblatt(null); R.sichern(); };
   ST.tick = (dt) => {
     ST.zeit += dt;
     for (let i = ST.uhr.length - 1; i >= 0; i--) if (ST.zeit >= ST.uhr[i].t) { const u = ST.uhr.splice(i, 1)[0]; u.tu(); if (!ST.an) return; }
@@ -104,7 +105,7 @@
     B.setz(g.f, 0, 0, g.f, g.x, g.y);
     B.norm();
     if (RAUM[ST.an].hinten) { RAUM[ST.an].hinten(B); B.norm(); } // der Film läuft hinter der ausgeschnittenen Leinwand
-    if (ST.an !== "film" && ST.an !== "malen" && ST.an !== "stall" && ST.an !== "bus") B.teil("#stube", 0, 0, 1600, 1200, -1, 2, -1, 2);
+    if (ST.an !== "film" && ST.an !== "malen" && ST.an !== "stall" && ST.an !== "bus" && ST.an !== "piste") B.teil("#stube", 0, 0, 1600, 1200, -1, 2, -1, 2);
     if (ST.an === "feen") for (const x of [-1600, 1600]) B.teil("#stube", x, 0, 1600, 1200, 0, 1, 0, 1, true); // neben dem Pilz geht der Wald weiter
     RAUM[ST.an].malen(B);
     if (ST.nacht > 0.01) { B.toenen(R.mischeFarbe("#ffffff", "#5e5eae", ST.nacht)); if (RAUM[ST.an].nacht) RAUM[ST.an].nacht(B); }
@@ -124,9 +125,15 @@
    * ---------------------------------------------------------------- */
   const SCHLAF = 16; // so lange schläft man, in Sekunden
   RAUM.zimmer = {
+    treppe() { return !this.schlaeft && !this.kasten && !this.holt; },
     auf(opt) {
+      this.holt = null;
       this.m = { x: 900, y: 1040, zx: 900, zy: 1040, dir: 1, dirS: 1, gang: 0, tempo: 0 };
       this.besuch = null; this.kasten = false; this.schlaeft = 0; this.zieht = null; this.fuehren = opt.schlafen; this.abend = opt.abend; this.warNacht = opt.ausNacht; this.flug = null;
+      if (opt.holt) { // aus der Burg: die Magie wartet im Rösslipokal
+        this.holt = { t: 0, los: 0, da: 0, wt: 0, k: R.BOGEN.slice(0, 7).map((f, i) => ({ f: f[0], i, t: 0 })) }; Object.assign(this.m, { x: 720, y: 1050, zx: 860, zy: 1050 });
+        R.musik("wunder"); klang("funkeln"); R.sprich("pokal-holen"); return;
+      }
       if (opt.ausNacht) { ST.nacht = ST.nachtZiel = 0.6; R.sprich("bett-3"); } else if (opt.abend) { ST.nacht = ST.nachtZiel = 0.4; spaeter(0.6, () => R.sprich("bett-2")); } else if (opt.schlafen) { ST.nacht = ST.nachtZiel = 0.55; R.sprich("schlaf-5"); } else { this.leiste(); if (!st().merk.zimmer) { st().merk.zimmer = 1; R.sprich("zimmer-1"); } if (!st().merk.maskeAb && this.alle().some((q) => look(q.i).m.maske)) R.sprich("maske-1"); }
     },
     // Wer im Zimmer steht: zu zweit beide, damit jedes Kind an seine Maske kommt
@@ -169,6 +176,11 @@
         if (this.schlaeft > SCHLAF - 1.6 && !this.graut) { this.graut = 1; ST.nachtZiel = 0; klang("hahn"); R.musik("hof"); }
         if (this.schlaeft > SCHLAF) this.wachAuf();
       }
+      const h = this.holt;
+      if (h) {
+        h.t += dt; if (!h.los && !R.redet() && (h.wt += dt) > 9) { h.wt = 0; R.sprich("pokal-holen"); }
+        if (h.los) { h.los += dt; for (const k of h.k) { const v = k.t; k.t = klemm((h.los - 0.3 - k.i * 0.32) / 0.8, 0, 1); if (v < 1 && k.t === 1) { h.da += 1; klang("ton", { hoehe: h.da }); stoss(m.x, m.y - 190, [k.f, "#ffffff"], 20, 340); if (h.da === 7) { klang("verwandlung"); klang("juhu"); stoss(m.x, m.y - 190, [...GOLD, ...R.BOGEN.map((q) => q[0])], 90, 760); R.sprich("pokal-magie"); spaeter(4.2, () => { if (ST.an === "zimmer" && this.holt === h) R.stube("hofstaat", { magie: 1 }); }); } } } }
+      }
       if (this.flug && (this.flug.t += dt * 1.7) >= 1) { stoss(...this.flug.nach, GOLD, 14, 240); this.flug = null; }
     },
     malen(B) {
@@ -176,32 +188,40 @@
       // Schleifen und Pokal an der Wand
       const s = st().schleifen.slice(-6);
       s.forEach((r, i) => { const x = 662 + i * 57, y = 226 + (i % 2) * 14; const f = ["#ffcf3e", "#cfd6e6", "#e0935a", "#8fd0c0", "#c79bff"][min(4, r - 1)]; B.norm(); B.ton(R.mischeFarbe(f, "#000000", 0.12)); B.bild("~wimpel", x, y + 28, 42, 0.5, 0.5, 0.5); B.ton(f); B.bild("~bluete", x, y, 62, 0.5, 0.5, 1, i); R.zahl(B, r, x, y, 21, "#5a3b10"); });
-      if (st().pokal) { B.norm(); B.bild("pokal", 1136, 436, 118, 0.5, 1); }
+      if (this.holt) { const g = 250 + 8 * sin(ST.zeit * 4); schein(B, 1136, 320, 330, "#ffe28a", 0.7); schein(B, 1136, 300, 240, R.BOGEN[Math.floor(ST.zeit * 3) % 7][0], 0.4); B.norm(); B.bild("pokal", 1136, 436, this.holt.da < 7 ? g : 140, 0.5, 1, 1, this.holt.los ? 0 : sin(ST.zeit * 9) * 0.03); } else if (st().pokal) { B.norm(); B.bild("pokal", 1136, 436, 118, 0.5, 1); }
       B.norm(); B.bild("z-tablet", 1030, 505, 128, 0.5, 0.5, 1, sin(ST.zeit * 2) * 0.03);
       const fl = this.flug;
       for (const { i } of this.alle()) { const q = st().look[i].maske; if (!q || q.an || (fl && fl.i === i)) continue; const [x, y] = this.haken(i); B.norm(); B.ton("#5a2a2a", 0.28); B.bild("~scheibe", x + 7, y + 10, 108, 0.5, 0.5, 1, 0, 0.62); B.ton("#ffcf3e"); B.bild("~scheibe", x, y - 62, 18, 0.5, 0.5); B.norm(); R.maske(B, q, x, y, 116, sin(ST.zeit * 1.8 + i) * 0.05); }
       const figuren = z.map((q) => ({ y: DING[q.id].boden ? -2 : DING[q.id].wand ? -1 : q.y, m: () => { const d = DING[q.id]; const f = d.wand ? 1 : 0.84 + (q.y - 940) / 700; B.norm(); if (!d.wand && !d.boden) { B.ton("#3a2a50", 0.18); B.bild("~scheibe", q.x + 10, q.y, d.h * 0.95 * f, 0.5, 0.5, 1.1, 0, 0.28); B.norm(); } B.bild(q.id, q.x, q.y, d.h * f * (this.zieht && this.zieht.q === q ? 1.12 : 1), 0.5, d.boden || d.wand ? 0.5 : 0.95); if (q.id === "i-lichter") for (let i = 0; i < 5; i++) schein(B, q.x - 80 + i * 40, q.y + sin(i) * 14, 44, "#ffd98a", 0.35 + 0.3 * sin(ST.zeit * 3 + i * 1.7)); if (q.id.startsWith("i-kugel") && Math.random() < 0.08) P.wurf({ x: q.x + rnd(-40, 40), y: q.y - 90, vy: 40, form: "~scheibe", f: "#ffffff", s: 8, dauer: 1, licht: 0 }); } }));
       const m = this.m;
-      const zeig = (k, p, extra) => { B.norm(); B.ton("#3a2a50", 0.2); B.bild("~scheibe", p.x + 14, p.y, 190, 0.5, 0.5, 1.2, 0, 0.28); B.norm(); R.maedchen(B, k, p.x, p.y, 0, 0.56, { dir: p.dirS, gang: p.gang, tempo: p.tempo, zeit: ST.zeit + (extra || 0) }); };
+      const zeig = (k, p, extra) => { B.norm(); B.ton("#3a2a50", 0.2); B.bild("~scheibe", p.x + 14, p.y, 190, 0.5, 0.5, 1.2, 0, 0.28); B.norm(); if (this.holt) B.grau(0.9 * (1 - this.holt.da / 7)); R.maedchen(B, k, p.x, p.y, 0, 0.56, { dir: p.dirS, gang: p.gang, tempo: p.tempo, zeit: ST.zeit + (extra || 0) }); B.grau(0); };
       if (!this.schlaeft) for (const { i, p } of this.alle()) figuren.push({ y: p.y, m: () => zeig(fl && fl.i === i ? { ...look(i).m, maske: null } : look(i).m, p, i * 1.3) });
       if (this.besuch) figuren.push({ y: 1060, m: () => zeig(this.besuch, { x: 1190, y: 1060, dirS: -1, gang: 0, tempo: 0 }, 2) });
       figuren.sort((a, b) => a.y - b.y).forEach((f) => f.m());
       if (this.schlaeft) { B.norm(); R.kopfAllein(B, { ...look(ST.wer).m, krone: 0, schlaeft: 1, maske: null }, 356, 800, 0.27, -1.2); for (let i = 0; i < 3; i++) { const u = (ST.zeit * 0.4 + i / 3) % 1; R.zeichenZ(B, 330 + u * 90 + sin(u * 6) * 14, 650 - u * 160, 34 + u * 30, 1 - u); } }
+      if (this.holt) { // sieben Kugeln Magie: zuerst kreisen sie über dem Pokal, dann um das Kind
+        for (const k of this.holt.k) { const w = ST.zeit * 2 + k.i * 0.898, u = k.t * k.t * (3 - 2 * k.t), a = [1136 + cos(w) * 150, 210 + sin(w) * 56], b = [m.x + cos(w) * 130, m.y - 200 + sin(w) * 60], x = misch(a[0], b[0], u), y = misch(a[1], b[1], u) - sin(u * PI) * 120; schein(B, x, y, 84, k.f, 0.8); B.ton(k.f); B.bild("~scheibe", x, y, 44, 0.5, 0.5); B.ton("#ffffff", 0.9, 1); B.bild("~funke", x, y, 76, 0.5, 0.5, 1, ST.zeit * 4 + k.i); B.norm(); if (u > 0 && u < 1) P.wurf({ x, y, f: k.f, s: 22, dauer: 0.6 }); }
+        if (!this.holt.los && this.holt.t > 1.5) pfeil(B, 950, 300, 120);
+      }
       if (fl) { const u = fl.t * fl.t * (3 - 2 * fl.t); B.norm(); R.maske(B, fl.m, misch(fl.von[0], fl.nach[0], u), misch(fl.von[1], fl.nach[1], u) - sin(u * PI) * 130, 122, sin(u * PI * 2) * 0.3); B.norm(); }
       if ((this.fuehren || this.abend) && !this.schlaeft) pfeil(B, 380, 740, 120);
-      const ab = !st().merk.maskeAb && !this.schlaeft && !this.fuehren && !this.abend && !this.kasten && this.alle().find((q) => look(q.i).m.maske);
+      const ab = !this.holt && !st().merk.maskeAb && !this.schlaeft && !this.fuehren && !this.abend && !this.kasten && this.alle().find((q) => look(q.i).m.maske);
       if (ab) pfeil(B, ab.p.x, ab.p.y - 385, 100);
-      if (!ab && !st().merk.kasten && !this.fuehren && !this.abend && !this.kasten) pfeil(B, 1248, 470, 90);
+      if (!ab && !this.holt && !st().merk.kasten && !this.fuehren && !this.abend && !this.kasten) pfeil(B, 1248, 470, 90);
     },
     nacht(B) { schein(B, 802, 516, 300, "#7f8fff", 0.3); schein(B, 76, 500, 120, "#ffc877", 0.4); schein(B, 1500, 500, 120, "#ffc877", 0.4); if (this.schlaeft) this.traum(B); },
     ab(x, y) {
-      if (this.kasten || this.schlaeft) return;
+      if (this.kasten || this.schlaeft || this.holt) return;
       const l = [...st().zimmer].sort((a, b) => (DING[b.id].boden ? 0 : 1) - (DING[a.id].boden ? 0 : 1) || b.y - a.y);
       for (const q of l) { const d = DING[q.id]; const hy = d.wand || d.boden ? q.y : q.y - d.h * 0.45; const hw = d.boden ? 190 : d.h * 0.62; if (abs(x - q.x) < hw && abs(y - hy) < d.h * 0.6) { this.zieht = { q, dx: q.x - x, dy: q.y - y }; return; } }
     },
     zieh(x, y) { if (this.zieht) { const { q, dx, dy } = this.zieht; const d = DING[q.id]; q.x = klemm(x + dx, 110, 1490); q.y = d.wand ? klemm(y + dy, 150, 800) : klemm(y + dy, 960, 1090); } },
     tipp(x, y) {
       const z = this.zieht; this.zieht = null;
+      if (this.holt) { // zuerst der Pokal, alles andere kann warten
+        if (!this.holt.los && hypot(x - 1136, y - 290) < 290) { this.holt.los = 0.01; klang("schatz"); this.m.zx = 980; this.m.zy = 1040; stoss(1136, 250, GOLD, 40, 520); } else if (y > 900) { this.m.zx = klemm(x, 140, 1460); this.m.zy = klemm(y, 975, 1090); } else klang("ab");
+        return;
+      }
       if (this.schlaeft) { if (this.schlaeft > 5 && this.schlaeft < SCHLAF - 1.7) this.schlaeft = SCHLAF - 1.7; return; } // antippen weckt
       if (!this.flug) for (const q of this.alle()) { const k = st().look[q.i].maske; if (!k) continue; const [hx, hy] = this.haken(q.i); if (k.an ? abs(x - q.p.x) < 100 && y > q.p.y - 390 && y < q.p.y + 20 : hypot(x - hx, y - hy) < 82) { this.maskeUm(q); return; } }
       if (this.kasten) return;
