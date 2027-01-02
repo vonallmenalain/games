@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-02-10";
+export const FASSUNG = "2027-01-02-11";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -759,8 +759,8 @@ export const SPIELE = [
     baut: "die Kamera, das Brautpaar und die ganze Hochzeitsgesellschaft mit ihren Gesichtern",
   },
   {
-    seite: "hochwasser", spiel: "floodDam", page: "hochwasser", js: "hochwasser.js",
-    titel: "Hochwasser", buehne: { id: "hws-stage", klasse: "cm-stage hws-stage" },
+    seite: "hochwasser", spiel: "floodDam", page: "hochwasser", js: "hochwasser.js", kunst: ["hochwasser-bild.js"],
+    titel: "Hochwasser", buehne: { id: "hws-stage", klasse: "cm-stage hws-stage" }, gross: "bilder/hochwasser",
     text: "Hochwasser: Erst Dämme bauen, dann kommt die Flut, und du schaust zu, ob sie halten – leite das Wasser an den Häusern vorbei und auf die Mühlräder, denn in vollem Tempo zählt ein Rad fünffach. Erde hat es genug, nur die Zeit läuft, und jedes Tal ist anders. Steht das erste Haus unter Wasser, ist die Runde aus.",
     baut: "das Bergtal, das Dorf mit seinen Mühlen und das Wasser, das sich überall seinen Weg sucht",
   },
