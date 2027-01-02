@@ -30,6 +30,9 @@ const SPIEL_DATEIEN = __SPIELE__;
 const GROSSE_DATEIEN = __GROSSE__;
 const GROSS_NAME = "grosse-dateien";
 const grossOrdner = (pfad) => Object.values(GROSSE_DATEIEN).find((g) => pfad.startsWith(g.ordner));
+// Die Nummer, unter der Aufnahmen, Bilder und Filme gerade gelten (der Abdruck
+// ihres Ordners, seiten-bauen.mjs, MEDIEN).
+const MEDIEN = __MEDIEN__;
 let grossVoll = false; // kein Platz mehr auf dem Gerät: nicht immer wieder holen
 
 // So viele Dateien auf einmal. Bis Oktober 2026 holte der Service Worker
@@ -69,6 +72,33 @@ function noetig(seiten) {
   ];
 }
 
+/*
+ * Was sich nicht geändert hat, kommt aus dem Speicher der Fassung davor statt
+ * aus dem Netz: dieselbe Datei mit demselben Stempel (?v=, seiten-bauen.mjs).
+ * So ist eine neue Fassung nach wenigen Dateien da. Der Stempel ist der
+ * Abdruck des Inhalts, und er wird nachgerechnet: Holt eine alte Seite gleich
+ * nach einem Publish eine Datei, liegt unter ihrer alten Adresse schon der
+ * neue Inhalt – das darf nicht weiterwandern. Die Skripte von Firebase tragen
+ * ihre Nummer in der Adresse und lassen sich nicht nachrechnen (opaque).
+ */
+async function ausDerAlten(cache, datei) {
+  const stempel = /\?v=([0-9a-f]{10})$/.exec(datei)?.[1];
+  if (!stempel && !FIREBASE_SDK.includes(datei)) return false;
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(CACHE_PREFIX) || name === CACHE_NAME) continue;
+    const alt = await (await caches.open(name)).match(datei);
+    if (!alt) continue;
+    if (stempel) {
+      const abdruck = await crypto.subtle.digest("SHA-256", await alt.clone().arrayBuffer());
+      const ist = [...new Uint8Array(abdruck)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 10);
+      if (ist !== stempel) continue;
+    }
+    await cache.put(datei, alt);
+    return true;
+  }
+  return false;
+}
+
 // Jede Datei einzeln: Ein Aussetzer am Mobilnetz darf nicht die ganze
 // Installation umwerfen – sonst entstünde gar kein Cache. Was fehlt, holt
 // die nächste Seite nach (VORBEREITEN).
@@ -78,7 +108,7 @@ async function fuelle(cache, liste) {
     while (offen.length) {
       const datei = offen.shift();
       try {
-        if (await cache.match(datei)) continue;
+        if (await cache.match(datei) || await ausDerAlten(cache, datei)) continue;
         if (FIREBASE_SDK.includes(datei)) await addOpaque(cache, datei);
         else await cache.add(datei);
       } catch (fehler) { // später noch einmal
@@ -89,9 +119,26 @@ async function fuelle(cache, liste) {
   await Promise.all(arbeiter);
 }
 
+// Was an Bildern und Klängen schon einmal geholt wurde und noch gilt, kommt
+// mit in die neue Fassung: Sonst stünden nach jedem Publish die Karten der
+// Startseite kurz ohne Bild da, und ohne Netz wären die Klänge weg.
+async function medienMitnehmen(cache) {
+  for (const name of await caches.keys()) {
+    if (!name.startsWith(CACHE_PREFIX) || name === CACHE_NAME) continue;
+    const alt = await caches.open(name);
+    for (const request of await alt.keys()) {
+      const wo = new URL(request.url);
+      if (!Object.entries(MEDIEN).some(([ordner, stand]) => wo.pathname.startsWith(ordner) && wo.search === stand)) continue;
+      const da = await alt.match(request);
+      if (da) await cache.put(request, da);
+    }
+  }
+}
+
 async function precache() {
   const cache = await caches.open(CACHE_NAME);
   await fuelle(cache, reihenfolge());
+  await medienMitnehmen(cache).catch(() => {}); // kein Platz: dann holt sie die Seite
 }
 
 // Wie viel von dem, was die Seiten brauchen, schon da ist.
@@ -232,7 +279,7 @@ async function documentFirstFromCache(event) {
 // Dasselbe für die Downloads (die App mit dem Widget, downloads/): Nach
 // einem Update käme sonst noch die alte Datei.
 function nurVomServer(wo) {
-  return /^\/admin(?:\.html|(?:-spielrunde)?\.js)?\/?$/.test(wo.pathname) || wo.pathname.startsWith("/downloads/");
+  return /^\/admin(?:\.html|(?:-spielrunde|-version)?\.js)?\/?$/.test(wo.pathname) || wo.pathname.startsWith("/downloads/");
 }
 
 self.addEventListener("message", (event) => {
@@ -268,7 +315,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Die Fassung steht im Namen: Ändert sie sich, ändert sich der Schlüssel.
+  // Der Stempel steht in der Adresse: Ändert sich die Datei, ändert sich der
+  // Schlüssel.
   if (requestUrl.searchParams.has("v")) {
     event.respondWith(cacheFirst(event));
     return;

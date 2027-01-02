@@ -13,6 +13,7 @@
     "pruefen:zwei": "node scripts/check-zwei.mjs",
     "pruefen:einhorninsel": "node scripts/check-einhorninsel.mjs",
     "pruefen:himmelzweit": "node scripts/check-himmelzweit.mjs",
+    "pruefen:neu-laden": "node scripts/check-neu-laden.mjs",
     "pruefen:vier": "node scripts/check-vier.mjs",
     "pruefen:spielrunde": "node scripts/check-spielrunde.mjs",
     "pruefen:lesen": "node scripts/check-lesen.mjs",

@@ -3928,9 +3928,9 @@
   // Breite durch Höhe der beiden Formate.
   const FILMFORMATE = { quer: 1280 / 720, hoch: 540 / 960 };
 
-  // Die Fassung dieser Datei (mini-games.js?v=…): Sie hängt auch an Bildern
-  // und Filmen – wer sie neu aufnimmt, zählt die Fassung hoch.
-  const FASSUNG_HIER = (() => {
+  // Der Abdruck aller Bilder und Filme (seiten-bauen.mjs, MEDIEN) hängt an
+  // ihrer Adresse: Ist eines neu, holt der Browser sie neu, sonst nicht.
+  const FASSUNG_HIER = document.currentScript?.dataset?.medien || (() => {
     try { return new URL(document.currentScript?.src || "", window.location.href).searchParams.get("v") || ""; } catch { return ""; }
   })();
 
