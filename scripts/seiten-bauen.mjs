@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-02-10";
+export const FASSUNG = "2027-01-02-11";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -924,17 +924,19 @@ export const spielrundeSkripte = () => [...SDK, SDK_DATABASE, ...GEMEINSAM, "kid
   "spielrunde-werk.js", "spielrunde-tiefstapler.js", "spielrunde-zwoelferturm.js", "spielrunde-tisch.js", "spielrunde.js", "pwa.js"];
 // Ein Spiel zu zweit: das Fundament, die Realtime Database (für das Duell),
 // kids.js (Ton-Knopf, Konfetti, kein Zoom), das Vorlesen (vorlesen.js: ein
-// Lautsprecher neben den Texten), der gemeinsame Rahmen (zwei.js) und das
-// Spiel selbst. Keine Anmeldung: Wer spielt, sagt nur seinen Namen.
+// Lautsprecher neben den Texten), die Spielzeit für den Adminbereich
+// (spielzeit.js), der gemeinsame Rahmen (zwei.js) und das Spiel selbst. Keine Anmeldung: Wer spielt, sagt nur seinen Namen.
 // Ein Spiel zu viert (vier: true) bekommt dazu den Rahmen für vier Kinder an
 // zwei Tablets (vier-kern.js, vier-werk.js, vier.js).
 export const VIER = ["vier-kern.js", "vier-werk.js", "vier.js"];
-export const zweiSkripte = (spiel) => [...SDK, SDK_DATABASE, ...GEMEINSAM, "kids.js", "vorlesen.js", "zwei.js", ...(spiel.vier ? VIER : []), ...spiel.js, "pwa.js"];
+export const zweiSkripte = (spiel) => [...SDK, SDK_DATABASE, ...GEMEINSAM, "kids.js", "vorlesen.js", "spielzeit.js", "zwei.js", ...(spiel.vier ? VIER : []), ...spiel.js, "pwa.js"];
 // Die eigenen Stylesheets eines Spiels, nach styles.css.
 export const zweiStile = (spiel) => (spiel.vier ? ["vier.css", `${spiel.seite}.css`] : []);
-// Ein eigenes Spiel (EIGENE): ohne Bestenliste und ohne Netz – nur der
-// Vollbild-Knopf, kids.js (Ton, Konfetti, kein Zoom) und das Spiel selbst.
-export const eigeneSkripte = (spiel) => ["vollbild.js", "kids.js", ...spiel.js, "pwa.js"];
+// Ein eigenes Spiel (EIGENE): ohne Bestenliste, und es braucht kein Netz – nur
+// der Vollbild-Knopf, kids.js (Ton, Konfetti, kein Zoom) und das Spiel selbst.
+// Daneben zählt spielzeit.js, dass und wie lange es jemand spielt, für den
+// Adminbereich (data-spielzeit am <body>).
+export const eigeneSkripte = (spiel) => ["vollbild.js", "kids.js", "spielzeit.js", ...spiel.js, "pwa.js"];
 
 /*
  * Der Kopf jeder Seite. Dazu die Vorschau, wenn jemand den Link teilt: Titel,
@@ -1389,7 +1391,7 @@ export function eigeneSeite(spiel) {
 ${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT })}
     <meta name="robots" content="noindex, nofollow" />
   </head>
-  <body data-page="${spiel.seite}">
+  <body data-page="${spiel.seite}" data-spielzeit="${spiel.id || spiel.seite}">
     <main class="${spiel.klasse || "hmz"}" data-${spiel.seite} data-titel="${spiel.titel}"></main>
 
 ${skripte(eigeneSkripte(spiel))}

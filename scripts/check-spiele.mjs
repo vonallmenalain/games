@@ -19,6 +19,7 @@
  * Nötig:   Playwright. Der lokale Server wird selbst gestartet und beendet.
  */
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -660,6 +661,30 @@ const ATTRAPPE = `
       const uhr = setInterval(schau, 150);
       return () => clearInterval(uhr);
     },
+    // Die Spielzeit der Spiele ohne Bestenliste (spielzeit/<kennung>-<zufall>):
+    // «__spielzeit». Wer wann womit danach fragte, steht in __spielzeitGefragt.
+    spielzeitHoeren: (holeToken, abMs, beiStand) => {
+      let vorher;
+      const wer = window.__spielzeitGefragt = window.__spielzeitGefragt || [];
+      const schau = () => {
+        const roh = localStorage.getItem("__spielzeit") || "{}";
+        if (roh === vorher) return;
+        vorher = roh;
+        beiStand(Object.fromEntries(Object.entries(JSON.parse(roh)).filter(([, z]) => z.lebt >= abMs)));
+      };
+      let uhr = 0;
+      holeToken().then((token) => { wer.push({ art: "strom", token, abMs }); schau(); uhr = setInterval(schau, 150); });
+      return () => clearInterval(uhr);
+    },
+    spielzeitVon: async (holeToken, vonMs, bisMs) => {
+      window.__spielzeitGefragt.push({ art: "von", token: await holeToken(), vonMs, bisMs });
+      return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem("__spielzeit") || "{}")).filter(([, z]) => z.lebt >= vonMs && z.lebt <= bisMs));
+    },
+    spielzeitLoeschen: async (holeToken, kennungen) => {
+      window.__spielzeitGefragt.push({ art: "weg", token: await holeToken(), kennungen });
+      const rest = Object.entries(JSON.parse(localStorage.getItem("__spielzeit") || "{}")).filter(([, z]) => !kennungen.includes(z.kennung));
+      localStorage.setItem("__spielzeit", JSON.stringify(Object.fromEntries(rest)));
+    },
     // Wer zuschaut (zuschauer/<spieler>/<ich>): «__zuschauer/<spieler>».
     zuschauerMelden: async (spieler, ich, daten) => {
       const k = "__zuschauer/" + spieler;
@@ -784,7 +809,7 @@ async function wochenAdmin(anfang, mehr = {}) {
           return {
             getRedirectResult: async () => null,
             isSignInWithEmailLink: () => false,
-            onAuthStateChanged: (fn) => { fn({ email: "alain.sc2@gmail.com", emailVerified: true }); },
+            onAuthStateChanged: (fn) => { fn({ email: "alain.sc2@gmail.com", emailVerified: true, getIdToken: async () => "id-token-des-admins" }); },
             signOut: async () => {},
           };
         };
@@ -38526,7 +38551,7 @@ try {
       spieler: "leo:2 grosi:2 mia:3", hoch: "Grosi 20 Kacheln | Mia 60 Blöcke", neu: "Grosi Leo", meist: "towerStack:4 tileMemory:3", gefiltert: false, weg: false };
     await soll(VIERZEHN, "Ohne Filter steht in der Aktivität nicht, was in 14 Tagen war");
     const auswahl = await seite.$$eval(".adm-aktiv-quelle option", (o) => o.map((x) => `${x.value}=${x.textContent}`));
-    pruefe(JSON.stringify(auswahl) === JSON.stringify(["alle=Alles", "app=Nur App, ohne Turniere", "cup=Wochencup, alle Wochen", "turniere=Andere Turniere, alle", "live=Nur Multiplayer",
+    pruefe(JSON.stringify(auswahl) === JSON.stringify(["alle=Alles", "app=Nur App, ohne Turniere", "cup=Wochencup, alle Wochen", "turniere=Andere Turniere, alle", "live=Nur Multiplayer", "ohne=Ohne Bestenliste: eigene, zu zweit, zu viert",
       `t:${CUP51.id}=KW 51 · 14.12.–20.12. · läuft`, `t:${CUP50.id}=KW 50 · 7.12.–13.12.`, `t:${ADVENT}=Adventscup`]),
       `Im Filter der Aktivität stehen nicht die Wochen und Turniere, die begonnen haben: ${JSON.stringify(auswahl)}`);
 
@@ -38642,6 +38667,166 @@ try {
       pruefe(raus.length === 0, `Am Handy ragt die Aktivität mit «${wert}» hinaus: ${raus.join(", ")}`);
     }
     await kontext.close();
+  }
+
+  // --- 4j2b2. Die Spiele ohne Bestenliste in der Aktivität ------------------------------
+  // Die eigenen Spiele, die zu zweit und die zu viert schreiben keine Runde,
+  // aber einen Eintrag, den nur der Admin liest (spielzeit.js): Er sieht
+  // live, wer eines spielt, und danach, wie oft und wie lange – auch in einem
+  // Turnier ohne Live. Auf der Startseite und im Turnier fragt niemand danach.
+  {
+    const um = (mo, t, h = 0, mi = 0) => zuerichZeit(2026, mo, t, h, mi);
+    const NUN = um(12, 17, 20, 40);
+    const FERIEN = "ferien-test234567";
+    const [MIA, LEO] = ["mini_miamiamiamia", "mini_leoleoleoleo"];
+    const besuch = (kennung, name, spiel, art, minuten, lebt, mehr = {}) => ({ kennung, name, spiel, art, ms: minuten * MINUTE, lebt, fertig: true, ...mehr });
+    const runde = { id: `towerStack_${MIA}_1`, game: "towerStack", spieler: MIA, name: "Mia", nr: 1, punkte: 60, ms: MINUTE, zeitMs: um(12, 17, 9), quelle: "" };
+    const { kontext, seite } = await wochenAdmin({
+      turniere: [turnierVorlage(FERIEN, { name: "Ferienturnier", spiele: ["towerStack"], zweiSpieler: ["himmelszauber", "schach"], startMs: um(12, 16, 8), endeMs: um(12, 20, 22), sichtbar: "link", ohneLive: true })],
+      eintraege: [],
+    }, { timezoneId: "Europe/Zurich" });
+    await seite.clock.setFixedTime(new Date(NUN));
+    await seite.addInitScript((d) => {
+      if (localStorage.getItem("__mini_attrappe")) return;
+      localStorage.setItem("__mini_attrappe", JSON.stringify([[d.eintrag.id, d.eintrag]]));
+      localStorage.setItem("__mini_runden_attrappe", JSON.stringify([[d.runde.id, d.runde]]));
+      localStorage.setItem("__spielzeit", JSON.stringify(d.besuche));
+    }, {
+      runde,
+      // Mia hiess früher Mimi: Es gilt, wie sie heute in der Bestenliste steht.
+      eintrag: { id: `towerStack_${MIA}`, game: "towerStack", spieler: MIA, name: "Mia", punkte: 60, versuche: 1, spielMs: MINUTE, erstesMs: um(10, 1, 9), updatedAtMs: um(12, 17, 9) },
+      besuche: {
+        [`${LEO}-aaaaaaaaaaa1`]: besuch(LEO, "Leo", "himmelszauber", "allein", 12, NUN - 5000, { turnier: FERIEN, fertig: false }),
+        [`${MIA}-aaaaaaaaaaa2`]: besuch(MIA, "Mimi", "schach", "duell", 8, um(12, 17, 19), { mit: "Leo", turnier: FERIEN }),
+        [`${LEO}-aaaaaaaaaaa3`]: besuch(LEO, "Leo", "schach", "duell", 8, um(12, 17, 19), { mit: "Mimi", turnier: FERIEN }),
+        [`${LEO}-aaaaaaaaaaa4`]: besuch(LEO, "Leo", "viererreihe", "computer", 3, um(12, 16, 18)),
+        [`${LEO}-aaaaaaaaaaa5`]: besuch(LEO, "Leo", "einhornsalon", "duell", 20, um(11, 10, 18), { mit: "Mia" }),
+        [`${LEO}-aaaaaaaaaaa6`]: besuch(LEO, "Leo", "gibtsnicht", "allein", 99, um(12, 17, 18)),
+      },
+    });
+    await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await bereichAuf(seite, "aktivitaet");
+    await seite.waitForSelector('.adm-aktiv .adm-spieler[data-wer="leo"]', { timeout: 8000 }).catch(() => {});
+    const text = (wo) => seite.locator(wo).first().textContent().catch(() => "").then((t) => (t || "").replace(/\s+/g, " ").trim());
+    const zahlen = () => seite.$$eval(".adm-aktiv-gruppe .adm-aktiv-zahl strong", (z) => z.map((x) => x.textContent).join(" | "));
+    const live = () => seite.$$eval(".adm-live:not([hidden]) .adm-live-feld", (f) => f.map((x) => ["name", "spiel", "stand", "wo"].map((k) => x.querySelector(`.adm-live-${k}`).textContent).join(" | ")).join(" // "));
+    const karte = (wer) => seite.evaluate((w) => {
+      const k = document.querySelector(`.adm-aktiv .adm-spieler[data-wer="${w}"]`);
+      const t = (e) => e.textContent.replace(/\s+/g, " ").trim();
+      return k && {
+        spiele: [...k.querySelectorAll(".adm-spieler-spiel")].map((b) => ["spielname", "mal", "best"].map((x) => t(b.querySelector(`.adm-spieler-${x}`))).join(" ")).sort().join(" | "),
+        runden: [...k.querySelectorAll(".adm-runde")].map((r) => [t(r.querySelector(".adm-runde-spiel")), t(r.querySelector(".adm-runde-punkte"))].join(": ")).join(" | "),
+        auswertung: [...k.querySelectorAll("button")].some((b) => t(b) === "Auswertung"),
+      };
+    }, wer);
+    const HIMMEL = await seite.evaluate(() => window.LernappMini.EIGENE_SPIELE.find((s) => s.id === "himmelszauber").titel);
+    await seite.waitForFunction(() => document.querySelector(".adm-live-feld .adm-live-wo")?.textContent === "Ferienturnier", null, { timeout: 6000 }).catch(() => {});
+    pruefe(await live() === `Leo | ${HIMMEL} | 12 min | Ferienturnier`, `Wer ein eigenes Spiel spielt, steht im Adminbereich nicht live da: «${await live()}»`);
+    pruefe(await text(".adm-aktiv-lage") === `Leo spielt ${HIMMEL}`, `Im Kopf der Aktivität steht nicht, wer ein eigenes Spiel spielt: «${await text(".adm-aktiv-lage")}»`);
+    pruefe(await zahlen() === "2 | 5 | 32min", `Die Spiele ohne Bestenliste zählen in den 14 Tagen nicht mit: ${await zahlen()}`);
+    for (const wer of ["leo", "mia"]) {
+      const knopf = seite.locator(`.adm-aktiv .adm-spieler[data-wer="${wer}"] .adm-spieler-auf`);
+      if (!await knopf.isVisible().catch(() => false)) await seite.locator(`.adm-aktiv .adm-spieler[data-wer="${wer}"] .adm-spieler-kopf`).click();
+      if (await knopf.getAttribute("aria-expanded") !== "true") await knopf.click();
+    }
+    const leo = await karte("leo");
+    pruefe(leo?.spiele === `${HIMMEL} 1× 12 min | Schach 1× 8 min | Viererreihe 1× 3 min`, `Bei Leo steht nicht, wie oft und wie lange er was gespielt hat: ${JSON.stringify(leo)}`);
+    pruefe(leo?.runden === `${HIMMEL}Turnier · Ferienturnier: allein | SchachTurnier · Ferienturnier: mit Mimi | Viererreihe: Computer`, `Leos Runden ohne Bestenliste stimmen nicht: ${leo?.runden}`);
+    const mia = await karte("mia");
+    pruefe(/^SchachTurnier · Ferienturnier: mit Leo \| Turmbau(Rekord)?: 60 /.test(mia?.runden || ""), `Mia steht nicht unter ihrem heutigen Namen mit beidem da: ${JSON.stringify(mia)}`);
+    pruefe(mia?.auswertung === true && leo?.auswertung === false, `Den Knopf «Auswertung» hat nicht genau, wer in einer Bestenliste steht: Mia ${mia?.auswertung}, Leo ${leo?.auswertung}`);
+    const rekorde = await text(".adm-aktiv-hoch");
+    pruefe(/Mia/.test(rekorde) && !/Leo|Schach/.test(rekorde) && !rekorde.includes(HIMMEL), `Ein Spiel ohne Bestenliste steht bei den Rekorden: «${rekorde}»`);
+    pruefe(!/Leo/.test(await text(".adm-aktiv-neu")), "Leo gilt als neu, obwohl das hier niemand weiss.");
+    // Der Filter: nur diese, oder nur das Turnier – beides mit «Live».
+    await seite.locator(".adm-aktiv-quelle").selectOption("ohne");
+    pruefe(await zahlen() === "2 | 4 | 31min" && /^Leo \|/.test(await live()), `Der Filter «Ohne Bestenliste» stimmt nicht: ${await zahlen()} / ${await live()}`);
+    await seite.locator(".adm-aktiv-quelle").selectOption(`t:${FERIEN}`);
+    await seite.waitForFunction(() => !document.querySelector(".adm-tage-laedt") && /Ferienturnier/.test(document.querySelector(".adm-aktiv-gruppe .adm-aktiv-ueber")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    pruefe(await zahlen() === "2 | 3 | 28min" && /^Leo \|/.test(await live()), `Im Filter des Turniers fehlen die Spiele ohne Bestenliste: ${await zahlen()} / ${await live()}`);
+    await seite.locator(".adm-aktiv-quelle").selectOption("alle");
+    // Er spielt weiter und hört dann auf: erst «Pause», nach einer Minute weg.
+    const stelle = (mehr) => seite.evaluate(([id, m]) => { const a = JSON.parse(localStorage.getItem("__spielzeit")); a[id] = { ...a[id], ...m }; localStorage.setItem("__spielzeit", JSON.stringify(a)); }, [`${LEO}-aaaaaaaaaaa1`, mehr]);
+    const standWird = (wort) => seite.waitForFunction((w) => (document.querySelector(".adm-live:not([hidden]) .adm-live-stand")?.textContent || "") === w, wort, { timeout: 6000 }).catch(() => {});
+    await stelle({ ms: 13 * MINUTE, lebt: NUN });
+    await standWird("13 min");
+    pruefe(/\| 13 min \|/.test(await live()), `Die Dauer läuft live nicht mit: «${await live()}»`);
+    await stelle({ fertig: true, lebt: NUN + 1 });
+    await standWird("Pause");
+    pruefe(/\| Pause \|/.test(await live()), `Wer aufhört, steht nicht mit «Pause» da: «${await live()}»`);
+    await seite.clock.setFixedTime(new Date(NUN + 62 * 1000));
+    await standWird("");
+    pruefe(await live() === "", `Eine Minute danach steht er noch live da: «${await live()}»`);
+    // Ohne ein Ende (Akku leer, kein Netz) nach 50 Sekunden ebenso.
+    await stelle({ fertig: false, lebt: NUN + 60 * 1000 });
+    await standWird("13 min");
+    await seite.clock.setFixedTime(new Date(NUN + 115 * 1000));
+    await standWird("");
+    pruefe(await live() === "", `Wer sich nicht mehr meldet, steht weiter live da: «${await live()}»`);
+    await seite.clock.setFixedTime(new Date(NUN));
+    // Wochen: Was davor liegt, liest er einmal nach.
+    await seite.locator('.adm-tage-arten [data-art="wochen"]').click();
+    await seite.waitForFunction(() => !document.querySelector(".adm-tage-laedt") && /12 Wochen/.test(document.querySelector(".adm-aktiv-gruppe .adm-aktiv-ueber")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    pruefe((await zahlen()).startsWith("2 | 6 |"), `In den Wochen fehlt, was vor den 14 Tagen gespielt wurde: ${await zahlen()}`);
+    const gefragt = await seite.evaluate(() => window.__spielzeitGefragt);
+    pruefe(gefragt.length === 2 && gefragt[0].art === "strom" && gefragt[0].abMs === um(12, 4) && gefragt[1].art === "von" && gefragt[1].bisMs === um(12, 4) - 1 && gefragt.every((g) => g.token === "id-token-des-admins"),
+      `Die Spielzeit wird nicht einmal als Strom und einmal für das Fehlende gelesen, mit dem Token des Admins: ${JSON.stringify(gefragt)}`);
+    // Wird Mia ganz gelöscht, geht auch das – und nur das Ihre.
+    let frage = "";
+    seite.once("dialog", (d) => { frage = d.message(); d.accept(); });
+    await seite.locator('.adm-aktiv .adm-spieler[data-wer="mia"] button', { hasText: "Auswertung" }).click();
+    await seite.locator(".adm-dash button", { hasText: "Löschen…" }).click({ timeout: 4000 }).catch(() => {});
+    await seite.waitForFunction(() => /Alles löschen/.test(document.querySelector(".adm-weg-wahl .adm-weg-los")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    await seite.locator(".adm-weg-wahl .adm-weg-los").click({ timeout: 4000 }).catch(() => {});
+    const wessen = () => seite.evaluate(() => [...new Set(Object.values(JSON.parse(localStorage.getItem("__spielzeit"))).map((z) => z.kennung))].join(" "));
+    for (let i = 0; i < 20 && (await wessen()).includes(MIA); i += 1) await seite.waitForTimeout(150);
+    pruefe(/ohne Bestenliste/.test(frage) && await wessen() === LEO, `Wird jemand ganz gelöscht, bleiben seine Zeiten ohne Bestenliste (oder die anderer gehen mit): ${await wessen()} / ${JSON.stringify(frage)}`);
+    // Auf der Startseite und im Turnier steht nichts davon.
+    for (const wo of ["/", `/turnier?t=${FERIEN}`, "/turnier?woche=1"]) {
+      await seite.goto(`${BASIS}${wo}`, { waitUntil: "load" });
+      await seite.waitForTimeout(600);
+      pruefe(await seite.evaluate(() => window.__spielzeitGefragt === undefined && !/Leo/.test(document.body.innerText)), `Auf «${wo}» steht oder liest jemand, wer ein Spiel ohne Bestenliste spielt.`);
+    }
+    await kontext.close();
+
+    // Und die Spiele selbst schreiben es: ein eigenes einen Besuch, eines zu
+    // zweit eine Partie. Die Datenbank ist hier nachgemacht.
+    // Ein echter kleiner Server: Was beim Verlassen der Seite noch hinausgeht,
+    // sieht eine Umleitung im Browser nicht.
+    const neu = await neueSeite();
+    const post = [];
+    const datenbank = createServer((frage, antwort) => {
+      let koerper = "";
+      frage.on("data", (stueck) => { koerper += stueck; });
+      frage.on("end", () => {
+        if (frage.method === "PATCH") post.push({ id: frage.url.split("?")[0], ...JSON.parse(koerper) });
+        antwort.writeHead(200, { "access-control-allow-origin": "*", "access-control-allow-methods": "PATCH", "access-control-allow-headers": "*" });
+        antwort.end();
+      });
+    });
+    await new Promise((fertig) => datenbank.listen(0, "127.0.0.1", fertig));
+    await neu.seite.addInitScript(([id, port]) => {
+      if (location.protocol !== "http:") return;
+      window.__spielzeitTest = { datenbank: `http://127.0.0.1:${port}` };
+      localStorage.setItem("mini.name", "Mia");
+      localStorage.setItem("mini.id", id);
+    }, [MIA, datenbank.address().port]);
+    const wartePost = async (wie) => { for (let i = 0; i < 60 && !post.some(wie); i += 1) await neu.seite.waitForTimeout(200); return post.find(wie); };
+    for (const spiel of ["himmelszauber", "reitplatzferien"]) {
+      await neu.seite.goto(`${BASIS}/${spiel}?turnier=${FERIEN}`, { waitUntil: "load" });
+      const da = await wartePost((p) => p.spiel === spiel);
+      pruefe(da && da.id === `/spielzeit/${da.id.slice(11, -5)}.json` && da.id.startsWith(`/spielzeit/${MIA}-`) && da.name === "Mia" && da.art === "allein" && da.turnier === FERIEN && da.fertig === false && da.ms >= 5000 && da.ms < 15000 && da.kennung === MIA,
+        `«${spiel}» meldet den Besuch nicht: ${JSON.stringify(da)}`);
+      await neu.seite.goto("about:blank");
+      pruefe(await wartePost((p) => p.spiel === spiel && p.fertig && p.id === da?.id), `«${spiel}» meldet nicht, dass der Besuch zu Ende ist.`);
+    }
+    // Aus dem Adminbereich ausprobiert, zählt es nicht.
+    const vorher = post.length;
+    await neu.seite.goto(`${BASIS}/himmelszauber?von=admin`, { waitUntil: "load" });
+    await neu.seite.waitForTimeout(8500);
+    pruefe(post.length === vorher, `Ausprobiert aus dem Adminbereich, wird trotzdem gezählt: ${JSON.stringify(post.slice(vorher))}`);
+    await neu.kontext.close();
+    await new Promise((fertig) => datenbank.close(fertig));
   }
 
   // --- 4j2c. Die Spieler sortieren, und der Effizienz-Quotient -----------------------

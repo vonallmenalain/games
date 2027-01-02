@@ -412,6 +412,24 @@
         "$anderes": { ".validate": false }
       }
     },
+    "spielzeit": {
+      ".read": "auth != null && auth.token.email_verified == true && (auth.token.email == 'alain.sc2@gmail.com' || auth.token.email == 'Alain.sc2@gmail.com')",
+      ".indexOn": ["lebt", "kennung"],
+      "$id": {
+        ".write": "($id.matches(/^mini_[A-Za-z0-9_-]{8,48}-[a-z0-9]{12}$/) && newData.exists()) || (auth != null && auth.token.email_verified == true && (auth.token.email == 'alain.sc2@gmail.com' || auth.token.email == 'Alain.sc2@gmail.com'))",
+        ".validate": "newData.hasChildren(['kennung', 'name', 'spiel', 'art', 'ms', 'lebt', 'fertig']) && $id.beginsWith(newData.child('kennung').val() + '-')",
+        "kennung": { ".validate": "newData.isString() && newData.val().matches(/^mini_[A-Za-z0-9_-]{8,48}$/)" },
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+        "spiel": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{3,20}$/)" },
+        "art": { ".validate": "newData.isString() && newData.val().matches(/^(allein|computer|duell)$/)" },
+        "mit": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+        "turnier": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{6,48}$/)" },
+        "ms": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 43200000" },
+        "lebt": { ".validate": "newData.val() == now" },
+        "fertig": { ".validate": "newData.isBoolean()" },
+        "$anderes": { ".validate": false }
+      }
+    },
     "zuschauer": {
       "$spieler": {
         ".read": "$spieler.matches(/^mini_[A-Za-z0-9_-]{8,48}$/)",

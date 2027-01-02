@@ -8623,6 +8623,9 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-runde-spielname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .adm-runde .adm-marke { padding: 1px 7px; font-size: 0.66rem; white-space: nowrap; }
 .adm-runde-punkte { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Ein Spiel ohne Bestenliste, dessen Kachel gezeichnet ist: sein Buchstabe. */
+.ist-ohne-bild { display: grid; place-items: center; font-size: 0.66rem; font-weight: 800; color: var(--ar-leise); }
+.adm-runde-punkte.ist-ohne { font-weight: 600; color: var(--ar-leise); overflow: hidden; text-overflow: ellipsis; max-width: 12em; }
 .adm-runden-rest { padding: 0 6px 4px; }
 .adm-runde-dauer { color: var(--ar-leise); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -8914,7 +8917,9 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   .adm-spieler-summe { flex-direction: column; align-items: flex-end; gap: 3px; }
   /* Die Dauer bleibt auch hier stehen – genau sie interessiert. Platz macht der Name. */
   .adm-runde { grid-template-columns: 4em minmax(0, 1fr) auto auto; gap: 7px; padding: 3px 4px; font-size: 0.76rem; }
-  .adm-runde .adm-marke { padding: 1px 5px; font-size: 0.6rem; }
+  .adm-runde .adm-marke { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 1px 5px; font-size: 0.6rem; }
+  /* Eine lange Marke (das Turnier) kommt unter den Namen des Spiels. */
+  .adm-runde-spiel { flex-wrap: wrap; gap: 1px 6px; }
 }
 
 /* Der Filter: Tier als Schalterreihe, daneben welche Spiele. */
