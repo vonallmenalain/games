@@ -60,6 +60,8 @@
     const BAU = 0, FLUT = 1, EBBE = 2, WECHSEL = 3;
     const K = {
       TAKT_MS, EIN, B, L, RI, MO, MU, TEIL: 4, BAU, FLUT, EBBE, WECHSEL,
+      // Zuerst schauen: So lange steht die Uhr in jedem Tal höchstens still. Die erste Erde setzt sie sofort in Gang
+      PLAN_S: 10,
       // Sekunden zum Bauen, je Tal: in den ersten drei reichlich, dann knapper
       BAU_S: [20, 20, 20, 15, 15, 15, 12, 12, 12, 10], FLUT_S: 10, STURZ_S: 2.6, EBBE_S: 1.7, WECHSEL_S: 1.3,
       // Wasser: Gefälle je Zeile, Schub, Reibung, höchstes Tempo (Zellen je Teilschritt), Versickern; der Bach bei gutem Wetter
@@ -208,7 +210,7 @@
     }
     // Ein Tal einrichten, mit ruhigem Bach. Bis er fliesst, wie er soll, rechnet einlaufen noch ein wenig.
     function tal(S, k) {
-      Object.assign(S, { k, t: 0, cam: k * L, y0: k * L - MO, y1: k * L - MO + N, dinge: [], quellen: [], kuehe: [], staemme: [], naechster: 0, wege: [], hc: 0, gab: 0, druck: 0, dreht: 0, talPunkte: 0, zu: 0 });
+      Object.assign(S, { k, t: 0, plan: K.PLAN_S, cam: k * L, y0: k * L - MO, y1: k * L - MO + N, dinge: [], quellen: [], kuehe: [], staemme: [], naechster: 0, wege: [], hc: 0, gab: 0, druck: 0, dreht: 0, talPunkte: 0, zu: 0 });
       dingeAnlegen(S, k); dingeAnlegen(S, k + 1);
       for (let y = S.y0; y < S.y1; y += 1) { zeileAnlegen(S, y); const A = abschnitt(S.W, Math.floor(y / L)), m = Math.round(bachX(A, y + 0.5) - 0.5), o = (y & RM) * B; for (let x = m - 4; x <= m + 4; x += 1) { const w = -0.45 - S.b[o + x]; if (w > 0) { S.d[o + x] = w; S.v[o + x] = 0.16; S.nz[y & RM] = 1; } } }
     }
@@ -342,9 +344,9 @@
       } else if (S.hc) { S.hc = S.gab = S.druck = S.garten = 0; if (S.wege.length && S.geschuettet - S.wege[S.wege.length - 1].da < 0.01) S.wege.pop(); }
       if ((c & 2) && !S.zurueck && !S.hc && zuruecknehmen(S)) S.ereignis.push({ art: "zurueck" }); S.zurueck = c & 2;
     }
-    // Ein Schritt. Ist das Bit 4 in H.c gesetzt, kommt die Flut.
+    // Ein Schritt. Ist das Bit 4 in H.c gesetzt, kommt die Flut. S.plan: so lange steht die Uhr noch still.
     function schritt(S, H) {
-      if (S.aus) return; S.tick += 1; S.t += DT; const c = S.phase === BAU ? H.c : 0; handTakt(S, H, c);
+      if (S.aus) return; S.tick += 1; const c = S.phase === BAU ? H.c : 0; handTakt(S, H, c); if (S.phase === BAU && S.plan > 0) S.plan = S.gab > 0 ? 0 : S.plan - DT; else S.t += DT;
       if (S.phase === BAU && ((c & 4) || S.t >= bauzeit(S.k))) { S.phase = FLUT; S.t = 0; S.hc = S.gab = S.druck = S.garten = 0; S.wege = []; S.ereignis.push({ art: "flut", k: S.k }); }
       else if (S.phase === FLUT && S.t >= K.FLUT_S) { S.phase = EBBE; S.t = 0; S.ereignis.push({ art: "ebbe", punkte: S.talPunkte }); }
       else if (S.phase === EBBE && S.t >= K.EBBE_S) { tal(S, S.k + 1); S.phase = WECHSEL; S.ereignis.push({ art: "tal", k: S.k }); }
@@ -452,7 +454,7 @@
   };
   // Der Lauf, der im Bild ist
   const lauf = () => (state.demo ? state.demo.S : state.S);
-  let shell = null, feld = null, canvas = null, g = null, promptEl = null;
+  let shell = null, feld = null, canvas = null, g = null, promptEl = null, bild = null;
   let frame = null, last = 0, stepTimer = null, gegner = null, aufnahme = null, zuschauer = null;
   const clearStep = () => { if (stepTimer) { window.clearTimeout(stepTimer); stepTimer = null; } };
   const stopLoop = () => { if (frame) { window.cancelAnimationFrame(frame); frame = null; } };
@@ -470,14 +472,16 @@
   const luft = {};
   function kulissenAn() {
     kulissenAus(); const k = (id) => { const s = klang()?.kulisse?.(id, { laut: 0 }) || null; if (s) kulissen.push(s); return s; };
-    luft.bach = k("hochwasser.bach"); luft.regen = k("hochwasser.regen"); luft.erde = k("hochwasser.erde"); luft.grollen = k("hochwasser.grollen"); luft.gab = 0;
+    luft.bach = k("hochwasser.bach"); luft.regen = k("hochwasser.regen"); luft.erde = k("hochwasser.erde"); luft.grollen = k("hochwasser.grollen"); luft.lauf = k("hochwasser.lauf"); luft.gab = 0; luft.rad = 0;
   }
   function kulissenAus() { for (const k of kulissen) k?.stop?.(); kulissen = []; }
-  // Der Bach schwillt hörbar an; die Erde prasselt, solange der Finger schüttet; kommt die Flut, grollt es vom Berg.
+  // Der Bach schwillt hörbar an; die Erde prasselt, solange der Finger schüttet; kommt die Flut, grollt es vom Berg. Das schnellste
+  // Rad hört man laufen, je schneller, desto höher und lauter.
   function kulissenTakt(S) {
     if (!kulissen.length || !S) return; const q = clamp((kern.menge(S) - 25) / 110, 0, 1), still = state.endet ? 0.4 : 1, sw = S.phase === K.FLUT && S.t < 4 ? 1 : 0;
     luft.gab += ((S.hc && !S.aus ? clamp(Math.max(S.gab / 2.2, S.garten ? 0 : S.druck * 0.3), 0, 1) : 0) - luft.gab) * 0.3; luft.bach?.setze?.(0.15 + q * 0.85); luft.bach?.laut?.((0.22 + q * 0.3) * still); luft.regen?.laut?.(bildwert.regen * 0.3 * still);
     luft.erde?.setze?.(0.3 + luft.gab * 0.5); luft.erde?.laut?.(luft.gab * 0.55); luft.grollen?.laut?.(sw * 0.35 * still);
+    let rad = 0; for (const D of S.dinge) if (D.art === "rad" && D.k === S.k && D.gang) rad = Math.max(rad, D.lauf); luft.rad += ((S.aus ? 0 : rad) - luft.rad) * 0.08; luft.lauf?.setze?.(luft.rad); luft.lauf?.laut?.(Math.min(0.6, luft.rad * 0.62) * still);
   }
   const zittern = (m) => { if (state.phase === "spiel" && !state.stumm) kids()?.vibrate?.(m); };
 
@@ -490,9 +494,22 @@
   const view = { cssW: 0, cssH: 0, dpr: 1, s: 8, qx: 0, lx: 0, oben: 56, quer: false, vor: 0, nach: L, rand: 1, cam: 0 };
   function buildPlatz() {
     const platz = shell.el("div", "hws-platz"); feld = shell.el("div", "hws-feld");
-    if (!canvas) { canvas = document.createElement("canvas"); canvas.className = "hws-canvas"; g = canvas.getContext("2d", { alpha: false }); }
-    feld.append(canvas, buildSteuer()); platz.append(feld); return platz;
+    if (!canvas) {
+      // Das Tal malt die Grafikkarte (hochwasser-bild.js), darüber liegt diese Leinwand mit Schrift, Pfeilen und Ringen. Ohne WebGL 2,
+      // ohne Grafikkarte, ohne die Bilder oder mit ?ohnegl malt sie wie früher alles selbst; ?gl malt immer neu (für die Prüfung).
+      if (!/[?&]ohnegl\b/.test(window.location.search)) bild = window.HochwasserBild?.({ kern, view, state, bildwert, front, TEILE, zuDing, zuKuh, zuBild, ruhig, nebel, zierWuerfeln, alte: () => alte, ordner: ORT, stand: STAND, immer: /[?&]gl\b/.test(window.location.search), zuLangsam: ohneBild }) || null;
+      canvas = document.createElement("canvas"); canvas.className = "hws-canvas"; g = canvas.getContext("2d", { alpha: Boolean(bild) });
+    }
+    if (bild) feld.append(bild.canvas); feld.append(canvas, buildSteuer()); platz.append(feld); return platz;
   }
+  // Die Bilder zum Spiel; wer eines ändert, erhöht den STAND. Bis sie da sind, zeigt ein Balken, wie weit es ist.
+  const ORT = "bilder/hochwasser", STAND = "?v=1";
+  let ladeEl = null, ladeAnteil = 0;
+  function ladeStand(k) { ladeAnteil = k; ladeEl?.firstChild.style.setProperty("--k", String(Math.round(k * 100) / 100)); }
+  function ladeZeigen() { if (!bild || bild.bereit) return; ladeEl = shell.el("div", "hws-laden"); ladeEl.append(shell.el("div", "hws-balken")); feld.append(ladeEl); promptEl.hidden = true; ladeStand(ladeAnteil); }
+  function ladeFertig() { ladeEl?.remove(); ladeEl = null; if (promptEl) promptEl.hidden = false; }
+  function ohneBild() { if (!bild) return; bild.canvas.remove(); bild = null; view.cssW = 0; messen(); }
+  function bildLaden() { bild?.laden(ladeStand).catch((fehler) => { console.warn("Hochwasser: ohne die neuen Bilder", fehler); ohneBild(); }).then(ladeFertig); }
   // Der Timer ist der Knopf: Er sagt, wann die Flut von selbst kommt, und wer vorher bereit ist, tippt darauf. Daneben: den
   // letzten Strich zurücknehmen.
   const WORT_BAU = "Ich\u00a0bin bereit", WORT_FLUT = "Flut";
@@ -517,7 +534,7 @@
     view.cssW = cssW; view.cssH = cssH; view.dpr = dpr;
     canvas.width = Math.round(cssW * dpr); canvas.height = Math.round(cssH * dpr);
     const leiste = host.querySelector(".cm-bar"); view.oben = leiste ? Math.max(0, leiste.getBoundingClientRect().bottom - feld.getBoundingClientRect().top) : 56;
-    planen(); vormalen();
+    planen(); bild?.messen(); vormalen();
   }
   // Der Ausschnitt der Welt: überall das ganze Talstück, hoch oder quer, je nachdem, was grösser wird.
   function planen() {
@@ -818,7 +835,7 @@
     schein = leinwand(128, 128); let q = schein.getContext("2d"), v = q.createRadialGradient(64, 64, 2, 64, 64, 64); v.addColorStop(0, "rgba(255,214,130,.95)"); v.addColorStop(0.25, "rgba(255,186,90,.45)"); v.addColorStop(1, "rgba(255,160,60,0)"); q.fillStyle = v; q.fillRect(0, 0, 128, 128);
     wolke = leinwand(360, 180); q = wolke.getContext("2d"); const z = kern.wuerfel(4); for (let i = 0; i < 46; i += 1) { const x = 50 + z() * 260, y = 60 + z() * 60 + Math.abs(x - 180) * 0.12, r = 22 + z() * 34; v = q.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, "rgba(240,244,250,.34)"); v.addColorStop(1, "rgba(240,244,250,0)"); q.fillStyle = v; q.fillRect(x - r, y - r, 2 * r, 2 * r); }
   }
-  function vormalen() { stuecke.clear(); vorrat = []; stueckWelt = null; zierListen.clear(); baeume.clear(); nassAnlegen(); dingeMalen(); lichtMalen(); }
+  function vormalen() { stuecke.clear(); vorrat = []; stueckWelt = null; zierListen.clear(); baeume.clear(); if (!bild) { nassAnlegen(); dingeMalen(); } lichtMalen(); }
 
   // ---------------------------------------------------------------------------
   // Teilchen und Zahlen (nur fürs Bild). Lage und Tempo in Zellen auf dem Schirm, damit es überall nach unten fällt.
@@ -880,7 +897,9 @@
     const wackel = state.ruck > 0 ? state.ruck * state.ruck * 7 : 0, wx = Math.sin(state.zeit * 71) * wackel * view.dpr, wy = Math.cos(state.zeit * 57) * wackel * view.dpr, z = bildwert.zoom;
     let zx = 0, zy = 0; if (z > 1 && S.opfer) { const [hx, hy] = zuBild(S.opfer.hx + 0.5, S.opfer.hy + 0.5), mx = view.cssW / 2, my = (view.cssH + view.oben) / 2, t = (z - 1) / 0.45, w = view.cssW, h = view.cssH; zx = clamp(lerp(hx, mx, t) - hx * z, w - w * z, 0); zy = clamp(lerp(hy, my, t) - hy * z, h - h * z, 0); }
     const basis = (m) => g.setTransform(z * m, 0, 0, z * m, zx * view.dpr + wx, zy * view.dpr + wy);
-    g.imageSmoothingEnabled = true; basis(1); maleBoden(S); basis(view.dpr); maleWelt(S, f); maleTeile(); malePlan(S); maleWetter(S); g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); maleRand(S); basis(view.dpr); maleGang(S); maleZahlen(); g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); maleVorn(S);
+    g.imageSmoothingEnabled = true;
+    if (bild) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, canvas.width, canvas.height); if (!bild.zeichnen(S, f, [z, zx + wx / view.dpr, zy + wy / view.dpr])) return; basis(view.dpr); malePlan(S); maleGang(S); maleZahlen(); g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); maleVorn(S); return; }
+    basis(1); maleBoden(S); basis(view.dpr); maleWelt(S, f); maleTeile(); malePlan(S); maleWetter(S); g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); maleRand(S); basis(view.dpr); maleGang(S); maleZahlen(); g.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); maleVorn(S);
   }
   // Auf breiten Schirmen sieht man oben noch das Ende des vorigen Tals; der Kern rechnet es nicht.
   let alte = [];
@@ -1004,13 +1023,14 @@
   }
   // Was man zum Planen wissen muss: woher die Flut kommt, und wo nicht gebaut werden darf.
   function malePlan(S) {
+    if (bild && nebel(S) > 0.5) return;
     if (S.phase !== K.BAU && S.phase !== K.WECHSEL) return; const s = view.s, zeit = state.zeit, hell = S.phase === K.BAU ? 1 : 0;
     // Ein Zug Pfeile entlang der Richtung, in der das Wasser kommen wird; je mehr, desto breiter
-    const pfeile = (weg, br) => { const n = weg.length > 15 ? 4 : 3; for (let i = 0; i < n; i += 1) { const t = (zeit * 1.65 / n + i / n) % 1, k = clamp(Math.floor(t * (weg.length - 2)), 0, weg.length - 2), [a, b] = zuBild(weg[k][0], weg[k][1]), [c, d] = zuBild(weg[k + 1][0], weg[k + 1][1]), w = Math.atan2(d - b, c - a), r = br * s; g.save(); g.translate(a, b); g.rotate(w); g.globalAlpha = S.e[(Math.floor(weg[k][1]) & RM) * B + clamp(Math.floor(weg[k][0]), 0, B - 1)] > 0.2 ? 0 : Math.sin(t * Math.PI) * 0.95; g.beginPath(); g.moveTo(-r * 0.55, -r); g.lineTo(r * 0.5, 0); g.lineTo(-r * 0.55, r); g.lineCap = g.lineJoin = "round"; g.lineWidth = r * 0.72; g.strokeStyle = "rgba(14,52,84,.8)"; g.stroke(); g.lineWidth = r * 0.42; g.strokeStyle = "#e9fbff"; g.stroke(); g.restore(); } g.globalAlpha = 1; };
+    const pfeile = (weg, br) => { const n = weg.length > 15 ? 4 : 3; for (let i = 0; i < n; i += 1) { const t = (zeit * 1.65 / n + i / n) % 1, k = clamp(Math.floor(t * (weg.length - 2)), 0, weg.length - 2), [a, b] = zuBild(weg[k][0], weg[k][1]), [c, d] = zuBild(weg[k + 1][0], weg[k + 1][1]), w = Math.atan2(d - b, c - a), r = br * s; g.save(); g.translate(a, b); g.rotate(w); g.globalAlpha = S.e[(Math.floor(weg[k][1]) & RM) * B + clamp(Math.floor(weg[k][0]), 0, B - 1)] > 0.2 ? 0 : Math.sin(t * Math.PI) * 0.95; g.beginPath(); g.moveTo(-r * 0.55, -r); g.lineTo(r * 0.5, 0); g.lineTo(-r * 0.55, r); g.lineCap = g.lineJoin = "round"; g.lineWidth = r * 0.5; g.strokeStyle = "rgba(10,30,40,.28)"; g.stroke(); g.lineWidth = r * 0.26; g.strokeStyle = "rgba(255,255,255,.92)"; g.stroke(); g.restore(); } g.globalAlpha = 1; };
     if (hell) { const A = kern.abschnitt(S.W, S.k), weg = []; for (let y = 1; y <= 19; y += 1) weg.push([kern.bachX(A, S.k * L + y), S.k * L + y]); pfeile(weg, 1.7); for (const Q of S.quellen) if (Q.k === S.k) pfeile(Q.pfad.slice(2, Math.min(Q.pfad.length, 24)), Q.seite ? 1.25 : 0.95); }
     // Solange geschüttet wird, sieht man die Gärten und den Platz der Kühe: Dort fällt keine Erde.
     const an = S.hc && hell ? 1 : 0; bildwert.zone = (bildwert.zone || 0) + (an - (bildwert.zone || 0)) * 0.2; const stark = Math.max(bildwert.garten, 0); if (bildwert.zone < 0.03 && stark < 0.03) return;
-    const ring = (Z, x, y, a, b) => { const hier = stark * (bildwert.gartenD === Z ? 1 : 0); g.beginPath(); g.ellipse(x, y, view.quer ? b : a, view.quer ? a : b, 0, 0, TAU); if (hier > 0.03) { g.fillStyle = `rgba(226,72,48,${0.26 * hier})`; g.fill(); } g.setLineDash([s * 0.9, s * 0.7]); g.lineWidth = Math.max(1.5, s * 0.24); g.strokeStyle = hier > 0.1 ? `rgba(255,120,90,${0.5 + 0.5 * hier})` : `rgba(255,255,255,${0.6 * bildwert.zone})`; g.stroke(); g.setLineDash([]); };
+    const ring = (Z, x, y, a, b) => { const hier = stark * (bildwert.gartenD === Z ? 1 : 0); g.beginPath(); g.ellipse(x, y, view.quer ? b : a, view.quer ? a : b, 0, 0, TAU); if (hier > 0.03) { g.fillStyle = `rgba(226,72,48,${0.26 * hier})`; g.fill(); } g.setLineDash([s * 0.5, s * 0.55]); g.lineWidth = Math.max(1.2, s * 0.14); g.strokeStyle = hier > 0.1 ? `rgba(255,120,90,${0.5 + 0.5 * hier})` : `rgba(255,255,255,${0.6 * bildwert.zone})`; g.stroke(); g.setLineDash([]); };
     for (const D of S.dinge) if (D.art === "haus" && D.k === S.k) ring(D, ...zuBild(D.hx + 0.5, D.hy + 0.5), (D.insel ? 5.2 : K.GARTEN_X) * s, K.GARTEN_Y * s);
     for (const C of S.kuehe) if (C.k === S.k) ring(C, ...zuBild(C.x, C.y), K.KUH_R * s, K.KUH_R * s);
   }
@@ -1023,7 +1043,7 @@
   const beschriften = (text, x, y, gr, farbe = "#fff8e8", dick = 800) => { g.font = `${dick} ${gr}px ${schriftArt()}`; const m = g.measureText(text).width, platz = view.cssW - 28; if (m > platz) { gr *= platz / m; g.font = `${dick} ${gr}px ${schriftArt()}`; } g.lineJoin = "round"; g.lineWidth = gr * 0.2; g.strokeStyle = "rgba(18,28,38,.62)"; g.strokeText(text, x, y); g.fillStyle = farbe; g.fillText(text, x, y); };
   // Was über allem liegt: der Name des neuen Tals, was es gebracht hat, der Zeiger der Tasten und der einzige Hinweis.
   function maleVorn(S) {
-    const s = view.s, mx = view.cssW / 2; maleNebel(S); g.textAlign = "center"; g.textBaseline = "middle";
+    const s = view.s, mx = view.cssW / 2; if (!bild) maleNebel(S); g.textAlign = "center"; g.textBaseline = "middle";
     if (bildwert.summeT < 1.5 && !state.endet) { const t = bildwert.summeT, k = t < 0.16 ? 0.7 + t * 2.4 : 1.08 - Math.min(0.08, (t - 0.16) * 0.8), gr = clamp(view.cssW * 0.15, 46, 84) * k; g.globalAlpha = Math.min(1, t * 8, (1.5 - t) * 4); beschriften(`+${Math.round(bildwert.summe * weich(t / 0.55))}`, mx, view.oben + (view.cssH - view.oben) * 0.42, gr, "#ffd75e"); g.globalAlpha = 1; }
     if (bildwert.schildT < 2.8 && !state.endet) { const t = bildwert.schildT, gr = clamp(view.cssW * 0.085, 28, 48), y = view.oben + (view.cssH - view.oben) * (S.phase === K.WECHSEL ? 0.42 : 0.42); g.globalAlpha = Math.min(1, t * 4, (2.8 - t) * 2.5); beschriften(bildwert.schild, mx, y, gr); if (bildwert.unter) beschriften(bildwert.unter, mx, y + gr * 1.05, clamp(gr * 0.5, 16, 24), "#e9fbff", 700); g.globalAlpha = 1; }
     // Die letzten drei Sekunden stehen blass im Bild, damit man nicht auf die Uhr schauen muss
@@ -1040,7 +1060,7 @@
     if ((S.k % 5 === 4 || S.k > 5) && S.phase === K.FLUT && !state.endet) { bildwert.donner -= dt; if (bildwert.donner <= 0) { bildwert.donner = zufallig(3, 5.5); if (!ruhig()) state.blitz = 1; ton("hochwasser.donner", { laut: 0.5, hoehe: zufallig(0.85, 1.1), nach: 0 }, 2000); } }
     for (const D of alte) if (D.art === "rad" && !S.aus) zuDing(D).w -= kern.umdrehungen(D.lauf) * TAU * dt * (view.quer ? 1 : D.s);
     for (const C of S.kuehe) { const m = zuKuh(C); m.stutzt = Math.max(0, m.stutzt - dt * 0.9); m.kopf += ((m.stutzt > 0 || (C.k === S.k && S.phase !== K.BAU && S.phase !== K.WECHSEL) ? 0 : 1) - m.kopf) * (1 - Math.exp(-dt * 9)); }
-    for (const D of S.dinge) { const m = zuDing(D); m.hopp = Math.max(0, m.hopp - dt * 2.4); if (S.aus) continue; if (D.art === "rad") { m.w -= kern.umdrehungen(D.lauf) * TAU * dt * (view.quer ? 1 : D.s); if (m.gang !== D.gang) { if (D.gang > 2 && S.phase === K.FLUT) funken(D.x, D.y, 14, 9, ["#ffe9a0", "#f4fbfb", "#a8dbe4"], { leben: 0.6, r: 0.26, fall: 14, auf: 4 }); m.gang = D.gang; m.gangAb = state.zeit; } if (D.lauf > 0.15) { m.spritz -= dt; if (m.spritz <= 0) { m.spritz = D.gang > 2 ? 0.025 : D.gang > 1 ? 0.05 : 0.09; const q = D.s * (view.quer ? 1 : 1); teil(D.x, D.y, zufallig(-2, 2) * q, -zufallig(2, 5) * (0.4 + D.lauf), 0.5, 0.17, "rgba(240,250,252,.9)", { fall: 16, hoch: -2.2, tiefer: 0.6 }); } } }
+    for (const D of S.dinge) { const m = zuDing(D); m.hopp = Math.max(0, m.hopp - dt * 2.4); if (S.aus) continue; if (D.art === "rad") { m.w -= kern.umdrehungen(D.lauf) * TAU * dt * (view.quer ? 1 : D.s); if (m.gang !== D.gang) { if (D.gang > (m.gang || 0) && D.gang > 1 && D.k === S.k) ton(D.gang > 2 ? "hochwasser.fuenffach" : "hochwasser.doppelt", { laut: D.gang > 2 ? 0.8 : 0.6 }, 500); if (D.gang > 2 && S.phase === K.FLUT) funken(D.x, D.y, 14, 9, ["#ffe9a0", "#f4fbfb", "#a8dbe4"], { leben: 0.6, r: 0.26, fall: 14, auf: 4 }); m.gang = D.gang; m.gangAb = state.zeit; } if (D.lauf > 0.15) { m.spritz -= dt; if (m.spritz <= 0) { m.spritz = D.gang > 2 ? 0.025 : D.gang > 1 ? 0.05 : 0.09; const q = D.s * (view.quer ? 1 : 1); teil(D.x, D.y, zufallig(-2, 2) * q, -zufallig(2, 5) * (0.4 + D.lauf), 0.5, 0.17, "rgba(240,250,252,.9)", { fall: 16, hoch: -2.2, tiefer: 0.6 }); } } }
       else if (D.k === S.k) { if (D.tief > 0.03 && D.voll < 0.45) { m.spritz -= dt; if (m.spritz <= 0) { m.spritz = 0.42; const w = zufallig(1.5, 4); for (let i = 0; i < 5; i += 1) teil(D.hx + 0.5, D.hy + 0.5, w + zufallig(-0.5, 0.5), -zufallig(4, 6), 0.6, 0.2, "rgba(190,226,236,.95)", { fall: 17, hoch: -1.2, tiefer: 1.6 }); } } if (D.voll > 0.3 && !m.alarm) { m.alarm = true; ton("hochwasser.alarm", { laut: 0.5, hoehe: 1 }, 700); } else if (D.voll < 0.05) m.alarm = false; } }
     // Die Spitze der Flut: Wo das Wasser gerade rasch steigt, schiebt es Schaum und Geröll vor sich her.
     if (S.phase !== K.FLUT || S.aus) front.da = false; else if (front.da) {
@@ -1050,7 +1070,7 @@
     // Gischt, wo es über einen Damm stürzt; Tropfen am Hang, bevor eine Quelle aufbricht
     for (let n = 0; n < 5; n += 1) { const x = 1 + Math.floor(Math.random() * (B - 2)), y = Math.floor(view.cam + Math.random() * L), i = (y & RM) * B + x; if (y >= S.y0 && y < S.y1 && S.d[i] > 0.05 && S.e[i] > 0.3) for (let j = 0; j < 3; j += 1) teil(x + Math.random(), y + Math.random(), zufallig(-2, 2), -zufallig(0.5, 3), 0.45, 0.2, j ? "rgba(246,252,252,.9)" : "#8d6844", { fall: 14, tiefer: 0.8 }); }
     for (const Q of S.quellen) if (Q.nass > 0 && Q.k === S.k && Math.random() < dt * (Q.offen ? 26 : 7)) { const p = Q.pfad[3]; teil(p[0] + zufallig(-1.4, 1.4), p[1] + zufallig(-1, 1), zufallig(-1.5, 1.5), -zufallig(0.5, Q.offen ? 5 : 1.5), 0.5, 0.2, Q.offen ? "rgba(246,252,252,.95)" : "rgba(150,200,214,.95)", { fall: 15, tiefer: 0.8 }); }
-    for (const Q of S.quellen) if (Q.nass > 0 && !Q.offen) { const n = Math.floor(Q.pfad.length * 0.35); for (let i = 0; i < n; i += 2) { const p = Q.pfad[i], x = clamp(Math.floor(p[0] + zufallig(-1, 1)), 0, B - 1); feucht[((Math.floor(p[1]) & RM) * B) + x] = 1; } }
+    for (const Q of S.quellen) if (Q.nass > 0 && !Q.offen) { const n = Math.floor(Q.pfad.length * 0.35); for (let i = 0; i < n; i += 2) { const p = Q.pfad[i], x = clamp(Math.floor(p[0] + zufallig(-1, 1)), 0, B - 1); if (feucht) feucht[((Math.floor(p[1]) & RM) * B) + x] = 1; } }
     if (!S.aus) stroemungTakt(S, dt);
   }
 
@@ -1065,7 +1085,7 @@
     if (!S.ereignis.length) return;
     for (const e of S.ereignis) {
       if (e.art === "ende") schluss(S, e); else if (state.stumm) continue;
-      else if (e.art === "runde") { const D = e.D, m = zuDing(D), q = D.gang; m.hopp = 1; zahl(`+${e.wert}`, D.x + (D.runden % 2 ? 1.5 : -1.5), D.y, q > 2 ? "#ffd75e" : q > 1 ? "#fff0b8" : "#ffffff", [0, 1.9, 2.5, 3.5][q] + Math.min(0.6, e.wert * 0.04)); ton(RADTON[D.name], { laut: 0.26 + 0.14 * q, hoehe: 0.9 + 0.13 * q }, 90); if (D.name !== "kraftwerk") funken(D.hx + 0.5, D.hy + 2.2, 5, 2.4, D.name === "saege" ? "#e9c48a" : "#f6ecd6", { leben: 0.7, r: 0.26, auf: 1.4 }); else funken(D.hx, D.hy - 5, 5, 4, "#fff2a0", { leben: 0.3, r: 0.16 }); }
+      else if (e.art === "runde") { const D = e.D, m = zuDing(D), q = D.gang; m.hopp = 1; zahl(`+${e.wert}`, D.x + (D.runden % 2 ? 1.5 : -1.5), D.y, q > 2 ? "#ffd75e" : q > 1 ? "#fff0b8" : "#ffffff", [0, 1.9, 2.5, 3.5][q] + Math.min(0.6, e.wert * 0.04)); ton(RADTON[D.name], { laut: [0, 0.34, 0.44, 0.56][q], hoehe: [0, 0.94, 1, 1.06][q] }, 90); if (D.name !== "kraftwerk") funken(D.hx + 0.5, D.hy + 2.2, 5, 2.4, D.name === "saege" ? "#e9c48a" : "#f6ecd6", { leben: 0.7, r: 0.26, auf: 1.4 }); else funken(D.hx, D.hy - 5, 5, 4, "#fff2a0", { leben: 0.3, r: 0.16 }); }
       else if (e.art === "zurueck") ton("hochwasser.leer", { laut: 0.3, hoehe: 1 }, 60);
       else if (e.art === "flut") { front.da = true; front.vor.set(S.d); ton("hochwasser.flut", { laut: 0.75 }, 900); ruck(0.5); zittern([40, 50, 40]); for (const Q of S.quellen) if (Q.k === S.k && !Q.seite) { const p = Q.pfad[3]; ton("hochwasser.quelle", { laut: 0.5, nach: 0.5 }, 300); funken(p[0], p[1], 18, 7, ["#f4fbfb", "#a8dbe4", "#8d6844"], { leben: 0.8, r: 0.28, fall: 15, auf: 5 }); } }
       // Die Flut ist durch: Jedes Rad sagt, was es gebracht hat, und in der Mitte steht die Summe.
@@ -1125,7 +1145,7 @@
   function fingerAus(id) { if (finger.id !== id) return; finger.id = null; }
   host.addEventListener("pointerdown", (event) => {
     if (event.target.closest("button, a, input") || event.button > 0 || !canvas) return;
-    if (state.phase === "bereit") { if (!shell.live) losGehts(); return; }
+    if (state.phase === "bereit") { if (!shell.live && !ladeEl) losGehts(); return; }
     if (state.phase !== "spiel" || state.endet) return; fingerAn(event.pointerId, ...ortIm(event));
   });
   window.addEventListener("pointermove", (event) => { if (finger.id === event.pointerId) fingerZug(event.pointerId, ...ortIm(event)); });
@@ -1140,7 +1160,7 @@
     if (TASTE[event.code] && state.phase === "spiel") { event.preventDefault(); if (!event.repeat) { tasten.add(event.code); schaufel.an = true; } return; }
     if ((event.code === "Backspace" || event.code === "KeyZ") && state.phase === "spiel") { event.preventDefault(); zurueck(); return; }
     if (event.code !== "Space" && event.code !== "Enter") return;
-    if (state.phase === "bereit" && !shell.live) { event.preventDefault(); if (!event.repeat) losGehts(); } else if (state.phase === "spiel") { event.preventDefault(); if (event.repeat) return; if (event.code === "Enter") fertig(); else { schaufel.an = true; schaufel.zu = true; } }
+    if (state.phase === "bereit" && !shell.live) { event.preventDefault(); if (!event.repeat && !ladeEl) losGehts(); } else if (state.phase === "spiel") { event.preventDefault(); if (event.repeat) return; if (event.code === "Enter") fertig(); else { schaufel.an = true; schaufel.zu = true; } }
   });
   document.addEventListener("keyup", (event) => { if (TASTE[event.code]) tasten.delete(event.code); else if (event.code === "Space") schaufel.zu = false; });
   function schaufelTakt(dt) {
@@ -1205,7 +1225,7 @@
     if (state.phase === "spiel") schaufelTakt(dt); const S = lauf(); if (S && !state.stumm) { view.cam = S.cam; bildTakt(S, dt); steuerTakt(S); }
     teileTakt(dt); if (!state.demo) kulissenTakt(state.S);
   }
-  function loop(now) { frame = window.requestAnimationFrame(loop); const dt = clamp((now - last) / 1000, 0, 0.1); last = now; messen(); takt(dt); zeichnen(); }
+  function loop(now) { frame = window.requestAnimationFrame(loop); const roh = (now - last) / 1000, dt = clamp(roh, 0, 0.1); last = now; messen(); bild?.tempo(roh); takt(dt); zeichnen(); }
 
   // ---------------------------------------------------------------------------
   // Zuschauen
@@ -1246,7 +1266,7 @@
     Object.assign(state, { phase: "bereit", demo: null, punkte: 0, grund: "", endet: 0, dauer: 0, zeit: 0, rest: 0, ms: 0, halt: 0, ruck: 0, blitz: 0, stumm: false });
     hand.a = hand.b = hand.c = 0; hand.aus = false;
     state.neuling = (Number(store.read()?.runs) || 0) < NEULING; if (state.autopilot) state.autopilot = kern.pilotNeu(state.autopilotArt || {}); allesLos(); schaufel.an = false; schaufel.x = 24; schaufel.y = 30; bildwert.hinweis = state.neuling && !bildwert.gekonnt ? 1 : 0; shell.setCount(0); gegner?.runde(); shell.clear();
-    promptEl = shell.el("p", "cm-prompt hws-prompt", PROMPT); shell.play.append(promptEl, buildPlatz()); view.cssW = 0; messen(); anfang(state.S);
+    promptEl = shell.el("p", "cm-prompt hws-prompt", PROMPT); shell.play.append(promptEl, buildPlatz()); view.cssW = 0; ladeZeigen(); messen(); anfang(state.S);
     last = performance.now(); frame = window.requestAnimationFrame(loop);
   }
   function zaehleHoch(ziel) {
@@ -1290,9 +1310,9 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "floodDam", fassung: "h4", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "floodDam", host, art: "tempo", fassung: "h4", zufall, uhr: () => state.ms }) || null;
-  startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "floodDam", fassung: "h5", zufall, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) gegner = window.LernappGeist?.fuer?.({ spiel: "floodDam", host, art: "tempo", fassung: "h5", zufall, uhr: () => state.ms }) || null;
+  startRun(); bildLaden(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });
 
@@ -1302,7 +1322,7 @@
   // Für die Prüfskripte und die Vorführung.
   window.LernappHochwasser = {
     K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, finger, schaufel, bildwert, zuBild, zuWelt, anfang, schluss,
-    bereit: () => Boolean(g && view.cssW > 0),
+    bereit: () => Boolean(g && view.cssW > 0 && (!bild || bild.bereit)), bild: () => bild,
     // Der eingebaute Pilot spielt ({ guete, saat }) oder die Hände (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },
     halte: (saat) => zufall.halte?.(saat),
