@@ -10053,14 +10053,20 @@ body.adm-dash-offen { overflow: hidden; }
 .adm-sp-notiz { max-width: 300px; color: var(--ar-gold); }
 .adm-sp-notiz:empty { display: none; }
 .adm-sp-fakten { display: none; color: var(--ar-leise); }
-.adm-sp-tier, .adm-sp-stand { min-height: 36px; width: 100%; }
+.adm-sp-tier, .adm-sp-stand, .adm-sp-cup { min-height: 36px; width: 100%; }
 .adm-sp-zelle-tier { width: 96px; }
 .adm-sp-zelle-stand { width: 142px; }
-.adm-sp-tier.ist-ohne { color: var(--ar-leise); }
+.adm-sp-tier.ist-ohne, .adm-sp-cup.ist-ohne { color: var(--ar-leise); }
 #adm-spiele .adm-sp-stand { color: var(--sp-farbe); }
 .adm-sp-stand option { color: var(--ar-text); }
-.adm-sp-weit.ist-nie { color: #8d889e; }
-.adm-sp-tabelle .adm-sp-cup { min-width: 112px; max-width: 160px; }
+/* Die Woche im Wochencup: als Spiel der Woche weiss, als Bonusspiel golden.
+   Darunter klein, wann es sonst noch dabei war. */
+.adm-sp-zelle-cup { width: 148px; }
+.adm-sp-cup.ist-bonus { border-color: rgba(255, 212, 94, 0.5); color: var(--ar-gold); }
+.adm-sp-cup option, .adm-sp-cup optgroup { color: var(--ar-text); }
+.adm-sp-cup option:disabled { color: var(--ar-leise); }
+.adm-sp-cup-sonst { display: block; margin-top: 3px; font-size: 0.8rem; line-height: 1.3; color: var(--ar-leise); }
+.adm-sp-cup-sonst:empty { display: none; }
 
 /* Bilder */
 .adm-sp-bilder { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px 14px; }
@@ -10109,6 +10115,7 @@ body.adm-dash-offen { overflow: hidden; }
 .adm-sp-seg[aria-pressed="true"], .adm-sp-seg[aria-pressed="true"]:hover { background: var(--ar-text); color: var(--ar-grund); }
 .adm-sp-haken { display: inline-flex; align-items: center; align-self: flex-start; gap: 10px; min-height: 40px; font-weight: 800; color: var(--ar-text); cursor: pointer; }
 .adm-sp-haken input { width: 20px; height: 20px; margin: 0; accent-color: var(--ar-koralle); cursor: pointer; }
+.adm-sp-angaben-wahl .adm-sp-cup { width: auto; align-self: flex-start; min-width: 190px; max-width: 100%; min-height: 40px; }
 .adm-sp-cup-zeile { margin: 0; }
 .adm-sp-angaben-notiz { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .adm-sp-angaben-notiz .adm-sp-bild { border-radius: 12px; }
@@ -10131,24 +10138,40 @@ body.adm-dash-offen { overflow: hidden; }
 .adm-sp-meldung-stand:empty { display: none; }
 .adm-sp-zurueck { padding: 4px 0; color: #ffa49e; }
 
-/* Zu schmal für alle Spalten: je Spiel eine Zeile aus Bild, Tier und Stand,
-   die Zahlen klein unter dem Namen. */
+/* Zu schmal für alle Spalten: je Spiel eine Zeile aus Bild, Tier, Stand und
+   Wochencup, die Zahlen klein unter dem Namen. */
 @media (max-width: 1180px) {
   .adm-sp-filter { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .adm-sp-tabelle thead, .adm-sp-weit { display: none; }
   .adm-sp-tabelle, .adm-sp-tabelle tbody { display: block; }
   .adm-sp-gruppe-zeile { display: block; }
   .adm-sp-gruppe-zeile th { display: block; }
-  .adm-sp-zeile { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 142px 36px; align-items: center; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+  .adm-sp-zeile { display: grid; grid-template-columns: 28px minmax(0, 1fr) 96px 142px 136px 36px; align-items: center; gap: 4px 10px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
   .adm-sp-zeile td { width: auto; padding: 0; border: 0; }
-  .adm-sp-zeile .adm-sp-weit { display: none; }
+  .adm-sp-zeile .adm-sp-weit, .adm-sp-zeile .adm-sp-cup-sonst { display: none; }
   .adm-sp-fakten { display: block; }
   .adm-sp-notiz { max-width: none; }
   .adm-sp-alle { display: inline-flex; }
 }
 @media (max-width: 900px) {
+  .adm-sp-zeile { grid-template-columns: 24px minmax(0, 1fr) 88px 124px 132px 36px; gap: 4px 8px; }
   .adm-sp-stufe { align-items: start; }
   .adm-sp-noten { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Noch schmaler: oben Name und ▶, darunter Tier, Stand und Wochencup über die
+   ganze Breite – und ganz schmal der Wochencup für sich. */
+@media (max-width: 740px) {
+  .adm-sp-zeile { grid-template-columns: 86px minmax(0, 1fr) minmax(96px, 0.8fr) 36px; gap: 8px; }
+  .adm-sp-zelle-wahl { grid-area: 1 / 1; }
+  .adm-sp-zelle-name { grid-area: 1 / 1 / 2 / 4; margin-left: 32px; }
+  .adm-sp-zelle-spielen { grid-area: 1 / 4; }
+  .adm-sp-zelle-tier { grid-column: 1; }
+  .adm-sp-zelle-stand { grid-column: 2; }
+  .adm-sp-zelle-cup { grid-column: 3 / -1; }
+}
+@media (max-width: 380px) {
+  .adm-sp-zelle-stand { grid-column: 2 / -1; }
+  .adm-sp-zelle-cup { grid-column: 1 / -1; }
 }
 @media (max-width: 700px) {
   .adm-sp-angaben { grid-template-columns: minmax(0, 1fr); }
@@ -10164,13 +10187,8 @@ body.adm-dash-offen { overflow: hidden; }
   .adm-sp-filter { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-sp-filter:not(.ist-offen) .ist-mehr { display: none; }
   .adm-sp-mehr { display: inline-flex; }
-  .adm-sp-wahl, .adm-sp-tier, .adm-sp-stand { min-height: 42px; font-size: 1rem; }
-  .adm-sp-zeile { grid-template-columns: 24px 88px minmax(0, 1fr) 36px; gap: 6px 8px; }
-  .adm-sp-zeile .adm-sp-tier, .adm-sp-zeile .adm-sp-stand { padding-left: 8px; padding-right: 4px; }
-  .adm-sp-zelle-name { grid-column: 2 / -1; }
-  .adm-sp-zelle-tier { grid-column: 2; }
-  .adm-sp-zelle-stand { grid-column: 3; }
-  .adm-sp-zelle-spielen { grid-column: 4; }
+  .adm-sp-wahl, .adm-sp-tier, .adm-sp-stand, .adm-sp-cup { min-height: 42px; font-size: 1rem; }
+  .adm-sp-zeile .adm-sp-tier, .adm-sp-zeile .adm-sp-stand, .adm-sp-zeile .adm-sp-cup { padding-left: 6px; padding-right: 2px; }
   .adm-sp-bilder { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .adm-sp-stufe { grid-template-columns: minmax(0, 1fr); }
   .adm-sp-sammel { justify-content: center; }

@@ -1169,8 +1169,9 @@
    *   Stand      was noch zu tun ist: Neu, Testen, Überarbeiten, Fertig,
    *              Löschen? – auch das sagt der Admin. Der Wochencup schlägt von
    *              selbst nur vor, was fertig ist.
-   *   Wochencup  in welchen Wochen es dran war, dran ist oder dran kommt. Das
-   *              steht in den Wochen selbst (cupVon), niemand trägt es ein.
+   *   Wochencup  in welchen Wochen es dran war, dran ist oder dran kommt, und
+   *              ob als Bonusspiel. Das steht in den Wochen selbst (cupVon);
+   *              zuweisen lässt es sich hier wie dort (cupPlan).
    *
    * Gespeichert in config/miniGames: tiers (eine Zahl je Spiel) und stand
    * (cloud.js, setzeTiers). Nie eingeteilt: die Vorgabe (mini-games.js,
@@ -1200,27 +1201,197 @@
 
   // In welchen Wochen des Wochencups ein Spiel steht: Spiel → Wochen, die
   // früheste zuerst, je { id, kurz: "KW 51", lage: "war" | "laeuft" |
-  // "geplant", startMs }. Die Wochen sind Turniere und kommen mit diesen
-  // (baueTurniere) – das kostet keinen Lesevorgang dazu. ohne: eine Woche,
-  // die nicht zählt (die, die gerade geplant wird).
+  // "geplant", bonus: als Bonusspiel?, startMs }. Die Wochen sind Turniere und
+  // kommen mit diesen (baueTurniere) – das kostet keinen Lesevorgang dazu.
+  // ohne: eine Woche, die nicht zählt (die, die gerade geplant wird).
   function cupVon(stand, { ohne = "" } = {}) {
+    const jetzt = Date.now();
     const wochen = (stand.turniere || []).filter((t) => tn()?.woche?.ist?.(t) && t.id !== ohne)
       .sort((a, b) => a.startMs - b.startMs);
     const jeSpiel = new Map();
     wochen.forEach((t) => {
-      const lage = tn().lage(t);
       const woche = {
         id: t.id,
         kurz: tn().woche.aus?.(t.id)?.kurz || t.name,
-        lage: lage === "beendet" ? "war" : lage === "geplant" ? "geplant" : "laeuft",
+        lage: jetzt >= t.endeMs ? "war" : jetzt < t.startMs ? "geplant" : "laeuft",
+        bonus: false,
         startMs: t.startMs,
       };
-      t.spiele.forEach((s) => { if (jeSpiel.has(s)) jeSpiel.get(s).push(woche); else jeSpiel.set(s, [woche]); });
+      const bonus = tn().woche.bonus?.(t)?.spiel || "";
+      t.spiele.forEach((s) => {
+        const hier = s === bonus ? { ...woche, bonus: true } : woche;
+        if (jeSpiel.has(s)) jeSpiel.get(s).push(hier);
+        else jeSpiel.set(s, [hier]);
+      });
     });
     return jeSpiel;
   }
   const CUP_LAGE = { war: "", laeuft: " läuft", geplant: " geplant" };
-  const cupText = (wochen) => (wochen || []).map((w) => `${w.kurz}${CUP_LAGE[w.lage]}`).join(", ");
+  const cupText = (wochen) => (wochen || []).map((w) => `${w.kurz}${CUP_LAGE[w.lage]}${w.bonus ? " (Bonus)" : ""}`).join(", ");
+
+  /*
+   * Ein Spiel im Bereich «Spiele» einer Woche zuweisen – als Spiel der Woche
+   * oder als ihr Bonusspiel. Eine Woche darf dabei beliebig wenige Spiele
+   * haben; eine leere gibt es nicht (sie ist dann einfach nicht geplant).
+   *
+   * cupPlan ist, was zur Wahl steht: die laufende Woche und die nächsten acht,
+   * je
+   *   w, k       die Woche (turnier.js, wocheVon) und ihr Abstand zu heute
+   *   t          ihr Turnier, oder null
+   *   spiele     ihre Spiele ohne das Bonusspiel
+   *   bonus      ihr Bonusspiel { spiel, abMs }, oder null
+   *   fest       Es wurde schon gespielt: Ihre Spiele bleiben (baueWochencup).
+   *   bonusFest  Ihr Bonusspiel wurde schon gespielt: Auch das bleibt.
+   * stempel ändert sich, sobald in einer Auswahl etwas anderes stehen muss.
+   *
+   * Was gewählt ist, heisst überall gleich: "n:woche-2027-04" als Spiel der
+   * Woche, "b:woche-2027-04" als Bonusspiel, "" gar nicht.
+   */
+  function cupWoche(w, k, t, eintraege) {
+    const bonus = tn().woche.bonus(t) || null;
+    return {
+      w, k, t, bonus,
+      spiele: wochenSpiele(t),
+      fest: !eintraege || eintraege.length > 0,
+      bonusFest: Boolean(bonus) && (!eintraege || eintraege.some((e) => e.game === bonus.spiel)),
+    };
+  }
+  function cupPlan(stand) {
+    const W = tn()?.woche;
+    const wochen = [];
+    for (let k = 0; W && k <= WOCHEN_VORAUS; k += 1) {
+      const w = W.von(W.von(Date.now()).startMs + (k * 7 + 3.5) * TAG);
+      const t = (stand.turniere || []).find((x) => x.id === w.id) || null;
+      // Nur in der laufenden Woche kann schon gespielt sein. Ihre Einträge
+      // liest der Bereich «Turniere»; sind sie nicht da, gilt sie als gespielt.
+      const eintraege = k || !t ? [] : (stand.turnierStaende || []).find((s) => s.t.id === w.id)?.eintraege;
+      wochen.push(cupWoche(w, k, t, eintraege));
+    }
+    return { wochen, stempel: JSON.stringify(wochen.map((p) => [p.w.id, p.spiele.length, p.bonus?.spiel, p.fest, p.bonusFest])) };
+  }
+
+  // Wo ein Spiel gerade steht, soweit es sich noch ändern lässt: die früheste
+  // solche Woche – oder null.
+  function cupSitz({ wochen }, spiel) {
+    for (const p of wochen) {
+      if (p.bonus?.spiel === spiel) {
+        if (!p.bonusFest) return { p, bonus: true, wert: `b:${p.w.id}` };
+      } else if (!p.fest && p.spiele.includes(spiel)) return { p, bonus: false, wert: `n:${p.w.id}` };
+    }
+    return null;
+  }
+
+  /*
+   * Was die Wahl ziel für diese Spiele an den Wochen ändert: { wochen: [[Kennung,
+   * neues Turnier oder null]], text } – oder { fehler }, wenn es nicht geht.
+   * Ein Spiel zieht um: Es geht dort weg, wo es noch stand (cupSitz), und
+   * kommt in der neuen Woche hinter die anderen. Ein neues Bonusspiel löst das
+   * bisherige ab und beginnt zur selben Zeit wie dieses, sonst am Freitag um
+   * 18 Uhr. Die neue Woche steht zuerst: Geht das Speichern dazwischen schief,
+   * steht das Spiel eher zweimal da als gar nicht.
+   */
+  function cupUmbau(plan, ids, ziel) {
+    const alsBonus = ziel.startsWith("b:");
+    const z = ziel ? plan.wochen.find((p) => p.w.id === ziel.slice(2)) : null;
+    if (ziel && !z) return { fehler: "Diese Woche steht nicht mehr im Plan." };
+    if (z && (alsBonus ? z.bonusFest : z.fest)) return { fehler: `In ${z.w.kurz} wurde schon gespielt – das bleibt, wie es ist.` };
+    const neu = new Map();
+    const baue = (p) => {
+      if (!neu.has(p)) neu.set(p, { spiele: [...p.spiele], bonus: p.bonus });
+      return neu.get(p);
+    };
+    const nimm = (p, id) => {
+      const x = baue(p);
+      x.spiele = x.spiele.filter((s) => s !== id);
+      if (x.bonus?.spiel === id) x.bonus = null;
+    };
+    let statt = "";
+    for (const id of ids) {
+      const sitz = cupSitz(plan, id);
+      if ((sitz?.wert || "") === ziel) continue;
+      const drin = !z ? "" : z.bonus?.spiel === id ? "b" : z.spiele.includes(id) ? "n" : "";
+      if (drin && drin !== ziel[0] && (drin === "b" ? z.bonusFest : z.fest)) return { fehler: `${titel(id)} wurde in ${z.w.kurz} schon gespielt – das bleibt, wie es ist.` };
+      if (sitz) nimm(sitz.p, id);
+      if (!z || drin === ziel[0]) continue;
+      if (drin) nimm(z, id);
+      const dort = baue(z);
+      if (alsBonus) {
+        statt = dort.bonus?.spiel || "";
+        dort.bonus = { spiel: id, abMs: z.bonus?.abMs || z.w.bonusMs };
+      } else dort.spiele.push(id);
+    }
+    const wochen = [];
+    for (const [p, { spiele, bonus }] of neu) {
+      if (!spiele.length && bonus) {
+        return { fehler: p === z ? `${p.w.kurz} braucht neben dem Bonusspiel noch ein anderes Spiel. Weise zuerst dieses zu.`
+          : `${p.w.kurz} hätte dann nur noch ihr Bonusspiel (${titel(bonus.spiel)}). Nimm zuerst dieses heraus.` };
+      }
+      if (!spiele.length && !p.k) return { fehler: `${p.w.kurz} läuft – ganz ohne Spiel geht es nicht.` };
+      wochen.push([p.w.id, spiele.length ? { ...wochenTurnier(p.w, spiele, { bonus, vorher: p.t }), id: p.w.id } : null]);
+    }
+    wochen.sort(([a], [b]) => Number(b === z?.w.id) - Number(a === z?.w.id));
+
+    const wer = ids.length === 1 ? titel(ids[0]) : `${ids.length} Spiele`;
+    const vorher = ids.length === 1 ? cupSitz(plan, ids[0]) : null;
+    const weg = vorher && vorher.p !== z ? `, nicht mehr in ${vorher.p.w.kurz}` : "";
+    const text = !z ? `${wer}: ${vorher ? `nicht mehr in ${vorher.p.w.kurz}` : "aus dem Wochencup genommen"}.`
+      : alsBonus ? `${wer}: Bonusspiel in ${z.w.kurz}${weg}.${statt ? ` ${titel(statt)} ist es nicht mehr.` : ""}`
+      : `${wer}: in ${z.w.kurz}${weg}${vorher?.p === z ? ", nicht mehr als Bonusspiel" : ""}.`;
+    return { wochen, text };
+  }
+
+  // Die Auswahl dazu: je Woche, wie viele Spiele sie schon hat, und darunter
+  // dasselbe für das Bonusspiel. Was gewählt ist (wert), steht kurz da – so
+  // liest man es in der Liste.
+  function cupOptionen({ wochen }, { wert = "", leer = "–", bonus = true } = {}) {
+    const option = (w, text, zu = false) => {
+      const o = el("option", "", text);
+      o.value = w;
+      o.disabled = zu;
+      return o;
+    };
+    const gruppe = (name, optionen) => {
+      if (!optionen.length) return [];
+      const g = el("optgroup");
+      g.label = name;
+      g.append(...optionen);
+      return [g];
+    };
+    return [
+      option("", leer),
+      ...gruppe("Spiel der Woche", wochen.filter((p) => !p.fest).map((p) => {
+        const w = `n:${p.w.id}`;
+        return option(w, w === wert ? p.w.kurz : `${p.w.kurz} · ${p.spiele.length ? zahlWort(p.spiele.length, "Spiel", "Spiele") : "noch leer"}`);
+      })),
+      ...(bonus ? gruppe("Bonusspiel", wochen.filter((p) => !p.bonusFest).map((p) => {
+        const w = `b:${p.w.id}`;
+        return option(w, `Bonus ${p.w.kurz}${w === wert ? "" : p.bonus ? ` · statt ${titel(p.bonus.spiel)}` : p.spiele.length ? "" : " · zuerst ein Spiel"}`, !p.spiele.length);
+      })) : []),
+    ];
+  }
+  // Die Auswahl eines Spiels nachführen. Neu gebaut wird sie nur, wenn etwas
+  // anderes darin stehen muss: Eine offene ginge sonst zu.
+  const cupGezeichnet = new WeakMap();
+  function stelleCupWahl(wahl, stand, plan, spiel) {
+    const wert = cupSitz(plan, spiel)?.wert || "";
+    const stempel = stand.turniereGeladen ? `${wert}|${plan.stempel}` : "";
+    if (cupGezeichnet.get(wahl) !== stempel) {
+      cupGezeichnet.set(wahl, stempel);
+      wahl.replaceChildren(...cupOptionen(stempel ? plan : { wochen: [] }, { wert, leer: !stempel ? "…" : wert ? "– herausnehmen" : "–" }));
+    }
+    wahl.value = stempel ? wert : "";
+    wahl.disabled = !stempel;
+    wahl.classList.toggle("ist-ohne", !wahl.value);
+    wahl.classList.toggle("ist-bonus", wahl.value.startsWith("b:"));
+  }
+  // Eine Woche ist angelegt, geändert oder weg (t: null): Alle Bereiche
+  // wissen es, ohne neu zu lesen.
+  function legeWoche(stand, id, t) {
+    const i = stand.turniere.findIndex((x) => x.id === id);
+    if (!t) { if (i >= 0) stand.turniere.splice(i, 1); }
+    else if (i >= 0) stand.turniere[i] = t;
+    else stand.turniere.push(t);
+  }
 
   // Für jedes Spiel seine Zahl – aus dem Gespeicherten, sonst aus der Vorgabe.
   function vollstaendig(gespeichert) {
@@ -3276,15 +3447,15 @@
       anzahlWahl.append(o);
     }
     const anzahlLabel = el("label", "adm-woche-feld");
-    anzahlLabel.append(el("span", "", "Spiele je Woche"), anzahlWahl);
-    vorgaben.append(anzahlLabel, el("p", "adm-klein", "Montag 0:00 bis Sonntag 23:59 (Schweizer Zeit) · Wochenpunkte · Versuche unbegrenzt · für alle dieselben Aufgaben. Fehlt eine der nächsten vier Wochen, wird sie hier mit einem Vorschlag angelegt."));
+    anzahlLabel.append(el("span", "", "Spiele im Vorschlag"), anzahlWahl);
+    vorgaben.append(anzahlLabel, el("p", "adm-klein", "Montag 0:00 bis Sonntag 23:59 (Schweizer Zeit) · Wochenpunkte · Versuche unbegrenzt · für alle dieselben Aufgaben. Eine Woche darf auch weniger oder mehr Spiele haben; zuweisen geht hier und unter «Spiele». Nur eine ganz leere unter den nächsten vier Wochen wird hier mit einem Vorschlag angelegt."));
     let anzahl = 5;
     anzahlWahl.addEventListener("change", async () => {
       const neu = Number(anzahlWahl.value);
       sage("Wird gespeichert...");
       try {
         ({ anzahl } = await cloud().setzeWochencupVorgaben({ anzahl: neu }, [...stand.offen]));
-        sage(`Ab jetzt hat eine neue Woche ${zahlWort(anzahl, "Spiel", "Spiele")}. Was schon geplant ist, bleibt – «Neu würfeln» nimmt die neue Zahl.`, "ist-gut");
+        sage(`Ab jetzt hat ein Vorschlag ${zahlWort(anzahl, "Spiel", "Spiele")}. Was schon geplant ist, bleibt – «Neu würfeln» nimmt die neue Zahl.`, "ist-gut");
       } catch (fehler) {
         sage(fehlerText(fehler), "ist-fehler");
         anzahlWahl.value = String(anzahl);
@@ -3351,12 +3522,20 @@
     function merkeWoche(t) {
       if (!t) return;
       stand.turniereBereit.then(() => {
-        const i = stand.turniere.findIndex((x) => x.id === t.id);
-        if (i >= 0) stand.turniere[i] = t;
-        else stand.turniere.push(t);
+        legeWoche(stand, t.id, t);
         stand.melde();
       });
     }
+    // Und umgekehrt: Im Bereich «Spiele» zugewiesen (spieleAendern), zeigt es
+    // die Karte der Woche gleich. Nur diese eine – in einer anderen wird
+    // vielleicht gerade gewählt.
+    stand.wocheZeigen = (id) => {
+      const x = wochen.find((p) => p.w.id === id);
+      if (!x) return;
+      x.t = stand.turniere.find((t) => t.id === id) || null;
+      if (offen.endsWith(id)) offen = "";
+      liste.querySelector(`[data-woche="${CSS.escape(id)}"]`)?.replaceWith(wochenKarte(x, Date.now()));
+    };
 
     // Was fehlt, anlegen: die laufende Woche und die nächsten drei.
     async function selbstAnlegen() {
@@ -3428,6 +3607,7 @@
       const { w, t, k } = x;
       const lage = t ? tn().lage(t, jetzt) : "fehlt";
       const karte = el("section", `adm-woche ist-${lage}`);
+      karte.dataset.woche = w.id;
       const kopf = el("div", "adm-woche-kopf");
       kopf.append(el("strong", "adm-woche-name", `${w.kurz} · ${w.tage}`));
       const marke = (text, art = "") => kopf.append(el("span", `adm-marke ${art}`.trim(), text));
@@ -3443,7 +3623,7 @@
           const spiele = vorschlagFuer(k);
           speichere(x, wochenTurnier(w, spiele), `${w.kurz} ist geplant.`);
         }));
-        karte.append(zeile);
+        karte.append(el("p", "adm-klein", `Noch ohne Spiele. «Jetzt planen» schlägt ${anzahl} vor; einzelne weist du unter «Spiele» zu.`), zeile);
         return karte;
       }
       const spiele = el("div", "adm-woche-spiele");
@@ -3519,7 +3699,7 @@
       const box = el("div", "adm-woche-editor");
       const gewaehlt = new Set(wochenSpiele(t));
       const zahl = el("p", "adm-klein");
-      const zaehle = () => { zahl.textContent = `${gewaehlt.size} gewählt – Vorgabe ${anzahl}.`; };
+      const zaehle = () => { zahl.textContent = `${gewaehlt.size} gewählt. Wie viele es sind, ist frei – mindestens eines.`; };
       nachTier(stand.einteilung).forEach((ids, n) => {
         if (!ids.length) return;
         box.append(tierTitel(n, ids.length));
@@ -7123,9 +7303,10 @@
   }
 
   /*
-   * Was der Admin an den Spielen ändert – Tier, Stand, Startseite, Notiz –,
-   * geht von überall hier durch: aus der Liste, der Tafel, dem Einstufen, der
-   * Leiste für mehrere und dem Fenster eines Spiels (stand.spiele).
+   * Was der Admin an den Spielen ändert – Tier, Stand, Startseite, Notiz und
+   * die Woche im Wochencup –, geht von überall hier durch: aus der Liste, der
+   * Tafel, dem Einstufen, der Leiste für mehrere und dem Fenster eines Spiels
+   * (stand.spiele).
    *
    * Es gilt sofort, alle Bereiche zeichnen sich neu, und jede Änderung lässt
    * sich zurücknehmen. Gespeichert wird von selbst, eines nach dem andern:
@@ -7171,7 +7352,56 @@
           [...new Set([...Object.keys(b), ...Object.keys(alt)])].filter((id) => b[id] !== alt[id]).map((id) => [id, b[id] || ""]),
         )),
       },
+      // Die Wochen des Wochencups: jede ein Turnier für sich. Es geht nur um
+      // die, die sich hier geändert haben (wocheAlt).
+      wochen: {
+        bild: () => new Map([...wocheAlt.keys()].map((id) => [id, wocheJetzt(id)])),
+        zurueck: () => { wocheAlt.forEach((t, id) => lege(id, t)); wocheAlt.clear(); },
+        sichern: async (b) => {
+          for (const [id, neu] of b) {
+            const da = await sichereWoche(id, neu);
+            // Inzwischen schon wieder geändert: Das speichert der nächste Gang.
+            if (wocheJetzt(id) !== neu) { wocheAlt.set(id, da); continue; }
+            lege(id, da);
+            wocheAlt.delete(id);
+          }
+        },
+      },
     };
+    // Kennung → die Woche, wie sie in der Datenbank steht (null: noch nicht
+    // geplant), solange eine Änderung daran unterwegs ist.
+    const wocheAlt = new Map();
+    const wocheJetzt = (id) => stand.turniere.find((t) => t.id === id) || null;
+    const lege = (id, t) => { legeWoche(stand, id, t); stand.wocheZeigen?.(id); };
+    const gleicheWoche = (a, b) => JSON.stringify([a?.spiele, a?.bonus]) === JSON.stringify([b?.spiele, b?.bonus]);
+    /*
+     * Eine Woche speichern – oder löschen, wenn kein Spiel mehr darin ist
+     * (neu: null; nur eine geplante, darin hat noch niemand gespielt). Vorher
+     * nachgesehen, wie sie jetzt dasteht: Ein Turnier wird immer ganz
+     * geschrieben, und der Tab kann seit gestern offen sein. Hat sie ein
+     * anderes Gerät geändert, oder wurde inzwischen darin gespielt, bleibt
+     * sie, wie sie ist.
+     */
+    async function sichereWoche(id, neu) {
+      const alt = wocheAlt.get(id);
+      const da = await cloud().turnier(id);
+      const kurz = tn()?.woche?.aus?.(id)?.kurz || id;
+      if (Boolean(da) !== Boolean(alt) || (Number(da?.updatedAtMs) || 0) !== (Number(alt?.updatedAtMs) || 0)) {
+        wocheAlt.set(id, da);
+        throw new Error(`${kurz} hat sich inzwischen anderswo geändert. Jetzt steht da, was gilt – bitte noch einmal.`);
+      }
+      if (da && Date.now() >= da.startMs) {
+        const gespielt = await turnierEintraegeSparsam(da);
+        const bonus = da.bonus?.spiel || "";
+        if ((gespielt.length && JSON.stringify(wochenSpiele(da)) !== JSON.stringify(wochenSpiele(neu)))
+          || (bonus && neu?.bonus?.spiel !== bonus && gespielt.some((e) => e.game === bonus))) {
+          throw new Error(`In ${kurz} wurde inzwischen gespielt – ihre Spiele bleiben, wie sie sind.`);
+        }
+      }
+      if (neu) return cloud().setzeTurnier(id, neu);
+      if (da) await cloud().loescheTurnier(id);
+      return null;
+    }
     const gespeichert = Object.fromEntries(Object.entries(TEILE).map(([was, teil]) => [was, teil.bild()]));
     const wartet = new Set();
     const verlauf = [];
@@ -7263,17 +7493,51 @@
       sichere(teile);
     }
 
+    // wochen: [[Kennung, neues Turnier oder null]]
+    function wendeWochen(wochen) {
+      wochen.forEach(([id, neu]) => {
+        if (!wocheAlt.has(id)) wocheAlt.set(id, wocheJetzt(id));
+        lege(id, neu);
+      });
+    }
+
+    // Diese Spiele einer Woche zuweisen, als Spiel der Woche oder Bonusspiel
+    // (ziel: cupPlan), oder aus ihr herausnehmen ("").
+    function cup(ids, ziel) {
+      const { fehler, wochen = [], text } = cupUmbau(cupPlan(stand), ids, ziel);
+      if (fehler || !wochen.length) {
+        meldung.sage(fehler || (ziel ? "Da stehen sie schon." : "In einer Woche, die sich noch ändern lässt, steht keines davon."), { fehler: true });
+        // Die Auswahl zeigt wieder, was gilt.
+        stand.melde();
+        return;
+      }
+      verlauf.push({ wochen: wochen.map(([id, neu]) => [id, wocheJetzt(id), neu]) });
+      wendeWochen(wochen);
+      meldung.sage(text, { rueck: true });
+      stand.melde();
+      sichere(["wochen"]);
+    }
+
     function rueck() {
       const vorher = verlauf.pop();
       if (!vorher) return;
       const teile = new Set();
-      vorher.forEach(([id, alt]) => wende(id, alt).forEach((teil) => teile.add(teil)));
+      if (vorher.wochen) {
+        // Im Bereich «Wochencup» seither umgestellt: Das ginge sonst verloren.
+        const anders = vorher.wochen.find(([id, , neu]) => !gleicheWoche(wocheJetzt(id), neu));
+        if (anders) {
+          meldung.sage(`${tn()?.woche?.aus?.(anders[0])?.kurz || anders[0]} hat sich seither geändert – das lässt sich nicht mehr zurücknehmen.`, { fehler: true, rueck: verlauf.length > 0 });
+          return;
+        }
+        wendeWochen(vorher.wochen);
+        teile.add("wochen");
+      } else vorher.forEach(([id, alt]) => wende(id, alt).forEach((teil) => teile.add(teil)));
       meldung.sage("Rückgängig gemacht.", { rueck: verlauf.length > 0 });
       stand.melde();
       sichere(teile);
     }
 
-    return { von, setze, rueck, lage };
+    return { von, setze, cup, rueck, lage };
   }
 
   /*
@@ -7294,9 +7558,10 @@
    *
    * Und vier Darstellungen (SP_ARTEN), alle mit demselben Filter:
    *
-   *   Liste      je Spiel eine Zeile, in der sich Tier, Stand und Startseite
-   *              gleich ändern lassen. Die Kästchen vorne wählen mehrere, und
-   *              unten steht die Leiste dafür.
+   *   Liste      je Spiel eine Zeile, in der sich Tier, Stand, Startseite und
+   *              die Woche im Wochencup (cupPlan) gleich ändern lassen. Die
+   *              Kästchen vorne wählen mehrere, und unten steht die Leiste
+   *              dafür.
    *   Bilder     zum Durchsehen.
    *   Tafel      je Stand eine Spalte (mit «Nach Tier» je Tier): Am Computer
    *              wird ein Spiel hinübergezogen.
@@ -7407,11 +7672,34 @@
       });
       return wahl;
     };
+    // Alle in dieselbe Woche – oder aus ihren Wochen heraus. Als Bonusspiel
+    // geht es nur einzeln: Jede Woche hat höchstens eines.
+    const cupFuerAlle = auswahlFeld("adm-tier-wahl adm-sp-wahl", [], "Wochencup");
+    cupFuerAlle.dataset.rolle = "cup-alle";
+    cupFuerAlle.addEventListener("change", () => {
+      if (!cupFuerAlle.value) return;
+      const ziel = cupFuerAlle.value === "weg" ? "" : cupFuerAlle.value;
+      const ids = [...gewaehlt];
+      cupFuerAlle.value = "";
+      gewaehlt.clear();
+      aendern.cup(ids, ziel);
+    });
+    let cupFuerAlleStempel = "";
+    function stelleCupFuerAlle() {
+      const stempel = stand.turniereGeladen ? plan.stempel : "";
+      cupFuerAlle.disabled = !stempel;
+      if (cupFuerAlle.options.length && stempel === cupFuerAlleStempel) return;
+      cupFuerAlleStempel = stempel;
+      const weg = el("option", "", "Herausnehmen");
+      weg.value = "weg";
+      cupFuerAlle.replaceChildren(...cupOptionen(plan, { leer: "Wochencup", bonus: false }), weg);
+    }
     sammel.append(
       sammelZahl,
       fuerAlle("Tier setzen", TIER_WAHL(), (w) => ({ tier: Number(w) })),
       fuerAlle("Stand setzen", STAND_WAHL(), (w) => ({ stand: w })),
       fuerAlle("Startseite", [["1", "Anhaken"], ["0", "Abwählen"]], (w) => ({ start: w === "1" })),
+      cupFuerAlle,
       knopf("Auswahl aufheben", "adm-knopf-text", () => { gewaehlt.clear(); zeichne(); }),
     );
     const zeigeSammel = () => {
@@ -7482,7 +7770,7 @@
     filterFeld("tier", "Tier", [["", "Alle"], ...TIER_WAHL().map(([n, text]) => [n, n ? text : tierName(0)])], "ist-mehr");
     filterFeld("stand", "Stand", [["", "Alle"], ...STAND_WAHL()], "ist-mehr");
     filterFeld("start", "Startseite", [["", "Egal"], ["1", "Auf der Startseite"], ["0", "Nicht darauf"]], "ist-mehr");
-    filterFeld("cup", "Wochencup", [["", "Egal"], ["nie", "Noch nie dabei"], ["war", "Schon dabei"], ["plan", "Läuft oder geplant"]], "ist-mehr");
+    filterFeld("cup", "Wochencup", [["", "Egal"], ["nie", "Noch nie dabei"], ["war", "Schon dabei"], ["plan", "Läuft oder geplant"], ["bonus", "Als Bonusspiel"]], "ist-mehr");
     filterFeld("turnier", "Turnier", [["", "Egal"]], "ist-mehr");
     filterFeld("sort", "Sortieren", SP_SORT);
     filterFeld("gruppe", "Gruppieren", SP_GRUPPEN);
@@ -7561,10 +7849,14 @@
     // (stand.melde): Beim Tippen in der Suche ändern sie sich nicht.
     let zahlen = null;      // alle, je Spiel: spielZahlen und was daraus folgt
     let wochen = new Map(); // Spiel → Wochen im Wochencup (cupVon)
+    let plan = { wochen: [], stempel: "" }; // wohin es sich zuweisen lässt (cupPlan)
     const cup = (id) => wochen.get(id) || [];
+    // Seine letzte Woche – kommt es wieder, zählt die, die kommt.
+    const cupZuletzt = (id) => cup(id).at(-1);
     function rechne() {
       if (zahlen) return;
       wochen = cupVon(stand);
+      plan = cupPlan(stand);
       const sortiere = (eintraege) => {
         const jeSpiel = new Map();
         eintraege.forEach((e) => { if (jeSpiel.has(e.game)) jeSpiel.get(e.game).push(e); else jeSpiel.set(e.game, [e]); });
@@ -7603,6 +7895,7 @@
       if (sicht.cup === "nie" && c.length) return false;
       if (sicht.cup === "war" && !c.some((w) => w.lage === "war")) return false;
       if (sicht.cup === "plan" && !c.some((w) => w.lage !== "war")) return false;
+      if (sicht.cup === "bonus" && !c.some((w) => w.bonus)) return false;
       if (turnierGewaehlt() && !turnierImFilter(stand)?.spiele.includes(z.id)) return false;
       return true;
     }
@@ -7611,7 +7904,7 @@
       tier: (z) => tierRang(aendern.von(z.id).tier),
       stand: (z) => STAND_LISTE().indexOf(aendern.von(z.id).stand),
       start: (z) => Number(aendern.von(z.id).start),
-      cup: (z) => cup(z.id)[0]?.startMs ?? 9e15,
+      cup: (z) => cupZuletzt(z.id)?.startMs ?? 9e15,
       seit: (z) => seitVon(z.id),
       runden: (z) => z.runden,
       tempo: (z) => z.tempo,
@@ -7630,15 +7923,16 @@
     }
 
     // --- Gruppen --------------------------------------------------------------
-    // Gruppiert nach Stand, Tier, Monat oder der ersten Woche im Wochencup;
-    // jede lässt sich zuklappen.
+    // Gruppiert nach Stand, Tier, Monat oder der letzten Woche im Wochencup –
+    // so stehen die Spiele einer geplanten Woche beisammen, auch die, die
+    // schon einmal dran waren. Jede Gruppe lässt sich zuklappen.
     function gruppen(liste) {
       const art = sicht.gruppe;
       const wohin = {
         stand: (z) => aendern.von(z.id).stand,
         tier: (z) => aendern.von(z.id).tier,
         seit: (z) => seitVon(z.id).slice(0, 7),
-        cup: (z) => cup(z.id)[0]?.startMs ?? 9e15,
+        cup: (z) => cupZuletzt(z.id)?.startMs ?? 9e15,
       }[art];
       const faecher = new Map();
       liste.forEach((z) => {
@@ -7654,7 +7948,7 @@
       const name = {
         stand: standName, tier: tierName,
         seit: (k) => (k ? `${MONATE[Number(k.slice(5)) - 1]} ${k.slice(0, 4)}` : "Ohne Datum"),
-        cup: (k, drin) => (k === 9e15 ? "Noch nie im Wochencup" : cupText(cup(drin[0].id).slice(0, 1))),
+        cup: (k, drin) => (k === 9e15 ? "Noch nie im Wochencup" : cupText([{ ...cupZuletzt(drin[0].id), bonus: false }])),
       }[art];
       return reihe.filter((k) => faecher.has(k))
         .map((k) => ({ key: `${art}:${k}`, name: name(k, faecher.get(k)), liste: faecher.get(k) }));
@@ -7684,6 +7978,12 @@
     };
     const rundenText = (z) => `${zahlText(z.runden)} ${z.runden === 1 ? "Runde" : "Runden"}`;
     const cupHier = (id) => (stand.turniereGeladen ? cupText(cup(id)) : "");
+    // Neben der Auswahl: die anderen Wochen – die vorbei sind, und die
+    // laufende, in der schon gespielt wurde.
+    const cupSonst = (id) => {
+      const hier = cupSitz(plan, id)?.p.w.id;
+      return stand.turniereGeladen ? cupText(cup(id).filter((w) => w.id !== hier)) : "";
+    };
 
     // Jede Zeile, jedes Bild und jede Karte entsteht einmal und wird danach
     // nur nachgeführt: Beim Tippen in der Suche und nach jeder Änderung stehen
@@ -7742,6 +8042,10 @@
       standFeld.dataset.rolle = "stand";
       standFeld.addEventListener("change", () => aendern.setze([id], { stand: standFeld.value }));
       const start = haken("haken", `${name} auf der Startseite`, (an) => aendern.setze([id], { start: an }));
+      const cupWahl = auswahlFeld("adm-tier-wahl adm-sp-cup", [], `Wochencup von ${name}`);
+      cupWahl.dataset.rolle = "cup";
+      cupWahl.addEventListener("change", () => aendern.cup([id], cupWahl.value));
+      const cupRest = el("small", "adm-sp-cup-sonst");
       const spielen = spielenKnopf(id);
       spielen.dataset.rolle = "spielen";
       zelle("adm-sp-zelle-wahl", wahl);
@@ -7749,7 +8053,7 @@
       zelle("adm-sp-zelle-tier", tier);
       zelle("adm-sp-zelle-stand", standFeld);
       zelle("adm-sp-weit", start);
-      const cupZelle = zelle("adm-sp-weit adm-sp-cup");
+      zelle("adm-sp-zelle-cup", cupWahl, cupRest);
       zelle("adm-sp-weit zahl", seitText(id));
       const runden = zelle("adm-sp-weit zahl");
       const zeit = zelle("adm-sp-weit zahl");
@@ -7761,15 +8065,15 @@
           wahl.checked = gewaehlt.has(id);
           tr.classList.toggle("ist-gewaehlt", wahl.checked);
           notiz.textContent = v.notiz;
-          const wann = cupHier(id);
-          fakten.textContent = [rundenText(z), `seit ${seitText(id)}`, wann].filter(Boolean).join(" · ");
+          const sonst = cupSonst(id);
+          fakten.textContent = [rundenText(z), `seit ${seitText(id)}`, sonst].filter(Boolean).join(" · ");
           tier.value = String(v.tier);
           tier.classList.toggle("ist-ohne", !v.tier);
           standFeld.value = v.stand;
           standFeld.dataset.stand = v.stand;
           start.checked = v.start;
-          cupZelle.textContent = stand.turniereGeladen ? wann || "nie" : "…";
-          cupZelle.classList.toggle("ist-nie", !wann);
+          stelleCupWahl(cupWahl, stand, plan, id);
+          cupRest.textContent = sonst;
           runden.textContent = zahlText(z.runden);
           zeit.textContent = dauerText(z.zeit);
           zuletzt.textContent = zuletztText(z.zuletzt);
@@ -7856,13 +8160,15 @@
       b.addEventListener("click", () => oeffne(id));
       const lage = el("small", "adm-sp-punkt");
       const rest = el("small", "adm-sp-kachel-rest");
-      b.append(bild(id), el("strong", "adm-sp-name", titel(id)), lage, rest);
+      const wann = el("small", "adm-sp-kachel-rest");
+      b.append(bild(id), el("strong", "adm-sp-name", titel(id)), lage, rest, wann);
       return {
         knoten: b,
         stelle(z, v) {
           lage.dataset.stand = v.stand;
           lage.textContent = `${standName(v.stand)} · ${v.tier ? tierName(v.tier) : "ohne Tier"}`;
           rest.textContent = `${rundenText(z)} · ${seitText(id)}`;
+          wann.textContent = cupHier(id);
         },
       };
     });
@@ -8097,6 +8403,7 @@
           : String(bekannte().filter((z) => gehoert(z, aendern.von(z.id), cup(z.id))).length);
       });
       stelleTurniere();
+      stelleCupFuerAlle();
       // Eine Spalte, nach der nur die Überschrift sortiert, steht dann auch in
       // der Auswahl.
       const sortiert = sicht.sort.slice(0, -1);
@@ -8247,10 +8554,10 @@
 
   /*
    * Zuoberst im Fenster eines Spiels, was der Admin dazu sagt: wie gut es
-   * ist, was noch zu tun ist, ob es auf der Startseite steht, und eine Notiz
-   * – dieselben Angaben wie in der Liste (spieleAendern), nur als Knöpfe. Die
-   * Notiz ist gespeichert, sobald man das Feld verlässt oder das Fenster
-   * schliesst. Wann es im Wochencup war, weiss die App selbst (cupVon).
+   * ist, was noch zu tun ist, ob es auf der Startseite steht, in welche Woche
+   * des Wochencups es kommt, und eine Notiz – dieselben Angaben wie in der
+   * Liste (spieleAendern), nur als Knöpfe. Die Notiz ist gespeichert, sobald
+   * man das Feld verlässt oder das Fenster schliesst.
    */
   function spielAngaben(stand, spiel) {
     const box = el("section", "adm-dash-teil adm-sp-angaben");
@@ -8276,8 +8583,11 @@
     start.dataset.rolle = "haken";
     start.addEventListener("change", () => stand.spiele.setze([spiel], { start: start.checked }));
     startLabel.append(start, el("span", "", "Auf der Startseite"));
+    const cupWahl = auswahlFeld("adm-tier-wahl adm-sp-cup", [], "Wochencup");
+    cupWahl.dataset.rolle = "cup";
+    cupWahl.addEventListener("change", () => stand.spiele.cup([spiel], cupWahl.value));
     const cupZeile = el("p", "adm-klein adm-sp-cup-zeile");
-    links.append(startLabel, cupZeile);
+    links.append(startLabel, el("h3", "", "Wann im Wochencup?"), cupWahl, cupZeile);
 
     const rechts = el("div", "adm-sp-angaben-notiz");
     const bild = el("img", "adm-sp-bild");
@@ -8305,10 +8615,10 @@
       const v = stand.spiele.von(spiel);
       knoepfe.forEach(([b, was, wert]) => b.setAttribute("aria-pressed", String(v[was] === wert)));
       start.checked = v.start;
+      const plan = cupPlan(stand);
       const wochen = cupText(cupVon(stand).get(spiel));
-      cupZeile.textContent = stand.turniereGeladen
-        ? `Wochencup: ${wochen || "noch nie dabei"}. Das trägt die App selbst ein.`
-        : "Wochencup: wird geladen …";
+      stelleCupWahl(cupWahl, stand, plan, spiel);
+      cupZeile.textContent = !stand.turniereGeladen ? "Wird geladen …" : wochen ? `Dabei: ${wochen}.` : "Noch nie dabei.";
       // Zurückgenommen: Das Feld zeigt, was gilt – ausser es wird gerade
       // darin geschrieben. Ging das Speichern schief, bleibt der Text stehen,
       // und beim Schliessen versucht es sichereNotiz noch einmal.
