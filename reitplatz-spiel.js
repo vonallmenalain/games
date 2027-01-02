@@ -816,7 +816,7 @@
         if (!o.zm_) { if (o.faellt > 0.5) continue; const x = o.getragen ? o.zx : o.x, y = o.getragen ? o.zy : o.y; riss(x, y, o.getragen ? o.hz : 0, () => B.bild(dingBild(o), 0, 4, o.h, 0.5, 0.985, o.sp || 1, 0, max(0.01, o.auf))); } else if (o.zm_ === maleReiter) {
           if (o.imLoch || o.klar < 0.5) continue;
           const p = o.p; if (o.reitet || o.stall !== 2) riss(p.x, p.y, p.z, () => { const m = o.look || aussehen(o); R.einhorn(B, m, 0, 0, 0, S * (o.gross || 1), { dir: p.dirS, gang: p.gang, tempo: p.tempo, luft: p.luft, flug: p.flug, schlag: p.schlag, horn: o.hornZ, fluegel: o.flZ, zeit: W.zeit + p.phase, beuge: p.beuge, reiterin: o.reitet && !o.ohne ? m.m : null }); });
-          if (!o.reitet && !o.ohne) riss(o.m.x, o.m.y, o.m.z, () => o.ninja ? B.bild("ninja-1", 0, 0, 142, 0.5, 0.98, o.m.dirS) : R.maedchen(B, (o.look || aussehen(o)).m, 0, 0, 0, S, { dir: o.m.dirS, gang: o.m.gang, tempo: o.m.tempo, zeit: W.zeit }));
+          if (!o.reitet && !o.ohne) riss(o.m.x, o.m.y, o.m.z, () => o.ninja ? B.bild("ninja-1", 0, 0, W.abenteuer.ninjaHoch(o), 0.5, 0.98, o.m.dirS) : R.maedchen(B, (o.look || aussehen(o)).m, 0, 0, 0, S, { dir: o.m.dirS, gang: o.m.gang, tempo: o.m.tempo, zeit: W.zeit }));
         } else if (o.zm_ === maleFeind) { if (!o.faellt && !o.klebtAn) riss(o.x, o.y, o.z, () => B.bild(o.bild, 0, 0, o.h * o.da, 0.5, 0.98, -o.dirS || -1)); } else if (o.zm_ === maleTier) riss(o.x, o.y, 0, () => B.bild(o.art, 0, 0, o.h * o.da, 0.5, 0.98, -o.dirS * o.seite)); else if (o.riss) riss(o.x, o.y, o.z || 0, () => o.riss(B));
       }
       B.riss(false);
@@ -949,7 +949,7 @@
     B.norm();
   }
 
-  const TUERBILD = { hofstaat: "krone", stall: "ballen", zimmer: "z-bett", kamera: "z-kamera", baeckerei: "~herz", malen: "z-pinsel", stern: "i-stern", feen: "fee", bank: "bank-tier", basteln: "maske-1", kochen: "e-spaghetti", palast: "fee", dhaus: "lichtglas", thron: "krone", schule: "schulsack", show: "k-stern", kino: "filmrolle", internet: "filmrolle", bus: "bus" };
+  const TUERBILD = { bauer: "baeuerin", rossstall: "hufeisen", glace: "e-glace", musik: "~note", blumen: "sonnenblumen", tierhaus: "hund", laternen: "laterne", fische: "delfin", versteck: "raeuber", nett: "e-schoggi", hofstaat: "krone", stall: "ballen", zimmer: "z-bett", kamera: "z-kamera", baeckerei: "~herz", malen: "z-pinsel", stern: "i-stern", feen: "fee", bank: "bank-tier", basteln: "maske-1", kochen: "e-spaghetti", palast: "fee", dhaus: "lichtglas", thron: "krone", schule: "schulsack", show: "k-stern", kino: "filmrolle", internet: "filmrolle", bus: "bus" };
   function maleTueren(B) {
     for (const t of W.tueren) {
       const n = W.helden.reduce((b, h) => min(b, hypot(h.a.x - t.x, h.a.y - t.y)), 1e9);
@@ -958,7 +958,7 @@
       const x = t.x, y = t.y - 190 + sin(W.zeit * 2.6 + t.x) * 6;
       B.norm(); B.ton(null, 1); B.bild("~blase", x, y, 118 * t.zeig, 0.5, 0.5);
       const preis = t.preis && t.preis();
-      if (preis) { B.ton("#ffc83a"); B.bild("~stern", x, y - 10, 62 * t.zeig, 0.5, 0.5); R.zahl(B, preis, x, y - 8, 30 * t.zeig, "#5a3b10"); B.norm(); } else if (t.stube) { if (t.stube === "baeckerei") { B.ton("#e9a45a"); B.bild("h-baecker", x, y - 10, 62 * t.zeig, 0.5, 0.5); B.norm(); } else { B.norm(); B.bild(TUERBILD[t.stube], x, y - 9, 60 * t.zeig, 0.5, 0.5); } } else if (t.tor === "haus" || t.tor === "boese") { B.norm(); B.bild(t.tor === "haus" ? "z-bett" : "b-baum", x, y - 9, 64 * t.zeig, 0.5, 0.5); } else if (W.land.id === "hof" && (t.tor === "gras" || t.tor === "himmel")) { B.norm(); B.bild(t.tor === "gras" ? "gras-1" : "blumenring", x, y - 9, 62 * t.zeig, 0.5, 0.5); } else { B.ton("#8a63d8"); B.bild("~pfeil", x, y - 8, 46 * t.zeig, 0.5, 0.5, 1, PI); }
+      if (preis) { B.ton("#ffc83a"); B.bild("~stern", x, y - 10, 62 * t.zeig, 0.5, 0.5); R.zahl(B, preis, x, y - 8, 30 * t.zeig, "#5a3b10"); B.norm(); } else if (t.stube) { if (t.stube === "baeckerei") { B.ton("#e9a45a"); B.bild("h-baecker", x, y - 10, 62 * t.zeig, 0.5, 0.5); B.norm(); } else { B.norm(); if (TUERBILD[t.stube][0] === "~") B.ton("#4f8fe0"); B.bild(TUERBILD[t.stube], x, y - 9, 60 * t.zeig, 0.5, 0.5); B.norm(); } } else if (t.tor === "haus" || t.tor === "boese") { B.norm(); B.bild(t.tor === "haus" ? "z-bett" : "b-baum", x, y - 9, 64 * t.zeig, 0.5, 0.5); } else if (W.land.id === "hof" && (t.tor === "gras" || t.tor === "himmel")) { B.norm(); B.bild(t.tor === "gras" ? "gras-1" : "blumenring", x, y - 9, 62 * t.zeig, 0.5, 0.5); } else { B.ton("#8a63d8"); B.bild("~pfeil", x, y - 8, 46 * t.zeig, 0.5, 0.5, 1, PI); }
     }
     B.norm();
   }

@@ -183,6 +183,9 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
     reitplatz-stuben.js   die Stuben: Zimmer, Bäckerei, Feenhaus …
     reitplatz-haus.js     die neuen Häuser: der grosse Stall, Basteln, Kochen,
                           Bank, Feenpalast, böse Häuser, Thronsaal
+    reitplatz-treppe.js   die Treppe in jedem Haus, Keller, Dachstock, Skipiste
+    reitplatz-dorf.js     Bauernhaus, rote Scheune und acht weitere Häuser, in
+                          denen jemand wohnt
     reitplatz-schule.js   die Glocke, das Klassenzimmer, der Bus, die Wohnung
     reitplatz-show.js     Plakat und Einhornshow, Kino, Internethaus, die Filme
     reitplatz-ferne.js    Pokal am Himmel, neue Inseln, Dächer, Gras, Wolkenflug
@@ -14208,7 +14211,18 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   Spirale holt man Eier (in den Korb) und Milch von jeder Kuh (`A.melken`), die
   drei Baby-Einhörnchen trinken sie: Samira (blau), Anja (violett) und Samandra
   (türkis mit Weiss, schimmernd). Beim Antippen sagt jedes, wie es heisst. Ab und
-  zu schlüpft ein Küken.
+  zu schlüpft ein Küken. Im Bauernhaus wohnen Bäuerin und Bauer, in der roten
+  Scheune Rössli und grosse, erwachsene Einhörner (`reitplatz-dorf.js`).
+* **In jedes Haus kann man hinein** (`reitplatz-dorf.js`, Januar 2027): `haus()`
+  baut eine Stube aus Bild, Figur und dem, was man antippen kann. Türen stehen
+  als `tuer` in `reitplatz-land.js`; finstere Häuser bekommen ihre, sobald sie
+  befreit sind (`A.HELL`). `pruefen.mjs` verlangt zu jedem Haus eine Tür.
+* **Treppen** (`reitplatz-treppe.js`): Der Treppenknopf oben links lässt die
+  Treppe herunter, mit zwei Knöpfen, Pfeil hinauf und Pfeil hinunter. An jedem
+  Ende ist eine Tür, die das goldene Einhorndöschen öffnet. Unten liegt der
+  Keller mit Ski und Schlitten (sie fahren die Piste hinunter), oben der
+  Dachstock. Ein Raum kann die Treppe sperren (`treppe()`) und sagt, wie es
+  weitergeht, wenn man zurückkommt (`bleibt()`).
 * **Tore, Ninja, Sternenglanz** (`reitplatz-tore.js`): Der Knopf mit dem Stern
   macht aus dem Einhorn ein gewöhnliches Pferd und zurück (`h.pferd`). Malvina
   wird zum Ninja (`h.ninja`) und trägt den Sack vom Bösewichthaus zum netten
@@ -14218,20 +14232,24 @@ Der Titel steht nur in `EIGENE` und `EIGENE_SPIELE`; im Spiel kommt er aus
   nehmen kein Ende: `LAENDER.boese` in `reitplatz-land.js` baut sie aus
   `stand.boese.nr`, acht Themen (`BOESE`) und vier Aufgaben im Wechsel. Ist alles
   befreit, geht die Burg auf: Im Thronsaal (`RAUM.hofstaat`) saugt die
-  Königsfamilie die Magie weg, das Glöckchen holt sie zurück (nach 22 Sekunden
-  läutet es von selbst). Dann wird das Land bunt, und das nächste Tor wächst.
+  Königsfamilie die Magie weg. Das Glöckchen (nach 22 Sekunden läutet es von
+  selbst) gibt sie nicht gleich zurück: Sie fliegt durch eine Tür nach Hause in
+  den Rösslipokal. Erst wer sie dort im eigenen Zimmer herausnimmt
+  (`RAUM.zimmer` mit `holt`), hat sie wieder. Dann wird das Land bunt, und das
+  nächste Tor wächst.
 * **Klassenzimmer und Bus** (`reitplatz-schule.js`, Januar 2027): Alle paar
   Minuten läutet die Glocke, die Freundinnen laufen zum Schulhaus
   (`A.schule.S`). Drinnen kommen drei Rechenaufgaben (sie wachsen mit
   `stand.schule` bis zehn) und drei Fragen zu Gefahren oder Einhornbabys; eine
-  falsche Karte führt nur zum gemeinsamen Zählen. Wer nicht hingeht, verpasst
-  nichts. Der Bus fährt von drei Haltestellen zu den anderen oder heim in die
+  falsche Karte führt nur zum gemeinsamen Zählen. Alle müssen hinein: Wer nach
+  36 Sekunden noch draussen ist, den trägt der Schulwind ins Klassenzimmer, und
+  nach der Stunde steht er wieder dort, wo er war. Der Bus fährt von drei Haltestellen zu den anderen oder heim in die
   eigene Wohnung (`RAUM.daheim`), ganz ohne Magie.
 * **Show, Kino, Internethaus** (`reitplatz-show.js`): Zwei Plakate sagen, in wie
   vielen Minuten die Einhornshow beginnt (`A.show.U`); wer vor der Bühne steht,
   wartet höchstens eine Viertelminute. Mithelfen oder vorne zuschauen, beides
   gibt Glitzer. Die Filme (`FILME`) sind keine Videos, sondern gemalte Szenen mit
-  je einem Satz; der Riesenfilm im Internethaus wird Teil für Teil
+  je einem Satz, über zwanzig Szenen pro Film; der Riesenfilm im Internethaus wird Teil für Teil
   zusammengesetzt. Währenddessen wischt man Glitzerstaub zu Glitzerfutter.
 * **Pokal, Inseln, Dächer, Gras und Wolken** (`reitplatz-ferne.js`): Der
   Rösslipokal schiesst in den Himmel, dann stehen alle Bösen eine Minute still

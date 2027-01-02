@@ -279,5 +279,5 @@
   }
 
   R.mischeFarbe = (a, b, t) => { const p = R.farbe(a), q = R.farbe(b); return [0, 1, 2].map((i) => Math.round(p[i] + (q[i] - p[i]) * t)); };
-  Object.assign(R, { KINDER, KIND, BOGEN, strick, einhorn, maedchen, kopfAllein: kopf });
+  Object.assign(R, { KINDER, KIND, BOGEN, strick, einhorn, maedchen, reiterin, kopfAllein: kopf });
 })();

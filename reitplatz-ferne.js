@@ -157,7 +157,7 @@
   const maleNinjaAlt = A.maleNinja;
   A.maleNinja = (B, h) => {
     if (h.ninja !== "dach") { maleNinjaAlt(B, h); return; }
-    const k = h.m, D = h.dach, H = B.mass("steh-1").h * W.S * (D ? 1.3 : 1.02), g = H / B.mass("dach-1").h, d = k.dirS || k.dir;
+    const k = h.m, D = h.dach, H = A.ninjaHoch(h) * (D ? 1.5 : 1.25), g = H / B.mass("dach-1").h, d = k.dirS || k.dir;
     const luft = D ? D.t < 1 : k.z > 8, b = luft ? (D && D.t > 0.86 ? "dach-4" : "dach-3") : D ? (D.seit < 0.24 ? "dach-4" : "dach-1") : k.tempo > 0.12 ? "dach-2" : "dach-1";
     const hops = !luft && !D ? abs(sin(k.gang)) * 8 * min(1, k.tempo * 3) : 0;
     B.norm(); B.bild(b, k.x, k.y - k.z - hops, B.mass(b).h * g, 0.5, 0.985, d, luft && D ? (D.t - 0.5) * 0.5 * d : sin(k.gang) * 0.05 * min(1, k.tempo * 3) * d, 1 + (luft ? 0 : sin(W.zeit * 2.6) * 0.015));

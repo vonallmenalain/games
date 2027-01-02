@@ -491,6 +491,7 @@
   const VERSTECK = [[316, 690, 190, "uhr"], [510, 660, 200, "schrank"], [802, 760, 150, "kamin"], [1024, 760, 150, "fass"], [1240, 800, 150, "treppe"], [1112, 410, 150, "fenster"]];
   const SCHRECK = ["kobold", "gommeli", "eule"];
   RAUM.dhaus = {
+    treppe() { return this.n < 3; }, bleibt() { ST.nacht = ST.nachtZiel = [0.62, 0.42, 0.22, 0][this.n]; }, // wer nur die Treppe benützt, behält seine Lichtgläser
     auf(opt) { this.ding = opt.ding; this.n = 0; this.t = 0; const l = VERSTECK.map((v, i) => i).sort(() => Math.random() - 0.5); this.o = VERSTECK.map(([x, y, r, n], i) => ({ x, y, r, n, i, licht: l.indexOf(i) < 3, auf: 0, vq: 0 })); let s = 0; for (const o of this.o) if (!o.licht) { o.wer = SCHRECK[s % 3]; s += 1; } ST.nacht = ST.nachtZiel = 0.62; this.m = { x: 660, y: 1040 }; klang("knurr", { laut: 0.5 }); R.sprich("dhaus-1"); },
     tick(dt) {
       this.t += dt;
@@ -534,6 +535,7 @@
    * ---------------------------------------------------------------- */
   const HELFER = [[330, 1010], [1300, 1010], [1130, 1130]];
   RAUM.thron = {
+    treppe() { return this.ph === 3 && Boolean(st().fertig.schatten); },
     auf() {
       this.ph = 0; this.t = 0; this.weg = 0; this.zitter = 0; this.nett = 0; this.strahlen = [];
       const eigene = st().kinder.slice(0, st().zwei ? 2 : 1);
