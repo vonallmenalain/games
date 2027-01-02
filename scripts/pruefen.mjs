@@ -211,7 +211,7 @@ const MIT_SPIELBILD = new Set([...SPIELE, ...ZWEI, ...EIGENE, ...EIGENE_ZWEI].ma
     pruefe(`bilder/vorschau/${seite}.jpg misst ${BREIT} × ${HOCH} (${mass(jpeg)})`, mass(jpeg) === `${BREIT} × ${HOCH}`);
     pruefe(`bilder/vorschau/${seite}.jpg ist klein genug für WhatsApp (${Math.round(jpeg.length / 1024)} KB)`, jpeg.length > 5000 && jpeg.length < 300 * 1024);
     pruefe(`bilder/vorschau/${seite}.jpg stammt aus dem heutigen Bild des Spiels (npm run vorschau -- ${seite})`,
-      herkunft(datei) === (ausKachel.has(seite) ? "kachel" : abdruck(seite)));
+      herkunft(datei) === abdruck(seite) && (ausKachel.has(seite) || abdruck(seite) !== "kachel"));
   }
   const fremd = readdirSync(path.join(WURZEL, "bilder", "vorschau")).filter((d) => !MIT_SPIELBILD.has(d.replace(/\.jpg$/, "")));
   pruefe(`bilder/vorschau/ hat nur Bilder von Spielen (${fremd.join(", ")})`, fremd.length === 0);

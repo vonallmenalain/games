@@ -31,7 +31,7 @@ import { createHash } from "node:crypto";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { EIGENE, EIGENE_ZWEI, SPIELE, ZWEI } from "./seiten-bauen.mjs";
 
@@ -43,8 +43,20 @@ export const HOCH = 630;
 const GANZ = 675; // 16:9 bei dieser Breite
 const HOECHSTENS = 290 * 1024;
 
-const quelle = (seite) => path.join(WURZEL, "bilder", `${seite}-quer.webp`);
-export const abdruck = (seite) => createHash("sha256").update(readFileSync(quelle(seite))).digest("hex").slice(0, 16);
+// Alle Seiten, die ihr Bild von der Kachel haben.
+export const KACHELN = [
+  ...[...ZWEI, ...EIGENE].map((s) => ({ name: s.seite, id: s.seite, zuZweit: false })),
+  ...EIGENE.filter((s) => s.zwei).map((s) => ({ name: s.zwei.seite, id: s.seite, zuZweit: true })),
+];
+
+// Die Datei, aus der eine Vorschau entsteht – und ihr Abdruck. Eine Kachel
+// ohne eigene Datei ist gezeichnet (mini-games.js, ZWEI_KUNST): "kachel".
+const quelle = (seite) => {
+  const kachel = KACHELN.find((k) => k.name === seite);
+  return path.join(WURZEL, "bilder", kachel ? `${kachel.id}/kachel.webp` : `${seite}-quer.webp`);
+};
+export const abdruck = (seite) => (existsSync(quelle(seite))
+  ? createHash("sha256").update(readFileSync(quelle(seite))).digest("hex").slice(0, 16) : "kachel");
 
 // Der Kommentar gleich hinter dem Anfang der Datei (JPEG, FF FE).
 const ZEICHEN = "arcade-vorschau ";
@@ -212,19 +224,13 @@ async function kachelVorschauen(browser, seiten) {
       if (!da) throw new Error(`${name}: keine Kachel (mini-games.js, zweiKachel).`);
       await seite.waitForTimeout(80);
       await mittig(seite);
-      console.log(`✓ ${name}: ${await sichere(seite, name, "kachel")} KB (Kachel)`);
+      console.log(`✓ ${name}: ${await sichere(seite, name, abdruck(name))} KB (Kachel)`);
     }
     await kontext.close();
   } finally {
     server.kill();
   }
 }
-
-// Alle Seiten, die ein eigenes Vorschaubild haben.
-export const KACHELN = [
-  ...[...ZWEI, ...EIGENE].map((s) => ({ name: s.seite, id: s.seite, zuZweit: false })),
-  ...EIGENE.filter((s) => s.zwei).map((s) => ({ name: s.zwei.seite, id: s.seite, zuZweit: true })),
-];
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { chromium } = createRequire(path.join(WURZEL, "package.json"))("playwright");
