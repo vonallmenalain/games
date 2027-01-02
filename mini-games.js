@@ -181,6 +181,13 @@
     { id: "floodDam", seite: "hochwasser", page: "hochwasser" },
     { id: "carTrunk", seite: "kofferraum", page: "kofferraum" },
     { id: "liftRush", seite: "stosszeit", page: "stosszeit" },
+    { id: "cupidArrow", seite: "amor", page: "amor" },
+    { id: "rescueLane", seite: "rettungsgasse", page: "rettungsgasse" },
+    { id: "mosquitoNight", seite: "muecke", page: "muecke" },
+    { id: "chairLift", seite: "sessellift", page: "sessellift" },
+    { id: "seagullDive", seite: "moewe", page: "moewe" },
+    { id: "tokyoPush", seite: "pendler", page: "pendler" },
+    { id: "xrayBags", seite: "gepaeckkontrolle", page: "gepaeckkontrolle" },
   ];
 
   // Das Archiv: Spiele, die es in der App nicht mehr gibt (archiv/README.md).
@@ -295,6 +302,13 @@
     floodDam: "2027-01-01",
     carTrunk: "2027-01-01",
     liftRush: "2027-01-01",
+    cupidArrow: "2027-01-02",
+    rescueLane: "2027-01-02",
+    mosquitoNight: "2027-01-02",
+    chairLift: "2027-01-02",
+    seagullDive: "2027-01-02",
+    tokyoPush: "2027-01-02",
+    xrayBags: "2027-01-02",
   };
 
   // Die Tiers: wie der Admin die Spiele einteilt – im Adminbereich und beim
@@ -532,6 +546,28 @@
     // Stosszeit: Mit dem Finger den Lift durchs Hochhaus ziehen – die Farbe der Leute ist ihr Stock; steigen mehrere
     // zusammen aus, zählt jeder mehr; das Haus wächst von vier auf acht Stöcke (Canvas 2D, alles von Hand gemalt).
     liftRush: 9,
+    // Amor: Jeder Pfeil muss zwei Herzen treffen. Gleiche Farbe ist ein Paar, je weiter auseinander, desto mehr (1 bis 30,
+    // mal Serie bis × 5); Ungleiche und wer allein heimgeht, kosten ein Herz. Könner machen 600 bis 2000.
+    cupidArrow: 9,
+    // Rettungsgasse: Stau, und die Ambulanz bremst nie. Ein Tipp, und das Auto weicht dorthin, wohin es zeigt – wenn dort
+    // Platz ist; weiter vorne und ohne Fehler zählt es mehr (×1 bis ×4) – seit 2.1.2027 dabei (Canvas 2D, alles von Hand gemalt)
+    rescueLane: 9,
+    // Mücke: Halten ist die ganze Bedienung. Schwer wird es, weil man die Hand
+    // kommen sieht und trotzdem noch einen Tropfen will. mosquitoNight
+    mosquitoNight: 9,
+    // Sessellift: Gruppen antippen, die zusammen den Sessel genau füllen; jeder volle zählt Plätze mal Serie, einer zu
+    // viel hält den Lift auf, und die Schlange darf nicht auf die Strasse reichen (Canvas 2D, alles von Hand gemalt).
+    chairLift: 9,
+    // Möwe: Halten ist Sturzflug, loslassen zieht hoch. Was sie in einem Sturz aus den Händen klaut, zählt 1 + 2 + 3 + …,
+    // gesichert erst oben; wer bestohlen wird, schreit, und dann kommt die Zeitung. Neulinge machen 17, geübte 100, Könner
+    // 260 und mehr – seit 2.1.2027 dabei (Canvas 2D, alles von Hand gemalt).
+    seagullDive: 9,
+    // Pendler in Tokio: Mit dem Finger die Leute in den Zug schieben – der wievielte im Wagen, so viele Punkte; wer beim
+    // Schliessen in der Tür steckt, hält den Zug auf, nach drei Verspätungen ist es aus (Canvas 2D, alles von Hand gemalt).
+    tokyoPush: 9,
+    // Gepäckkontrolle: antippen, was nicht ins Flugzeug darf, saubere Koffer weiterwischen; je früher, desto mehr, und acht
+    // Griffe ohne Fehler vervielfachen. Ein Fehlgriff lässt den Koffer platzen und die Schlange wachsen. xrayBags
+    xrayBags: 9,
   };
   // Vor Tier 1 das höchste: Tier Top, gespeichert als 8.
   //
@@ -916,6 +952,12 @@
     // Stosszeit: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // stosszeit.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     liftRush: { fassung: "h2", eingabe: "abc" },
+    // Möwe: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
+    // moewe.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
+    seagullDive: { fassung: "h1", eingabe: "abc" },
+    // Pendler in Tokio: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
+    // pendler.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
+    tokyoPush: { fassung: "h1", eingabe: "abc" },
   };
 
   // Und die Spiele ohne Figur im Bild: Ihre besten Läufe lassen sich Zug um
@@ -992,6 +1034,21 @@
     // Kofferraum: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // kofferraum.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     carTrunk: { fassung: "z1" },
+    // Amor: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // amor.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    cupidArrow: { fassung: "z1" },
+    // Rettungsgasse: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // rettungsgasse.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    rescueLane: { fassung: "z1" },
+    // Mücke: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // muecke.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    mosquitoNight: { fassung: "z1" },
+    // Sessellift: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // sessellift.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    chairLift: { fassung: "z1" },
+    // Gepäckkontrolle: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
+    // gepaeckkontrolle.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
+    xrayBags: { fassung: "z1" },
   };
 
   // Wie sich der Lauf eines Spiels anschauen lässt – oder null.
@@ -1055,6 +1112,11 @@
     snowFight: { zug: true },
     groupPhoto: { zug: true },
     carTrunk: { zug: true },
+    cupidArrow: { zug: true },
+    rescueLane: { zug: true },
+    mosquitoNight: { zug: true },
+    chairLift: { zug: true },
+    xrayBags: { zug: true },
   };
 
   const NACH_ID = new Map(SPIELE.map((s) => [s.id, s]));
