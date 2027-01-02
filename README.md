@@ -9954,8 +9954,9 @@ wohin sie zeigt. So rechnen die Regeln geradeaus, und man sieht Kurven. Gebaut
 wird in Stücken zu 40 Metern, 400 weit voraus (`landTakt`), höchstens eines je
 Bild. `LAND` hält fest, wie eine Welt aussieht (Licht, Dunst, Stoffe, Boden),
 `GELAENDE` ihr Tal, `balkenTeil` und `TOR` ihre Hindernisse, `gaesteFuer`, wer am
-Rand steht oder vorbeifliegt: nur, was in die Welt gehört – Dinosaurier, Papageien
-und Tukane im Dschungel, Leuchtfalter in der Grotte, Mammuts im Eis, keine Badeente, keine Pinguine. Wasser, nasse Strasse und Eis spiegeln (ein zweiter Durchgang), die
+Rand steht oder vorbeifliegt: nur, was in die Welt gehört – Papageien
+und Tukane im Dschungel, Leuchtfalter in der Grotte, Mammuts im Eis, keine Badeente, keine Pinguine, keine
+Dinosaurier (sie standen da wie Statuen). Wasser, nasse Strasse und Eis spiegeln (ein zweiter Durchgang), die
 Rakete wirft Licht und Schatten, dazu kommen Glühen, Bewegungsunschärfe und
 Teilchen. **Was man sieht, ist, was zählt:** Die Kanten liegen genau dort, wo
 die Regeln sie haben; `kanten` misst das für die Prüfung am gezeichneten Netz nach.
