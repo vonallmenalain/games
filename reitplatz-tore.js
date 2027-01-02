@@ -27,7 +27,7 @@
   const P = W.P;
   const ST = R.ST;
   const { rnd, wahl, klemm, misch, GOLD } = W;
-  const { sin, cos, abs, min, max, hypot, PI } = Math;
+  const { sin, cos, abs, min, max, hypot, PI, floor } = Math;
   const { held, sache, kante, wildes, K } = A.innen;
   const O = R.ORTE;
   const klang = (n, o) => R.klang && R.klang(n, o);
@@ -114,8 +114,9 @@
     }
     return true;
   };
+  A.ninjaHoch = () => R.B.mass("steh-1").h * W.S * 1.06; // der Ninja ist so gross wie das Kind selber
   A.maleNinja = (B, h) => {
-    const k = h.m, H = B.mass("steh-1").h * W.S * 0.76, g = H / B.mass("ninja-1").h;
+    const k = h.m, H = A.ninjaHoch(h), g = H / B.mass("ninja-1").h;
     const d = k.dirS || k.dir;
     B.norm();
     if (h.busch > 0) { const u = klemm((2.6 - h.busch) * 6, 0, 1); B.bild("ninjabusch", k.x, k.y, H * 0.86 * u, 0.5, 0.97, 1, sin(W.zeit * 26) * 0.03 * (h.busch > 1.9 ? 1 : 0)); return; }
@@ -377,14 +378,24 @@
   // Im Hochformat rücken die Throne in drei Reihen zusammen: So sieht man alle sieben
   const HOCH = [[800, 842], [540, 880], [1060, 880], [372, 1080], [1236, 1080], [366, 1310], [1236, 1310]];
   const schatten = (B, x, y, b) => { B.norm(); B.ton("#1c1028", 0.34); B.bild("~scheibe", x, y, b, 0.5, 0.5, 1, 0, 0.26); B.norm(); };
+  /* Das Glöckchen gibt die Magie nicht gleich zurück: Sie fliegt durch ein
+     Türchen nach Hause in den Rösslipokal. Erst wer sie dort in seinem Zimmer
+     herausnimmt (RAUM.zimmer mit «holt»), kommt mit ihr wieder in die Burg. */
   RAUM.hofstaat = {
-    auf() {
-      this.ph = 0; this.t = 0; this.weg = 0; this.kugeln = []; this.da = 0; this.kling = 0; this.thron = 0; this.hops = 0;
+    hausblatt: true, treppe() { return this.ph === 4; },
+    auf(opt = {}) {
+      this.tuer = 0; this.fern = 0; this.wartet = 0; this.wt = 0; this.ph = 0; this.t = 0; this.weg = 0; this.kugeln = []; this.da = 0; this.kling = 0; this.thron = 0; this.hops = 0;
       this.leute = LEUTE.map(([bild, x, y, h, f], i) => ({ bild, x, y, h, f, i, hat: 0, geht: 0, zuck: 0 }));
       this.ordne();
       R.zaehler(0, 0);
       const b = stand();
       if (b.fertig) { this.ph = 4; this.leute = []; this.thron = 1; R.musik("hof"); klang("funkeln"); R.sprich("hofstaat-leer"); return; }
+      if (opt.holt || opt.magie) { // zurück aus dem eigenen Zimmer, mit oder noch ohne Magie
+        this.ph = 2; this.weg = 1; this.tuer = 1; this.fern = 7; R.musik("finster"); klang("tuer");
+        if (!opt.magie) { this.wartet = 1; R.sprich("hofstaat-tuer"); return; }
+        R.sprich("hofstaat-da"); for (let i = 0; i < 7; i++) spaet(1 + i * 0.42, () => { const [x, y, h] = this.tuerOrt(); klang("wurf"); this.kugeln.push({ x, y: y - h * 0.5, f: LEUTE[i][4], t: 0, hoch: rnd(120, 260) }); });
+        return;
+      }
       R.musik("finster"); klang("donner");
       if (b.nr % 2) R.sprich("hofstaat-1b", "hofstaat-2b"); else R.sprich("hofstaat-1", "hofstaat-2");
     },
@@ -397,6 +408,7 @@
       this.glock = hoch ? [800, 1520] : [1186, 1030];
       this.leute.forEach((l) => { [l.x, l.y] = hoch ? HOCH[l.i] : LEUTE[l.i].slice(1, 3); });
     },
+    tuerOrt() { return this.hoch ? [430, 1690, 380] : [st().zwei ? 300 : 400, 1144, 372]; },
     platz(n = 0) { return this.hoch ? (st().zwei ? [[660, 1290], [950, 1300]][n] : [800, 1300]) : st().zwei ? [[640, 1112], [930, 1124]][n] : [800, 1122]; },
     brust(n = 0) { const [x, y] = this.platz(n), k = this.gr / 0.47; return [x + 20 * k, y - 240 * k]; }, // hier sitzt die Magie
     saug() { // alle sieben auf einmal
@@ -407,14 +419,15 @@
     glocke() {
       if (this.ph !== 1) return;
       this.ph = 2; this.t = 0; this.kling = 2.6; klang("glocke"); spaet(0.6, () => klang("glocke")); spaet(1.2, () => klang("glocke"));
-      stoss(this.glock[0], this.glock[1] - 90, GOLD, 50, 520); R.sprich("hofstaat-4");
+      stoss(this.glock[0], this.glock[1] - 90, GOLD, 50, 520); R.sprich("hofstaat-4"); spaet(0.5, () => { const [x, y, h] = this.tuerOrt(); this.tuer = 0.01; klang("verwandlung"); stoss(x, y - h * 0.5, [...GOLD, "#ffffff"], 40, 460); });
       this.leute.forEach((l, i) => spaet(1.2 + i * 0.8, () => this.lassLos(l)));
     },
-    lassLos(l) { // die Magie fliegt als leuchtende Kugel zurück
+    lassLos(l) { // die Magie fliegt als leuchtende Kugel davon – durch das Türchen nach Hause
       if (!l.hat || this.ph !== 2) return;
       l.hat = 0; l.zuck = 1; klang("wurf"); stoss(l.x, l.y - l.h * 0.55, [l.f, "#ffffff"], 20, 340);
-      this.kugeln.push({ x: l.x, y: l.y - l.h * 0.55, f: l.f, t: 0, hoch: rnd(160, 330) });
+      this.kugeln.push({ x: l.x, y: l.y - l.h * 0.55, f: l.f, t: 0, hoch: rnd(160, 330), heim: 1 });
     },
+    hinein() { klang("tuer"); klang("funkeln"); R.stube("zimmer", { holt: 1 }); },
     tick(dt) {
       this.ordne(); this.t += dt; this.kling = max(0, this.kling - dt); this.hops = max(0, this.hops - dt);
       for (const l of this.leute) { l.zuck = max(0, l.zuck - dt * 1.6); if (l.hat) l.hat = min(1, l.hat + dt); if (l.geht) l.geht += dt; }
@@ -422,7 +435,9 @@
       if (this.ph === 1 && this.t < 2.4) { const [x, y] = this.brust(0); for (const l of this.leute) if (Math.random() < dt * 20) { const d = rnd(0.5, 0.9); P.wurf({ x: x + rnd(-70, 70), y: y + rnd(-80, 80), vx: (l.x - x) / d, vy: (l.y - l.h * 0.5 - y) / d, f: wahl(R.KIND[W.helden[0].kind].farben), s: rnd(16, 34), dauer: d }); } }
       if (this.ph === 1 && this.t > 22) this.glocke(); // läutet sonst von selbst
       const [zx, zy] = this.brust(0);
-      for (const k of this.kugeln) { k.t += dt / 0.95; if (k.t >= 1 && !k.da) { k.da = 1; this.da += 1; klang("ton", { hoehe: this.da }); stoss(zx, zy, [k.f, "#ffffff"], 26, 420); if (this.da === 7) spaet(0.5, () => this.fort()); } }
+      if (this.tuer) this.tuer = min(1, this.tuer + dt * 2);
+      if (this.wartet && !R.redet() && (this.wt += dt) > 12) { this.wt = 0; R.sprich("hofstaat-tuer"); }
+      for (const k of this.kugeln) { k.t += dt / 0.95; if (k.t >= 1 && !k.da) { k.da = 1; if (k.heim) { const [x, y, h] = this.tuerOrt(); this.fern += 1; klang("ton", { hoehe: 8 - this.fern }); stoss(x, y - h * 0.5, [k.f, "#ffffff"], 18, 300); if (this.fern === 7) { this.wartet = 1; R.sprich("hofstaat-tuer"); } continue; } this.da += 1; klang("ton", { hoehe: this.da }); stoss(zx, zy, [k.f, "#ffffff"], 26, 420); if (this.da === 7) spaet(0.5, () => this.fort()); } }
       this.kugeln = this.kugeln.filter((k) => !k.da);
       if (this.ph === 2 && Math.random() < dt * 4) P.wurf({ x: rnd(200, 1400), y: rnd(200, 700), vy: 60, form: "~note", f: wahl(GOLD), s: rnd(30, 54), dauer: 1.3, licht: 0 });
       if (this.ph >= 3 && Math.random() < dt * 16) P.wurf({ x: rnd(100, 1500), y: rnd(150, 900), vy: rnd(-30, 60), form: wahl(["~stern", "~funke", "~bluete"]), f: wahl(wahl(R.BOGEN)), s: rnd(18, 40), vd: rnd(-2, 2), dauer: 1.6, licht: 0.3 });
@@ -449,6 +464,10 @@
       }
       // Sieben Strahlen ziehen die Magie aus dem Einhorn
       if (this.ph === 1 && this.t < 2.4) { const [x, y] = this.brust(0), aus = klemm((2.4 - this.t) / 0.6, 0, 1), an = klemm(this.t / 0.35, 0, 1); for (const l of this.leute) { const pt = []; for (let i = 0; i <= 14; i++) { const v = (i / 14) * an; pt.push(misch(l.x, x, v) + sin(v * 13 - this.t * 16 + l.i) * 20 * v * (1 - v) * 4, misch(l.y - l.h * 0.55, y, v) - sin(v * PI) * 60); } B.ton(l.f, 0.5 * aus, 1); B.band(pt, 40); B.ton(l.f, aus); B.band(pt, 17); B.ton("#ffffff", 0.9 * aus); B.band(pt, 6); } B.norm(); }
+      if (this.tuer && this.ph === 2) { // das Türchen nach Hause
+        const [x, y, h] = this.tuerOrt(), u = this.tuer * (1.3 - 0.3 * this.tuer); schein(B, x, y - h * 0.5, h * 0.8, "#ffe6a8", 0.5 + 0.12 * sin(ST.zeit * 3)); schatten(B, x, y - 4, h * 0.8); B.bild("tuer-offen", x, y, h * u, 0.5, 1); schein(B, x, y - h * 0.48, h * 0.36, R.BOGEN[floor(ST.zeit * 2) % 7][0], 0.14); B.norm();
+        if (this.wartet) { const a = y - h - 96 + sin(ST.zeit * 3) * 8; B.bild("~blase", x, a, 150, 0.5, 0.5); B.bild("pokal", x, a - 12, 84, 0.5, 0.5); B.norm(); pfeil(B, x + 132, y - h * 0.62, 110); }
+      }
       // Man selber: ohne Magie ganz grau
       st().kinder.slice(0, st().zwei ? 2 : 1).forEach((_, n) => {
         const l = look(n), [x, y] = this.platz(n), froh = this.hops > 0 ? abs(sin(ST.zeit * 6 + n)) * 52 : 0;
@@ -456,7 +475,7 @@
         R.einhorn(B, l, x, y, froh, this.gr, { dir: 1, horn: 1, fluegel: 1, zeit: ST.zeit + n * 2, hornlicht: this.weg ? this.da / 7 : 0.6, beuge: this.weg ? 0.42 * (1 - this.da / 7) : 0, blinzel: this.weg && this.da < 3 && (ST.zeit * 0.7) % 1 < 0.5, reiterin: l.m });
         B.grau(0);
       });
-      for (const k of this.kugeln) { const [x, y] = this.brust(0), u = k.t * k.t * (3 - 2 * k.t), a = misch(k.x, x, u), b = misch(k.y, y, u) - sin(u * PI) * k.hoch; schein(B, a, b, 130, k.f, 0.9); B.ton(k.f); B.bild("~scheibe", a, b, 64, 0.5, 0.5); B.ton("#ffffff", 0.9, 1); B.bild("~funke", a, b, 110, 0.5, 0.5, 1, ST.zeit * 5); B.norm(); if (Math.random() < 0.7) P.wurf({ x: a, y: b, vx: rnd(-40, 40), vy: rnd(-20, 60), f: k.f, s: rnd(14, 28), dauer: 0.6 }); }
+      for (const k of this.kugeln) { const q = this.tuerOrt(), [x, y] = k.heim ? [q[0], q[1] - q[2] * 0.5] : this.brust(0), u = k.t * k.t * (3 - 2 * k.t), a = misch(k.x, x, u), b = misch(k.y, y, u) - sin(u * PI) * k.hoch; schein(B, a, b, 130, k.f, 0.9); B.ton(k.f); B.bild("~scheibe", a, b, 64, 0.5, 0.5); B.ton("#ffffff", 0.9, 1); B.bild("~funke", a, b, 110, 0.5, 0.5, 1, ST.zeit * 5); B.norm(); if (Math.random() < 0.7) P.wurf({ x: a, y: b, vx: rnd(-40, 40), vy: rnd(-20, 60), f: k.f, s: rnd(14, 28), dauer: 0.6 }); }
       if (this.ph === 1 || (this.ph === 2 && this.kling)) { const [x, y] = this.glock, g = this.ph === 2 ? 0.34 : 0.14; schein(B, x, y, 190, "#ffe28a", 0.6 + 0.2 * sin(ST.zeit * 5)); B.bild("z-glocke", x, y, 240, 0.5, 0.5, 1, sin(ST.zeit * (this.ph === 2 ? 18 : 8)) * g); if (this.ph === 2) for (let i = 0; i < 3; i++) { const u = (ST.zeit * 1.1 + i / 3) % 1; B.ton("#fff3b8", 0.8 * (1 - u)); B.bild("~ring", x, y, 240 + u * 900, 0.5, 0.5); } B.norm(); if (this.ph === 1 && this.t > 1.3) pfeil(B, x, y - 130, 120); }
       // Wer will, hüpft auf dem goldenen Thron herum
       if (this.ph === 4 && this.sitzt) { const m = look(0).m; R.maedchen(B, m, 800, 742 - abs(sin(ST.zeit * 5)) * 60, 0, 0.44, { dir: 1, gang: ST.zeit * 9, tempo: 0.3, zeit: ST.zeit }); }
@@ -465,6 +484,7 @@
     nacht() {},
     tipp(x, y) {
       if (this.ph === 1) { if (hypot(x - this.glock[0], y - this.glock[1]) < 200) this.glocke(); else { klang("ab"); for (const l of this.leute) if (hypot(x - l.x, y - l.y + l.h * 0.5) < l.h * 0.5) { l.zuck = 1; klang("lach"); } if (this.t > 5) R.sprich("hofstaat-3"); } return; }
+      if (this.ph === 2 && this.wartet) { const [a, b, h] = this.tuerOrt(); if (abs(x - a) < 240 && y > b - h - 190) this.hinein(); else klang("ab"); return; }
       if (this.ph === 2) { const l = this.leute.filter((q) => q.hat).sort((a, b) => hypot(a.x - x, a.y - a.h * 0.5 - y) - hypot(b.x - x, b.y - b.h * 0.5 - y))[0]; if (l && hypot(l.x - x, l.y - l.h * 0.5 - y) < 230) this.lassLos(l); return; }
       if (this.ph === 4 && hypot(x - 800, y - 640) < 230) { this.sitzt = !this.sitzt; klang(this.sitzt ? "juhu" : "ab"); stoss(800, 620, GOLD, 60, 620); return; }
       if (this.ph >= 3) stoss(x, y, ["#ff9ecb", "#ffd23e", "#c79bff"], 14, 300, "~bluete", 30);

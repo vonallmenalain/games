@@ -19416,6 +19416,25 @@ body[data-page="reitplatzferien"] { padding: 0; overflow: hidden; background: #3
 .rpf .rpf-karte.ist-nein, .rpf .rpf-ding.ist-nein { animation: rpf-nein 0.4s; }
 .rpf-marke { position: absolute; right: -8%; bottom: -8%; width: 44%; aspect-ratio: 1; padding: 5%; border-radius: 50%; background: #fff; box-shadow: 0 3px 8px rgba(40, 20, 60, 0.35); }
 
+/* Treppenknopf: Die Treppe fährt von oben herunter; darauf die Pfeile hinauf und hinunter */
+.rpf .rpf-treppenknopf { padding: calc(var(--kn) * 0.1); background: #ffe3c4; }
+.rpf .rpf-treppenknopf canvas { width: auto; height: calc(var(--kn) * 0.9); }
+.rpf-stiege { --hoch: min(66dvh, 118vw, 620px); --pf: clamp(74px, 19vmin, 150px); position: absolute; z-index: 3; left: 50%; top: 50%; height: var(--hoch); aspect-ratio: 200 / 300; margin-left: calc(var(--hoch) / -3); margin-top: calc(var(--hoch) / -2 + 10px - var(--leiste, 0px) / 2); transform: translateY(calc(-50dvh - 110%)); visibility: hidden; transition: transform 0.45s ease-in, visibility 0s 0.45s; filter: drop-shadow(0 16px 18px rgba(40, 20, 60, 0.45)); }
+.rpf-stiege.ist-da { transform: none; visibility: visible; transition: transform 0.95s cubic-bezier(0.3, 1.18, 0.5, 1), visibility 0s; }
+.rpf-stiege > canvas { width: 100%; height: 100%; }
+.rpf .rpf-stufe { position: absolute; left: 50%; display: grid; place-items: center; width: var(--pf); height: var(--pf); margin-left: calc(var(--pf) / -2); border-radius: 50%; border: clamp(4px, 1vmin, 7px) solid #fff; background: linear-gradient(#a5dd74, #5fb03c); color: #fff; box-shadow: 0 5px 0 rgba(74, 53, 80, 0.3), 0 10px 20px rgba(40, 20, 60, 0.4); transition: scale 0.12s ease-out; }
+.rpf .rpf-stufe:active { scale: 0.92; }
+.rpf .rpf-stufe svg { width: 78%; height: 78%; }
+.rpf .rpf-stufe.ist-hoch { top: 1%; }
+.rpf .rpf-stufe.ist-runter { bottom: 1%; background: linear-gradient(#7fc4ea, #3a93c8); }
+.rpf-stiege.ist-da .rpf-stufe { animation: rpf-puls 1.2s ease-in-out 0.9s infinite; }
+.rpf-stiege.ist-da .rpf-stufe.ist-runter { animation-delay: 1.5s; }
+/* Im Treppenhaus stehen nur die beiden Pfeile da, unten rechts */
+.rpf-hud.ist-treppenhaus .rpf-stiege { --pf: clamp(68px, 16vmin, 124px); left: auto; top: auto; right: calc(var(--safe-right) + var(--rand) + 6px); bottom: calc(var(--safe-bottom) + var(--rand) + 6px); width: calc(var(--pf) * 2 + 16px); height: var(--pf); margin: 0; aspect-ratio: auto; transform: none; visibility: visible; transition: none; filter: none; }
+.rpf-hud.ist-treppenhaus .rpf-stiege > canvas { display: none; }
+.rpf-hud.ist-treppenhaus .rpf-stufe.ist-hoch { left: 0; top: 0; margin: 0; }
+.rpf-hud.ist-treppenhaus .rpf-stufe.ist-runter { left: auto; right: 0; bottom: 0; margin: 0; }
+
 /* Die Leiste unten in den Stuben */
 .rpf-leiste { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 10px calc(var(--safe-right) + 12px) calc(var(--safe-bottom) + 10px) calc(var(--safe-left) + 12px); background: linear-gradient(#fdeed4, #f6dcb6); border-top: 4px solid #fff; box-shadow: 0 -6px 20px rgba(40, 20, 60, 0.25); pointer-events: auto; }
 .rpf-band { flex: 1; min-width: 0; display: flex; gap: 9px; overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; padding: 4px; scrollbar-width: none; justify-content: safe center; }

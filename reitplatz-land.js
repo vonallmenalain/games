@@ -162,6 +162,7 @@
     altestor2: { x: 5930, y: 3070 },
     vorTor1: { x: 2150, y: 3950 }, vorTor2: { x: 2150, y: 4090 }, vorTor3: { x: 4800, y: 3560 }, vorTor4: { x: 4800, y: 3700 }, vorTor5: { x: 5930, y: 3200 }, vorTor6: { x: 5930, y: 3330 }, wiese1: { x: 330, y: 1960 }, wiese2: { x: 330, y: 1820 }, wiese3: { x: 180, y: 1950 }, // hier steht kein Baum im Weg
     bauernhof: { x: 330, y: 1560 },
+    scheune: { x: 226, y: 1130 }, hof1: { x: 330, y: 2230 }, hof2: { x: 300, y: 2450 }, hof3: { x: 280, y: 2640 }, hof4: { x: 400, y: 2860 }, hof5: { x: 200, y: 2960 }, hof6: { x: 430, y: 3050 }, weide: { x: 340, y: 3160 }, hof7: { x: 520, y: 2700 }, hof8: { x: 200, y: 3310 }, hof9: { x: 470, y: 3310 },
     beet: { x: 350, y: 1740 },
     berge: { x: 5830, y: 1960 }, // gleich hinter der Bergkette
     bambus: { x: 6790, y: 2560 },
@@ -198,7 +199,7 @@
         zug(40, 4500, 2850, 4900, 2500, 5080, 2150),
         // Schleichweg vom Bösewichthaus zum netten Haus, Bauernhof, steinernes und altes Tor
         zug(38, 560, 1020, 800, 960, 1000, 880, 1180, 690, 1480, 640, 1780, 690, 2040, 840, 2330, 880), zug(38, 2330, 880, 2300, 1120, 2300, 1440),
-        zug(36, 660, 1500, 500, 1540, 330, 1560), zug(38, 2560, 2650, 2490, 3050, 2420, 3450, 2390, 3760, 2150, 3850), kreis(2150, 3850, 90), zug(38, 4500, 2850, 4600, 3120, 4610, 3400, 4800, 3470), kreis(4800, 3470, 80), zug(34, 6060, 2900, 6090, 3060, 5930, 3120), kreis(5930, 3120, 74),
+        zug(36, 660, 1500, 500, 1540, 330, 1560), zug(34, 560, 1180, 400, 1130, 226, 1116), zug(34, 330, 1560, 300, 1860, 330, 2120, 360, 2420, 480, 2720, 400, 2960, 330, 3180), zug(38, 2560, 2650, 2490, 3050, 2420, 3450, 2390, 3760, 2150, 3850), kreis(2150, 3850, 90), zug(38, 4500, 2850, 4600, 3120, 4610, 3400, 4800, 3470), kreis(4800, 3470, 80), zug(34, 6060, 2900, 6090, 3060, 5930, 3120), kreis(5930, 3120, 74),
         // hinter den Bergen
         zug(46, 5700, 1960, 6000, 1930, 6350, 2060, 6640, 2330, 6790, 2560, 7040, 2690),
         zug(42, 6000, 1930, 6130, 2400, 6060, 2900, 6240, 3300, 6560, 3270), zug(38, 6240, 3300, 6300, 3560),
@@ -245,12 +246,17 @@
           { art: "t-pokal", x: 640, y: 2120, h: 300, r: 74, ry: 28, tor: "duester", id: "ring" },
           { art: "krippe", x: 565, y: 1595, h: 118, r: 58, ry: 30, id: "krippe" },
           // Bauernhof gleich neben dem Stall: Haus, Nester, Eierkorb, Kühe; die Milchkannen füllt erst die Kuh
-          { art: "h-bauer", x: 330, y: 1480, h: 350, r: 150, ry: 52, id: "bauer" }, { art: "eierkorb", x: 505, y: 1500, h: 84, r: 30, ry: 18, id: "korb" },
+          { art: "h-bauer", x: 330, y: 1480, h: 350, r: 150, ry: 52, id: "bauer", tuer: "bauer" }, { art: "eierkorb", x: 505, y: 1500, h: 84, r: 30, ry: 18, id: "korb" },
           ...[[150, 1590], [205, 1655], [140, 1720]].map(([x, y], i) => ({ art: "nest", x, y, h: 46, r: 0, id: `nest${i}` })), ...[[150, 1592], [205, 1657], [140, 1722]].map(([x, y], i) => ({ art: "ei", x, y, h: 46, r: 0, heb: 1, ei: i })),
           { art: "kuh", x: 480, y: 1930, h: 135, r: 50, tier: 1, milch: 1 }, { art: "kuh", x: 170, y: 1880, h: 135, r: 50, tier: 1, milch: 1, sp: -1 },
           ...[0, 1, 2].map((i) => ({ art: "milchkanne", x: 380 + i * 30, y: 1900, h: 84, r: 0, heb: 1, kanne: i })),
+          // Der grosse Bauernhof: hinter dem Haus die rote Scheune, unten Felder, Obst und die Weide
+          { art: "scheune", x: 226, y: 1030, h: 400, r: 190, ry: 56, id: "scheune", tuer: "rossstall" }, { art: "brunnen", x: 590, y: 1330, h: 170, r: 52, ry: 28 }, { art: "karren", x: 520, y: 2060, h: 118, r: 52, ry: 24 },
+          { art: "traktor", x: 200, y: 2330, h: 190, r: 92, ry: 34, id: "traktor" }, { art: "trog", x: 210, y: 3080, h: 92, r: 62, ry: 24, id: "trog" }, { art: "apfelbaum", x: 540, y: 2860, h: 300, r: 30, ry: 20, id: "apfelbaum" }, { art: "vogelscheuche", x: 285, y: 2700, h: 190, r: 22, still: 1 },
+          ...[[120, 2560], [235, 2590], [120, 2690], [170, 2810]].map(([x, y]) => ({ art: "mais", x, y, h: 148, r: 40, ry: 18 })), ...[[400, 2560], [405, 2690], [345, 2810]].map(([x, y]) => ({ art: "sonnenblumen", x, y, h: 150, r: 40, ry: 18 })),
+          ...[[110, 2170], [560, 3120], [120, 3230]].map(([x, y]) => ({ art: "strohballen", x, y, h: 100, r: 46, ry: 24 })), ...[[500, 2920], [590, 2930], [545, 2960]].map(([x, y]) => ({ art: "e-apfel", x, y, h: 60, r: 0, heb: 1, futter: 1 })), { art: "ballen", x: 430, y: 2260, h: 80, r: 44, heb: 1 },
           // Schleichweg des Ninjas, das steinerne Tor mit dem bösen Baum, zwei alte Tore
-          { art: "h-versteck", x: 1000, y: 800, h: 360, r: 145, ry: 50, id: "versteck", licht: "#8dff6a" }, { art: "h-nett", x: 2330, y: 800, h: 360, r: 150, ry: 50, id: "nett", licht: "#ffb0c8" },
+          { art: "h-versteck", x: 1000, y: 800, h: 360, r: 145, ry: 50, id: "versteck", tuer: "versteck", licht: "#8dff6a" }, { art: "h-nett", x: 2330, y: 800, h: 360, r: 150, ry: 50, id: "nett", tuer: "nett", licht: "#ffb0c8" },
           { art: "steintor", x: 2150, y: 3720, h: 400, r: 130, ry: 44, tor: "boese", id: "steintor", licht: "#ff8a2a" },
           { art: "altes-tor", x: 4800, y: 3350, h: 290, r: 120, ry: 34, tor: "haus", id: "altestor", licht: "#ffd98a" }, { art: "altes-tor", x: 5930, y: 3000, h: 290, r: 120, ry: 34, tor: "haus", id: "altestor2", licht: "#ffd98a" },
           ...[[300, 1650], [390, 1670], [310, 1750], [400, 1770], [330, 1850]].map(([x, y]) => ({ art: "e-rueebli", x, y, h: 70, r: 0, heb: 1, futter: 1 })), ...[[400, 1580], [440, 1860], [500, 1810]].map(([x, y]) => ({ art: "e-apfel", x, y, h: 62, r: 0, heb: 1, futter: 1 })),
@@ -274,14 +280,14 @@
           { art: "t-gras", x: 11130, y: 2300, h: 290, r: 104, ry: 34, tor: "gras", id: "grastor2" }, { art: "ballon", x: 11420, y: 2060, h: 380, r: 40, ry: 24, still: 1, id: "ballon" },
           { art: "h-halt", x: 11590, y: 2290, h: 250, r: 110, ry: 34, id: "halt2" }, { art: "bus", x: 11810, y: 2400, h: 215, r: 130, ry: 30, tuer: "bus", id: "bus2", halt: "halt2" },
           { art: "palme", x: 11000, y: 2010, h: 300, r: 22, baum: 1 }, { art: "palme", x: 11850, y: 2060, h: 320, r: 22, baum: 1 }, { art: "palme", x: 11270, y: 2620, h: 290, r: 22, baum: 1 }, { art: "palme", x: 11660, y: 2600, h: 300, r: 22, baum: 1 }, { art: "sandburg", x: 11480, y: 2640, h: 120, r: 44 }, { art: "glitzersack", x: 11250, y: 2140, h: 78, r: 0, heb: 1, futter: 1 },
-          ...[["dorf-1", 13500, 1930], ["dorf-2", 13980, 1830], ["dorf-3", 15400, 1950], ["dorf-4", 13760, 2380], ["dorf-5", 15170, 2380], ["dorf-6", 14060, 2810]].map(([art, x, y]) => ({ art, x, y, h: 330, r: 168, ry: 50, dach: 0.9, id: art, licht: "#ffcf8a" })),
+          ...[["dorf-1", 13500, 1930, "glace"], ["dorf-2", 13980, 1830, "musik"], ["dorf-3", 15400, 1950, "blumen"], ["dorf-4", 13760, 2380, "tierhaus"], ["dorf-5", 15170, 2380, "laternen"], ["dorf-6", 14060, 2810, "fische"]].map(([art, x, y, tuer]) => ({ art, x, y, h: 330, r: 168, ry: 50, dach: 0.9, id: art, tuer, licht: "#ffcf8a" })),
           { art: "h-kino", x: 14470, y: 1800, h: 480, r: 200, ry: 58, tuer: "kino", id: "kino", dach: 0.8, licht: "#ffb0e0" }, { art: "h-internet", x: 14970, y: 1830, h: 450, r: 185, ry: 56, tuer: "internet", id: "internet", dach: 0.79, licht: "#9fe6ff" },
           { art: "t-himmel", x: 14470, y: 2380, h: 300, r: 104, ry: 34, tor: "himmel", id: "himmelstor2", licht: "#ffe6f4" }, { art: "h-halt", x: 14420, y: 2780, h: 250, r: 110, ry: 34, id: "halt3" }, { art: "bus", x: 14660, y: 2870, h: 215, r: 130, ry: 30, tuer: "bus", id: "bus3", halt: "halt3" },
           { art: "laterne", x: 14250, y: 2130, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 14690, y: 2130, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 13880, y: 2600, h: 200, r: 14, licht: "#ffcf7a" }, { art: "laterne", x: 14980, y: 2650, h: 200, r: 14, licht: "#ffcf7a" },
           ...BERGE(z, [[5900, 330, 400], [6500, 250, 440], [7200, 280, 380], [7900, 250, 420], [8600, 290, 440], [9250, 330, 400], [9500, 800, 420], [9520, 1350, 380]]),
           { art: "stumpf", x: 2640, y: 2980, h: 170, r: 70, ry: 40 }, { art: "stumpf", x: 4900, y: 1700, h: 170, r: 70, ry: 40, licht: "#ffd98a" },
           { art: "festbaum", x: 2300, y: 1960, h: 420, r: 26, id: "festbaum", still: 1 },
-          ...BERGE(z, [[220, 560, 420], [900, 470, 420], [1500, 400, 380], [2150, 420, 400], [2750, 380, 360], [3700, 330, 420], [4150, 260, 470], [4650, 280, 440], [170, 1200, 380], [130, 2140, 330]]),
+          ...BERGE(z, [[220, 560, 420], [900, 470, 420], [1500, 400, 380], [2150, 420, 400], [2750, 380, 360], [3700, 330, 420], [4150, 260, 470], [4650, 280, 440], [150, 3500, 360]]),
         ],
         streu: [
           { art: "baum", zahl: 74, h: [235, 300], r: 26, in: "wiese", frei: 74, wo: WEST },
