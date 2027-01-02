@@ -14,10 +14,12 @@
  */
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPIELE, ARCHIV as ALTE_SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, spielrundeSkripte, ZWEI, zweiSkripte, VIER, EIGENE, EIGENE_ZWEI, eigeneSkripte } from "./seiten-bauen.mjs";
+import { abdruck, ausBetreff, version } from "../netlify/version.mjs";
+import { SPIELE, ARCHIV as ALTE_SPIELE, FASSUNG, MEDIEN, v, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, spielrundeSkripte, ZWEI, zweiSkripte, VIER, EIGENE, EIGENE_ZWEI, eigeneSkripte } from "./seiten-bauen.mjs";
 import { regeln as himmelRegeln, leitung as himmelLeitung, felsen as himmelFelsen } from "./himmel-probe.mjs";
 import { logikLaden as vierLogik, stimmeOffen as vierStimme, VIER_SEITEN } from "./vier-stimme.mjs";
 import { probeSpiel as vierProbe } from "./vier-probe.mjs";
@@ -130,7 +132,7 @@ const sw = lies("service-worker.js");
 pruefe(`service-worker.js trägt die Fassung ${FASSUNG}`, sw.includes(`const APP_VERSION = "${FASSUNG}"`));
 // Der Adminbereich gehört NICHT in den Zwischenspeicher: Er zeigt Zahlen, die
 // stimmen sollen, und er gehört nicht in die installierte App.
-const NUR_ADMIN = new Set(["admin.js", "admin-spielrunde.js","https://www.gstatic.com/firebasejs/12.7.0/firebase-auth-compat.js"]);
+const NUR_ADMIN = new Set(["admin.js", "admin-spielrunde.js", "admin-version.js", "https://www.gstatic.com/firebasejs/12.7.0/firebase-auth-compat.js"]);
 // Die Realtime Database braucht nur, wer zu zweit spielt (Multiplayer,
 // Viererreihe) – und das geht ohne Netz ohnehin nicht. Ihr SDK muss nicht in
 // den Zwischenspeicher.
@@ -138,7 +140,7 @@ const NUR_MIT_NETZ = new Set(["https://www.gstatic.com/firebasejs/12.7.0/firebas
 for (const datei of alleSkripte) {
   if (NUR_ADMIN.has(datei) || NUR_MIT_NETZ.has(datei)) continue;
   if (datei.startsWith("http")) { pruefe(`SW kennt ${datei}`, sw.includes(datei)); continue; }
-  pruefe(`SW kennt ${datei}`, sw.includes(`"./${datei}?v=${FASSUNG}"`));
+  pruefe(`SW kennt ${datei}`, sw.includes(`"./${v(datei)}"`));
 }
 for (const datei of NUR_ADMIN) {
   pruefe(`SW lässt ${datei} aussen vor`, !sw.includes(datei));
@@ -161,20 +163,20 @@ for (const [seite, stand, abdruck] of [["tunnelflug-2", "?v=2", "5b87fa2f038be4e
 // Dezember 2026 speicherte er sie wie jede andere und zeigte nach einem
 // Publish die alte Fassung (check-spiele.mjs, 6c, prüft es im Browser).
 {
-  const vorbei = /function nurVomServer\(wo\) \{\s*return \/\^\\\/admin\(\?:\\\.html\|\(\?:-spielrunde\)\?\\\.js\)\?\\\/\?\$\/\.test\(wo\.pathname\) \|\| wo\.pathname\.startsWith\("\/downloads\/"\);\s*\}/.test(sw);
+  const vorbei = /function nurVomServer\(wo\) \{\s*return \/\^\\\/admin\(\?:\\\.html\|\(\?:-spielrunde\|-version\)\?\\\.js\)\?\\\/\?\$\/\.test\(wo\.pathname\) \|\| wo\.pathname\.startsWith\("\/downloads\/"\);\s*\}/.test(sw);
   const holen = sw.slice(sw.indexOf('self.addEventListener("fetch"'));
   pruefe("SW reicht den Adminbereich (Seite und Skript) und die Downloads (die App mit dem Widget) am Zwischenspeicher vorbei",
     vorbei && holen.includes("if (nurVomServer(requestUrl)) return;")
     && holen.indexOf("if (nurVomServer(requestUrl)) return;") < holen.indexOf("documentFirstFromCache(event)"));
   const muster = /function nurVomServer\(wo\) \{\s*return (\/[^\n]*\/)\.test/.exec(sw)?.[1];
   const greift = muster ? new Function(`return ${muster}`)() : null;
-  pruefe("SW: Das Muster trifft /admin, /admin.html, /admin.js, /admin-spielrunde.js – und sonst nichts",
-    Boolean(greift) && ["/admin", "/admin/", "/admin.html", "/admin.js", "/admin-spielrunde.js"].every((p) => greift.test(p))
+  pruefe("SW: Das Muster trifft /admin, /admin.html, /admin.js, /admin-spielrunde.js, /admin-version.js – und sonst nichts",
+    Boolean(greift) && ["/admin", "/admin/", "/admin.html", "/admin.js", "/admin-spielrunde.js", "/admin-version.js"].every((p) => greift.test(p))
     && !["/", "/index.html", "/turnier", "/administrator", "/admin.js.map", "/cloud.js", "/kreidebahn"].some((p) => greift.test(p)));
 }
 for (const s of SPIELE) pruefe(`SW kennt ${s.seite}.html`, sw.includes(`"./${s.seite}.html"`));
 pruefe("SW kennt die Startseite", sw.includes('"./"') && sw.includes('"./index.html"'));
-pruefe("SW kennt styles.css", sw.includes(`"./styles.css?v=${FASSUNG}"`));
+pruefe("SW kennt styles.css", sw.includes(`"./${v("styles.css")}"`));
 
 // --- 6. Manifest und Zeichen ------------------------------------------------
 const manifest = JSON.parse(lies("app.webmanifest"));
@@ -375,7 +377,7 @@ pruefe("styles.css kennt den Adminbereich", /\.adm-seite(?![\w-])/.test(css));
   const wahl = adminJs.match(/function loeschWahl\([\s\S]*?\n  \}\n/)?.[0] || "";
   pruefe("admin.js: «Löschen…» in der Auswertung öffnet die Auswahl (loeschWahl)", /knopf\("Löschen…", "adm-knopf-weg"[\s\S]{0,240}?loeschWahl\(wegWahl/.test(adminJs));
   pruefe("admin.js: Die Auswahl löscht die Hall of Fame (loesche) und die Turniere (entferneAusTurnier)",
-    /await loesche\(hofEintraege\)/.test(wahl) && /stand\.entferneAusTurnier/.test(wahl) && /alleTurnierStaende/.test(wahl));
+    /await ungestoert\(loesche\(hofEintraege\)\)/.test(wahl) && /stand\.entferneAusTurnier/.test(wahl) && /alleTurnierStaende/.test(wahl));
   pruefe("admin.js: Die Auswahl fragt vor dem Löschen nach", /window\.confirm\(`\$\{alles \? "Alles" : "Das"\} von «\$\{name\}» löschen\?/.test(wahl));
   pruefe("admin.js: Gelöscht wird erst, wenn die Turniere gelesen sind", /loeschKnopf\.disabled = loescht \|\| !gewaehlt\.length \|\| !turniereDa/.test(wahl));
   pruefe("admin.js: Der Bereich «Turniere» entfernt für die Auswertung (entferneAusTurnier, mit ohneEintraege)",
@@ -391,7 +393,7 @@ pruefe("styles.css kennt den Adminbereich", /\.adm-seite(?![\w-])/.test(css));
   const html = lies("spielrunde.html");
   for (const datei of spielrundeSkripte()) {
     if (datei.startsWith("http")) continue;
-    pruefe(`Spielrunde: ${datei} liegt da und wird geladen`, existsSync(path.join(WURZEL, datei)) && html.includes(`${datei}?v=${FASSUNG}`));
+    pruefe(`Spielrunde: ${datei} liegt da und wird geladen`, existsSync(path.join(WURZEL, datei)) && html.includes(v(datei)));
   }
   const srCss = lies("spielrunde.css");
   const bilder = new Set(readdirSync(path.join(WURZEL, "bilder", "spielrunde")));
@@ -708,7 +710,7 @@ for (const s of SPIELE) {
 const turnierHtml = lies("turnier.html");
 pruefe("turnier.html trägt data-page=\"turnier\"", turnierHtml.includes('data-page="turnier"'));
 pruefe("turnier.html hat den Platz für die Seite ([data-turnier])", turnierHtml.includes("data-turnier"));
-pruefe("turnier.html lädt turnier.js", turnierHtml.includes(`turnier.js?v=${FASSUNG}`));
+pruefe("turnier.html lädt turnier.js", turnierHtml.includes(v("turnier.js")));
 pruefe("turnier.html lädt kein firebase-auth", !turnierHtml.includes("firebase-auth"));
 pruefe("turnier.html bittet um kein Google-Ergebnis – ein Turnier nur mit Link soll dort nicht stehen", turnierHtml.includes('name="robots"'));
 pruefe("SW kennt turnier.html", sw.includes('"./turnier.html"'));
@@ -950,7 +952,7 @@ pruefe("Die Listen zeigen den ▶ bei allen, nicht nur bei den ersten drei",
 // es ohne Tipp beginnt und wie es endet, wenn die Zeit des Abends um ist.
 const liveHtml = lies("live.html");
 pruefe("live.html trägt data-page=\"live\" und den Platz [data-live]", liveHtml.includes('data-page="live"') && liveHtml.includes("data-live"));
-pruefe("live.html lädt live.js", liveHtml.includes(`live.js?v=${FASSUNG}`));
+pruefe("live.html lädt live.js", liveHtml.includes(v("live.js")));
 pruefe("live.html lädt die Realtime Database", liveHtml.includes("firebase-database-compat.js"));
 pruefe("live.html bittet um kein Google-Ergebnis", liveHtml.includes('name="robots"'));
 pruefe("SW kennt live.html", sw.includes('"./live.html"'));
@@ -1617,7 +1619,9 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
 // einer Uhr, die hier weiterläuft: Gefragt wird jede Minute, neu geladen nur,
 // wenn es nichts zerstört.
 {
-  function pwaKasten({ busy = () => false, mitController = true, session = new Map() } = {}) {
+  // html: was der Server jetzt als diese Seite ausliefert; hier: die Dateien,
+  // die diese Seite geladen hat.
+  function pwaKasten({ busy = () => false, mitController = true, session = new Map(), html = null, hier = [] } = {}) {
     let jetzt = 1_000_000;
     const lauscher = { win: {}, doc: {}, sw: {} };
     const an = (ziel) => (typ, fn) => { (ziel[typ] ||= []).push(fn); };
@@ -1630,7 +1634,9 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       addEventListener: an(lauscher.doc),
       get visibilityState() { return z.sichtbar; },
       readyState: "complete",
-      querySelector: (sel) => (sel === '[data-phase="over"]' ? (z.tafel ? {} : null) : sel === "dialog[open]" ? (z.dialog ? {} : null) : null),
+      querySelector: (sel) => (sel === '[data-phase="over"]' ? (z.tafel ? {} : null)
+        : sel === "dialog[open]:not(.ar-regal)" ? (z.dialog ? {} : null) : sel === "dialog.ar-regal[open]" ? (z.regal ? {} : null) : null),
+      querySelectorAll: () => hier.map((datei) => ({ getAttribute: (was) => (was === "src" ? datei : null) })),
       get activeElement() { return z.fokus; },
       body: { append: (el) => z.hinweise.push(el.textContent) },
       createElement: () => ({ setAttribute() {}, remove() {} }),
@@ -1640,18 +1646,20 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       addEventListener: an(lauscher.win),
       matchMedia: () => ({ matches: false, addEventListener() {} }),
       navigator: { serviceWorker: sw, maxTouchPoints: 0 },
-      location: { reload: () => { z.reloads += 1; } },
+      location: { pathname: "/turmbau", reload: () => { z.reloads += 1; } },
+      scrollY: 0,
       setInterval: (fn, ms) => { uhren.push({ fn, ms, bis: jetzt + ms, wieder: true }); return uhren.length; },
       clearInterval: (id) => { if (uhren[id - 1]) uhren[id - 1].aus = true; },
       setTimeout: (fn, ms) => { uhren.push({ fn, ms, bis: jetzt + ms, wieder: false }); return uhren.length; },
       LernappBusy: busy,
     };
     const kasten = { window, document, navigator: window.navigator, sessionStorage: speicher(session), localStorage: speicher(new Map()), Date: { now: () => jetzt } };
+    if (html !== null) kasten.fetch = async () => ({ ok: true, text: async () => html });
     vm.createContext(kasten);
     vm.runInContext(lies("pwa.js"), kasten);
     const ruhe = () => new Promise((r) => setImmediate(r));
     return {
-      z, window,
+      z, window, sw, reg,
       feuere: async (ziel, typ) => { (lauscher[ziel][typ] || []).forEach((fn) => fn({})); await ruhe(); await ruhe(); },
       async warte(ms) {
         const ziel = jetzt + ms;
@@ -1782,6 +1790,311 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     k.z.dialog = false;
     await k.warte(2500);
     pruefe("pwa.js lädt nicht neu, während jemand tippt oder ein Fenster offen ist", beimTippen === 0 && mitFenster === 0 && k.z.reloads === 1);
+  }
+  // Der Cursor in einem leeren Feld hält nicht ewig auf, Text darin schon.
+  for (const [feld, soll] of [[{ tagName: "INPUT", value: "" }, 1], [{ tagName: "SELECT", value: "alle" }, 1], [{ tagName: "INPUT", value: "Turm" }, 0]]) {
+    const k = pwaKasten();
+    k.z.fokus = feld;
+    await k.feuere("win", "load");
+    await k.feuere("sw", "controllerchange");
+    await k.warte(50 * 1000);
+    const vorher = k.z.reloads;
+    await k.warte(20 * 1000);
+    pruefe(`pwa.js: Der Cursor in ${feld.tagName} «${feld.value}» hält ${soll ? "eine Minute" : "weiter"} auf (${vorher}, ${k.z.reloads})`, vorher === 0 && k.z.reloads === soll);
+  }
+  // Das offene Regal der Startseite: zwei Minuten, dann liegt das Tablet nur da.
+  {
+    const k = pwaKasten();
+    k.z.regal = true;
+    await k.feuere("win", "load");
+    await k.feuere("sw", "controllerchange");
+    await k.warte(110 * 1000);
+    const vorher = k.z.reloads;
+    await k.warte(15 * 1000);
+    pruefe(`pwa.js: Das offene Regal hält zwei Minuten auf (${vorher}, ${k.z.reloads})`, vorher === 0 && k.z.reloads === 1);
+  }
+  // Nicht unter dem Finger weg: drei Sekunden nach der letzten Berührung –
+  // ausser, niemand schaut hin.
+  {
+    const k = pwaKasten();
+    await k.feuere("win", "load");
+    await k.feuere("win", "pointerdown");
+    await k.feuere("sw", "controllerchange");
+    await k.warte(2000);
+    await k.feuere("win", "wheel");
+    await k.warte(2000);
+    const beimRollen = k.z.reloads;
+    k.window.scrollY = 812;
+    await k.warte(4000);
+    pruefe(`pwa.js wartet, bis drei Sekunden niemand tippt oder rollt (${beimRollen}, ${k.z.reloads})`, beimRollen === 0 && k.z.reloads === 1);
+    pruefe("pwa.js merkt sich die Stelle auf der Seite", k.z.session.get("mini.pwa.oben") === "/turmbau 812");
+    const w = pwaKasten();
+    await w.feuere("win", "load");
+    await w.feuere("win", "pointerdown");
+    await w.feuere("sw", "controllerchange");
+    w.z.sichtbar = "hidden";
+    await w.feuere("doc", "visibilitychange");
+    pruefe("pwa.js lädt gleich neu, wenn nach der Berührung niemand mehr hinschaut", w.z.reloads === 1);
+  }
+  // Die Seite kam am Service Worker vorbei (Umschalt-Neuladen): Die nächste
+  // Fassung ist trotzdem eine neue – derselbe Worker, der sie nur übernimmt,
+  // nicht.
+  {
+    const alt = {};
+    const k = pwaKasten({ mitController: false });
+    k.reg.active = alt;
+    await k.feuere("win", "load");
+    k.sw.controller = alt;
+    await k.feuere("sw", "controllerchange");
+    const uebernommen = k.z.reloads;
+    k.sw.controller = {};
+    await k.feuere("sw", "controllerchange");
+    pruefe(`pwa.js: Übernimmt derselbe Service Worker die Seite, lädt nichts neu; danach die neue Fassung (${uebernommen}, ${k.z.reloads})`, uebernommen === 0 && k.z.reloads === 1);
+    const d = pwaKasten({ mitController: false });
+    d.reg.active = alt;
+    await d.feuere("win", "load");
+    d.sw.controller = {};
+    await d.feuere("sw", "controllerchange");
+    pruefe("pwa.js: Auch eine Seite ohne Service Worker lädt die neue Fassung, wenn es vorher schon eine gab", d.z.reloads === 1);
+  }
+  // Betrifft die neue Fassung diese Seite nicht, bleibt sie stehen.
+  {
+    const html = '<link rel="stylesheet" href="styles.css?v=aaaaaaaaaa" /><script defer src="turmbau.js?v=bbbbbbbbbb"></script>';
+    const gleich = pwaKasten({ html, hier: ["styles.css?v=aaaaaaaaaa", "turmbau.js?v=bbbbbbbbbb", "extra.js"] });
+    await gleich.feuere("win", "load");
+    await gleich.feuere("sw", "controllerchange");
+    await gleich.warte(10 * 1000);
+    const anders = pwaKasten({ html, hier: ["styles.css?v=aaaaaaaaaa", "turmbau.js?v=cccccccccc"] });
+    await anders.feuere("win", "load");
+    await anders.feuere("sw", "controllerchange");
+    pruefe(`pwa.js lädt nur neu, wenn sich an dieser Seite etwas geändert hat (${gleich.z.reloads}, ${anders.z.reloads})`,
+      gleich.z.reloads === 0 && gleich.window.LernappUpdate.wartet() === false && anders.z.reloads === 1);
+  }
+
+  // Jede Datei trägt den Abdruck ihres Inhalts; der Service Worker nimmt
+  // mit, was gleich blieb, und rechnet dabei nach.
+  const abdruckVon = (datei) => createHash("sha256").update(readFileSync(path.join(WURZEL, datei))).digest("hex").slice(0, 10);
+  pruefe("Der Stempel einer Datei ist der Abdruck ihres Inhalts", ["pwa.js", "styles.css", "mini-games.js", "turmbau.js", "app.webmanifest"].every((d) => v(d) === `${d}?v=${abdruckVon(d)}`));
+  pruefe("Aufnahmen und Bilder tragen den Abdruck ihres Ordners (data-medien)",
+    lies("index.html").includes(`${v("klang.js")}" data-medien="${MEDIEN.klang}"`) && lies("index.html").includes(`${v("mini-games.js")}" data-medien="${MEDIEN.bilder}"`)
+    && /const FASSUNG = document\.currentScript\?\.dataset\?\.medien \|\|/.test(lies("klang.js")) && /const FASSUNG_HIER = document\.currentScript\?\.dataset\?\.medien \|\|/.test(lies("mini-games.js"))
+    && sw.includes(`"/klang/":"?v=${MEDIEN.klang}","/bilder/":"?v=${MEDIEN.bilder}"`));
+  {
+    // Der Service Worker in einem Kasten, mit dem Speicher der alten Fassung.
+    const inhalt = { "./gleich.js": "gleich", "./neu.js": "neuer Inhalt", "./verwechselt.js": "ganz neu" };
+    const stempel = (t) => createHash("sha256").update(t).digest("hex").slice(0, 10);
+    const adresse = (d) => `${d}?v=${stempel(inhalt[d])}`;
+    const voll = (u) => new URL(typeof u === "string" ? u : u.url, "https://app.test/").href;
+    const speicher = new Map();
+    const antwort = (t) => ({ ok: true, status: 200, t, clone: () => antwort(t), arrayBuffer: async () => new TextEncoder().encode(t).buffer });
+    const oeffne = (name) => {
+      if (!speicher.has(name)) speicher.set(name, new Map());
+      const m = speicher.get(name);
+      return {
+        match: async (u) => m.get(voll(u)),
+        put: async (u, a) => { m.set(voll(u), a); },
+        add: async (u) => { geholt.push(u); m.set(voll(u), antwort(inhalt[u.split("?")[0]] || "Seite")); },
+        keys: async () => [...m.keys()].map((url) => ({ url })),
+      };
+    };
+    const geholt = [];
+    const caches = { open: async (n) => oeffne(n), keys: async () => [...speicher.keys()], delete: async (n) => speicher.delete(n), has: async (n) => speicher.has(n) };
+    const alt = oeffne("mini-games-alt");
+    await alt.put(adresse("./gleich.js"), antwort("gleich"));
+    await alt.put("./neu.js?v=0123456789", antwort("alter Inhalt"));
+    // Gleich nach dem Publish unter der neuen Adresse geholt – aber noch alt.
+    await alt.put(adresse("./verwechselt.js"), antwort("noch die alte"));
+    await alt.put(`./klang/ton.mp3?v=${MEDIEN.klang}`, antwort("Ton"));
+    await alt.put("./klang/ton.mp3?v=veraltet", antwort("alter Ton"));
+    await alt.put("./index.html", antwort("alte Seite"));
+    const lauscher = {};
+    const kasten = { caches, URL, crypto: globalThis.crypto, Uint8Array, setTimeout, clearTimeout, fetch: async () => { throw new Error("kein Netz"); },
+      self: { location: { origin: "https://app.test" }, addEventListener: (t, f) => { lauscher[t] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {} } } };
+    vm.createContext(kasten);
+    vm.runInContext(sw.replace(/const CORE_ASSETS = \[[\s\S]*?\];/, `const CORE_ASSETS = ${JSON.stringify(["./index.html", ...Object.keys(inhalt).map(adresse)])};`)
+      .replace(/const FIREBASE_SDK = \[[\s\S]*?\];/, "const FIREBASE_SDK = [];").replace(/const SPIEL_DATEIEN = \{[\s\S]*?\n\};/, "const SPIEL_DATEIEN = {};"), kasten);
+    let fertig = null;
+    lauscher.install({ waitUntil: (p) => { fertig = p; } });
+    await fertig;
+    const neuer = speicher.get(`mini-games-${FASSUNG}`) || new Map();
+    pruefe(`SW: Eine neue Fassung holt nur, was sich geändert hat (${geholt.join(", ")})`,
+      geholt.sort().join() === ["./index.html", adresse("./neu.js"), adresse("./verwechselt.js")].sort().join()
+      && neuer.get(voll(adresse("./gleich.js")))?.t === "gleich");
+    pruefe("SW: Was unter der neuen Adresse noch den alten Inhalt hat, wandert nicht weiter", neuer.get(voll(adresse("./verwechselt.js")))?.t === "ganz neu");
+    pruefe("SW: Klänge und Bilder, die noch gelten, kommen mit – veraltete nicht",
+      neuer.get(voll(`./klang/ton.mp3?v=${MEDIEN.klang}`))?.t === "Ton" && !neuer.has(voll("./klang/ton.mp3?v=veraltet")));
+    lauscher.activate({ waitUntil: (p) => { fertig = p; } });
+    await fertig;
+    pruefe("SW: Danach ist der Speicher der alten Fassung weg", [...speicher.keys()].join() === `mini-games-${FASSUNG}`);
+  }
+
+  // Welche Version gebaut wird (netlify/version.mjs), und wann sie für die App
+  // eine neue Fassung ist.
+  {
+    const a = ausBetreff("Aktivität: Auch die Spiele zeigen (#446)");
+    const b = ausBetreff("Merge pull request #12 from jemand/zweig\n\nMehr (#99)");
+    const c = ausBetreff("Kommentar zu (#3) ergänzt");
+    pruefe("version.mjs liest den Pull Request aus der Nachricht des Commits", a.pr === "446" && a.titel === "Aktivität: Auch die Spiele zeigen" && b.pr === "12" && c.pr === "" && ausBetreff("").pr === "");
+    const commit = "0123456789abcdef0123456789abcdef01234567";
+    const vorschau = version({ wurzel: WURZEL, env: { COMMIT_REF: commit, REVIEW_ID: "447", CONTEXT: "deploy-preview" }, jetzt: 5 });
+    const live = version({ wurzel: WURZEL, env: { COMMIT_REF: commit, REVIEW_ID: "false", CONTEXT: "production" }, jetzt: 5 });
+    pruefe("version.mjs nimmt den Commit von Netlify, bei einer Vorschau auch den Pull Request",
+      vorschau.commit === commit && vorschau.pr === "447" && vorschau.vorschau === true && vorschau.zeitMs === 5 && live.commit === commit && live.pr === "" && live.vorschau === false);
+    const ordner = mkdtempSync(path.join(tmpdir(), "abdruck-"));
+    try {
+      const lege = (d, t) => { mkdirSync(path.dirname(path.join(ordner, d)), { recursive: true }); writeFileSync(path.join(ordner, d), t); };
+      lege("index.html", "Seite"); lege("bilder/a.webp", "Bild"); lege("admin.js", "1");
+      const eins = abdruck(ordner);
+      for (const d of ["admin.js", "admin.html", "admin-version.js", "downloads/app.apk", "version.json"]) lege(d, "anders");
+      const zwei = abdruck(ordner);
+      lege("bilder/a.webp", "neues Bild");
+      const drei = abdruck(ordner);
+      lege("administrator.js", "neu");
+      pruefe("version.mjs: Der Adminbereich und die Downloads machen für die App keine neue Fassung, alles andere schon", eins === zwei && zwei !== drei && drei !== abdruck(ordner) && /^[0-9a-f]{8}$/.test(eins));
+    } finally { rmSync(ordner, { recursive: true, force: true }); }
+    const bau = lies("netlify/build.mjs");
+    pruefe("build.mjs stempelt die Fassung, den Adminbereich und version.json", /const stempel = abdruck\(ZIEL\);/.test(bau) && /data-version=/.test(bau) && /"version\.json"/.test(bau));
+  }
+
+  // Der Adminbereich sieht selbst nach (admin-version.js) – in einem Kasten
+  // mit einer Uhr, wie oben.
+  {
+    const ALT = { commit: "a".repeat(40), pr: "446", titel: "Alt", vorschau: false, zeitMs: 1 };
+    const NEU = { commit: "b".repeat(40), pr: "447" };
+    const bereich = (id, top) => ({ id, getBoundingClientRect: () => ({ top, bottom: top + 700 }) });
+    const adminKasten = ({ diese = ALT, session = new Map(), suche = "", cloud = {}, kopfHoehe = 0 } = {}) => {
+      let jetzt = 1_000_000;
+      const uhren = [];
+      const lauscher = { win: {}, doc: {} };
+      const an = (ziel) => (typ, fn) => { (ziel[typ] ||= []).push(fn); };
+      const z = { reloads: 0, fragen: 0, sichtbar: "visible", da: new Set(), fokus: null, server: { commit: diese?.commit, pr: diese?.pr }, hinweise: [], session, gerollt: [] };
+      const knoten = (tag) => ({ tag, kinder: [], textContent: "", setAttribute() {}, remove() {},
+        append(...k) { this.kinder.push(...k); }, replaceChildren(...k) { this.kinder = k; },
+        get text() { return this.textContent + this.kinder.map((k) => (typeof k === "string" ? k : k.text)).join(""); } });
+      const document = {
+        body: { dataset: { page: "admin", ...(diese ? { version: JSON.stringify(diese) } : {}) }, append: (k) => z.hinweise.push(k.textContent) },
+        documentElement: { scrollHeight: 5000 },
+        createElement: knoten,
+        addEventListener: an(lauscher.doc),
+        get visibilityState() { return z.sichtbar; },
+        get activeElement() { return z.fokus; },
+        querySelector: (sel) => ([...z.da].some((s) => sel.includes(s)) ? {} : null),
+        querySelectorAll: () => [bereich("adm-wochencup", -900), bereich("adm-spiele", -140)],
+        getElementById: (id) => bereich(id, kopfHoehe),
+      };
+      const window = {
+        MiniCloud: cloud, innerHeight: 800, scrollY: 640,
+        location: { search: suche, reload: () => { z.reloads += 1; } },
+        scrollTo: (wo) => z.gerollt.push(wo.top),
+        addEventListener: an(lauscher.win),
+        setInterval: (fn, ms) => { uhren.push({ fn, ms, bis: jetzt + ms, wieder: true }); return uhren.length; },
+        clearInterval: (id) => { if (uhren[id - 1]) uhren[id - 1].aus = true; },
+        setTimeout: (fn, ms) => { uhren.push({ fn, ms, bis: jetzt + ms }); return uhren.length; },
+      };
+      class Zeit extends Date { static now() { return jetzt; } }
+      const kasten = { window, document, URLSearchParams, Date: Zeit, JSON,
+        sessionStorage: { getItem: (k) => session.get(k) ?? null, setItem: (k, w) => session.set(k, String(w)) },
+        fetch: async (wo) => { if (wo === "/version.json") z.fragen += 1; return { ok: true, json: async () => z.server }; } };
+      vm.createContext(kasten);
+      vm.runInContext(lies("admin-version.js"), kasten);
+      const ruhe = () => new Promise((r) => setImmediate(r));
+      return {
+        z, window,
+        feuere: async (ziel, typ, e = {}) => { (lauscher[ziel][typ] || []).forEach((fn) => fn(e)); await ruhe(); await ruhe(); },
+        async warte(ms) {
+          const ziel = jetzt + ms;
+          for (;;) {
+            const n = uhren.filter((u) => !u.aus && u.bis <= ziel).sort((x, y) => x.bis - y.bis)[0];
+            if (!n) break;
+            jetzt = n.bis;
+            if (n.wieder) n.bis += n.ms; else n.aus = true;
+            n.fn();
+            await ruhe(); await ruhe();
+          }
+          jetzt = ziel;
+        },
+      };
+    };
+
+    const k = adminKasten();
+    const zeile = k.window.AdminVersion.zeile();
+    pruefe(`admin-version.js zeigt Pull Request, Commit und wann gebaut wurde («${zeile.text}»)`, /^Version #446 · aaaaaaa · gebaut /.test(zeile.text)
+      && zeile.kinder[1].href === "https://github.com/vonallmenalain/games/pull/446" && zeile.kinder[3].href === `https://github.com/vonallmenalain/games/commit/${ALT.commit}`);
+    pruefe("admin-version.js: Ohne Stempel (lokal) steht das da", /unbekannt/.test(adminKasten({ diese: null }).window.AdminVersion.zeile().text));
+    await k.warte(5 * 60 * 1000);
+    pruefe(`admin-version.js fragt jede Minute und lädt nicht neu, solange nichts Neues da ist (${k.z.fragen})`, k.z.fragen === 5 && k.z.reloads === 0);
+    k.z.server = NEU;
+    await k.feuere("win", "pointermove");
+    k.z.sichtbar = "hidden"; await k.feuere("doc", "visibilitychange");
+    k.z.sichtbar = "visible"; await k.feuere("doc", "visibilitychange");
+    const gleich = k.z.reloads;
+    pruefe(`admin-version.js sagt, dass eine neue Version da ist («${zeile.text}»)`, /#447 ist da/.test(zeile.text));
+    await k.warte(12 * 1000);
+    pruefe(`admin-version.js lädt neu, sobald zehn Sekunden Ruhe ist (${gleich}, ${k.z.reloads})`, gleich === 0 && k.z.reloads === 1);
+
+    // Danach: ein Wort dazu, dieselbe Stelle – und keine Schleife, falls der
+    // Server noch einmal die alte Seite gibt.
+    // «Spiele» begann 140 Pixel über dem Bild; jetzt liegt es 300 darunter.
+    const danach = adminKasten({ diese: { ...ALT, ...NEU }, session: k.z.session, kopfHoehe: 300 });
+    await danach.warte(1000);
+    pruefe(`Nach dem Neuladen steht im Adminbereich «Neue Version geladen: #447», an derselben Stelle (${danach.z.hinweise.join()}, ${danach.z.gerollt.join()})`,
+      danach.z.hinweise.join() === "Neue Version geladen: #447" && danach.z.gerollt.join() === String(640 + 300 + 140));
+    const s = new Map();
+    const immerAlt = adminKasten({ session: s }); immerAlt.z.server = NEU;
+    await immerAlt.warte(70 * 1000);
+    const nochmal = adminKasten({ session: s }); nochmal.z.server = NEU;
+    await nochmal.warte(3 * 60 * 1000);
+    pruefe(`admin-version.js: Kommt nochmals die alte Seite, lädt sie nicht im Kreis (${immerAlt.z.reloads}, ${nochmal.z.reloads}, ${nochmal.z.hinweise.length})`, immerAlt.z.reloads === 1 && nochmal.z.reloads === 0 && nochmal.z.hinweise.length === 0);
+
+    // Was offen oder angefangen ist, bleibt – auch wenn niemand hinschaut.
+    for (const was of [".ist-formular", "form.adm-turnier-form", ".adm-woche-editor", ".adm-merk-leiste:not([hidden])", ".adm-sp-sammel:not([hidden])", "dialog[open]"]) {
+      const f = adminKasten(); f.z.server = NEU; f.z.da.add(was);
+      await f.warte(10 * 60 * 1000);
+      f.z.sichtbar = "hidden"; await f.feuere("doc", "visibilitychange");
+      const offen = f.z.reloads;
+      f.z.da.clear();
+      await f.warte(3000);
+      pruefe(`admin-version.js lässt ${was} stehen und lädt danach (${offen}, ${f.z.reloads})`, offen === 0 && f.z.reloads === 1);
+    }
+    {
+      // Ein offenes Fenster: nach zwei Minuten Ruhe, und es geht wieder auf.
+      const f = adminKasten(); f.z.da.add(".adm-dash-huelle"); f.window.AdminVersion.fenster(() => ({ person: "mia", spiel: null }));
+      await f.feuere("doc", "visibilitychange");
+      f.z.server = NEU;
+      await f.warte(65 * 1000); const frueh = f.z.reloads;
+      await f.warte(70 * 1000);
+      const wieder = adminKasten({ diese: { ...ALT, ...NEU }, session: f.z.session });
+      pruefe(`admin-version.js: Ein offenes Fenster bleibt zwei Minuten und geht danach wieder auf (${frueh}, ${f.z.reloads})`,
+        frueh === 0 && f.z.reloads === 1 && wieder.window.AdminVersion.nimmFenster().person === "mia" && !wieder.window.AdminVersion.nimmFenster().person);
+      // … ist darin etwas geändert, bleibt es.
+      const g = adminKasten(); g.z.da.add(".adm-dash-huelle"); g.z.server = NEU;
+      const notiz = { tagName: "TEXTAREA", value: "x", isConnected: true, closest: (sel) => (sel.includes(".adm-dash-huelle") ? {} : null) };
+      await g.feuere("doc", "input", { target: notiz });
+      await g.warte(10 * 60 * 1000); const mitNotiz = g.z.reloads;
+      notiz.isConnected = false; g.z.da.clear();
+      await g.warte(3000);
+      pruefe(`admin-version.js: Eine angefangene Notiz im Fenster bleibt (${mitNotiz}, ${g.z.reloads})`, mitNotiz === 0 && g.z.reloads === 1);
+    }
+    {
+      // Solange die Datenbank schreibt, nie – auch nicht im Hintergrund.
+      let fertig = null;
+      const f = adminKasten({ cloud: { setzeTurnier: () => new Promise((r) => { fertig = r; }), turnier: async () => null } });
+      f.z.server = NEU;
+      f.window.MiniCloud.setzeTurnier("x");
+      await f.warte(65 * 1000);
+      f.z.sichtbar = "hidden"; await f.feuere("doc", "visibilitychange");
+      await f.warte(20 * 1000); const beimSchreiben = f.z.reloads;
+      fertig(); await f.warte(2000); const kurzDanach = f.z.reloads;
+      await f.warte(6000);
+      pruefe(`admin-version.js lädt nicht neu, solange etwas gespeichert wird (${beimSchreiben}, ${kurzDanach}, ${f.z.reloads})`, beimSchreiben === 0 && kurzDanach === 0 && f.z.reloads === 1);
+      const a = adminKasten({ suche: "?vorschau=https%3A%2F%2Fx" }); a.z.server = NEU;
+      await a.warte(10 * 60 * 1000);
+      pruefe("admin-version.js lässt das Fenster für die Anmeldung einer Vorschau in Ruhe", a.z.fragen === 0 && a.z.reloads === 0);
+    }
+    const adm = lies("admin.js");
+    pruefe("admin.js zeigt die Version im Kopf, sagt, welches Fenster offen ist, und schützt, was es selbst schreibt",
+      /if \(window\.AdminVersion\) links\.append\(window\.AdminVersion\.zeile\(\)\);/.test(adm) && /window\.AdminVersion\?\.fenster\(\(\) => \(dashboard \? \{ person: dashboard\.schluessel, spiel: dashboard\.spiel \}/.test(adm)
+      && /zeigeAdmin\(nutzer, window\.AdminVersion\?\.nimmFenster\(\) \|\| \{\}\)/.test(adm) && /await ungestoert\(arbeit\(\)\);/.test(adm) && /await ungestoert\(fuehreNamenZusammen\(/.test(adm));
   }
 
   // Wer «belegt» meldet: die Runde (bis zur Tafel), der Live-Abend, die
@@ -2288,7 +2601,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     const html = lies(`${z.seite}.html`);
     pruefe(`${z.seite}.html trägt data-page="${z.seite}" und den Platz [data-zwei]`, html.includes(`data-page="${z.seite}"`) && html.includes("data-zwei"));
     pruefe(`${z.seite}.html lädt den Rahmen vor dem Spiel, und die Realtime Database`,
-      html.includes(`zwei.js?v=${FASSUNG}`) && z.js.every((d) => html.includes(`${d}?v=${FASSUNG}`))
+      html.includes(v("zwei.js")) && z.js.every((d) => html.includes(v(d)))
       && html.indexOf("zwei.js?") < html.indexOf(`${z.js[0]}?`) && html.includes("firebase-database-compat.js"));
     pruefe(`${z.seite}.html lädt kein firebase-auth – wer spielt, meldet sich nicht an`, !html.includes("firebase-auth"));
     pruefe(`SW kennt ${z.seite}.html`, sw.includes(`"./${z.seite}.html"`));

@@ -90,6 +90,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                           einzige Ort mit Anmeldung; die Spielseiten laden
                           firebase-auth gar nicht erst.
     admin-spielrunde.js   Spielrunden anlegen und löschen, ihre beiden Links
+    admin-version.js      welche Version geladen ist, und die neueste von selbst
     spielrunde.js         die Spielrunde: der geschlossene Bereich einer Gruppe
                           – Eintritt, Tische, Rangliste, die Leitung
     spielrunde-tisch.js   ein Tisch: Plätze, Züge, Ausfälle, Ergebnis
@@ -258,7 +259,9 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                                mit echten Klicks
     scripts/check-himmelzweit.mjs  spielt Himmelmagie an zwei Tablets, über
                                eine absichtlich träge Leitung
-    scripts/himmel-probe.mjs   dasselbe ohne Browser, für pruefen.mjs: jeder
+    scripts/check-neu-laden.mjs  veröffentlicht vier Versionen hintereinander:
+                               Kommt jede von selbst an, ohne zu stören?
+    scripts/himmel-probe.mjs   Himmelmagie ohne Browser, für pruefen.mjs: jeder
                                Zauber, Punkte, Blase, Neuladen
     scripts/check-vier.mjs     spielt jedes Spiel zu viert auf zwei Tablets:
                                Rahmen, Neuladen, ein Tablet fehlt, Grössen
@@ -14400,25 +14403,46 @@ Ein Multiplayer braucht das Netz: Er ist ein gemeinsamer Moment.
 
 Wird auf Netlify eine neue Fassung veröffentlicht, kommt sie von selbst auf
 jedes Gerät – auch mitten in einem Turnier, ohne dass jemand die App neu
-laden muss (`pwa.js`).
+laden oder etwas antippen muss (`pwa.js`).
 
 **Gefragt wird jede Minute**, solange eine Seite zu sehen ist, dazu beim
-Laden und beim Zurückkommen in die App: nach `service-worker.js`, dessen
-Fassung (`FASSUNG`, `scripts/seiten-bauen.mjs`) sich mit jeder Änderung
-ändert. Bleibt er gleich, antwortet Netlify mit «unverändert» – ein paar
-hundert Byte, kein Lesevorgang in der Datenbank. Bis Dezember 2026 fragte nur
-das Laden und das Zurückkommen: Wer Runde um Runde auf derselben Seite
-spielte oder die Turnierseite offen liess, bekam eine Korrektur erst nach
-einem Neuladen von Hand.
+Laden und beim Zurückkommen in die App: nach `service-worker.js`. Bleibt er
+gleich, antwortet Netlify mit «unverändert» – ein paar hundert Byte, kein
+Lesevorgang in der Datenbank. Bis Dezember 2026 fragte nur das Laden und das
+Zurückkommen: Wer Runde um Runde auf derselben Seite spielte oder die
+Turnierseite offen liess, bekam eine Korrektur erst nach einem Neuladen von
+Hand.
 
-**Die neue Fassung lädt im Hintergrund** (der Service Worker holt alle
-Dateien, vier zugleich) und übernimmt dann die Seite. Neu geladen wird erst,
-wenn es nichts zerstört:
+**Was eine neue Fassung ist, rechnet der Build aus** (`netlify/build.mjs`,
+`netlify/version.mjs`): Er hängt den Abdruck aller Dateien an `FASSUNG`. Ändert
+sich etwas, was ein Gerät von der App bekommt, ist es eine neue Fassung –
+sonst nicht: Ein Publish, der nur die Doku, die Regeln oder den Adminbereich
+betrifft, lädt auf keinem Gerät etwas neu. `FASSUNG` von Hand zu erhöhen, ist
+nicht mehr nötig. Bis zum 2. Januar 2027 war es das, und trugen zwei Pull
+Requests dieselbe Nummer, kam der zweite nirgends an.
 
-- **Sofort**, wo nichts läuft: auf der Start- und der Turnierseite, in einem
-  Spiel vor der ersten Runde – ausser jemand tippt gerade in ein Feld, ein
-  Fenster ist offen (die Gesamtwertung) oder eine Runde ist zur Datenbank
-  unterwegs. Dann, sobald das vorbei ist.
+**Geholt wird nur, was sich geändert hat.** Jede Datei trägt den Abdruck ihres
+eigenen Inhalts in der Adresse (`?v=`, `v` in `scripts/seiten-bauen.mjs`). Der
+Service Worker nimmt für die neue Fassung aus dem Speicher der alten mit, was
+denselben Stempel hat – und rechnet ihn dabei nach (`ausDerAlten`). Auch die
+Bilder der Karten und die Klänge, die schon da sind, kommen mit
+(`medienMitnehmen`); sie tragen den Abdruck ihres Ordners (`data-medien`). Aus
+dem Netz kommen nur die geänderten Skripte und die kleinen Seiten. Vorher
+stand in jeder Adresse die Fassung: Jede Änderung lud alle Spiele neu, gut
+6 MB, und so lange sah man noch die alte App. Nach einer Änderung an einem
+Skript, einem Bild oder einem Klang gehört darum `npm run bauen` – vergessen
+fällt es in der Prüfung auf, und Netlify baut nicht.
+
+Dann übernimmt die neue Fassung die Seite. Neu geladen wird nur, wenn sich an
+**dieser** Seite etwas geändert hat (`betrifftDieseSeite`) – wegen eines
+anderen Spiels flackert nichts –, und erst, wenn es nichts zerstört:
+
+- **Gleich**, wo nichts läuft: auf der Start- und der Turnierseite, in einem
+  Spiel vor der ersten Runde – sobald drei Sekunden niemand tippt oder rollt,
+  niemand etwas in ein Feld schreibt, kein Fenster offen ist (die
+  Gesamtwertung) und keine Runde zur Datenbank unterwegs ist. Ein leeres Feld,
+  in dem nur der Cursor steht, hält eine Minute auf, das offene Regal («Alle»)
+  zwei. Ist die Seite aus dem Blick, geht es sofort.
 - **Nie in einer Runde** – von «Start» bis zur Tafel (`game-shell.js`,
   `LernappBusy`), auch nicht, wenn die App kurz im Hintergrund ist: Wer eine
   Nachricht liest, kommt zu seiner Runde zurück. Ebenso wenig in einer
@@ -14433,17 +14457,32 @@ wenn es nichts zerstört:
 - Nie, solange eine Meldung unterwegs ist (`mini-games.js`,
   `speichertGerade`; `turnier.js`, `postUnterwegs`).
 
-Danach steht unten kurz «Neue Version geladen». Von der Veröffentlichung bis
-zum Neuladen vergehen so höchstens gut eine Minute und der Download – bei
-jemandem mitten in einer Runde bis zu deren Ende.
+Danach steht die Seite an derselben Stelle wie vorher, und unten steht kurz
+«Neue Version geladen». Von der Veröffentlichung bis zum Neuladen vergeht so
+höchstens gut eine Minute – bei jemandem mitten in einer Runde bis zu deren
+Ende.
 
-**Der Adminbereich ist nicht dabei.** Er lädt kein `pwa.js`, und der Service
-Worker reicht seine Seite und `admin.js` am Zwischenspeicher vorbei
-(`nurVomServer` in `scripts/service-worker-vorlage.js`): Sie kommen bei jedem
-Besuch vom Server, also gleich in der neuen Fassung. Bis Dezember 2026 nahm
-der Service Worker sie wie jede andere Seite – zuerst aus dem Speicher, die
-neue im Hintergrund. Nach einem Publish zeigte der erste Besuch darum noch die
-alte Fassung (das Archiv der Anti-Cheat-Berichte fehlte, bis man neu lud).
+**Der Adminbereich** lädt kein `pwa.js`, und der Service Worker reicht seine
+Seite und seine Skripte am Zwischenspeicher vorbei (`nurVomServer` in
+`scripts/service-worker-vorlage.js`): Sie kommen bei jedem Besuch vom Server.
+Oben im Kopf steht, **welche Version geladen ist**: «Version #446 · ce31031 ·
+gebaut 02.01.2027, 10:05» – der Pull Request und der Commit sind Links auf
+GitHub. Der Build schreibt es in die Seite (`data-version`): den Commit aus
+`COMMIT_REF` von Netlify, den Pull Request aus der Nachricht des Commits
+(«… (#446)», wie der Squash-Merge sie schreibt).
+
+Und er hält sich selbst auf dem neuesten Stand (`admin-version.js`): Jede
+Minute und beim Zurückkommen fragt er `/version.json`. Steht dort ein anderer
+Commit, lädt er von selbst neu – nach zehn Sekunden ohne Maus und Taste, mit
+einem offenen Fenster (ein Spieler, ein Spiel) nach zwei Minuten, im
+Hintergrund sofort. Nie, solange ein Formular offen ist (ein Turnier, eine
+Spielrunde, die Spiele einer Woche), etwas ausgewählt oder im Fenster etwas
+geändert ist oder noch gespeichert wird; im Kopf steht dann «#447 ist da –
+lädt von selbst, sobald nichts offen ist». Danach sind die offenen
+Bereiche, das Fenster und die Stelle auf der Seite wieder da.
+
+`scripts/check-neu-laden.mjs` prüft das alles im Browser, mit dem echten
+Service Worker und vier echten Builds hintereinander.
 
 ## Vollbild
 

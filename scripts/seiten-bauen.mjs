@@ -22,15 +22,19 @@
  *   node scripts/seiten-bauen.mjs            schreibt die Dateien
  *   node scripts/seiten-bauen.mjs --pruefen  sagt nur, ob sie stimmen
  */
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-// Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
-// Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
-// neue Spiel mit dem alten Stylesheet.
+// Die Fassung steht im Namen des Zwischenspeichers. Erhöhen muss sie niemand
+// mehr: Auf Netlify hängt netlify/build.mjs den Abdruck aller Dateien daran –
+// ändert sich etwas, ist es eine neue Fassung, sonst nicht. (Bis zum 2. Januar
+// 2027 musste jede Änderung sie erhöhen. Trugen zwei Pull Requests dieselbe,
+// kam der zweite auf keinem Gerät an.) Der Stempel in der Adresse jeder Datei
+// (?v=) ist seither ihr eigener: v, weiter unten.
 export const FASSUNG = "2027-01-02-10";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
@@ -889,12 +893,48 @@ const SPIELSEITE = ["zufall.js", "kids.js", "train-art.js", "train-scenes.js"];
 // eine Runde eines Multiplayers ist.
 const NACH_DER_KUNST = ["game-cloud.js", "live-spiel.js", "game-shell.js", "geist.js"];
 
-const v = (datei) => `${datei}?v=${FASSUNG}`;
+/*
+ * Jede Datei trägt ihren eigenen Stempel: die ersten Zeichen ihres Abdrucks
+ * (SHA-256). Ändert sich eine, ändert sich nur ihre Adresse – und der Service
+ * Worker holt für eine neue Fassung nur, was sich geändert hat
+ * (service-worker-vorlage.js, ausDerAlten). Bis zum 2. Januar 2027 stand hier
+ * überall die Fassung: Jede Änderung lud alle Skripte aller Spiele neu, gut
+ * 6 MB, und so lange sah man noch die alte App.
+ */
+const STEMPEL = new Map();
+export function v(datei) {
+  if (!STEMPEL.has(datei)) {
+    const inhalt = datei === "app.webmanifest" ? manifest() : readFileSync(path.join(WURZEL, datei));
+    STEMPEL.set(datei, createHash("sha256").update(inhalt).digest("hex").slice(0, 10));
+  }
+  return `${datei}?v=${STEMPEL.get(datei)}`;
+}
+
+/*
+ * Die Aufnahmen (klang/), die Bilder der Karten (bilder/*.webp) und die Filme
+ * haben je Ordner einen Abdruck. Die zwei Skripte, die sie holen, bekommen ihn
+ * mit (data-medien) und hängen ihn an die Adresse; der Service Worker nimmt,
+ * was noch gilt, in die neue Fassung mit (medienMitnehmen). Ein neues Bild
+ * braucht darum nur «npm run bauen». Die Ordner darunter (bilder/goliath/ …)
+ * zählen ihre eigene Nummer: STAND im Skript des Spiels.
+ */
+function abdruckVon(...ordner) {
+  const h = createHash("sha256");
+  for (const o of ordner) {
+    for (const d of readdirSync(path.join(WURZEL, o), { withFileTypes: true }).filter((e) => e.isFile()).map((e) => e.name).sort()) {
+      h.update(`${o}/${d}\0`);
+      h.update(readFileSync(path.join(WURZEL, o, d)));
+    }
+  }
+  return h.digest("hex").slice(0, 10);
+}
+export const MEDIEN = { klang: abdruckVon("klang"), bilder: abdruckVon("bilder", "filme") };
+const MEDIEN_FUER = { "klang.js": MEDIEN.klang, "mini-games.js": MEDIEN.bilder };
 
 function skripte(liste) {
   return liste.map((s) => (s.startsWith("http")
     ? `    <script defer src="${s}"></script>`
-    : `    <script defer src="${v(s)}"></script>`)).join("\n");
+    : `    <script defer src="${v(s)}"${MEDIEN_FUER[s] ? ` data-medien="${MEDIEN_FUER[s]}"` : ""}></script>`)).join("\n");
 }
 
 export function seitenSkripte(spiel) {
@@ -910,8 +950,9 @@ export const hubSkripte = () => [...SDK, ...GEMEINSAM, "pwa.js"];
 export const turnierSkripte = () => [...SDK, ...GEMEINSAM, "pwa.js"];
 // Der Adminbereich: dasselbe Fundament, dazu die Anmeldung. Kein pwa.js – er
 // gehört nicht in die installierte App, und ein Service Worker, der ihn
-// zwischenspeichert, zeigte beim nächsten Mal alte Zahlen.
-export const adminSkripte = () => [...SDK, SDK_AUTH, ...GEMEINSAM, "admin-spielrunde.js", "admin.js"];
+// zwischenspeichert, zeigte beim nächsten Mal alte Zahlen. Nach einer neuen
+// Version sieht er selbst (admin-version.js).
+export const adminSkripte = () => [...SDK, SDK_AUTH, ...GEMEINSAM, "admin-version.js", "admin-spielrunde.js", "admin.js"];
 // Die Live-Seite: das Fundament, die Anmeldung (wer leitet) und die Realtime
 // Database. pwa.js gehört dazu – ein Multiplayer lässt sich auch aus der
 // installierten App heraus spielen.
@@ -1593,7 +1634,8 @@ export function serviceWorker() {
     .replace("__SDK__", JSON.stringify(SDK, null, 2))
     .replace("__DATEIEN__", JSON.stringify(dateien(), null, 2))
     .replace("__SPIELE__", JSON.stringify(spielDateien(), null, 2))
-    .replace("__GROSSE__", JSON.stringify(grosseDateien(), null, 2));
+    .replace("__GROSSE__", JSON.stringify(grosseDateien(), null, 2))
+    .replace("__MEDIEN__", JSON.stringify({ "/klang/": `?v=${MEDIEN.klang}`, "/bilder/": `?v=${MEDIEN.bilder}`, "/filme/": `?v=${MEDIEN.bilder}` }));
 }
 
 // ---------------------------------------------------------------------------

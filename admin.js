@@ -52,6 +52,10 @@
   const wirt = document.querySelector("[data-admin]");
   if (!wirt) return;
 
+  // Solange diese Arbeit an der Datenbank läuft, lädt eine neue Version nicht
+  // dazwischen (admin-version.js). Was über cloud.js geht, zählt dort schon.
+  const ungestoert = (arbeit) => window.AdminVersion?.waehrend(arbeit) ?? arbeit;
+
   // ---------------------------------------------------------------------------
   // Bausteine
   // ---------------------------------------------------------------------------
@@ -7091,7 +7095,7 @@
   // Eine Handlung, die die Datenbank ändert, und danach alles neu gelesen.
   async function undNeu(arbeit, neuLaden) {
     try {
-      await arbeit();
+      await ungestoert(arbeit());
       await neuLaden();
     } catch (fehler) {
       window.alert(`Das ging nicht: ${fehlerText(fehler)}`);
@@ -7356,7 +7360,7 @@
       los.textContent = "Wird zusammengeführt …";
       meldung.hidden = true;
       try {
-        const { umgezogen, geraete } = await fuehreNamenZusammen(stand, personen, bleibt.name);
+        const { umgezogen, geraete } = await ungestoert(fuehreNamenZusammen(stand, personen, bleibt.name));
         personen.forEach((p) => gewaehlt.delete(p.schluessel));
         schliessen({ still: true });
         if (!umgezogen && geraete > 1) {
@@ -9421,6 +9425,7 @@
    * ein Zeitraum.
    */
   let dashboard = null;
+  window.AdminVersion?.fenster(() => (dashboard ? { person: dashboard.schluessel, spiel: dashboard.spiel } : null));
 
   /*
    * Ein Fenster, das auf das Turnier im Filter wartet: Nach «Neu laden» oder
@@ -9635,7 +9640,7 @@
       status.textContent = "Wird gelöscht...";
       const fehler = [];
       if (hofEintraege.length) {
-        try { await loesche(hofEintraege); } catch (f) { fehler.push(`Hall of Fame: ${fehlerText(f)}`); }
+        try { await ungestoert(loesche(hofEintraege)); } catch (f) { fehler.push(`Hall of Fame: ${fehlerText(f)}`); }
       }
       if (geraete.length) {
         try { await besucheLoeschen(geraete); } catch (f) { fehler.push(`Spiele ohne Bestenliste: ${fehlerText(f)}`); }
@@ -10238,6 +10243,8 @@
     const logo = mini()?.marke?.("ar-marke-klein");
     if (logo) links.append(logo);
     links.append(el("h1", "adm-titel", "Adminbereich"), el("p", "adm-klein", `${nutzer.email} · ${cloud()?.projektId || ""}`));
+    // Welche Version geladen ist – und ob eine neuere wartet (admin-version.js).
+    if (window.AdminVersion) links.append(window.AdminVersion.zeile());
     kopf.append(links);
     const rechts = el("div", "adm-kopf-aktionen");
     // «Neu laden» liest alles ganz – nach einer Aktion (neuLaden) nur das
@@ -10499,7 +10506,9 @@
       merkeAdmin(Boolean(nutzer) && istAdmin(nutzer));
       if (!nutzer) { zeigeAnmeldung(hinweis); hinweis = ""; return; }
       if (!istAdmin(nutzer)) { zeigeKeinAdmin(nutzer); return; }
-      zeigeAdmin(nutzer);
+      // Kam die Seite eben von selbst in der neuen Version, geht das Fenster
+      // wieder auf, das vorher offen war.
+      zeigeAdmin(nutzer, window.AdminVersion?.nimmFenster() || {});
     });
   }
 
