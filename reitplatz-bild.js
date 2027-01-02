@@ -22,7 +22,9 @@
 
   const R = (window.Reitplatz = window.Reitplatz || {});
   const ORDNER = "bilder/reitplatzferien/";
-  // Nummer der Bilder und Töne: nach jeder Änderung im Ordner erhöhen
+  // Nummer der Bilder und Töne: erhöhen, wenn sich eine Datei unter ihrem alten
+  // Namen ändert. Dann lädt jedes Gerät alle neu (32 MB) – besser also, das Neue
+  // bekommt einen neuen Namen.
   const STAND = "?v=2";
   const KARTE = window.ReitplatzAtlas;
 

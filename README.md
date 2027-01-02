@@ -90,6 +90,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                           einzige Ort mit Anmeldung; die Spielseiten laden
                           firebase-auth gar nicht erst.
     admin-spielrunde.js   Spielrunden anlegen und löschen, ihre beiden Links
+    admin-version.js      welche Version geladen ist, und die neueste von selbst
     spielrunde.js         die Spielrunde: der geschlossene Bereich einer Gruppe
                           – Eintritt, Tische, Rangliste, die Leitung
     spielrunde-tisch.js   ein Tisch: Plätze, Züge, Ausfälle, Ergebnis
@@ -261,7 +262,9 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                                mit echten Klicks
     scripts/check-himmelzweit.mjs  spielt Himmelmagie an zwei Tablets, über
                                eine absichtlich träge Leitung
-    scripts/himmel-probe.mjs   dasselbe ohne Browser, für pruefen.mjs: jeder
+    scripts/check-neu-laden.mjs  veröffentlicht vier Versionen hintereinander:
+                               Kommt jede von selbst an, ohne zu stören?
+    scripts/himmel-probe.mjs   Himmelmagie ohne Browser, für pruefen.mjs: jeder
                                Zauber, Punkte, Blase, Neuladen
     scripts/check-vier.mjs     spielt jedes Spiel zu viert auf zwei Tablets:
                                Rahmen, Neuladen, ein Tablet fehlt, Grössen
@@ -10850,12 +10853,14 @@ sind dieselben geblieben.
 
 ### Hochwasser (Januar 2027)
 
-**Hochwasser** (`hochwasser.js`, `floodDam`): zuerst bauen, dann zuschauen. Ein
-Tal von oben, der Bergbach fliesst noch ruhig, und Pfeile zeigen, woher die Flut
+**Hochwasser** (`hochwasser.js`, `hochwasser-bild.js`, `floodDam`): zuerst bauen,
+dann zuschauen. Ein Tal von oben, der Bergbach fliesst noch ruhig, und Pfeile zeigen, woher die Flut
 kommt. Der Finger zieht Dämme, so viele man will; begrenzt ist nur die Zeit. Der
 Timer unten rechts ist zugleich der Knopf: Läuft er ab, kommt die Flut von selbst,
-und wer vorher fertig ist, tippt darauf («Ich bin bereit»). Dann schiesst das
-Wasser ins Tal, zehn Sekunden lang, und niemand greift mehr ein: Es fliesst
+und wer vorher fertig ist, tippt darauf («Ich bin bereit»). Zuerst darf man aber
+schauen: In jedem Tal steht die Uhr still, bis die erste Erde fällt, höchstens
+zehn Sekunden (`PLAN_S`). Einen zweiten Countdown gibt es dafür nicht. Dann
+schiesst das Wasser ins Tal, zehn Sekunden lang, und niemand greift mehr ein: Es fliesst
 wirklich, staut sich, sucht die Lücke, läuft über und reisst eine Bresche. Danach
 zieht Nebel über das Tal, und ein neues liegt da.
 
@@ -10887,8 +10892,8 @@ Sekunden.
 
 - **Bis 2. Januar 2027** galten andere Regeln: In `h2` baute man, während die Flut
   schon lief, in `h3` war die Erde auf etwa drei Dämme begrenzt, und es zählte,
-  wie viele Räder zugleich drehten. Seit der Fassung `h4` gilt das Obige. Die
-  Bestenliste zählt bis dahin nach den alten Regeln; der Admin leert sie beim
+  wie viele Räder zugleich drehten. Seit `h4` gilt das Obige, seit `h5` auch, dass
+  die Uhr bis zur ersten Erde stillsteht. Die Bestenliste zählt bis dahin nach den alten Regeln; der Admin leert sie beim
   Veröffentlichen («Bestenliste leeren»).
 - **Wasser:** Flachwasser auf einem Raster von 48 × 128 Zellen, zwei Teilschritte
   je Schritt, gut 0,1 ms. Der Kern rechnet nur mit + − × ÷ und Wurzel, damit aus
@@ -10899,10 +10904,25 @@ Sekunden.
   2 zurücknehmen, 4 die Flut kommen lassen (mal 2, dazu 1 am Ende). Ohne Finger
   bleiben `a` und `b` stehen, sonst würde die Bahn zu lang.
 - **Bild:** Hochkant kommt der Bach von oben, auf breiten Schirmen von links; die
-  Welt ist dieselbe. Der Boden wird in Streifen vorgemalt, Wasser und Erde
-  entstehen je Bild als kleines Pixelbild (vier Punkte je Zelle) und werden nur
-  dort aufgelegt, wo es nass ist. Was der Kern auf breiten Schirmen nicht mehr
-  rechnet, geht im Bild so weiter, wie es am Rand aufhört.
+  Welt ist dieselbe. Gemalt wird fotorealistisch auf der Grafikkarte
+  (`hochwasser-bild.js`, WebGL 2): Wiese, Kies und Erde aus Fotos, das Wasser mit
+  Tiefe, Spiegelung und Schaum, der mit der Strömung treibt, die Dämme aus
+  Sandsäcken, dazu Schatten, Regen, Schnee, Laub und Nacht. Gerechnet wird weiter
+  nur im Kern, das Bild liest dort Höhe, Wasser, Tempo und Erde ab. Darüber liegt
+  eine zweite Leinwand mit Zahlen, Pfeilen und Ringen.
+- **Bilder** (`bilder/hochwasser/`, mit Higgsfield gemacht): ein Atlas mit 225
+  Stücken (Häuser, Bäume, Räder in 15 Stellungen und mehr) und sechs kachelbare Texturen.
+  Handys laden die halbe Grösse (1,5 MB), grosse Schirme die ganze (`-g`, 4 MB).
+  Wo im Atlas was liegt, steht als `AT` in `hochwasser-bild.js`. Wer ein Bild
+  ändert, erhöht `STAND` in `hochwasser.js`.
+- **Ersatz:** Ohne WebGL 2, ohne Grafikkarte, ohne die Bilder oder mit `?ohnegl`
+  malt `hochwasser.js` das frühere, gezeichnete Bild. Kommt ein Gerät nicht nach,
+  wird das neue Bild höchstens zweimal gröber (`tempo`), und reicht auch das nicht,
+  gilt das gezeichnete. Der Prüfrechner hat keine Grafikkarte: `?gl` zeigt das neue
+  Bild trotzdem, auch für die Aufnahmen (`adresse` in der Vorführung).
+- **Klänge:** neunzehn Aufnahmen (`klang/hochwasser-*.mp3`, mit Higgsfield gemacht).
+  Man hört das schnellste Rad laufen, und jeder höhere Gang hat seinen Ton. Nur
+  Bach, Regen und Grollen sind gebaut.
 - **Maus und Tasten:** ziehen wie mit dem Finger, oder mit Pfeilen (WASD) eine
   Schaufel führen und mit der Leertaste schütten; Z oder die Rücktaste nimmt
   zurück, Enter lässt die Flut kommen.
@@ -12092,7 +12112,8 @@ Live gibt es, wo der Adminbereich «Live und Zuschauen» abgeschaltet hat
 (`ohneLive`, `turnier.js` `liveErlaubt`): Dann gehen auch keine Zettel
 hinaus, der Knopf «live» fehlt, und während einer Runde schickt das Gerät
 nichts ausser dem Ergebnis – das Ruhigste für viele Geräte in einem
-schwachen WLAN. Die Regeln
+schwachen WLAN. (Nur die Spiele ohne Bestenliste melden dem Admin auch dort
+alle zwanzig Sekunden ihre Spielzeit, siehe «Die Aktivität».) Die Regeln
 (`database.rules.json`) lassen nur genau diese Form zu, unter einer Kennung,
 wie bei den Spielern eines Multiplayers.
 
@@ -14022,7 +14043,9 @@ eigenes Tablet; alles andere rechnet Tablet a.
 
 Ein Spiel in der Tabelle `EIGENE` (`scripts/seiten-bauen.mjs`) steht für sich:
 eine Seite, ihre Skripte, ihr Bilderordner. Es hat keine Bestenliste und
-braucht kein Netz. Was es sich merkt, liegt im `localStorage` des Geräts.
+braucht kein Netz. Was es sich merkt, liegt im `localStorage` des Geräts. Die
+Spielzeit für den Adminbereich meldet `spielzeit.js` von selbst
+(`data-spielzeit` am `<body>`), ohne dass das Spiel etwas davon weiss.
 
 **Wo es steht.** Nur dort, wo der Admin es anhakt. Im Adminbereich steht es
 gleich unter den anderen Spielen im Bereich «Eigene Spiele», vor «2 Spieler» – bei den
@@ -14033,8 +14056,9 @@ sie in derselben Liste (`firestore.rules`, `zweiSpielerSpiele`).
 
 - **Im Turnier** steht seine Kachel («selbst erfunden») vorne in der Zeile
   unter «Allein» (`turnier.js`, `eigeneImTurnier`). Hat das Turnier kein Spiel
-  mit Bestenliste, steht es als grosse Karte vor denen zu zweit. Gezählt wird
-  nichts. Der Weg hinaus (im Stall) führt ins Turnier zurück
+  mit Bestenliste, steht es als grosse Karte vor denen zu zweit. Für das
+  Turnier zählt es nicht; wer es wie lange spielt, sieht nur der Admin
+  (`spielzeit.js`, siehe «Die Aktivität»). Der Weg hinaus (im Stall) führt ins Turnier zurück
   (`himmelszauber.js`, `hinaus`).
 - **Nicht angehakt** führt kein Weg dorthin, und Suchmaschinen lassen die Seite
   aus (`noindex`). Wer die Adresse kennt, kann sie trotzdem öffnen – wie bei
@@ -14414,25 +14438,46 @@ Ein Multiplayer braucht das Netz: Er ist ein gemeinsamer Moment.
 
 Wird auf Netlify eine neue Fassung veröffentlicht, kommt sie von selbst auf
 jedes Gerät – auch mitten in einem Turnier, ohne dass jemand die App neu
-laden muss (`pwa.js`).
+laden oder etwas antippen muss (`pwa.js`).
 
 **Gefragt wird jede Minute**, solange eine Seite zu sehen ist, dazu beim
-Laden und beim Zurückkommen in die App: nach `service-worker.js`, dessen
-Fassung (`FASSUNG`, `scripts/seiten-bauen.mjs`) sich mit jeder Änderung
-ändert. Bleibt er gleich, antwortet Netlify mit «unverändert» – ein paar
-hundert Byte, kein Lesevorgang in der Datenbank. Bis Dezember 2026 fragte nur
-das Laden und das Zurückkommen: Wer Runde um Runde auf derselben Seite
-spielte oder die Turnierseite offen liess, bekam eine Korrektur erst nach
-einem Neuladen von Hand.
+Laden und beim Zurückkommen in die App: nach `service-worker.js`. Bleibt er
+gleich, antwortet Netlify mit «unverändert» – ein paar hundert Byte, kein
+Lesevorgang in der Datenbank. Bis Dezember 2026 fragte nur das Laden und das
+Zurückkommen: Wer Runde um Runde auf derselben Seite spielte oder die
+Turnierseite offen liess, bekam eine Korrektur erst nach einem Neuladen von
+Hand.
 
-**Die neue Fassung lädt im Hintergrund** (der Service Worker holt alle
-Dateien, vier zugleich) und übernimmt dann die Seite. Neu geladen wird erst,
-wenn es nichts zerstört:
+**Was eine neue Fassung ist, rechnet der Build aus** (`netlify/build.mjs`,
+`netlify/version.mjs`): Er hängt den Abdruck aller Dateien an `FASSUNG`. Ändert
+sich etwas, was ein Gerät von der App bekommt, ist es eine neue Fassung –
+sonst nicht: Ein Publish, der nur die Doku, die Regeln oder den Adminbereich
+betrifft, lädt auf keinem Gerät etwas neu. `FASSUNG` von Hand zu erhöhen, ist
+nicht mehr nötig. Bis zum 2. Januar 2027 war es das, und trugen zwei Pull
+Requests dieselbe Nummer, kam der zweite nirgends an.
 
-- **Sofort**, wo nichts läuft: auf der Start- und der Turnierseite, in einem
-  Spiel vor der ersten Runde – ausser jemand tippt gerade in ein Feld, ein
-  Fenster ist offen (die Gesamtwertung) oder eine Runde ist zur Datenbank
-  unterwegs. Dann, sobald das vorbei ist.
+**Geholt wird nur, was sich geändert hat.** Jede Datei trägt den Abdruck ihres
+eigenen Inhalts in der Adresse (`?v=`, `v` in `scripts/seiten-bauen.mjs`). Der
+Service Worker nimmt für die neue Fassung aus dem Speicher der alten mit, was
+denselben Stempel hat – und rechnet ihn dabei nach (`ausDerAlten`). Auch die
+Bilder der Karten und die Klänge, die schon da sind, kommen mit
+(`medienMitnehmen`); sie tragen den Abdruck ihres Ordners (`data-medien`). Aus
+dem Netz kommen nur die geänderten Skripte und die kleinen Seiten. Vorher
+stand in jeder Adresse die Fassung: Jede Änderung lud alle Spiele neu, gut
+6 MB, und so lange sah man noch die alte App. Nach einer Änderung an einem
+Skript, einem Bild oder einem Klang gehört darum `npm run bauen` – vergessen
+fällt es in der Prüfung auf, und Netlify baut nicht.
+
+Dann übernimmt die neue Fassung die Seite. Neu geladen wird nur, wenn sich an
+**dieser** Seite etwas geändert hat (`betrifftDieseSeite`) – wegen eines
+anderen Spiels flackert nichts –, und erst, wenn es nichts zerstört:
+
+- **Gleich**, wo nichts läuft: auf der Start- und der Turnierseite, in einem
+  Spiel vor der ersten Runde – sobald drei Sekunden niemand tippt oder rollt,
+  niemand etwas in ein Feld schreibt, kein Fenster offen ist (die
+  Gesamtwertung) und keine Runde zur Datenbank unterwegs ist. Ein leeres Feld,
+  in dem nur der Cursor steht, hält eine Minute auf, das offene Regal («Alle»)
+  zwei. Ist die Seite aus dem Blick, geht es sofort.
 - **Nie in einer Runde** – von «Start» bis zur Tafel (`game-shell.js`,
   `LernappBusy`), auch nicht, wenn die App kurz im Hintergrund ist: Wer eine
   Nachricht liest, kommt zu seiner Runde zurück. Ebenso wenig in einer
@@ -14447,17 +14492,32 @@ wenn es nichts zerstört:
 - Nie, solange eine Meldung unterwegs ist (`mini-games.js`,
   `speichertGerade`; `turnier.js`, `postUnterwegs`).
 
-Danach steht unten kurz «Neue Version geladen». Von der Veröffentlichung bis
-zum Neuladen vergehen so höchstens gut eine Minute und der Download – bei
-jemandem mitten in einer Runde bis zu deren Ende.
+Danach steht die Seite an derselben Stelle wie vorher, und unten steht kurz
+«Neue Version geladen». Von der Veröffentlichung bis zum Neuladen vergeht so
+höchstens gut eine Minute – bei jemandem mitten in einer Runde bis zu deren
+Ende.
 
-**Der Adminbereich ist nicht dabei.** Er lädt kein `pwa.js`, und der Service
-Worker reicht seine Seite und `admin.js` am Zwischenspeicher vorbei
-(`nurVomServer` in `scripts/service-worker-vorlage.js`): Sie kommen bei jedem
-Besuch vom Server, also gleich in der neuen Fassung. Bis Dezember 2026 nahm
-der Service Worker sie wie jede andere Seite – zuerst aus dem Speicher, die
-neue im Hintergrund. Nach einem Publish zeigte der erste Besuch darum noch die
-alte Fassung (das Archiv der Anti-Cheat-Berichte fehlte, bis man neu lud).
+**Der Adminbereich** lädt kein `pwa.js`, und der Service Worker reicht seine
+Seite und seine Skripte am Zwischenspeicher vorbei (`nurVomServer` in
+`scripts/service-worker-vorlage.js`): Sie kommen bei jedem Besuch vom Server.
+Oben im Kopf steht, **welche Version geladen ist**: «Version #446 · ce31031 ·
+gebaut 02.01.2027, 10:05» – der Pull Request und der Commit sind Links auf
+GitHub. Der Build schreibt es in die Seite (`data-version`): den Commit aus
+`COMMIT_REF` von Netlify, den Pull Request aus der Nachricht des Commits
+(«… (#446)», wie der Squash-Merge sie schreibt).
+
+Und er hält sich selbst auf dem neuesten Stand (`admin-version.js`): Jede
+Minute und beim Zurückkommen fragt er `/version.json`. Steht dort ein anderer
+Commit, lädt er von selbst neu – nach zehn Sekunden ohne Maus und Taste, mit
+einem offenen Fenster (ein Spieler, ein Spiel) nach zwei Minuten, im
+Hintergrund sofort. Nie, solange ein Formular offen ist (ein Turnier, eine
+Spielrunde, die Spiele einer Woche), etwas ausgewählt oder im Fenster etwas
+geändert ist oder noch gespeichert wird; im Kopf steht dann «#447 ist da –
+lädt von selbst, sobald nichts offen ist». Danach sind die offenen
+Bereiche, das Fenster und die Stelle auf der Seite wieder da.
+
+`scripts/check-neu-laden.mjs` prüft das alles im Browser, mit dem echten
+Service Worker und vier echten Builds hintereinander.
 
 ## Vollbild
 
@@ -14701,10 +14761,12 @@ heute» bleiben, wie sie sind:
                   auch zugeklappt; aufgeklappt zuoberst, wie viele Spieler,
                   Einträge und Runden es insgesamt gibt
     Jetzt live    nur solange jemand spielt: je Spieler ein Feld mit Spiel,
-                  Punkten und wo (Wochencup, Turnier oder App)
+                  Punkten (ohne Bestenliste: wie lange schon) und wo
+                  (Wochencup, Turnier oder App)
     Filter        woher die Runden kommen: alles, nur App, der Wochencup
                   (alle Wochen oder eine), andere Turniere (alle oder
-                  eines), Multiplayer. Darunter Schalter für die Zeit, sie
+                  eines), Multiplayer, Spiele ohne Bestenliste. Darunter
+                  Schalter für die Zeit, sie
                   wählen dieselben Balken wie ein Tipp: Heute, Gestern,
                   7 Tage, 14 Tage – oder Wochen, Monate. Eine einzelne
                   Woche und ein Turnier bis 14 Tage zeigen ihre eigenen
@@ -14820,6 +14882,27 @@ wer dort spielt, steht erst mit seinen fertigen Runden da. (Bis zum
 25. Dezember 2026 hiess «spielt gerade», die letzte fertige Runde sei weniger
 als zehn Minuten her: Wer aufhörte, stand noch zehn Minuten da, und wer
 anfing, erst nach seiner ersten Runde.)
+
+**Die Spiele ohne Bestenliste** – die eigenen, die zu zweit und die zu viert –
+schreiben keine Runde und keinen Zettel. Bis zum 2. Januar 2027 stand darum
+nirgends, dass sie jemand spielt. Seither schreiben sie mit `spielzeit.js`
+einen Eintrag in die Realtime Database, `spielzeit/<kennung>-<zufall>`: wer,
+welches Spiel, allein, gegen den Computer oder mit wem, aus welchem Turnier,
+wie lange, und ob es noch läuft. Ein eigenes Spiel ist ein Eintrag je Besuch
+(wer nach höchstens fünf Minuten wieder da ist, macht denselben weiter), eines
+zu zweit oder zu viert einer je Partie. Gezählt wird nur, solange die Seite zu
+sehen ist und in den letzten fünf Minuten jemand etwas berührt hat; was kürzer
+als fünf Sekunden dauert oder aus dem Adminbereich ausprobiert wird, zählt
+nicht.
+
+Lesen darf das nur der Admin (`database.rules.json`). Die Startseite, der
+Wochencup und die Turnierseite zeigen weiter nicht, wer so ein Spiel spielt.
+In der Aktivität zählt jeder Eintrag als eine Runde ohne Punkte
+(`aktivBesuche`): «Jetzt live» mit der Dauer statt den Punkten, in den Zahlen,
+den Balken, «Zuletzt gespielt» und «Meistgespielt» – nicht bei den Rekorden,
+nicht im Effizienz-Quotienten und nicht bei «Neu dabei». Das gilt auch in
+einem Turnier ohne Live (`ohneLive`). Wird ein Spieler ganz gelöscht, gehen
+seine Einträge mit.
 
 **Drei Angaben je Spiel** (seit dem 1. Januar 2027; `mini-games.js`, `TIERS`).
 Vorher gab es vierzehn Tiers, und ein Tier beantwortete drei Fragen zugleich:

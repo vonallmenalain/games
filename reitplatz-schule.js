@@ -69,7 +69,7 @@
     }
     spaeter(2.7, () => { S.holt = 0; if (S.ruft && hof() && !ST.an) R.stube("schule", { geholt: 1 }); });
   }
-  A.schuleLaeuten = () => { S.ruft = 0.01; S.mahnt = 0; S.uhr = S.PAUSE; glockenschlag(); sprich("schule-laeutet"); alleHinein(); };
+  A.schuleLaeuten = () => { S.ruft = 0.01; S.mahnt = 0; S.uhr = S.PAUSE; glockenschlag(); sprich("schule-ruft"); alleHinein(); };
   function tickSchule(dt) {
     S.kling = max(0, S.kling - dt);
     const t = turm();
@@ -77,7 +77,7 @@
     if (S.ruft) {
       S.ruft += dt; A.naechstes = max(A.naechstes, 12);
       if (!hof() || W.nacht || A.nacht || S.ruft > 400) { S.ruft = 0; S.uhr = S.PAUSE; alleHeraus(); return; } // in der Nacht ist keine Schule
-      const n = floor(S.ruft / 15); if (n !== S.mahnt) { S.mahnt = n; if (frei() && !S.holt) { glockenschlag(); if (n === 1 && !R.redet()) sprich("schule-warte"); } }
+      const n = floor(S.ruft / 15); if (n !== S.mahnt) { S.mahnt = n; if (frei() && !S.holt) { glockenschlag(); if (n === 1 && !R.redet()) sprich("schule-eilt"); } }
       if (S.ruft > S.WARTET && !S.holt && frei()) schulwind();
       return;
     }

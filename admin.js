@@ -52,6 +52,10 @@
   const wirt = document.querySelector("[data-admin]");
   if (!wirt) return;
 
+  // Solange diese Arbeit an der Datenbank läuft, lädt eine neue Version nicht
+  // dazwischen (admin-version.js). Was über cloud.js geht, zählt dort schon.
+  const ungestoert = (arbeit) => window.AdminVersion?.waehrend(arbeit) ?? arbeit;
+
   // ---------------------------------------------------------------------------
   // Bausteine
   // ---------------------------------------------------------------------------
@@ -4217,6 +4221,7 @@
     ["cup", "Wochencup, alle Wochen", "nur Wochencup", "im Wochencup "],
     ["turniere", "Andere Turniere, alle", "nur andere Turniere", "in einem anderen Turnier "],
     ["live", "Nur Multiplayer", "nur Multiplayer", "im Multiplayer "],
+    ["ohne", "Ohne Bestenliste: eigene, zu zweit, zu viert", "ohne Bestenliste", "in einem Spiel ohne Bestenliste "],
   ];
   const AKTIV_PAUSE_MS = 20 * MINUTE;
   // So oft schaut «Jetzt live» nach, wer nichts mehr von sich hören liess.
@@ -4499,24 +4504,32 @@
    * anfing, erst nach seiner ersten Runde.
    *
    * Zettel gibt es nicht im Multiplayer und nicht in einem Turnier ohne Live
-   * (ohneLive): Wer dort spielt, steht erst mit seinen Runden da.
+   * (ohneLive): Wer dort spielt, steht erst mit seinen Runden da. Wer ein
+   * Spiel ohne Bestenliste spielt, hat auch keinen, aber einen Eintrag, den
+   * nur der Admin liest (besucheHoeren) – auch in einem Turnier ohne Live.
    *
    * beiWechsel bekommt bei jeder Änderung die ganze Liste, nach Namen:
    * { schluessel, name, kennung, spiel, punkte, pause, wo } – wo ist leer
-   * (App), «Wochencup» oder der Name des Turniers.
+   * (App), «Wochencup» oder der Name des Turniers. In einem Spiel ohne
+   * Bestenliste dazu ohne: true, ms, art und mit (besuchRunde). beiBesuchen
+   * meldet, wenn einer davon dazukam oder zu Ende ist: Dann ändern sich auch
+   * die Runden.
    */
-  function aktivLive(stand, beiWechsel) {
+  function aktivLive(stand, beiWechsel, beiBesuchen = () => {}) {
     const c = cloud();
     const leser = mini()?.zettelLeser;
     if (!c?.amSpielenHoeren || !leser) return () => {};
     const quellen = new Map();
+    const besucheJetzt = besuchLeser(stand);
     let zuvor = "[]";
     const rechne = () => {
       const je = new Map();
-      quellen.forEach((q) => q.lesen(q.knoten).spielen.forEach((s) => {
+      const dazu = (s, wo) => {
         const schluessel = schluesselVon(s.name);
-        je.set(schluessel, [...(je.get(schluessel) || []), { ...s, schluessel, wo: q.wo }]);
-      }));
+        je.set(schluessel, [...(je.get(schluessel) || []), { ...s, schluessel, wo }]);
+      };
+      quellen.forEach((q) => q.lesen(q.knoten).spielen.forEach((s) => dazu(s, q.wo)));
+      besucheJetzt().forEach((s) => dazu(s, s.wo));
       // Wer vom Wochencup in ein Spiel der App wechselt, hat noch eine Minute
       // zwei Zettel. Es gilt, was läuft – sonst der jüngere.
       const liste = [...je.values()].flatMap((z) => {
@@ -4524,7 +4537,7 @@
         return laeuft.length ? laeuft : [z.reduce((a, b) => (b.lebt > a.lebt ? b : a))];
       });
       liste.sort((a, b) => a.name.localeCompare(b.name, "de") || a.spiel.localeCompare(b.spiel) || a.kennung.localeCompare(b.kennung));
-      const neu = JSON.stringify(liste.map((s) => [s.name, s.kennung, s.spiel, s.punkte, s.pause, s.wo]));
+      const neu = JSON.stringify(liste.map((s) => [s.name, s.kennung, s.spiel, s.punkte, s.pause, s.wo, s.ohne ? dauerText(s.ms) : ""]));
       if (neu === zuvor) return;
       zuvor = neu;
       beiWechsel(liste);
@@ -4556,14 +4569,134 @@
     let zu = false;
     schau();
     stand.turniereBereit.then(() => { if (!zu) schau(); });
+    const besucheAus = besucheHoeren((anders) => {
+      if (zu) return;
+      rechne();
+      if (anders) beiBesuchen();
+    });
     const takt = window.setInterval(rechne, AKTIV_LIVE_MS);
     const minute = window.setInterval(schau, MINUTE);
     return () => {
       zu = true;
+      besucheAus();
       window.clearInterval(takt);
       window.clearInterval(minute);
       quellen.forEach((q) => q.aus());
       quellen.clear();
+    };
+  }
+
+  /*
+   * Die Spiele ohne Bestenliste: die eigenen, die zu zweit und die zu viert.
+   * Sie schreiben keine Runde, aber je Partie oder Besuch einen Eintrag mit
+   * Name, Spielzeit, Turnier und Gegenüber (spielzeit.js). Lesen kann ihn nur
+   * der Admin – auf der Startseite, im Wochencup und im Turnier steht nichts
+   * davon. Hier zählt jeder als eine Runde ohne Punkte (ohne: true): in den
+   * Zahlen, den Balken und «Zuletzt gespielt», nicht bei den Rekorden und
+   * nicht im Effizienz-Quotienten.
+   *
+   * Der Strom bringt die letzten AKTIV_TAGE Tage (strom); was davor liegt,
+   * liest besucheAelter, wenn es jemand sehen will (frueher). ab sagt, wie
+   * weit zurück alles da ist – Infinity, solange noch nichts kam. Firestore
+   * liest dafür nichts.
+   */
+  const aktivBesuche = { ab: Infinity, strom: {}, frueher: {}, je: new Map() };
+  // So lange ohne Nachricht gilt einer als spielend (er meldet sich alle 20
+  // Sekunden, spielzeit.js) – und so lange steht er danach noch als «Pause» da.
+  const BESUCH_LEBT_MS = 50 * 1000;
+  const BESUCH_NACHLAUF_MS = MINUTE;
+  // Das Token des Admins: Mit der Anmeldung gesetzt (baueAktivitaet).
+  let holeToken = async () => "";
+
+  function besuchRunde(id, z) {
+    return {
+      id, game: String(z.spiel), spieler: String(z.kennung || ""), name: String(z.name || ""), nr: 0, punkte: 0,
+      ms: Number(z.ms) || 0, zeitMs: Number(z.lebt) || 0, quelle: z.turnier ? "turnier" : "",
+      ohne: true, art: String(z.art || ""), mit: String(z.mit || ""), turnier: String(z.turnier || ""), offen: !z.fertig,
+    };
+  }
+  // «mit Leo», «Computer», «allein» – steht, wo sonst die Punkte stehen.
+  const besuchWie = (r) => (r.art === "duell" ? `mit ${r.mit || "?"}` : r.art === "computer" ? "Computer" : "allein");
+  const besuchTurnier = (stand, r) => (r.turnier && stand.turniere.find((t) => t.id === r.turnier)) || null;
+
+  function besucheOrdnen() {
+    const gibt = new Set([...eigeneSpiele(), ...zweiSpieler(), ...vierSpieler()]);
+    aktivBesuche.je = new Map(Object.entries({ ...aktivBesuche.frueher, ...aktivBesuche.strom })
+      .filter(([, z]) => z && gibt.has(z.spiel) && z.lebt > 0)
+      .map(([id, z]) => [id, besuchRunde(id, z)]));
+  }
+
+  // beiStand(anders) bei jeder Nachricht; anders: Einer kam dazu oder ist zu
+  // Ende – nicht nur, dass einer eine Weile weiterspielt.
+  function besucheHoeren(beiStand) {
+    const c = cloud();
+    if (!c?.spielzeitHoeren) return () => {};
+    const ab = aktivAb();
+    let zuvor = "";
+    return c.spielzeitHoeren(() => holeToken(), ab, (knoten) => {
+      aktivBesuche.strom = knoten || {};
+      aktivBesuche.ab = Math.min(aktivBesuche.ab, ab);
+      besucheOrdnen();
+      const neu = [...aktivBesuche.je.values()].map((r) => `${r.id}${r.offen ? "+" : ""}`).sort().join(" ");
+      const anders = neu !== zuvor;
+      zuvor = neu;
+      beiStand(anders);
+    });
+  }
+  const besucheFehlen = (vonMs) => Number.isFinite(aktivBesuche.ab) && vonMs < aktivBesuche.ab && Boolean(cloud()?.spielzeitVon);
+  async function besucheAelter(vonMs) {
+    try {
+      Object.assign(aktivBesuche.frueher, await cloud().spielzeitVon(() => holeToken(), vonMs, aktivBesuche.ab - 1));
+      besucheOrdnen();
+    } catch (fehler) {
+      // Die Runden mit Bestenliste sollen trotzdem dastehen.
+      console.warn("Die früheren Spiele ohne Bestenliste sind nicht zu haben", fehler);
+    }
+    aktivBesuche.ab = vonMs;
+  }
+  // Wer gelöscht ist, soll auch hier nicht mehr stehen.
+  async function besucheLoeschen(kennungen) {
+    await cloud()?.spielzeitLoeschen?.(() => holeToken(), kennungen);
+    const weg = new Set(kennungen);
+    [aktivBesuche.frueher, aktivBesuche.strom].forEach((liste) => Object.entries(liste).forEach(([id, z]) => { if (weg.has(z?.kennung)) delete liste[id]; }));
+    besucheOrdnen();
+  }
+
+  // Unter welchem Namen eine Kennung heute in der Bestenliste steht: Wer
+  // umbenannt wurde, heisst auch hier so.
+  function namenJeKennung(stand) {
+    const je = new Map();
+    stand.alle.forEach((e) => { if (!(je.get(e.spieler)?.updatedAtMs >= (Number(e.updatedAtMs) || 0))) je.set(e.spieler, e); });
+    return je;
+  }
+
+  /*
+   * Wer gerade eines davon spielt, in der Form von zettelLeser (mini-games.js)
+   * und mit derselben Uhr: Es zählt, wann dieses Gerät die Nachricht gesehen
+   * hat, nur beim ersten Blick die Zeit darin.
+   */
+  function besuchLeser(stand) {
+    const gesehen = new Map();
+    let erster = true;
+    return (jetzt = Date.now()) => {
+      const liste = [];
+      let namen = null;
+      aktivBesuche.je.forEach((r) => {
+        const alt = gesehen.get(r.id);
+        if (!alt || alt.lebt !== r.zeitMs) {
+          const ebenErst = alt || (!erster && jetzt - r.zeitMs < 10 * MINUTE);
+          gesehen.set(r.id, { lebt: r.zeitMs, seit: ebenErst ? jetzt : Math.min(jetzt, r.zeitMs) });
+        }
+        if (jetzt - gesehen.get(r.id).seit > (r.offen ? BESUCH_LEBT_MS : BESUCH_NACHLAUF_MS)) return;
+        namen = namen || namenJeKennung(stand);
+        const t = besuchTurnier(stand, r);
+        liste.push({
+          ohne: true, kennung: r.spieler, name: namen.get(r.spieler)?.name || r.name, spiel: r.game, punkte: null, lebt: r.zeitMs, pause: !r.offen,
+          ms: r.ms, art: r.art, mit: r.mit, wo: t ? (istWochencup(t) ? "Wochencup" : t.name) : r.turnier ? "Turnier" : "",
+        });
+      });
+      if (aktivBesuche.je.size) erster = false;
+      return liste;
     };
   }
 
@@ -4584,6 +4717,7 @@
   // Zählt diese Runde? r.zu ist ihr Turnier (aktivRechnen).
   function aktivPasst(r) {
     const { quelle } = aktivSicht;
+    if (quelle === "ohne") return Boolean(r.ohne);
     if (quelle === "app") return !r.quelle;
     if (quelle === "live") return r.quelle === "live";
     if (quelle === "cup") return istWochencup(r.zu?.t);
@@ -4597,6 +4731,7 @@
   function aktivPasstLive(s, t) {
     const { quelle } = aktivSicht;
     if (quelle === "alle") return true;
+    if (quelle === "ohne") return Boolean(s.ohne);
     if (quelle === "app") return !s.wo;
     if (quelle === "cup") return s.wo === "Wochencup";
     if (quelle === "turniere") return Boolean(s.wo) && s.wo !== "Wochencup";
@@ -4693,8 +4828,8 @@
   function aktivZuletzt(stand, gelesen, jetzt = Date.now()) {
     const ab = aktivAb(jetzt);
     let r = null;
-    gelesen.runden.forEach((x) => { if (x.zeitMs >= ab && x.name && !(r?.zeitMs >= x.zeitMs)) r = x; });
-    return r && aktivRunde(r, stand.alle.find((e) => e.id === `${r.game}_${r.spieler}`));
+    [gelesen.runden, aktivBesuche.je].forEach((liste) => liste.forEach((x) => { if (x.zeitMs >= ab && x.name && !(r?.zeitMs >= x.zeitMs)) r = x; }));
+    return r && aktivRunde(r, r.ohne ? namenJeKennung(stand).get(r.spieler) : stand.alle.find((e) => e.id === `${r.game}_${r.spieler}`));
   }
 
   /*
@@ -4712,9 +4847,10 @@
   function aktivRechnen(stand, gelesen, f, { zuordnung = null, jetzt = Date.now() } = {}) {
     const ab = Math.min(f.vonMs, aktivAb(jetzt));
     const eintrag = new Map(stand.alle.map((e) => [e.id, e]));
-    const gespielt = [...gelesen.runden.values()]
+    const namen = namenJeKennung(stand);
+    const gespielt = [...gelesen.runden.values(), ...aktivBesuche.je.values()]
       .filter((r) => r.zeitMs >= ab)
-      .map((r) => aktivRunde(r, eintrag.get(`${r.game}_${r.spieler}`)))
+      .map((r) => aktivRunde(r, r.ohne ? namen.get(r.spieler) : eintrag.get(`${r.game}_${r.spieler}`)))
       .filter((r) => r.schluessel)
       .sort((a, b) => a.zeitMs - b.zeitMs);
 
@@ -4725,7 +4861,8 @@
     const balkenVon = (ms) => jeBalken.get(balkenAnfang(f.art, ms)) || (ms < balken[0].vonMs ? balken[0] : balken[balken.length - 1]);
     const imFenster = gespielt.filter((r) => r.zeitMs >= f.vonMs && r.zeitMs <= f.bisMs);
     imFenster.forEach((r) => {
-      if (zuordnung && r.quelle) r.zu = zuordnung(r, r.wer);
+      // Ein Spiel ohne Bestenliste sagt selbst, aus welchem Turnier.
+      if (r.ohne) { const t = besuchTurnier(stand, r); r.zu = t && { t, abend: null }; } else if (zuordnung && r.quelle) r.zu = zuordnung(r, r.wer);
       r.balken = balkenVon(r.zeitMs).vonMs;
     });
     const alle = imFenster.filter(aktivPasst);
@@ -4752,7 +4889,7 @@
     if (!f.t) stand.alle.forEach((e) => merke(e.game, schluesselVon(e.name), Number(e.punkte) || 0));
     else if (f.t.zaehlt !== "summe") imTurnier.forEach((e) => merke(e.game, schluesselVon(e.name), Number(e.punkte) || 0));
     const basis = f.t ? alle : gespielt;
-    basis.forEach((r) => merke(r.game, r.schluessel, r.punkte));
+    basis.forEach((r) => { if (!r.ohne) merke(r.game, r.schluessel, r.punkte); });
     const rekordVon = (spiel) => Math.max(0, ...(besterJe.get(spiel)?.values() || []));
     const platzVon = (spiel, punkte) => 1 + [...(besterJe.get(spiel)?.values() || [])].filter((p) => p > punkte).length;
 
@@ -4813,7 +4950,9 @@
       p.runden += Math.max(1, Number(e.versuche) || 0);
     });
     gespielt.forEach((r) => {
-      if (eintrag.has(`${r.game}_${r.spieler}`)) return;
+      // Wann jemand sein erstes Spiel ohne Bestenliste spielte, weiss hier
+      // niemand: Gelesen sind nur die letzten Tage.
+      if (r.ohne || eintrag.has(`${r.game}_${r.spieler}`)) return;
       const p = person(r.schluessel, r.wer);
       p.erstesMs = Math.min(p.erstesMs, r.zeitMs);
       p.spiele.add(r.game);
@@ -4868,7 +5007,7 @@
       p.vonMs = Math.min(p.vonMs, r.zeitMs - (r.ms || 0));
       p.bisMs = Math.max(p.bisMs, r.zeitMs);
       plus(p.jeTag, tagesAnfang(r.zeitMs), r);
-      if (!p.spiele.has(r.game)) p.spiele.set(r.game, { spiel: r.game, runden: 0, bester: 0, ms: 0, rekord: false, bestwert: false });
+      if (!p.spiele.has(r.game)) p.spiele.set(r.game, { spiel: r.game, runden: 0, bester: 0, ms: 0, rekord: false, bestwert: false, ohne: Boolean(r.ohne) });
       const g = p.spiele.get(r.game);
       g.runden += 1;
       g.bester = Math.max(g.bester, r.punkte);
@@ -4938,6 +5077,7 @@
   function aktivEffizienz(a, aufwand = ansicht.aufwand) {
     const jeSpiel = new Map();
     a.runden.forEach((r) => {
+      if (r.ohne) return;
       if (!jeSpiel.has(r.game)) jeSpiel.set(r.game, { dauern: [], wer: new Map() });
       const g = jeSpiel.get(r.game);
       if (!g.wer.has(r.schluessel)) g.wer.set(r.schluessel, { name: r.wer, runden: 0, ms: 0, mitZeit: 0, punkte: 0 });
@@ -5152,13 +5292,21 @@
     return marke;
   }
 
+  // Ein Spiel ohne Bestenliste hat kein Bild aus einer Runde: seine Kachel,
+  // wo es eine gibt (mini-games.js, zweiBild) – sonst sein erster Buchstabe.
   function aktivSpielBild(spiel, klasse) {
+    const ohne = mini()?.zweiBild?.(spiel) ?? null;
+    if (ohne === "") {
+      const flaeche = el("span", `${klasse} ist-ohne-bild`, titel(spiel).slice(0, 1));
+      flaeche.setAttribute("aria-hidden", "true");
+      return flaeche;
+    }
     const bild = el("img", klasse);
     bild.alt = "";
     bild.loading = "lazy";
     bild.decoding = "async";
     bild.addEventListener("error", () => bild.remove(), { once: true });
-    bild.src = mini()?.bildPfad?.(spiel, "klein") || "";
+    bild.src = ohne || mini()?.bildPfad?.(spiel, "klein") || "";
     return bild;
   }
 
@@ -5264,6 +5412,9 @@
 
   function baueAktivitaet(stand, neuLaden, { nutzer = null, ganz = false } = {}) {
     aktivAus();
+    holeToken = async () => (await nutzer?.getIdToken?.()) || "";
+    // Eine Auswertung hat nur, wer in einer Bestenliste steht.
+    const hatAuswertung = (schluessel) => stand.alle.some((e) => schluesselVon(e.name) === schluessel);
     // Ein Bereich zum Aufklappen wie Wochencup, Turniere, Spiele und Spieler
     // (klappBlock), zuerst zugeklappt. Im Kopf steht an der Stelle der Zahl,
     // wer gerade was spielt oder wer zuletzt – auch zugeklappt. (Bis zum
@@ -5374,7 +5525,7 @@
     // (aktivZuordnung).
     const gebautMs = Date.now() - 5 * MINUTE;
     function vorrat(f) {
-      const aelter = f.vonMs < gelesen.ab;
+      const aelter = f.vonMs < gelesen.ab || besucheFehlen(f.vonMs);
       const mitTurnieren = aktivBrauchtTurniere();
       const z = zugeordnet;
       const passt = z && z.liste === stand.turniere && z.vonMs <= f.vonMs && z.bisMs >= f.bisMs;
@@ -5392,7 +5543,8 @@
       return { laedt: aelter ? "Die früheren Runden werden geladen..." : "Die Einträge der Turniere werden geladen..." };
     }
     async function holeVorrat(f, aelter, mitTurnieren) {
-      if (aelter) await aktivAelter(stand, gelesen, f.vonMs);
+      if (aelter && f.vonMs < gelesen.ab) await aktivAelter(stand, gelesen, f.vonMs);
+      if (aelter && besucheFehlen(f.vonMs)) await besucheAelter(f.vonMs);
       if (!mitTurnieren) return;
       const staende = await aktivStaende(stand, f);
       zugeordnet = { liste: stand.turniere, vonMs: f.vonMs, bisMs: f.bisMs, zuordnung: aktivZuordnung(staende, gebautMs) };
@@ -5565,8 +5717,9 @@
         if (!liveFelder.has(k)) liveFelder.set(k, liveFeld(s));
         const { feld, punkte } = liveFelder.get(k);
         // Kurz, damit der Name des Spiels ganz dasteht.
-        punkte.textContent = s.pause ? "Pause" : s.punkte === null ? "" : punkteText(s.spiel, s.punkte);
-        punkte.title = s.pause ? "Zwischen zwei Runden" : "";
+        // In einem Spiel ohne Bestenliste gibt es keine Punkte: wie lange schon.
+        punkte.textContent = s.pause ? "Pause" : s.ohne ? dauerText(s.ms) : s.punkte === null ? "" : punkteText(s.spiel, s.punkte);
+        punkte.title = s.ohne ? `Spielt ${besuchWie(s).replace("Computer", "mit dem Computer")}, ohne Bestenliste – das steht nur hier` : s.pause ? "Zwischen zwei Runden" : "";
         return feld;
       });
       if (reihe.length !== liveListe.children.length || reihe.some((f, i) => f !== liveListe.children[i])) liveListe.replaceChildren(...reihe);
@@ -5615,6 +5768,7 @@
           b.type = "button";
           b.title = `${p.name} · ${vorText(p.zuletzt)}`;
           b.setAttribute("aria-label", `Auswertung von ${p.name}`);
+          b.disabled = !hatAuswertung(p.schluessel);
           b.append(aktivBild(p.schluessel, p.name));
           b.addEventListener("click", () => zeigeAuswertung(stand, p.schluessel, neuLaden));
           leute.append(b);
@@ -5964,10 +6118,10 @@
         b.type = "button";
         b.dataset.spiel = g.spiel;
         b.append(aktivSpielBild(g.spiel, "adm-spieler-spielbild"), el("span", "adm-spieler-spielname", titel(g.spiel)),
-          el("span", "adm-spieler-mal", `${g.runden}×`), el("span", "adm-spieler-best", punkteText(g.spiel, g.bester)));
+          el("span", "adm-spieler-mal", `${g.runden}×`), el("span", "adm-spieler-best", g.ohne ? dauerText(g.ms) : punkteText(g.spiel, g.bester)));
         const marke = aktivMarke(g);
         if (marke) b.append(marke);
-        b.title = `${titel(g.spiel)}: ${zahlWort(g.runden, "Runde", "Runden")}, ${dauerText(g.ms)}, beste ${punkteText(g.spiel, g.bester)}`;
+        b.title = `${titel(g.spiel)}: ${zahlWort(g.runden, "Runde", "Runden")}, ${dauerText(g.ms)}, ${g.ohne ? "ohne Bestenliste" : `beste ${punkteText(g.spiel, g.bester)}`}`;
         if (alleSpiele(stand).includes(g.spiel)) b.addEventListener("click", () => zeigeSpielFenster(stand, g.spiel, neuLaden));
         else b.disabled = true;
         li.append(b);
@@ -6004,7 +6158,7 @@
           // Mit einem einzelnen Turnier im Filter ist jede daraus – dann
           // steht nur da, welche aus einem Multiplayer kam.
           if (r.quelle && !(a.f.t && r.quelle === "turnier")) spiel.append(woherMarke(r, Boolean(a.f.t)));
-          li.append(wann, spiel, el("strong", "adm-runde-punkte", punkteText(r.game, r.punkte)), el("span", "adm-runde-dauer", rundenDauer(r.ms)));
+          li.append(wann, spiel, el("strong", `adm-runde-punkte${r.ohne ? " ist-ohne" : ""}`, r.ohne ? besuchWie(r) : punkteText(r.game, r.punkte)), el("span", "adm-runde-dauer", rundenDauer(r.ms)));
           runden.append(li);
         });
         const rest = p.runden.length - bis;
@@ -6033,7 +6187,8 @@
       auswertung.type = "button";
       auswertung.title = `Auswertung von ${p.name}`;
       auswertung.addEventListener("click", () => zeigeAuswertung(stand, p.schluessel, neuLaden));
-      fuss.append(auf, auswertung);
+      fuss.append(auf);
+      if (hatAuswertung(p.schluessel)) fuss.append(auswertung);
       inhalt.append(spielerTage(p, a, jetzt), spiele, fuss, runden);
       klappe(offenKarte);
       karte.append(kopfS, inhalt);
@@ -6421,7 +6576,7 @@
     if (nutzer) holeNutzung({ ganz });
 
     // Ebenso, wer gerade spielt.
-    liveAus = aktivLive(stand, beiLive);
+    liveAus = aktivLive(stand, beiLive, () => { if (meins() && gelesen) zeichneBald(); });
 
     // Und die Turniere: Mit ihnen füllt sich der Filter, und ein gewähltes
     // zeigt seine Runden. Gemeldet wird auch vieles andere (stand.melde).
@@ -6940,7 +7095,7 @@
   // Eine Handlung, die die Datenbank ändert, und danach alles neu gelesen.
   async function undNeu(arbeit, neuLaden) {
     try {
-      await arbeit();
+      await ungestoert(arbeit());
       await neuLaden();
     } catch (fehler) {
       window.alert(`Das ging nicht: ${fehlerText(fehler)}`);
@@ -7205,7 +7360,7 @@
       los.textContent = "Wird zusammengeführt …";
       meldung.hidden = true;
       try {
-        const { umgezogen, geraete } = await fuehreNamenZusammen(stand, personen, bleibt.name);
+        const { umgezogen, geraete } = await ungestoert(fuehreNamenZusammen(stand, personen, bleibt.name));
         personen.forEach((p) => gewaehlt.delete(p.schluessel));
         schliessen({ still: true });
         if (!umgezogen && geraete > 1) {
@@ -9270,6 +9425,7 @@
    * ein Zeitraum.
    */
   let dashboard = null;
+  window.AdminVersion?.fenster(() => (dashboard ? { person: dashboard.schluessel, spiel: dashboard.spiel } : null));
 
   /*
    * Ein Fenster, das auf das Turnier im Filter wartet: Nach «Neu laden» oder
@@ -9473,6 +9629,9 @@
         was.push(`– Hall of Fame: ${hof.length === 1 ? hof[0].titel : zahlWort(hof.length, "Spiel", "Spiele")} (${zahlWort(hofEintraege.length, "Eintrag", "Einträge")} samt Läufen und Runden)`);
       }
       turniere.forEach((t) => was.push(`– ${t.titel}: ${zahlWort(t.eintraege.length, "Eintrag", "Einträge")} samt Läufen`));
+      // Wird alles gelöscht, dann auch, was er ohne Bestenliste gespielt hat.
+      const geraete = alles ? [...new Set(hofEintraege.map((e) => e.spieler))] : [];
+      if (geraete.length) was.push("– die Zeiten in den Spielen ohne Bestenliste");
       const bleibt = teile.length - gewaehlt.length;
       const rest = bleibt ? `\n\nStehen bleibt, was nicht angehakt ist (${bleibt === 1 ? "ein Teil" : `${bleibt} Teile`}).` : "";
       if (!window.confirm(`${alles ? "Alles" : "Das"} von «${name}» löschen?\n\n${was.join("\n")}${rest}\n\nDas lässt sich nicht rückgängig machen.`)) return;
@@ -9481,7 +9640,10 @@
       status.textContent = "Wird gelöscht...";
       const fehler = [];
       if (hofEintraege.length) {
-        try { await loesche(hofEintraege); } catch (f) { fehler.push(`Hall of Fame: ${fehlerText(f)}`); }
+        try { await ungestoert(loesche(hofEintraege)); } catch (f) { fehler.push(`Hall of Fame: ${fehlerText(f)}`); }
+      }
+      if (geraete.length) {
+        try { await besucheLoeschen(geraete); } catch (f) { fehler.push(`Spiele ohne Bestenliste: ${fehlerText(f)}`); }
       }
       const entferne = stand.entferneAusTurnier || ((t, ids) => cloud().loescheTurnierEintraege(t.id, ids));
       for (const t of turniere) {
@@ -10081,6 +10243,8 @@
     const logo = mini()?.marke?.("ar-marke-klein");
     if (logo) links.append(logo);
     links.append(el("h1", "adm-titel", "Adminbereich"), el("p", "adm-klein", `${nutzer.email} · ${cloud()?.projektId || ""}`));
+    // Welche Version geladen ist – und ob eine neuere wartet (admin-version.js).
+    if (window.AdminVersion) links.append(window.AdminVersion.zeile());
     kopf.append(links);
     const rechts = el("div", "adm-kopf-aktionen");
     // «Neu laden» liest alles ganz – nach einer Aktion (neuLaden) nur das
@@ -10342,7 +10506,9 @@
       merkeAdmin(Boolean(nutzer) && istAdmin(nutzer));
       if (!nutzer) { zeigeAnmeldung(hinweis); hinweis = ""; return; }
       if (!istAdmin(nutzer)) { zeigeKeinAdmin(nutzer); return; }
-      zeigeAdmin(nutzer);
+      // Kam die Seite eben von selbst in der neuen Version, geht das Fenster
+      // wieder auf, das vorher offen war.
+      zeigeAdmin(nutzer, window.AdminVersion?.nimmFenster() || {});
     });
   }
 

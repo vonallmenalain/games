@@ -113,6 +113,10 @@
   const mini = () => window.LernappMini || null;
   const cloud = () => window.MiniCloud || null;
   const kids = () => window.LernappKids || null;
+  // Wer wie lange spielt, für den Adminbereich (spielzeit.js): Läuft eine
+  // Partie, sagen es ihm computerZeichnen und duellZeichnen; ist sie zu Ende
+  // oder nichts mehr am Brett, hält er an.
+  const zeit = () => window.LernappSpielzeit || null;
 
   // Keine 0/O und 1/I: Der Raum steht in einem Link, der auch einmal
   // abgeschrieben wird. Wie beim Multiplayer (live.js).
@@ -489,6 +493,7 @@
     S.menueAus?.();
     S.menueAus = null;
     S.ansicht = name;
+    if (!["computer", "duell"].includes(name)) zeit()?.halt();
     S.wirt.innerHTML = "";
     S.wirt.dataset.ansicht = name;
     // Spiele mit eigener Bühne füllen den ganzen Bildschirm (einhorninsel.js):
@@ -900,7 +905,7 @@
 
   function computerStarten(stufe) {
     S.stufe = stufe;
-    S.computer = { roh: "", beginnt: "a", nr: 0, saat: neueSaat() };
+    S.computer = { id: zufallsText(8, ZEICHEN), roh: "", beginnt: "a", nr: 0, saat: neueSaat() };
     computerHalt();
     computerAnsicht = partieBauen({ beiZug: (zug) => computerZug(zug, "a"), rahmen: { nochmal: computerNochmal } });
     ansicht("computer", computerAnsicht.knoten);
@@ -911,7 +916,7 @@
 
   function computerNochmal() {
     computerHalt();
-    S.computer = { roh: "", beginnt: anderer(S.computer.beginnt), nr: S.computer.nr + 1, saat: neueSaat(S.computer.nr + 1) };
+    S.computer = { id: zufallsText(8, ZEICHEN), roh: "", beginnt: anderer(S.computer.beginnt), nr: S.computer.nr + 1, saat: neueSaat(S.computer.nr + 1) };
     nachComputerStand({ start: true });
   }
 
@@ -926,6 +931,8 @@
     const lage = computerLage();
     const zuege = teile(roh);
     const ende = lage.ende || null;
+    if (ende) zeit()?.halt();
+    else zeit()?.partie({ schluessel: `computer-${S.computer.id}`, spiel: S.spiel.id, art: "computer" });
     const dran = ende ? null : lage.dran;
     const b = bilanzen()[S.stufe] || { s: 0, n: 0 };
     const st = S.spiel.stufen[S.stufe];
@@ -1443,6 +1450,9 @@
     const st = duellStand();
     const dran = st.ende ? null : st.lage.dran;
     const gegen = S.sitz ? anderer(S.sitz) : null;
+    // Wer zuschaut, spielt nicht.
+    if (st.ende || !S.sitz) zeit()?.halt();
+    else zeit()?.partie({ schluessel: `duell-${S.raum}-${st.nr}`, spiel: S.spiel.id, art: "duell", mit: d[gegen]?.name });
     const nameVon = (sitz) => (sitz === S.sitz ? `${d[sitz]?.name || "Du"} (du)` : d[sitz]?.name || "…");
     const weg = (sitz) => Boolean(d[sitz] && d[sitz].online === false);
     const texte = S.spiel.texte || {};

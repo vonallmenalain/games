@@ -35,6 +35,7 @@
  *     bildWenn: () => …,       in der Seite: danach noch warten, bis das gilt
  *                              (der Moment, der das Spiel zeigt)
  *     stil: "…",               nach Bedarf: CSS nur für Bild und Film
+ *     adresse: "?gl",          nach Bedarf: was hinter der Adresse steht
  *   };
  *
  * Aufgenommen wird ohne Firestore (dieselbe Attrappe wie in check-spiele, aber
@@ -136,7 +137,7 @@ async function oeffne(browser, spiel, vorfuehrung, f, dpr) {
   const seite = await kontext.newPage();
   const fehler = [];
   seite.on("pageerror", (e) => fehler.push(e.message));
-  await seite.goto(`http://127.0.0.1:${PORT}/${spiel.seite}`, { waitUntil: "load" });
+  await seite.goto(`http://127.0.0.1:${PORT}/${spiel.seite}${vorfuehrung.adresse || ""}`, { waitUntil: "load" });
   await seite.addStyleTag({ content: OHNE + (vorfuehrung.stil || "") });
   await seite.waitForFunction(vorfuehrung.bereit, null, { timeout: 10000 });
   await seite.waitForTimeout(400);

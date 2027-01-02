@@ -419,7 +419,7 @@
     glocke() {
       if (this.ph !== 1) return;
       this.ph = 2; this.t = 0; this.kling = 2.6; klang("glocke"); spaet(0.6, () => klang("glocke")); spaet(1.2, () => klang("glocke"));
-      stoss(this.glock[0], this.glock[1] - 90, GOLD, 50, 520); R.sprich("hofstaat-4"); spaet(0.5, () => { const [x, y, h] = this.tuerOrt(); this.tuer = 0.01; klang("verwandlung"); stoss(x, y - h * 0.5, [...GOLD, "#ffffff"], 40, 460); });
+      stoss(this.glock[0], this.glock[1] - 90, GOLD, 50, 520); R.sprich("hofstaat-heim"); spaet(0.5, () => { const [x, y, h] = this.tuerOrt(); this.tuer = 0.01; klang("verwandlung"); stoss(x, y - h * 0.5, [...GOLD, "#ffffff"], 40, 460); });
       this.leute.forEach((l, i) => spaet(1.2 + i * 0.8, () => this.lassLos(l)));
     },
     lassLos(l) { // die Magie fliegt als leuchtende Kugel davon – durch das Türchen nach Hause

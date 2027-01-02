@@ -19,6 +19,7 @@
  * Nötig:   Playwright. Der lokale Server wird selbst gestartet und beendet.
  */
 import { spawn } from "node:child_process";
+import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -660,6 +661,30 @@ const ATTRAPPE = `
       const uhr = setInterval(schau, 150);
       return () => clearInterval(uhr);
     },
+    // Die Spielzeit der Spiele ohne Bestenliste (spielzeit/<kennung>-<zufall>):
+    // «__spielzeit». Wer wann womit danach fragte, steht in __spielzeitGefragt.
+    spielzeitHoeren: (holeToken, abMs, beiStand) => {
+      let vorher;
+      const wer = window.__spielzeitGefragt = window.__spielzeitGefragt || [];
+      const schau = () => {
+        const roh = localStorage.getItem("__spielzeit") || "{}";
+        if (roh === vorher) return;
+        vorher = roh;
+        beiStand(Object.fromEntries(Object.entries(JSON.parse(roh)).filter(([, z]) => z.lebt >= abMs)));
+      };
+      let uhr = 0;
+      holeToken().then((token) => { wer.push({ art: "strom", token, abMs }); schau(); uhr = setInterval(schau, 150); });
+      return () => clearInterval(uhr);
+    },
+    spielzeitVon: async (holeToken, vonMs, bisMs) => {
+      window.__spielzeitGefragt.push({ art: "von", token: await holeToken(), vonMs, bisMs });
+      return Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem("__spielzeit") || "{}")).filter(([, z]) => z.lebt >= vonMs && z.lebt <= bisMs));
+    },
+    spielzeitLoeschen: async (holeToken, kennungen) => {
+      window.__spielzeitGefragt.push({ art: "weg", token: await holeToken(), kennungen });
+      const rest = Object.entries(JSON.parse(localStorage.getItem("__spielzeit") || "{}")).filter(([, z]) => !kennungen.includes(z.kennung));
+      localStorage.setItem("__spielzeit", JSON.stringify(Object.fromEntries(rest)));
+    },
     // Wer zuschaut (zuschauer/<spieler>/<ich>): «__zuschauer/<spieler>».
     zuschauerMelden: async (spieler, ich, daten) => {
       const k = "__zuschauer/" + spieler;
@@ -784,7 +809,7 @@ async function wochenAdmin(anfang, mehr = {}) {
           return {
             getRedirectResult: async () => null,
             isSignInWithEmailLink: () => false,
-            onAuthStateChanged: (fn) => { fn({ email: "alain.sc2@gmail.com", emailVerified: true }); },
+            onAuthStateChanged: (fn) => { fn({ email: "alain.sc2@gmail.com", emailVerified: true, getIdToken: async () => "id-token-des-admins" }); },
             signOut: async () => {},
           };
         };
@@ -34799,8 +34824,8 @@ try {
     // Ein Strich nach dem anderen, ohne hinzusehen: f(n, z) gibt [x0, y0, x1, y1] in Zellen; nach m Strichen kommt die Flut
     const striche = (f, lang = 20, pause = 8, m = 5) => (nr, k) => { const z = k.wuerfel(nr * 31 + 7); let n = 0, t = 0, q = f(0, z), tal = -1; return (S) => { if (S.phase !== k.K.BAU) return { c: 0 }; if (tal !== S.k) { tal = S.k; n = t = 0; } if (n >= m) return { c: 4 }; if (t >= lang + pause) { t = 0; n += 1; q = f(n, z); if (n >= m) return { c: 4 }; } const p = Math.min(1, t / lang); t += 1; return { a: Math.round((q[0] + (q[2] - q[0]) * p) * 4), b: Math.round((q[1] + (q[3] - q[1]) * p) * 4), c: t <= lang ? 1 : 0 }; }; };
     const { kern, rein } = await kernSpiel({
-      pfad: "hochwasser", name: "Hochwasser", id: "floodDam", global: "LernappHochwasser", vor: "hws", art: "h", fassung: "h4",
-      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 67, 74, 97 und 150. Ein Mensch schaut länger, bevor er baut.
+      pfad: "hochwasser", name: "Hochwasser", id: "floodDam", global: "LernappHochwasser", vor: "hws", art: "h", fassung: "h5",
+      // Sekunden (Median) von bis, je Güte des Piloten; gemessen rund 50, 75, 120 und 140. Ein Mensch schaut länger, bevor er baut.
       kurve: { neuling: [40, 95], geuebt: [50, 110], koenner: [70, 140], perfekt: [100, 200] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
       blind: {
@@ -34824,6 +34849,16 @@ try {
       pruefe(n > 0 && Math.abs(bau - kern.bauzeit(0)) < 0.1 && ruhig.gleich === 0 && !ruhig.punkte && !ruhig.voll && nichts && (S.aus || (sek < 14 && erdeDa(S) === 0)), `Hochwasser: Vor der Flut geschieht schon etwas, sie kommt nicht von selbst, man kann noch eingreifen, oder das Zuschauen dauert zu lange: ${JSON.stringify({ ...ruhig, nichts, sek: rund(sek), aus: S.grund })}`);
       // Nirgends steht beim Bauen schon ein Haus im Wasser.
       const nass = []; for (let nr = 1; nr <= 8; nr += 1) for (let k = 0; k <= 8; k += 1) { const T = neu(nr, k); lauf(T, s(4)); for (const q of T.dinge) if (q.art === "haus" && q.k === k && q.tief > 0.03) nass.push([nr, k, q.name, rund(q.tief)]); } pruefe(!nass.length, `Hochwasser: Ein Haus steht schon vor der Flut im Wasser: ${JSON.stringify(nass)}`);
+    }
+    // Zuerst schauen: In jedem Tal steht die Uhr still, bis die erste Erde fällt, höchstens zehn Sekunden; dann bleibt die ganze Bauzeit. Im
+    // Garten fällt keine, zurücknehmen hält die Uhr nicht wieder an, und wer bereit ist, hat die Flut sofort.
+    {
+      const l = []; for (const k of [0, 4, 9]) {
+        const bis = (S) => lauf(S, s(60), still, (q) => q.phase !== BAU) / kern.HZ, ohne = bis(neu(3, k)), S = neu(3, k), D = S.dinge.find((q) => q.art === "haus" && q.k === k); lauf(S, s(3)); lauf(S, s(0.2), ort(S, D.hx + 0.5, D.hy + 0.5)); const steht = S.t, liegt = S.geschuettet;
+        lauf(S, 1, ort(S, 2, 6)); lauf(S, 1); lauf(S, 1, { a: 0, b: 0, c: 2 }); const leer = S.geschuettet, mit = bis(S), F = neu(3, k); lauf(F, s(2)); lauf(F, 1, los); l.push({ k, ohne: rund(ohne - kern.bauzeit(k)), steht, liegt, leer, mit: rund(mit - kern.bauzeit(k)), bereit: F.phase === FLUT });
+        // Im nächsten Tal steht sie wieder.
+        const N = neu(3, k); lauf(N, 1, ort(N, 2, 6)); flutAb(N); lauf(N, s(9), still, (q) => q.phase === BAU); if (!N.aus) { lauf(N, s(5)); l[l.length - 1].weiter = [N.k - k, N.t]; } }
+      pruefe(K.PLAN_S === 10 && l.every((q) => Math.abs(q.ohne - K.PLAN_S) < 0.1 && q.steht === 0 && q.liegt === 0 && q.leer === 0 && Math.abs(q.mit) < 0.1 && q.bereit && (!q.weiter || q.weiter.join() === "1,0")) && l.some((q) => q.weiter), `Hochwasser: Die Uhr steht nicht still, bis die erste Erde fällt, oder sie läuft danach nicht richtig: ${JSON.stringify(l)}`);
     }
     // In den ersten drei Tälern bleiben zwanzig Sekunden zum Bauen, danach nie mehr als vorher, aber immer wenigstens zehn. Wer
     // vorher bereit ist, hat sie sofort: Nach einer Sekunde ist am oberen Ende die volle Flut, nach spätestens vier ist sie am unteren.
@@ -34919,8 +34954,9 @@ try {
       const vorStart = await seite.evaluate(() => document.querySelector(".hws-steuer").hidden); await seite.mouse.move(200, 400); await seite.mouse.down(); await seite.mouse.up(); await seite.waitForFunction(() => window.LernappHochwasser.state.phase === "spiel" && window.LernappHochwasser.state.S.tick > 20, null, { timeout: 5000 }).catch(() => {});
       const bild = (x, y) => seite.evaluate(([x, y]) => { const G = window.LernappHochwasser, r = document.querySelector(".hws-canvas").getBoundingClientRect(), [a, b] = G.zuBild(x, y + G.state.S.cam); return [a + r.left, b + r.top]; }, [x, y]);
       const erde = (x, y) => seite.evaluate(([x, y]) => { const S = window.LernappHochwasser.state.S; return Math.round(S.e[((Math.floor(y) & 127) * 48) + Math.floor(x)] * 100) / 100; }, [x, y]);
-      const stand = () => seite.evaluate(() => { const G = window.LernappHochwasser, S = G.state.S, k = (q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return { zu: e.disabled || !r.width, b: Math.round(Math.min(r.width, r.height)), drin: r.right <= innerWidth && r.bottom <= innerHeight, text: e.textContent }; }; return { tick: S.tick, phase: S.phase, wege: S.wege.length, liegt: Math.round(S.geschuettet * 10) / 10, hinweis: G.bildwert.hinweis, zu: S.hc, fertig: k(".hws-fertig"), zurueck: k(".hws-zurueck") }; });
-      const vorher = await stand(), [ax, ay] = await bild(3, 5), [bx, by] = await bild(13, 5); await seite.mouse.move(ax, ay); await seite.mouse.down(); await seite.waitForTimeout(70); const punkt = await erde(3, 5); await seite.mouse.move(bx, by, { steps: 2 }); await seite.waitForTimeout(90); const wall = [await erde(5, 5), await erde(8, 5), await erde(12, 5)], beim = await stand(); await seite.mouse.up(); await seite.waitForTimeout(90); const losgelassen = await stand(); await seite.waitForTimeout(400); const nachher = await stand();
+      const stand = () => seite.evaluate(() => { const G = window.LernappHochwasser, S = G.state.S, k = (q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return { zu: e.disabled || !r.width, b: Math.round(Math.min(r.width, r.height)), drin: r.right <= innerWidth && r.bottom <= innerHeight, text: e.textContent }; }; return { tick: S.tick, phase: S.phase, wege: S.wege.length, liegt: Math.round(S.geschuettet * 10) / 10, hinweis: G.bildwert.hinweis, zu: S.hc, fertig: k(".hws-fertig"), zurueck: k(".hws-zurueck"), uhr: [document.querySelector(".hws-zahl").textContent, document.querySelector(".hws-zahl").style.getPropertyValue("--rest"), S.t] }; });
+      await seite.waitForTimeout(1300); const vorher = await stand(), [ax, ay] = await bild(3, 5), [bx, by] = await bild(13, 5); await seite.mouse.move(ax, ay); await seite.mouse.down(); await seite.waitForTimeout(70); const punkt = await erde(3, 5); await seite.mouse.move(bx, by, { steps: 2 }); await seite.waitForTimeout(90); const wall = [await erde(5, 5), await erde(8, 5), await erde(12, 5)], beim = await stand(); await seite.mouse.up(); await seite.waitForTimeout(90); const losgelassen = await stand(); await seite.waitForTimeout(400); const nachher = await stand();
+      pruefe(vorher.uhr.join() === "20,1,0" && vorher.tick > 60 && nachher.uhr[2] > 0.4, `Hochwasser: Vor der ersten Erde steht die Uhr nicht still, oder danach läuft sie nicht: ${JSON.stringify({ vorher: [vorher.tick, vorher.uhr], nachher: [nachher.tick, nachher.uhr] })}`);
       pruefe(vorStart && vorher.liegt === 0 && vorher.hinweis === 1 && vorher.zurueck.zu && !vorher.fertig.zu && punkt >= 0.28 && wall.every((e) => e >= 0.28) && beim.zu === 1 && losgelassen.zu === 0 && nachher.liegt === losgelassen.liegt && nachher.hinweis < 0.1 && nachher.wege === 1, `Hochwasser: Ziehen mit der Maus schüttet nicht sofort einen Wall, es hört beim Loslassen nicht auf, oder der Hinweis bleibt: ${JSON.stringify({ vorStart, vorher, punkt, wall, beim, losgelassen, nachher })}`);
       // Tasten: Die Pfeile führen die Schaufel, mit der Leertaste schüttet sie. Der Knopf «Zurück» nimmt ihren Strich wieder weg, dann den ersten.
       const sch = () => seite.evaluate(() => { const q = window.LernappHochwasser.schaufel; return [q.an, Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10]; }), s0 = await sch(); await seite.keyboard.down("ArrowRight"); await seite.waitForTimeout(260); await seite.keyboard.up("ArrowRight"); const s1 = await sch(), l1 = await stand(); await seite.keyboard.down("Space"); await seite.keyboard.down("KeyS"); await seite.waitForTimeout(260); await seite.keyboard.up("KeyS"); await seite.keyboard.up("Space"); await seite.waitForTimeout(80); const s2 = await sch(), l2 = await stand();
@@ -34934,6 +34970,26 @@ try {
       const demos = await seite.evaluate(() => { const G = window.LernappHochwasser, st = G.state, l = []; for (let i = 0; i < 3; i += 1) { document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); let da = null; for (let n = 0; n < 60 * 11; n += 1) { G.takt(1 / 60); da ||= st.demo?.S; if (st.demo?.S !== da) break; } l.push([da?.k, da?.aus, da?.phase, da?.talPunkte]); } return l; });
       pruefe(new Set(demos.map((d) => d.join())).size === 3 && demos.every(([k, aus, phase, p]) => k > 0 && !aus && phase === 1 && p > 5), `Hochwasser: Die Vorführung beginnt im ersten Tal oder geht schief: ${JSON.stringify(demos)}`);
       await kontext.close();
+    }
+    // Das Bild malt die Grafikkarte, ein Handy lädt die halbe Grösse, ein grosser Schirm die ganze. Jede Gegend, Regen, Nacht und Flut malt
+    // es ohne Fehler (neueSeite zählt sie), und kein Bild bleibt leer. Ohne Grafikkarte – wie auf diesem Prüfrechner, darum ?gl – oder
+    // ohne die Bilder malt das Spiel selbst und läuft trotzdem.
+    {
+      const farben = (seite) => seite.evaluate(() => { const G = window.LernappHochwasser, B = G.bild(), c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), l = []; c.width = c.height = 24; G.stopLoop(); if (B) B.fest = true;
+        for (let k = 0; k < 5; k += 1) { G.state.demo = null; G.state.S = G.kern.neuerLauf(G.kern.neueWelt(G.kern.wuerfel(77)), k); G.anfang(G.state.S); G.losGehts(); for (let n = 0; n < 150; n += 1) { if (n === 30) G.state.S.plan = 0, G.state.S.t = 99; G.takt(1 / 60); if (n % 30 === 0) G.zeichnen(); } G.zeichnen(); g.drawImage(B ? B.canvas : document.querySelector(".hws-canvas"), 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data, t = new Set(); let hell = 0; for (let i = 0; i < d.length; i += 4) { t.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); hell += d[i] + d[i + 1] + d[i + 2]; } l.push([k, G.state.S.phase, t.size, Math.round(hell / 24 / 24 / 3)]); G.state.phase = "bereit"; } return { gl: Boolean(B), fein: B?.fein, l }; });
+      const gut = (r) => r.l.every(([, phase, n, hell]) => phase === 1 && n > 40 && hell > 30 && hell < 220), raus = [];
+      for (const [width, height, art] of [[390, 664, "klein"], [1920, 1100, "gross"], [390, 664, "ohne"]]) {
+        const { kontext, seite } = await neueSeite({ width, height }), geholt = []; seite.on("request", (r) => { if (/bilder\/hochwasser\//.test(r.url())) geholt.push(r.url().split("/").pop()); });
+        await seite.goto(`${BASIS}/hochwasser${art === "ohne" ? "" : "?gl"}`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappHochwasser?.bereit?.(), null, { timeout: 30000 }); raus.push({ art, ...(await farben(seite)), geholt: geholt.length, g: geholt.filter((d) => /-g\.webp/.test(d)).length, laden: await seite.evaluate(() => document.querySelectorAll(".hws-laden").length) });
+        // Kommt das Gerät nicht nach, wird das Bild gröber; hilft es nicht, wird es wieder scharf, und geht es gar nicht, malt das Spiel selbst.
+        if (art === "gross") raus[1].tempo = await seite.evaluate(() => { const G = window.LernappHochwasser, l = [], B = G.bild(), f = (dt) => { for (let i = 0; i < 70; i += 1) G.bild()?.tempo(dt); l.push(G.bild() ? B.stufe : -1); }; B.fest = false; f(0.016); f(0.033); f(0.033); f(0.033); B.fest = false; f(0.05); f(0.03); f(0.015); f(0.1); G.zeichnen(); return [...l, document.querySelectorAll(".hws-canvas").length].join(); });
+        // Wird das Fenster gross, kommt die ganze Grösse nach.
+        if (art === "klein") { await seite.setViewportSize({ width: 1920, height: 1100 }); raus[0].waechst = await seite.waitForFunction(() => { const G = window.LernappHochwasser; G.messen(); return G.bild().fein && G.bild().bereit; }, null, { timeout: 20000 }).then(() => true, () => false); } await kontext.close();
+      }
+      const [klein, gross, ohne] = raus; pruefe(klein.waechst && gross.tempo === "0,1,0,0,1,2,2,-1,1" && raus.every((r) => gut(r) && !r.laden) && klein.gl && !klein.fein && klein.geholt === 7 && klein.g === 0 && gross.gl && gross.fein && gross.geholt === 7 && gross.g === 7 && !ohne.gl && ohne.geholt === 0, `Hochwasser: Das Bild fehlt, ist leer, oder es lädt die falsche Grösse: ${JSON.stringify(raus)}`);
+      const { kontext, seite } = await neueSeite({ width: 390, height: 664 }); await seite.addInitScript(() => Object.defineProperty(Navigator.prototype, "onLine", { get: () => false })); await seite.route("**/bilder/hochwasser/**", (r) => r.fulfill({ contentType: "image/webp", body: "kaputt" }));
+      await seite.goto(`${BASIS}/hochwasser?gl`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappHochwasser?.bereit?.(), null, { timeout: 30000 }); const notfall = { ...(await farben(seite)), balken: await seite.evaluate(() => [document.querySelectorAll(".hws-laden").length, document.querySelectorAll(".hws-canvas").length, document.querySelector(".hws-prompt").hidden]) };
+      pruefe(!notfall.gl && gut(notfall) && notfall.balken.join() === "0,1,false", `Hochwasser: Ohne die Bilder malt das Spiel nicht selbst weiter: ${JSON.stringify(notfall)}`); await kontext.close();
     }
   }
   // Hochwasser: Ende.
@@ -38495,7 +38551,7 @@ try {
       spieler: "leo:2 grosi:2 mia:3", hoch: "Grosi 20 Kacheln | Mia 60 Blöcke", neu: "Grosi Leo", meist: "towerStack:4 tileMemory:3", gefiltert: false, weg: false };
     await soll(VIERZEHN, "Ohne Filter steht in der Aktivität nicht, was in 14 Tagen war");
     const auswahl = await seite.$$eval(".adm-aktiv-quelle option", (o) => o.map((x) => `${x.value}=${x.textContent}`));
-    pruefe(JSON.stringify(auswahl) === JSON.stringify(["alle=Alles", "app=Nur App, ohne Turniere", "cup=Wochencup, alle Wochen", "turniere=Andere Turniere, alle", "live=Nur Multiplayer",
+    pruefe(JSON.stringify(auswahl) === JSON.stringify(["alle=Alles", "app=Nur App, ohne Turniere", "cup=Wochencup, alle Wochen", "turniere=Andere Turniere, alle", "live=Nur Multiplayer", "ohne=Ohne Bestenliste: eigene, zu zweit, zu viert",
       `t:${CUP51.id}=KW 51 · 14.12.–20.12. · läuft`, `t:${CUP50.id}=KW 50 · 7.12.–13.12.`, `t:${ADVENT}=Adventscup`]),
       `Im Filter der Aktivität stehen nicht die Wochen und Turniere, die begonnen haben: ${JSON.stringify(auswahl)}`);
 
@@ -38611,6 +38667,166 @@ try {
       pruefe(raus.length === 0, `Am Handy ragt die Aktivität mit «${wert}» hinaus: ${raus.join(", ")}`);
     }
     await kontext.close();
+  }
+
+  // --- 4j2b2. Die Spiele ohne Bestenliste in der Aktivität ------------------------------
+  // Die eigenen Spiele, die zu zweit und die zu viert schreiben keine Runde,
+  // aber einen Eintrag, den nur der Admin liest (spielzeit.js): Er sieht
+  // live, wer eines spielt, und danach, wie oft und wie lange – auch in einem
+  // Turnier ohne Live. Auf der Startseite und im Turnier fragt niemand danach.
+  {
+    const um = (mo, t, h = 0, mi = 0) => zuerichZeit(2026, mo, t, h, mi);
+    const NUN = um(12, 17, 20, 40);
+    const FERIEN = "ferien-test234567";
+    const [MIA, LEO] = ["mini_miamiamiamia", "mini_leoleoleoleo"];
+    const besuch = (kennung, name, spiel, art, minuten, lebt, mehr = {}) => ({ kennung, name, spiel, art, ms: minuten * MINUTE, lebt, fertig: true, ...mehr });
+    const runde = { id: `towerStack_${MIA}_1`, game: "towerStack", spieler: MIA, name: "Mia", nr: 1, punkte: 60, ms: MINUTE, zeitMs: um(12, 17, 9), quelle: "" };
+    const { kontext, seite } = await wochenAdmin({
+      turniere: [turnierVorlage(FERIEN, { name: "Ferienturnier", spiele: ["towerStack"], zweiSpieler: ["himmelszauber", "schach"], startMs: um(12, 16, 8), endeMs: um(12, 20, 22), sichtbar: "link", ohneLive: true })],
+      eintraege: [],
+    }, { timezoneId: "Europe/Zurich" });
+    await seite.clock.setFixedTime(new Date(NUN));
+    await seite.addInitScript((d) => {
+      if (localStorage.getItem("__mini_attrappe")) return;
+      localStorage.setItem("__mini_attrappe", JSON.stringify([[d.eintrag.id, d.eintrag]]));
+      localStorage.setItem("__mini_runden_attrappe", JSON.stringify([[d.runde.id, d.runde]]));
+      localStorage.setItem("__spielzeit", JSON.stringify(d.besuche));
+    }, {
+      runde,
+      // Mia hiess früher Mimi: Es gilt, wie sie heute in der Bestenliste steht.
+      eintrag: { id: `towerStack_${MIA}`, game: "towerStack", spieler: MIA, name: "Mia", punkte: 60, versuche: 1, spielMs: MINUTE, erstesMs: um(10, 1, 9), updatedAtMs: um(12, 17, 9) },
+      besuche: {
+        [`${LEO}-aaaaaaaaaaa1`]: besuch(LEO, "Leo", "himmelszauber", "allein", 12, NUN - 5000, { turnier: FERIEN, fertig: false }),
+        [`${MIA}-aaaaaaaaaaa2`]: besuch(MIA, "Mimi", "schach", "duell", 8, um(12, 17, 19), { mit: "Leo", turnier: FERIEN }),
+        [`${LEO}-aaaaaaaaaaa3`]: besuch(LEO, "Leo", "schach", "duell", 8, um(12, 17, 19), { mit: "Mimi", turnier: FERIEN }),
+        [`${LEO}-aaaaaaaaaaa4`]: besuch(LEO, "Leo", "viererreihe", "computer", 3, um(12, 16, 18)),
+        [`${LEO}-aaaaaaaaaaa5`]: besuch(LEO, "Leo", "einhornsalon", "duell", 20, um(11, 10, 18), { mit: "Mia" }),
+        [`${LEO}-aaaaaaaaaaa6`]: besuch(LEO, "Leo", "gibtsnicht", "allein", 99, um(12, 17, 18)),
+      },
+    });
+    await seite.goto(`${BASIS}/admin`, { waitUntil: "load" });
+    await bereichAuf(seite, "aktivitaet");
+    await seite.waitForSelector('.adm-aktiv .adm-spieler[data-wer="leo"]', { timeout: 8000 }).catch(() => {});
+    const text = (wo) => seite.locator(wo).first().textContent().catch(() => "").then((t) => (t || "").replace(/\s+/g, " ").trim());
+    const zahlen = () => seite.$$eval(".adm-aktiv-gruppe .adm-aktiv-zahl strong", (z) => z.map((x) => x.textContent).join(" | "));
+    const live = () => seite.$$eval(".adm-live:not([hidden]) .adm-live-feld", (f) => f.map((x) => ["name", "spiel", "stand", "wo"].map((k) => x.querySelector(`.adm-live-${k}`).textContent).join(" | ")).join(" // "));
+    const karte = (wer) => seite.evaluate((w) => {
+      const k = document.querySelector(`.adm-aktiv .adm-spieler[data-wer="${w}"]`);
+      const t = (e) => e.textContent.replace(/\s+/g, " ").trim();
+      return k && {
+        spiele: [...k.querySelectorAll(".adm-spieler-spiel")].map((b) => ["spielname", "mal", "best"].map((x) => t(b.querySelector(`.adm-spieler-${x}`))).join(" ")).sort().join(" | "),
+        runden: [...k.querySelectorAll(".adm-runde")].map((r) => [t(r.querySelector(".adm-runde-spiel")), t(r.querySelector(".adm-runde-punkte"))].join(": ")).join(" | "),
+        auswertung: [...k.querySelectorAll("button")].some((b) => t(b) === "Auswertung"),
+      };
+    }, wer);
+    const HIMMEL = await seite.evaluate(() => window.LernappMini.EIGENE_SPIELE.find((s) => s.id === "himmelszauber").titel);
+    await seite.waitForFunction(() => document.querySelector(".adm-live-feld .adm-live-wo")?.textContent === "Ferienturnier", null, { timeout: 6000 }).catch(() => {});
+    pruefe(await live() === `Leo | ${HIMMEL} | 12 min | Ferienturnier`, `Wer ein eigenes Spiel spielt, steht im Adminbereich nicht live da: «${await live()}»`);
+    pruefe(await text(".adm-aktiv-lage") === `Leo spielt ${HIMMEL}`, `Im Kopf der Aktivität steht nicht, wer ein eigenes Spiel spielt: «${await text(".adm-aktiv-lage")}»`);
+    pruefe(await zahlen() === "2 | 5 | 32min", `Die Spiele ohne Bestenliste zählen in den 14 Tagen nicht mit: ${await zahlen()}`);
+    for (const wer of ["leo", "mia"]) {
+      const knopf = seite.locator(`.adm-aktiv .adm-spieler[data-wer="${wer}"] .adm-spieler-auf`);
+      if (!await knopf.isVisible().catch(() => false)) await seite.locator(`.adm-aktiv .adm-spieler[data-wer="${wer}"] .adm-spieler-kopf`).click();
+      if (await knopf.getAttribute("aria-expanded") !== "true") await knopf.click();
+    }
+    const leo = await karte("leo");
+    pruefe(leo?.spiele === `${HIMMEL} 1× 12 min | Schach 1× 8 min | Viererreihe 1× 3 min`, `Bei Leo steht nicht, wie oft und wie lange er was gespielt hat: ${JSON.stringify(leo)}`);
+    pruefe(leo?.runden === `${HIMMEL}Turnier · Ferienturnier: allein | SchachTurnier · Ferienturnier: mit Mimi | Viererreihe: Computer`, `Leos Runden ohne Bestenliste stimmen nicht: ${leo?.runden}`);
+    const mia = await karte("mia");
+    pruefe(/^SchachTurnier · Ferienturnier: mit Leo \| Turmbau(Rekord)?: 60 /.test(mia?.runden || ""), `Mia steht nicht unter ihrem heutigen Namen mit beidem da: ${JSON.stringify(mia)}`);
+    pruefe(mia?.auswertung === true && leo?.auswertung === false, `Den Knopf «Auswertung» hat nicht genau, wer in einer Bestenliste steht: Mia ${mia?.auswertung}, Leo ${leo?.auswertung}`);
+    const rekorde = await text(".adm-aktiv-hoch");
+    pruefe(/Mia/.test(rekorde) && !/Leo|Schach/.test(rekorde) && !rekorde.includes(HIMMEL), `Ein Spiel ohne Bestenliste steht bei den Rekorden: «${rekorde}»`);
+    pruefe(!/Leo/.test(await text(".adm-aktiv-neu")), "Leo gilt als neu, obwohl das hier niemand weiss.");
+    // Der Filter: nur diese, oder nur das Turnier – beides mit «Live».
+    await seite.locator(".adm-aktiv-quelle").selectOption("ohne");
+    pruefe(await zahlen() === "2 | 4 | 31min" && /^Leo \|/.test(await live()), `Der Filter «Ohne Bestenliste» stimmt nicht: ${await zahlen()} / ${await live()}`);
+    await seite.locator(".adm-aktiv-quelle").selectOption(`t:${FERIEN}`);
+    await seite.waitForFunction(() => !document.querySelector(".adm-tage-laedt") && /Ferienturnier/.test(document.querySelector(".adm-aktiv-gruppe .adm-aktiv-ueber")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    pruefe(await zahlen() === "2 | 3 | 28min" && /^Leo \|/.test(await live()), `Im Filter des Turniers fehlen die Spiele ohne Bestenliste: ${await zahlen()} / ${await live()}`);
+    await seite.locator(".adm-aktiv-quelle").selectOption("alle");
+    // Er spielt weiter und hört dann auf: erst «Pause», nach einer Minute weg.
+    const stelle = (mehr) => seite.evaluate(([id, m]) => { const a = JSON.parse(localStorage.getItem("__spielzeit")); a[id] = { ...a[id], ...m }; localStorage.setItem("__spielzeit", JSON.stringify(a)); }, [`${LEO}-aaaaaaaaaaa1`, mehr]);
+    const standWird = (wort) => seite.waitForFunction((w) => (document.querySelector(".adm-live:not([hidden]) .adm-live-stand")?.textContent || "") === w, wort, { timeout: 6000 }).catch(() => {});
+    await stelle({ ms: 13 * MINUTE, lebt: NUN });
+    await standWird("13 min");
+    pruefe(/\| 13 min \|/.test(await live()), `Die Dauer läuft live nicht mit: «${await live()}»`);
+    await stelle({ fertig: true, lebt: NUN + 1 });
+    await standWird("Pause");
+    pruefe(/\| Pause \|/.test(await live()), `Wer aufhört, steht nicht mit «Pause» da: «${await live()}»`);
+    await seite.clock.setFixedTime(new Date(NUN + 62 * 1000));
+    await standWird("");
+    pruefe(await live() === "", `Eine Minute danach steht er noch live da: «${await live()}»`);
+    // Ohne ein Ende (Akku leer, kein Netz) nach 50 Sekunden ebenso.
+    await stelle({ fertig: false, lebt: NUN + 60 * 1000 });
+    await standWird("13 min");
+    await seite.clock.setFixedTime(new Date(NUN + 115 * 1000));
+    await standWird("");
+    pruefe(await live() === "", `Wer sich nicht mehr meldet, steht weiter live da: «${await live()}»`);
+    await seite.clock.setFixedTime(new Date(NUN));
+    // Wochen: Was davor liegt, liest er einmal nach.
+    await seite.locator('.adm-tage-arten [data-art="wochen"]').click();
+    await seite.waitForFunction(() => !document.querySelector(".adm-tage-laedt") && /12 Wochen/.test(document.querySelector(".adm-aktiv-gruppe .adm-aktiv-ueber")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    pruefe((await zahlen()).startsWith("2 | 6 |"), `In den Wochen fehlt, was vor den 14 Tagen gespielt wurde: ${await zahlen()}`);
+    const gefragt = await seite.evaluate(() => window.__spielzeitGefragt);
+    pruefe(gefragt.length === 2 && gefragt[0].art === "strom" && gefragt[0].abMs === um(12, 4) && gefragt[1].art === "von" && gefragt[1].bisMs === um(12, 4) - 1 && gefragt.every((g) => g.token === "id-token-des-admins"),
+      `Die Spielzeit wird nicht einmal als Strom und einmal für das Fehlende gelesen, mit dem Token des Admins: ${JSON.stringify(gefragt)}`);
+    // Wird Mia ganz gelöscht, geht auch das – und nur das Ihre.
+    let frage = "";
+    seite.once("dialog", (d) => { frage = d.message(); d.accept(); });
+    await seite.locator('.adm-aktiv .adm-spieler[data-wer="mia"] button', { hasText: "Auswertung" }).click();
+    await seite.locator(".adm-dash button", { hasText: "Löschen…" }).click({ timeout: 4000 }).catch(() => {});
+    await seite.waitForFunction(() => /Alles löschen/.test(document.querySelector(".adm-weg-wahl .adm-weg-los")?.textContent || ""), null, { timeout: 6000 }).catch(() => {});
+    await seite.locator(".adm-weg-wahl .adm-weg-los").click({ timeout: 4000 }).catch(() => {});
+    const wessen = () => seite.evaluate(() => [...new Set(Object.values(JSON.parse(localStorage.getItem("__spielzeit"))).map((z) => z.kennung))].join(" "));
+    for (let i = 0; i < 20 && (await wessen()).includes(MIA); i += 1) await seite.waitForTimeout(150);
+    pruefe(/ohne Bestenliste/.test(frage) && await wessen() === LEO, `Wird jemand ganz gelöscht, bleiben seine Zeiten ohne Bestenliste (oder die anderer gehen mit): ${await wessen()} / ${JSON.stringify(frage)}`);
+    // Auf der Startseite und im Turnier steht nichts davon.
+    for (const wo of ["/", `/turnier?t=${FERIEN}`, "/turnier?woche=1"]) {
+      await seite.goto(`${BASIS}${wo}`, { waitUntil: "load" });
+      await seite.waitForTimeout(600);
+      pruefe(await seite.evaluate(() => window.__spielzeitGefragt === undefined && !/Leo/.test(document.body.innerText)), `Auf «${wo}» steht oder liest jemand, wer ein Spiel ohne Bestenliste spielt.`);
+    }
+    await kontext.close();
+
+    // Und die Spiele selbst schreiben es: ein eigenes einen Besuch, eines zu
+    // zweit eine Partie. Die Datenbank ist hier nachgemacht.
+    // Ein echter kleiner Server: Was beim Verlassen der Seite noch hinausgeht,
+    // sieht eine Umleitung im Browser nicht.
+    const neu = await neueSeite();
+    const post = [];
+    const datenbank = createServer((frage, antwort) => {
+      let koerper = "";
+      frage.on("data", (stueck) => { koerper += stueck; });
+      frage.on("end", () => {
+        if (frage.method === "PATCH") post.push({ id: frage.url.split("?")[0], ...JSON.parse(koerper) });
+        antwort.writeHead(200, { "access-control-allow-origin": "*", "access-control-allow-methods": "PATCH", "access-control-allow-headers": "*" });
+        antwort.end();
+      });
+    });
+    await new Promise((fertig) => datenbank.listen(0, "127.0.0.1", fertig));
+    await neu.seite.addInitScript(([id, port]) => {
+      if (location.protocol !== "http:") return;
+      window.__spielzeitTest = { datenbank: `http://127.0.0.1:${port}` };
+      localStorage.setItem("mini.name", "Mia");
+      localStorage.setItem("mini.id", id);
+    }, [MIA, datenbank.address().port]);
+    const wartePost = async (wie) => { for (let i = 0; i < 60 && !post.some(wie); i += 1) await neu.seite.waitForTimeout(200); return post.find(wie); };
+    for (const spiel of ["himmelszauber", "reitplatzferien"]) {
+      await neu.seite.goto(`${BASIS}/${spiel}?turnier=${FERIEN}`, { waitUntil: "load" });
+      const da = await wartePost((p) => p.spiel === spiel);
+      pruefe(da && da.id === `/spielzeit/${da.id.slice(11, -5)}.json` && da.id.startsWith(`/spielzeit/${MIA}-`) && da.name === "Mia" && da.art === "allein" && da.turnier === FERIEN && da.fertig === false && da.ms >= 5000 && da.ms < 15000 && da.kennung === MIA,
+        `«${spiel}» meldet den Besuch nicht: ${JSON.stringify(da)}`);
+      await neu.seite.goto("about:blank");
+      pruefe(await wartePost((p) => p.spiel === spiel && p.fertig && p.id === da?.id), `«${spiel}» meldet nicht, dass der Besuch zu Ende ist.`);
+    }
+    // Aus dem Adminbereich ausprobiert, zählt es nicht.
+    const vorher = post.length;
+    await neu.seite.goto(`${BASIS}/himmelszauber?von=admin`, { waitUntil: "load" });
+    await neu.seite.waitForTimeout(8500);
+    pruefe(post.length === vorher, `Ausprobiert aus dem Adminbereich, wird trotzdem gezählt: ${JSON.stringify(post.slice(vorher))}`);
+    await neu.kontext.close();
+    await new Promise((fertig) => datenbank.close(fertig));
   }
 
   // --- 4j2c. Die Spieler sortieren, und der Effizienz-Quotient -----------------------
@@ -39902,7 +40118,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1391, `klang.js kennt nicht alle 1391 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1393, `klang.js kennt nicht alle 1393 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

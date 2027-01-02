@@ -25,9 +25,24 @@
   // Wartet eine neue Fassung, wird so oft nachgesehen, ob jetzt ein guter
   // Moment ist.
   const SICHER_PRUEFEN_MS = 2000;
+  // Nie unter dem Finger weg: Wer eben noch getippt oder gescrollt hat, ist
+  // mitten in etwas.
+  const RUHE_MS = 3000;
+  // Ein Feld, in dem der Cursor steht, hält nicht ewig auf: Ist es leer und
+  // rührt sich so lange nichts, tippt dort niemand.
+  const RUHE_FELD_MS = 60 * 1000;
+  // Ebenso das offene Regal der Startseite («Alle»): Ein Tablet, das damit
+  // herumliegt, bliebe sonst bei der alten Fassung. Jedes andere Fenster
+  // hält auf – darin könnte jemand einer Runde zuschauen.
+  const RUHE_REGAL_MS = 2 * 60 * 1000;
   const NEU_GELADEN_KEY = "mini.pwa.neu";
+  const OBEN_KEY = "mini.pwa.oben";
+  const geladenMs = Date.now();
+  let beruehrtMs = 0;
   let lastUpdateCheck = 0;
   let hasController = "serviceWorker" in navigator && Boolean(navigator.serviceWorker.controller);
+  // Der Service Worker, den es beim Anmelden schon gab (controllerchange).
+  let bekannterWorker = null;
   let refreshing = false;
   // Eine neue Fassung wartet, aber gerade läuft etwas, das kein Neuladen
   // verträgt.
@@ -106,10 +121,18 @@
   // darf es weg.
   function stoertSichtbar() {
     if (document.querySelector('[data-phase="over"]')) return true;
-    if (document.querySelector("dialog[open]")) return true;
+    if (document.querySelector("dialog[open]:not(.ar-regal)")) return true;
+    const still = Date.now() - Math.max(beruehrtMs, geladenMs);
+    if (document.querySelector("dialog.ar-regal[open]") && still < RUHE_REGAL_MS) return true;
+    if (beruehrtMs && Date.now() - beruehrtMs < RUHE_MS) return true;
     const aktiv = document.activeElement;
-    return Boolean(aktiv && (aktiv.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(aktiv.tagName || "")));
+    if (!aktiv || !(aktiv.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(aktiv.tagName || ""))) return false;
+    const leer = aktiv.tagName === "SELECT" || (!aktiv.isContentEditable && !aktiv.value);
+    return !leer || still < RUHE_FELD_MS;
   }
+  ["pointerdown", "touchmove", "wheel", "keydown"].forEach((typ) => {
+    window.addEventListener(typ, () => { beruehrtMs = Date.now(); }, { capture: true, passive: true });
+  });
 
   // Eine neue Fassung ist da (controllerchange): geladen wird, sobald es
   // nichts zerstört – sofort, wenn nichts läuft; sonst nach der Runde, und
@@ -122,12 +145,30 @@
   //     aber nie mitten in einer Runde, auch dann nicht: Wer kurz eine
   //     Nachricht liest, kommt zu seiner Runde zurück.
   //   - beim nächsten Seitenwechsel ohnehin: Den bedient schon die neue Fassung.
+  // Betrifft sie diese Seite gar nicht (ein anderes Spiel, dieselben Dateien
+  // hier), bleibt alles stehen: Es gibt nichts zu holen.
   let sicherUhr = 0;
-  function reloadForUpdate() {
+  async function reloadForUpdate() {
+    if (refreshing) return;
+    if (!pendingReload && !(await betrifftDieseSeite())) return;
     if (refreshing) return;
     pendingReload = true;
     versucheNeuLaden();
     if (pendingReload && !refreshing && !sicherUhr) sicherUhr = window.setInterval(versucheNeuLaden, SICHER_PRUEFEN_MS);
+  }
+
+  // Jede Datei trägt den Abdruck ihres Inhalts in der Adresse (?v=,
+  // seiten-bauen.mjs). Verlangt die neue Seite nur Dateien, die hier schon
+  // geladen sind, ist diese Seite schon die neue. Im Zweifel: ja.
+  async function betrifftDieseSeite() {
+    try {
+      const muster = /(?:src|href)="([^"]+\?v=[^"]+)"/g;
+      const antwort = await fetch(window.location.pathname, { cache: "no-store" });
+      if (!antwort.ok) return true;
+      const neue = [...(await antwort.text()).matchAll(muster)].map((t) => t[1]);
+      const hier = new Set([...document.querySelectorAll("script[src], link[href]")].map((n) => n.getAttribute("src") || n.getAttribute("href")));
+      return !neue.length || neue.some((datei) => !hier.has(datei));
+    } catch { return true; }
   }
 
   function versucheNeuLaden() {
@@ -144,7 +185,10 @@
     if (window.LernappVollbild?.rahmen?.()) return false;
     refreshing = true;
     if (sicherUhr) window.clearInterval(sicherUhr);
-    try { sessionStorage.setItem(NEU_GELADEN_KEY, "1"); } catch { /* privater Modus */ }
+    try {
+      sessionStorage.setItem(NEU_GELADEN_KEY, "1");
+      if (window.scrollY > 0) sessionStorage.setItem(OBEN_KEY, `${window.location.pathname} ${Math.round(window.scrollY)}`);
+    } catch { /* privater Modus */ }
     window.location.reload();
     return true;
   }
@@ -163,6 +207,26 @@
     document.body.append(hinweis);
     window.setTimeout(() => hinweis.remove(), 2600);
   }
+  // … und dieselbe Stelle wie vorher, sobald die Seite wieder so lang ist
+  // (das Regal füllt sich erst nach und nach) – ausser, jemand rollt schon.
+  function rolleZurueck() {
+    let merk = "";
+    try { merk = sessionStorage.getItem(OBEN_KEY) || ""; sessionStorage.removeItem(OBEN_KEY); } catch { /* privater Modus */ }
+    const [seite, oben] = merk.split(" ");
+    const ziel = seite === window.location.pathname ? Number(oben) || 0 : 0;
+    if (!ziel) return;
+    let selbst = false;
+    ["pointerdown", "touchmove", "wheel", "keydown"].forEach((typ) => {
+      window.addEventListener(typ, () => { selbst = true; }, { capture: true, passive: true, once: true });
+    });
+    const bis = Date.now() + 8000;
+    const uhr = window.setInterval(() => {
+      const geht = document.documentElement.scrollHeight - window.innerHeight >= ziel;
+      if (geht && !selbst) window.scrollTo({ top: ziel, behavior: "instant" });
+      if (geht || selbst || Date.now() > bis) window.clearInterval(uhr);
+    }, 100);
+  }
+  rolleZurueck();
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", zeigeNeuGeladen, { once: true });
   else zeigeNeuGeladen();
 
@@ -283,8 +347,11 @@
   };
 
   if ("serviceWorker" in navigator) {
+    // Neu ist die Fassung, wenn vorher schon eine da war: Sie bediente diese
+    // Seite (hasController) – oder es gab sie, und die Seite kam an ihr vorbei
+    // (Umschalt-Neuladen). Nur die allererste Installation ist keine neue.
     navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (hasController) reloadForUpdate();
+      if (hasController || (bekannterWorker && bekannterWorker !== navigator.serviceWorker.controller)) reloadForUpdate();
       hasController = true;
     });
 
@@ -296,6 +363,7 @@
 
     window.addEventListener("load", () => {
       navigator.serviceWorker.register("./service-worker.js", { scope: "./", updateViaCache: "none" }).then((registration) => {
+        bekannterWorker = registration.active || null;
         watchForWorkerUpdates(registration);
         checkForUpdates(registration);
         window.addEventListener("pageshow", () => checkForUpdates(registration));

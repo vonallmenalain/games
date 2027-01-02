@@ -4546,6 +4546,9 @@ h2 {
 .hws-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
 .hws-feld { width: 100%; background: #3a4a3c; }
 .hws-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.hws-laden { position: absolute; inset: 0; display: grid; place-items: center; background: #3a4a3c; }
+.hws-balken { position: relative; width: min(46%, 220px); height: 5px; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / 0.16); }
+.hws-balken::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #d3a878; transform: scaleX(var(--k, 0)); transform-origin: 0 50%; transition: transform 0.2s ease-out; }
 /* Beim Bauen, unten rechts: den letzten Damm zurücknehmen, und der Timer. Er ist der Knopf: Wer bereit ist, tippt darauf. */
 .hws-steuer { position: absolute; right: 12px; bottom: calc(12px + var(--safe-bottom)); display: flex; align-items: center; gap: 10px; }
 .hws-steuer[hidden] { display: none; }
@@ -7980,6 +7983,10 @@ h2 {
 .adm-lead { margin: 6px 0 0; color: var(--ar-leise); }
 .adm-klein { margin: 4px 0 0; font-size: 0.85rem; color: var(--ar-leise); }
 .adm-klein-link { font-size: 0.85rem; color: var(--ar-leise); }
+/* Welche Version geladen ist (admin-version.js). */
+.adm-version { font-variant-numeric: tabular-nums; }
+.adm-version-link { color: var(--ar-text); font-weight: 700; text-underline-offset: 2px; }
+.adm-version-neu { display: block; color: var(--ar-text); }
 
 .adm-kopf {
   display: flex;
@@ -8620,6 +8627,9 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-runde-spielname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .adm-runde .adm-marke { padding: 1px 7px; font-size: 0.66rem; white-space: nowrap; }
 .adm-runde-punkte { font-weight: 800; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Ein Spiel ohne Bestenliste, dessen Kachel gezeichnet ist: sein Buchstabe. */
+.ist-ohne-bild { display: grid; place-items: center; font-size: 0.66rem; font-weight: 800; color: var(--ar-leise); }
+.adm-runde-punkte.ist-ohne { font-weight: 600; color: var(--ar-leise); overflow: hidden; text-overflow: ellipsis; max-width: 12em; }
 .adm-runden-rest { padding: 0 6px 4px; }
 .adm-runde-dauer { color: var(--ar-leise); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
@@ -8911,7 +8921,9 @@ select.adm-feld { background-color: var(--ar-flaeche); }
   .adm-spieler-summe { flex-direction: column; align-items: flex-end; gap: 3px; }
   /* Die Dauer bleibt auch hier stehen – genau sie interessiert. Platz macht der Name. */
   .adm-runde { grid-template-columns: 4em minmax(0, 1fr) auto auto; gap: 7px; padding: 3px 4px; font-size: 0.76rem; }
-  .adm-runde .adm-marke { padding: 1px 5px; font-size: 0.6rem; }
+  .adm-runde .adm-marke { max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 1px 5px; font-size: 0.6rem; }
+  /* Eine lange Marke (das Turnier) kommt unter den Namen des Spiels. */
+  .adm-runde-spiel { flex-wrap: wrap; gap: 1px 6px; }
 }
 
 /* Der Filter: Tier als Schalterreihe, daneben welche Spiele. */

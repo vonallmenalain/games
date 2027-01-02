@@ -1377,24 +1377,27 @@
     // === Hochwasser: Klangplätze – Anfang ===
     // Was Punkte bringt (Mühle, Säge, Kraftwerk, je Umdrehung), was Dämme
     // kostet, die Glocke am Haus – und der Bach, der hörbar anschwillt.
-    "hochwasser.muehle": { s: "hws-muehle" },
-    "hochwasser.saege": { s: "hws-saege" },
-    "hochwasser.kraftwerk": { s: "hws-kraftwerk" },
-    "hochwasser.gegend": { s: "hws-gegend" },
-    "hochwasser.stamm": { s: "hws-stamm" },
-    "hochwasser.ramme": { s: "hws-ramme" },
-    "hochwasser.quelle": { s: "hws-quelle" },
-    "hochwasser.leer": { s: "hws-leer" },
-    "hochwasser.kuh": { s: "rku-muh" },
-    "hochwasser.damm": { s: "hws-damm" },
-    "hochwasser.uhr": { s: "hws-uhr" },
-    "hochwasser.flut": { s: "hws-flut" },
-    "hochwasser.alarm": { s: "hws-alarm" },
-    "hochwasser.donner": { s: "hws-donner" },
-    "hochwasser.ende": { s: "hws-ende" },
+    "hochwasser.muehle": { d: "hochwasser-muehle" },
+    "hochwasser.saege": { d: "hochwasser-saege" },
+    "hochwasser.kraftwerk": { d: "hochwasser-kraftwerk" },
+    "hochwasser.gegend": { d: "hochwasser-gegend" },
+    "hochwasser.stamm": { d: "hochwasser-stamm" },
+    "hochwasser.ramme": { d: "hochwasser-ramme" },
+    "hochwasser.quelle": { d: "hochwasser-quelle" },
+    "hochwasser.leer": { d: "hochwasser-leer" },
+    "hochwasser.kuh": { d: "hochwasser-kuh" },
+    "hochwasser.doppelt": { d: "hochwasser-doppelt" },
+    "hochwasser.fuenffach": { d: "hochwasser-fuenffach" },
+    "hochwasser.lauf": { d: "hochwasser-lauf", schleife: true, tempo: true },
+    "hochwasser.damm": { d: "hochwasser-damm" },
+    "hochwasser.uhr": { d: "hochwasser-uhr" },
+    "hochwasser.flut": { d: "hochwasser-flut" },
+    "hochwasser.alarm": { d: "hochwasser-alarm" },
+    "hochwasser.donner": { d: "hochwasser-donner" },
+    "hochwasser.ende": { d: "hochwasser-ende" },
     "hochwasser.bach": { s: "a-hws-bach", schleife: true },
     "hochwasser.regen": { s: "a-regen", schleife: true },
-    "hochwasser.erde": { s: "a-kies", schleife: true },
+    "hochwasser.erde": { d: "hochwasser-erde", schleife: true, tempo: true },
     "hochwasser.grollen": { s: "a-grollen", schleife: true },
     // === Hochwasser: Klangplätze – Ende ===
     // === Kofferraum: Klangplätze – Anfang ===
@@ -1476,7 +1479,6 @@
     "rettungsgasse.streift": { s: "rtg-streift" },
     "rettungsgasse.vorbei": { s: "rtg-vorbei" },
     "rettungsgasse.horn": { s: "rtg-horn" },
-    "rettungsgasse.storch": { s: "rtg-storch" },
     "rettungsgasse.ende": { s: "rtg-ende" },
     "rettungsgasse.fahrt": { s: "a-fahrtwind", schleife: true },
     "rettungsgasse.regen": { s: "a-regen", schleife: true },
@@ -3168,35 +3170,6 @@
     // Einer hat nicht geschaut: Die Tuba sagt, was alle denken.
     "gfo-ende": (t, o) => { const h = Number(o?.hoehe) || 1; [[116.5, 0.62, 0.16], [110, 0.84, 0.16], [87.3, 1.06, 0.5]].forEach(([f, s, d], i) => { ton(f * h, t + s, { typ: "sawtooth", f2: i === 2 ? f * 0.94 * h : null, gleit: 0.5, a: 0.025, h: d * 0.7, r: 0.12 + d * 0.3, laut: 0.34, tief: 560, vib: i === 2 ? 5 : 0 }); ton(f * h, t + s, { a: 0.02, h: d * 0.7, r: 0.14 + d * 0.3, laut: 0.36 }); }); rausch(t + 0.1, { dauer: 0.07, typ: "lowpass", f: 1400, f2: 420, a: 0.001, r: 0.06, laut: 0.4 }); },
     // === Gruppenfoto: erzeugte Klänge – Ende ===
-    // === Hochwasser: erzeugte Klänge – Anfang ===
-    // Das Mühlrad: eine Schaufel klatscht ins Wasser, im Haus klappert der Rüttelschuh.
-    "hws-muehle": (t, o) => { const h = Number(o?.hoehe) || 1; ton(168 * h, t, { typ: "triangle", f2: 104 * h, gleit: 0.05, a: 0.002, r: 0.11, tief: 900, laut: 0.5 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 760, f2: 300, a: 0.004, r: 0.08, laut: 0.28 }); ton(212 * h, t + 0.085, { typ: "triangle", f2: 150 * h, gleit: 0.04, a: 0.002, r: 0.07, tief: 1000, laut: 0.26 }); },
-    // Das Sägeblatt zieht einmal hin und einmal her durch das Holz.
-    "hws-saege": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.13, f: 620 * h, f2: 1180 * h, q: 1.1, a: 0.02, r: 0.05, laut: 0.4 }); rausch(t + 0.15, { dauer: 0.12, f: 1050 * h, f2: 540 * h, q: 1.1, a: 0.02, r: 0.06, laut: 0.3 }); ton(118 * h, t, { typ: "sawtooth", f2: 138 * h, gleit: 0.12, a: 0.015, h: 0.1, r: 0.12, tief: 520, laut: 0.2 }); },
-    // Der Generator nimmt Schwung auf: ein sattes Brummen in der Quinte.
-    "hws-kraftwerk": (t, o) => { const h = Number(o?.hoehe) || 1; ton(98 * h, t, { typ: "sawtooth", f2: 104 * h, gleit: 0.2, a: 0.03, h: 0.1, r: 0.22, tief: 460, laut: 0.34 }); ton(147 * h, t + 0.02, { typ: "triangle", f2: 156 * h, gleit: 0.2, a: 0.03, h: 0.08, r: 0.24, tief: 800, laut: 0.3 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 900, f2: 300, r: 0.05, laut: 0.3 }); },
-    // Ein Stück talabwärts: drei Rufe wie von einem Alphorn, weit weg.
-    "hws-gegend": (t) => [[46, 0, 0.16], [53, 0.24, 0.14], [58, 0.46, 0.5]].forEach(([m, s, h]) => { ton(note(m), t + s, { typ: "sawtooth", a: 0.045, h, r: 0.26, laut: 0.13, tief: 640, vib: 4 }); ton(note(m), t + s, { typ: "triangle", a: 0.05, h, r: 0.3, laut: 0.28 }); }),
-    // Baumstämme kommen: Holz schlägt an Holz, hohl und nass.
-    "hws-stamm": (t) => { [[0, 128], [0.13, 104], [0.31, 142]].forEach(([s, f], i) => { ton(f, t + s, { typ: "triangle", f2: f * 0.7, gleit: 0.05, a: 0.002, r: 0.13, tief: 700, laut: 0.5 - i * 0.1 }); rausch(t + s, { dauer: 0.03, typ: "lowpass", f: 620, f2: 240, r: 0.05, laut: 0.3 }); }); },
-    // Der Stamm rammt den Damm: ein Schlag, dann bricht die Erde weg.
-    "hws-ramme": (t) => { ton(138, t, { f2: 42, gleit: 0.12, a: 0.001, r: 0.26, laut: 0.65 }); rausch(t, { dauer: 0.1, typ: "lowpass", f: 900, f2: 200, a: 0.001, r: 0.14, laut: 0.55 }); for (let i = 0; i < 6; i += 1) rausch(t + 0.1 + i * 0.055, { dauer: 0.03, typ: "lowpass", f: 760 - i * 70, f2: 240, a: 0.002, r: 0.04, laut: 0.34 - i * 0.045 }); },
-    // Der Hang bricht auf: ein Schluck aus der Tiefe, dann schiesst es.
-    "hws-quelle": (t) => { ton(84, t, { f2: 196, gleit: 0.14, a: 0.01, h: 0.06, r: 0.1, laut: 0.55 }); ton(110, t + 0.16, { f2: 240, gleit: 0.1, a: 0.006, h: 0.03, r: 0.08, laut: 0.35 }); rausch(t + 0.1, { dauer: 0.75, typ: "lowpass", f: 320, f2: 980, a: 0.08, r: 0.45, laut: 0.5 }); },
-    // Keine Erde mehr: Die Schaufel kratzt über den Stein.
-    "hws-leer": (t) => { rausch(t, { dauer: 0.1, f: 680, f2: 420, q: 1.6, a: 0.01, r: 0.05, laut: 0.5 }); ton(150, t + 0.02, { typ: "triangle", f2: 118, gleit: 0.06, r: 0.07, tief: 700, laut: 0.25 }); },
-    // Eine Ladung Erde schlägt auf, dumpf und schwer; festgestampft klingt sie tiefer (hoehe).
-    "hws-damm": (t, o) => { const h = Number(o?.hoehe) || 1; ton(112 * h, t, { f2: 46 * h, gleit: 0.07, a: 0.001, r: 0.13, laut: 0.7 }); rausch(t, { dauer: 0.05, typ: "lowpass", f: 620 * h, f2: 180, a: 0.001, r: 0.09, laut: 0.55 }); rausch(t + 0.07, { dauer: 0.1, typ: "lowpass", f: 420, f2: 220, a: 0.02, r: 0.08, laut: 0.22 }); },
-    // Die letzten Sekunden vor der Flut: ein Holzschlegel auf den Pfahl, kurz und tief.
-    "hws-uhr": (t, o) => { const h = Number(o?.hoehe) || 1; ton(146 * h, t, { typ: "triangle", f2: 108 * h, gleit: 0.03, a: 0.001, r: 0.08, tief: 640, laut: 0.6 }); rausch(t, { dauer: 0.02, typ: "lowpass", f: 520, f2: 240, a: 0.001, r: 0.03, laut: 0.3 }); },
-    // Die Flut kommt: Der Berg grollt, dann schiebt sich die Wand aus Wasser und Geröll heran.
-    "hws-flut": (t) => { ton(52, t, { f2: 74, gleit: 0.9, a: 0.25, h: 0.5, r: 0.7, laut: 0.45 }); rausch(t, { dauer: 1.7, typ: "lowpass", f: 130, f2: 620, a: 0.5, r: 0.9, laut: 0.8 }); [0.34, 0.55, 0.7, 0.92, 1.08].forEach((s, i) => { ton(92 - i * 5, t + s, { f2: 48, gleit: 0.06, a: 0.002, r: 0.1, laut: 0.34 }); rausch(t + s, { dauer: 0.03, typ: "lowpass", f: 480, f2: 200, r: 0.05, laut: 0.28 }); }); },
-    // Wasser im Haus: Jemand läutet die Glocke neben der Tür, zweimal.
-    "hws-alarm": (t) => { for (const [s, l] of [[0, 1], [0.34, 0.8]]) [[196, 0.3], [392, 0.16], [541, 0.1], [760, 0.045]].forEach(([f, q], i) => ton(f, t + s, { typ: i ? "sine" : "triangle", a: 0.002, r: 0.62 - i * 0.1, laut: q * l })); },
-    "hws-donner": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.1, f: 620 * h, f2: 220, q: 0.5, a: 0.002, r: 0.12, laut: 0.35 }); rausch(t + 0.06, { dauer: 2.1, typ: "lowpass", f: 260 * h, f2: 70, a: 0.06, r: 1.5, laut: 0.8 }); rausch(t + 0.55, { dauer: 0.9, typ: "lowpass", f: 190 * h, f2: 80, a: 0.2, r: 0.6, laut: 0.5 }); },
-    // Das Haus läuft voll: ein Schwall, es gluckert durch alle Zimmer, und die Badeente meldet sich.
-    "hws-ende": (t) => { rausch(t, { dauer: 0.9, typ: "lowpass", f: 1000, f2: 240, a: 0.02, r: 0.6, laut: 0.6 }); ton(112, t, { f2: 44, gleit: 0.18, a: 0.002, r: 0.28, laut: 0.55 }); [0.34, 0.52, 0.66, 0.86, 0.98].forEach((s, i) => ton(118 + (i % 3) * 34, t + s, { f2: 210 + (i % 3) * 40, gleit: 0.07, a: 0.006, h: 0.02, r: 0.06, laut: 0.4 - i * 0.04 })); ton(392, t + 1.34, { typ: "sawtooth", f2: 262, gleit: 0.12, a: 0.008, h: 0.05, r: 0.06, tief: 1100, laut: 0.24 }); ton(360, t + 1.56, { typ: "sawtooth", f2: 236, gleit: 0.13, a: 0.008, h: 0.05, r: 0.07, tief: 1000, laut: 0.2 }); },
-    // === Hochwasser: erzeugte Klänge – Ende ===
     // === Kofferraum: erzeugte Klänge – Anfang ===
     // Vom Boden genommen: ein Griff, der kurz knarzt
     "kfr-nimm": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.05, f: 620 * h, f2: 980 * h, q: 1.4, a: 0.004, r: 0.04, laut: 0.4 }); ton(150 * h, t, { f2: 205 * h, gleit: 0.05, a: 0.003, r: 0.07, laut: 0.3 }); },
@@ -3348,8 +3321,6 @@
     "rtg-vorbei": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.11, f: 300 * h, f2: 640 * h, q: 1.3, a: 0.07, r: 0.05, laut: 0.5 }); rausch(t + 0.08, { dauer: 0.16, f: 560 * h, f2: 240 * h, q: 1.3, a: 0.02, r: 0.13, laut: 0.5 }); },
     // Das Martinshorn: zwei tiefe Töne, weich, eher von innen gehört
     "rtg-horn": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [s, f] of [[0, 220], [0.4, 165], [0.8, 220]]) { ton(f * h, t + s, { typ: "sawtooth", a: 0.03, h: 0.3, r: 0.07, laut: 0.3, tief: 560 }); ton(f * 1.005 * h, t + s, { typ: "square", a: 0.03, h: 0.3, r: 0.07, laut: 0.1, tief: 640 }); ton(f / 2 * h, t + s, { typ: "triangle", a: 0.03, h: 0.3, r: 0.07, laut: 0.16 }); } },
-    // Der Storch klappert.
-    "rtg-storch": (t) => { let s = 0; for (let i = 0; i < 11; i += 1) { const l = 0.35 + 0.65 * Math.sin((i + 1) / 12 * Math.PI); ton(410 - 9 * i, t + s, { f2: 300, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.5 * l }); rausch(t + s, { dauer: 0.01, f: 900, q: 3, a: 0.001, r: 0.016, laut: 0.45 * l }); s += 0.075 - i * 0.003; } },
     // Der Auffahrunfall: ein dumpfer Schlag, Blech, ein paar Scherben – und eine Hupe, die klemmt
     "rtg-ende": (t) => { ton(112, t, { f2: 34, gleit: 0.22, a: 0.001, r: 0.38, laut: 0.9 }); rausch(t, { dauer: 0.3, typ: "lowpass", f: 1900, f2: 300, a: 0.001, r: 0.24, laut: 0.6 }); [187, 268, 391].forEach((f, i) => ton(f, t + 0.006 * i, { typ: "square", f2: f * 0.8, gleit: 0.14, a: 0.001, r: 0.2 - i * 0.03, laut: 0.13, tief: 1400 })); [[0.14, 620], [0.2, 480], [0.29, 560], [0.41, 430]].forEach(([s, f]) => ton(f, t + s, { typ: "triangle", a: 0.001, r: 0.08, laut: 0.13 })); for (const f of [208, 262]) ton(f, t + 0.3, { typ: "sawtooth", f2: f * 0.72, gleit: 1.1, a: 0.02, h: 0.5, r: 0.6, laut: 0.11, tief: 900 }); },
     // === Rettungsgasse: erzeugte Klänge – Ende ===
@@ -3733,9 +3704,6 @@
     "gfo-he": -2.8, "gfo-wuff": -2.6, "gfo-klick": -1.4, "gfo-punkte": -1, "gfo-lachen": 6.8, "gfo-ort": -1, "gfo-weg": 3.6, "gfo-hmpf": -5.5, "gfo-baby": -1, "gfo-tuba": -10.4, "gfo-vogel": 1.2, "gfo-schaf": -4.4, "gfo-kellner": 4.6,
     "gfo-glas": 5, "gfo-rakete": -3, "gfo-knall": -6.4, "gfo-haa": -0.4, "gfo-hatschi": -5.2, "gfo-grollen": 0.4, "gfo-schirme": 1.2, "gfo-ende": -9.4,
     // Gruppenfoto: Pegel – Ende
-    // Hochwasser: Pegel – Anfang
-    "hws-muehle": 3.5, "hws-saege": 3, "hws-kraftwerk": -4.5, "hws-gegend": -4.5, "hws-stamm": 2, "hws-ramme": -2, "hws-quelle": -4, "hws-leer": 4, "hws-damm": -1, "hws-uhr": 3, "hws-flut": -4.5, "hws-alarm": 2, "hws-donner": 7, "hws-ende": 0,
-    // Hochwasser: Pegel – Ende
     // Kofferraum: Pegel – Anfang
     "kfr-nimm": 0, "kfr-legen": -3, "kfr-dreh": 6, "kfr-zurueck": 2, "kfr-deckel": -4.5, "kfr-randvoll": -2.5,
     "kfr-nein": 1, "kfr-motor": -7, "kfr-hinten": -4, "kfr-hupe": -7, "kfr-bahn": 0, "kfr-hund": -3,
@@ -3753,7 +3721,7 @@
     // Rettungsgasse: Pegel – Anfang
     // Was dauernd vorkommt (Ausweichen, Kies, Vorbeizischen, das Horn), liegt tiefer als der Rest.
     "rtg-weicht": -5, "rtg-kies": -3, "rtg-laster": -8, "rtg-hochzeit": 0, "rtg-gespann": -3, "rtg-draengler": -7, "rtg-stoss": -7, "rtg-hupen": -3.5,
-    "rtg-wach": -7.5, "rtg-stufe": -8.5, "rtg-streift": 3, "rtg-vorbei": 5, "rtg-horn": -13, "rtg-storch": 0, "rtg-ende": -2,
+    "rtg-wach": -7.5, "rtg-stufe": -8.5, "rtg-streift": 3, "rtg-vorbei": 5, "rtg-horn": -13, "rtg-ende": -2,
     // Rettungsgasse: Pegel – Ende
     // Mücke: Pegel – Anfang
     "mck-stich": -1, "mck-schluck": -6, "mck-weg": -5, "mck-schnarch": 0, "mck-pfeif": 5, "mck-stutzt": -5, "mck-hebt": 5, "mck-raschelt": 5, "mck-kissen": 2, "mck-holt": -1, "mck-spannt": -2, "mck-saust": 4, "mck-ohrfeige": -3, "mck-schnippt": -3.5,
@@ -4466,7 +4434,9 @@
   // ---------------------------------------------------------------------------
   const puffer = new Map();   // datei → AudioBuffer
   const laden = new Map();    // datei → Promise
-  const FASSUNG = (document.currentScript?.src.match(/[?&]v=([^&]+)/) || [])[1] || "";
+  // Der Abdruck aller Aufnahmen (seiten-bauen.mjs, MEDIEN): Ist eine neu,
+  // holt der Browser sie neu, sonst nicht.
+  const FASSUNG = document.currentScript?.dataset?.medien || (document.currentScript?.src.match(/[?&]v=([^&]+)/) || [])[1] || "";
 
   function ladeDatei(datei) {
     if (puffer.has(datei)) return Promise.resolve(puffer.get(datei));

@@ -1672,6 +1672,42 @@ await darfNicht("Live als etwas anderes als Text", () => live.gast().ref(`${RAUM
 await darfNicht("Ist der Raum voll, wartet niemand mehr darin", () => live.gast().ref(WARTET).set({ ...mia, seit: 2 }));
 await darf("Der Eintrag darf weg", () => live.gast().ref(WARTET).remove());
 
+// Die Spielzeit der Spiele ohne Bestenliste (spielzeit.js): Schreiben darf sie
+// jeder unter seiner Kennung, lesen nur der Admin – auf der Startseite, im
+// Wochencup und im Turnier soll nirgends stehen, wer das gerade spielt.
+const SERVERZEIT = { ".sv": "timestamp" };
+const BESUCH = `spielzeit/${LIVE_ICH}-abcdefghijkl`;
+const besuch = (mehr = {}) => ({ kennung: LIVE_ICH, name: "Mia", spiel: "himmelszauber", art: "allein", turnier: "herbst-k3m9x2p7", ms: 5000, lebt: SERVERZEIT, fertig: false, ...mehr });
+await darf("Gast schreibt, dass er ein eigenes Spiel spielt", () => live.gast().ref(BESUCH).update(besuch()));
+await darf("Gast spielt weiter", () => live.gast().ref(BESUCH).update(besuch({ ms: 25000 })));
+await darf("Gast hört auf", () => live.gast().ref(BESUCH).update(besuch({ ms: 31000, fertig: true })));
+await darf("Gast spielt ein Duell, ohne Turnier", () => {
+  const { turnier, ...rest } = besuch({ spiel: "schach", art: "duell", mit: "Leo" });
+  void turnier;
+  return live.gast().ref(`spielzeit/${LIVE_ICH}-duellduell12`).update(rest);
+});
+await darfNicht("Gast liest, wer was spielt", () => live.gast().ref("spielzeit").get());
+await darfNicht("Gast liest den eigenen Eintrag", () => live.gast().ref(BESUCH).get());
+await darfNicht("Fremder mit Konto liest, wer was spielt", () => live.fremder().ref("spielzeit").get());
+await darfNicht("Admin ohne bestätigte Adresse liest, wer was spielt", () => live.adminOhneVerifikation().ref("spielzeit").get());
+await darf("Admin liest, was seit gestern gespielt wurde", async () => {
+  const s = await live.admin().ref("spielzeit").orderByChild("lebt").startAt(Date.now() - 86400000).get();
+  erwarte(s.numChildren() === 2, `${s.numChildren()} Einträge statt 2`);
+});
+await darfNicht("Gast löscht einen Eintrag", () => live.gast().ref(BESUCH).remove());
+await darfNicht("Gast schreibt unter einer fremden Kennung", () => live.gast().ref(BESUCH).update(besuch({ kennung: "mini_miamiamiamia" })));
+await darfNicht("Ein Eintrag mit erfundener Uhrzeit", () => live.gast().ref(BESUCH).update(besuch({ lebt: 1 })));
+await darfNicht("Ein Eintrag mit mehr als zwölf Stunden", () => live.gast().ref(BESUCH).update(besuch({ ms: 43200001 })));
+await darfNicht("Ein Eintrag mit erfundener Art", () => live.gast().ref(BESUCH).update(besuch({ art: "heimlich" })));
+await darfNicht("Ein Eintrag mit einem Feld zu viel", () => live.gast().ref(BESUCH).update(besuch({ punkte: 3 })));
+await darfNicht("Ein Eintrag ohne Namen", () => live.gast().ref(BESUCH).update(besuch({ name: "" })));
+await darfNicht("Ein Eintrag an einem unmöglichen Ort", () => live.gast().ref("spielzeit/irgendwo").update(besuch()));
+await darf("Admin löscht, was zu einer Kennung gehört", async () => {
+  const s = await live.admin().ref("spielzeit").orderByChild("kennung").equalTo(LIVE_ICH).get();
+  await live.admin().ref("spielzeit").update(Object.fromEntries(Object.keys(s.val()).map((id) => [id, null])));
+  erwarte(!(await live.admin().ref("spielzeit").get()).exists(), "es steht noch etwas da");
+});
+
 // Die Spielrunde: Was darf ihre Leitung, die kein Konto hat?
 await pruefeSpielrunde({ darf, darfNicht, gast: live.gast, admin: live.admin, fremder: live.fremder });
 
