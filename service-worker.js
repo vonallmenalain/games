@@ -1,4 +1,4 @@
-const APP_VERSION = "2027-01-02-10";
+const APP_VERSION = "2027-01-02-11";
 const CACHE_PREFIX = "mini-games-";
 const CACHE_NAME = `${CACHE_PREFIX}${APP_VERSION}`;
 const FALLBACK_DOCUMENT = "./index.html";
@@ -188,8 +188,8 @@ const CORE_ASSETS = [
   "./vollbild.js?v=d42f1b5ec2",
   "./highscore.js?v=66531cc083",
   "./cloud.js?v=603357af1d",
-  "./klang.js?v=1c014b024a",
-  "./mini-games.js?v=8f0b458175",
+  "./klang.js?v=f1b4e3afd0",
+  "./mini-games.js?v=dadd5f8b8c",
   "./turnier.js?v=a0135ca396",
   "./pwa.js?v=3c81c9e45f",
   "./live.js?v=77161cd17e",
@@ -397,7 +397,8 @@ const CORE_ASSETS = [
   "./kreisel.js?v=4a634807c2",
   "./schneeballschlacht.js?v=24d4a69f2e",
   "./gruppenfoto.js?v=0eb97ff5c7",
-  "./hochwasser.js?v=e25e9022c5",
+  "./hochwasser-bild.js?v=d59e14caae",
+  "./hochwasser.js?v=3069816bc1",
   "./kofferraum.js?v=ce05a6e34d",
   "./stosszeit.js?v=d73916f448",
   "./amor.js?v=f540a36859",
@@ -407,7 +408,7 @@ const CORE_ASSETS = [
   "./moewe.js?v=d651952242",
   "./pendler.js?v=4ebe28094f",
   "./gepaeckkontrolle.js?v=07caf4215e",
-  "./styles.css?v=9353303daf",
+  "./styles.css?v=6153680657",
   "./vier.css?v=f1d4095032",
   "./vierhufe.css?v=5b1f7a9d8e",
   "./zauberkueche.css?v=7f67ecb87d",
@@ -896,7 +897,8 @@ const SPIEL_DATEIEN = {
   ],
   "hochwasser": [
     "./hochwasser.html",
-    "./hochwasser.js?v=e25e9022c5"
+    "./hochwasser.js?v=3069816bc1",
+    "./hochwasser-bild.js?v=d59e14caae"
   ],
   "kofferraum": [
     "./kofferraum.html",
@@ -1655,6 +1657,19 @@ const GROSSE_DATEIEN = {
       "./bilder/gruppenfoto/werner.webp",
       "./bilder/gruppenfoto/wolke.webp",
       "./bilder/gruppenfoto/zoe.webp"
+    ]
+  },
+  "hochwasser": {
+    "ordner": "/bilder/hochwasser/",
+    "stand": "?v=1",
+    "dateien": [
+      "./bilder/hochwasser/atlas.webp",
+      "./bilder/hochwasser/erde.webp",
+      "./bilder/hochwasser/frueh.webp",
+      "./bilder/hochwasser/herbst.webp",
+      "./bilder/hochwasser/kies.webp",
+      "./bilder/hochwasser/schaum.webp",
+      "./bilder/hochwasser/wiese.webp"
     ]
   },
   "stosszeit": {
@@ -3334,7 +3349,7 @@ const GROSS_NAME = "grosse-dateien";
 const grossOrdner = (pfad) => Object.values(GROSSE_DATEIEN).find((g) => pfad.startsWith(g.ordner));
 // Die Nummer, unter der Aufnahmen, Bilder und Filme gerade gelten (der Abdruck
 // ihres Ordners, seiten-bauen.mjs, MEDIEN).
-const MEDIEN = {"/klang/":"?v=65493739e8","/bilder/":"?v=5e48315ec6","/filme/":"?v=5e48315ec6"};
+const MEDIEN = {"/klang/":"?v=1061ba4df3","/bilder/":"?v=0fb2cac4d5","/filme/":"?v=0fb2cac4d5"};
 let grossVoll = false; // kein Platz mehr auf dem Gerät: nicht immer wieder holen
 
 // So viele Dateien auf einmal. Bis Oktober 2026 holte der Service Worker

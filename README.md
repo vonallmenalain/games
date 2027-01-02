@@ -10850,12 +10850,14 @@ sind dieselben geblieben.
 
 ### Hochwasser (Januar 2027)
 
-**Hochwasser** (`hochwasser.js`, `floodDam`): zuerst bauen, dann zuschauen. Ein
-Tal von oben, der Bergbach fliesst noch ruhig, und Pfeile zeigen, woher die Flut
+**Hochwasser** (`hochwasser.js`, `hochwasser-bild.js`, `floodDam`): zuerst bauen,
+dann zuschauen. Ein Tal von oben, der Bergbach fliesst noch ruhig, und Pfeile zeigen, woher die Flut
 kommt. Der Finger zieht Dämme, so viele man will; begrenzt ist nur die Zeit. Der
 Timer unten rechts ist zugleich der Knopf: Läuft er ab, kommt die Flut von selbst,
-und wer vorher fertig ist, tippt darauf («Ich bin bereit»). Dann schiesst das
-Wasser ins Tal, zehn Sekunden lang, und niemand greift mehr ein: Es fliesst
+und wer vorher fertig ist, tippt darauf («Ich bin bereit»). Zuerst darf man aber
+schauen: In jedem Tal steht die Uhr still, bis die erste Erde fällt, höchstens
+zehn Sekunden (`PLAN_S`). Einen zweiten Countdown gibt es dafür nicht. Dann
+schiesst das Wasser ins Tal, zehn Sekunden lang, und niemand greift mehr ein: Es fliesst
 wirklich, staut sich, sucht die Lücke, läuft über und reisst eine Bresche. Danach
 zieht Nebel über das Tal, und ein neues liegt da.
 
@@ -10887,8 +10889,8 @@ Sekunden.
 
 - **Bis 2. Januar 2027** galten andere Regeln: In `h2` baute man, während die Flut
   schon lief, in `h3` war die Erde auf etwa drei Dämme begrenzt, und es zählte,
-  wie viele Räder zugleich drehten. Seit der Fassung `h4` gilt das Obige. Die
-  Bestenliste zählt bis dahin nach den alten Regeln; der Admin leert sie beim
+  wie viele Räder zugleich drehten. Seit `h4` gilt das Obige, seit `h5` auch, dass
+  die Uhr bis zur ersten Erde stillsteht. Die Bestenliste zählt bis dahin nach den alten Regeln; der Admin leert sie beim
   Veröffentlichen («Bestenliste leeren»).
 - **Wasser:** Flachwasser auf einem Raster von 48 × 128 Zellen, zwei Teilschritte
   je Schritt, gut 0,1 ms. Der Kern rechnet nur mit + − × ÷ und Wurzel, damit aus
@@ -10899,10 +10901,25 @@ Sekunden.
   2 zurücknehmen, 4 die Flut kommen lassen (mal 2, dazu 1 am Ende). Ohne Finger
   bleiben `a` und `b` stehen, sonst würde die Bahn zu lang.
 - **Bild:** Hochkant kommt der Bach von oben, auf breiten Schirmen von links; die
-  Welt ist dieselbe. Der Boden wird in Streifen vorgemalt, Wasser und Erde
-  entstehen je Bild als kleines Pixelbild (vier Punkte je Zelle) und werden nur
-  dort aufgelegt, wo es nass ist. Was der Kern auf breiten Schirmen nicht mehr
-  rechnet, geht im Bild so weiter, wie es am Rand aufhört.
+  Welt ist dieselbe. Gemalt wird fotorealistisch auf der Grafikkarte
+  (`hochwasser-bild.js`, WebGL 2): Wiese, Kies und Erde aus Fotos, das Wasser mit
+  Tiefe, Spiegelung und Schaum, der mit der Strömung treibt, die Dämme aus
+  Sandsäcken, dazu Schatten, Regen, Schnee, Laub und Nacht. Gerechnet wird weiter
+  nur im Kern, das Bild liest dort Höhe, Wasser, Tempo und Erde ab. Darüber liegt
+  eine zweite Leinwand mit Zahlen, Pfeilen und Ringen.
+- **Bilder** (`bilder/hochwasser/`, mit Higgsfield gemacht): ein Atlas mit 225
+  Stücken (Häuser, Bäume, Räder in 15 Stellungen und mehr) und sechs kachelbare Texturen.
+  Handys laden die halbe Grösse (1,5 MB), grosse Schirme die ganze (`-g`, 4 MB).
+  Wo im Atlas was liegt, steht als `AT` in `hochwasser-bild.js`. Wer ein Bild
+  ändert, erhöht `STAND` in `hochwasser.js`.
+- **Ersatz:** Ohne WebGL 2, ohne Grafikkarte, ohne die Bilder oder mit `?ohnegl`
+  malt `hochwasser.js` das frühere, gezeichnete Bild. Kommt ein Gerät nicht nach,
+  wird das neue Bild höchstens zweimal gröber (`tempo`), und reicht auch das nicht,
+  gilt das gezeichnete. Der Prüfrechner hat keine Grafikkarte: `?gl` zeigt das neue
+  Bild trotzdem, auch für die Aufnahmen (`adresse` in der Vorführung).
+- **Klänge:** neunzehn Aufnahmen (`klang/hochwasser-*.mp3`, mit Higgsfield gemacht).
+  Man hört das schnellste Rad laufen, und jeder höhere Gang hat seinen Ton. Nur
+  Bach, Regen und Grollen sind gebaut.
 - **Maus und Tasten:** ziehen wie mit dem Finger, oder mit Pfeilen (WASD) eine
   Schaufel führen und mit der Leertaste schütten; Z oder die Rücktaste nimmt
   zurück, Enter lässt die Flut kommen.

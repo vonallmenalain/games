@@ -4546,6 +4546,9 @@ h2 {
 .hws-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
 .hws-feld { width: 100%; background: #3a4a3c; }
 .hws-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.hws-laden { position: absolute; inset: 0; display: grid; place-items: center; background: #3a4a3c; }
+.hws-balken { position: relative; width: min(46%, 220px); height: 5px; border-radius: 3px; overflow: hidden; background: rgb(255 255 255 / 0.16); }
+.hws-balken::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #d3a878; transform: scaleX(var(--k, 0)); transform-origin: 0 50%; transition: transform 0.2s ease-out; }
 /* Beim Bauen, unten rechts: den letzten Damm zurücknehmen, und der Timer. Er ist der Knopf: Wer bereit ist, tippt darauf. */
 .hws-steuer { position: absolute; right: 12px; bottom: calc(12px + var(--safe-bottom)); display: flex; align-items: center; gap: 10px; }
 .hws-steuer[hidden] { display: none; }
