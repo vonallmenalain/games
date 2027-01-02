@@ -68,8 +68,9 @@ for (const ordner of ORDNER) {
 for (const pflicht of ["index.html", "service-worker.js", "app.webmanifest", "styles.css", "mini-games.js", "cloud.js", "admin.html", "admin.js", "turmbau.html"]) {
   if (!existsSync(path.join(ZIEL, pflicht))) throw new Error(`${pflicht} fehlt in dist/ – die Site wäre kaputt.`);
 }
-// Und nichts, was nicht hingehört.
-for (const verboten of ["node_modules", "scripts", "netlify", "package.json", "README.md", "firestore.rules", "database.rules.json", "firebase.json", ".firebaserc"]) {
+// Und nichts, was nicht hingehört. archiv/ sind Spiele, die es in der App nicht
+// mehr gibt: Ihr Code bleibt im Repository, auf die Site kommt er nicht.
+for (const verboten of ["node_modules", "scripts", "netlify", "archiv", "package.json", "README.md", "firestore.rules", "database.rules.json", "firebase.json", ".firebaserc"]) {
   if (existsSync(path.join(ZIEL, verboten))) throw new Error(`${verboten} ist in dist/ gelandet – das gehört nicht auf die Site.`);
 }
 

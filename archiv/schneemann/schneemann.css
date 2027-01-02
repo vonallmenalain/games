@@ -1,0 +1,76 @@
+/* Schneemann im Sommer: der Stil von früher, aus styles.css herausgelöst. Die ersten Regeln
+   (-platz, -feld, -prompt …) teilte es sich dort mit den anderen Spielen. */
+
+.smr-platz {
+  position: absolute;
+  inset: 0;
+}
+
+.smr-feld {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.smr-prompt {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: var(--ar-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  text-shadow: none;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.smr-stage {
+  --cm-accent: #5DB7E6;
+  --cm-accent-dark: #2f7fae;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+.smr-stage:not([data-phase="intro"]) .smr-prompt { opacity: 0; }
+
+.smr-prompt { transition: opacity 0.4s ease; }
+
+.smr-feld { width: 100%; background: #b9ab95; }
+
+.smr-canvas { display: block; width: 100%; height: 100%; }
+
+/* Die Sonne oben rechts: ein warmer Schein über dem Platz, gegen Mittag
+   heller (schneemann.js setzt --smr-sonne). Als Ebene über der Leinwand –
+   ein Verlauf über das ganze Bild in jedem Bild wäre auf dem iPhone zu
+   teuer. */
+.smr-feld::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--smr-sonne, 0.55);
+  background:
+    radial-gradient(ellipse 70% 45% at 100% 0%, rgba(255, 250, 222, 0.55), rgba(255, 236, 180, 0.18) 45%, rgba(255, 230, 170, 0) 75%),
+    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(60, 40, 10, 0.16) 100%);
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+.smr-prompt {
+    top: calc(var(--cm-oben) + 8px);
+  }
+}

@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-02-5";
+export const FASSUNG = "2027-01-02-6";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -61,12 +61,6 @@ export const SPIELE = [
     titel: "Kacheln-Knobeln", buehne: { id: "kk-stage", klasse: "cm-stage kk-stage" },
     text: "Kacheln-Knobeln: Merk dir, welche Kacheln geleuchtet haben, und tippe sie nach.",
     baut: "das Raster",
-  },
-  {
-    seite: "fischteich", spiel: "fishPond", page: "pond", js: "fischteich.js",
-    titel: "Fischteich", buehne: { id: "ft-stage", klasse: "cm-stage ft-stage" },
-    text: "Fischteich: Tippe jeden Fisch an, bevor er davonschwimmt – wer zuerst kam, geht zuerst.",
-    baut: "der Teich mit den Fischen",
   },
   {
     seite: "blaetter", spiel: "leafFlow", page: "leaves", js: "blaetter.js",
@@ -135,12 +129,6 @@ export const SPIELE = [
     baut: "die Hügel mit dem Vogel",
   },
   {
-    seite: "ballon", spiel: "balloonRide", page: "balloon", js: "ballon.js",
-    titel: "Windschichten", buehne: { id: "bl-stage", klasse: "cm-stage bl-stage" },
-    text: "Windschichten: Halten heizt den Brenner, Loslassen kühlt – jede Höhe hat ihren eigenen Wind. Such die Schicht, die dich weiterträgt.",
-    baut: "der Himmel mit den Winden",
-  },
-  {
     seite: "slalom", spiel: "skiSlalom", page: "slalom", js: "slalom.js",
     titel: "Slalom", buehne: { id: "sk-stage", klasse: "cm-stage sk-stage" },
     text: "Slalom: Links halten lenkt nach links, rechts halten nach rechts – fahr durch jedes Tor, knapp an der inneren Stange gibt es Bonus.",
@@ -151,12 +139,6 @@ export const SPIELE = [
     titel: "Froschsprung", buehne: { id: "fr-stage", klasse: "cm-stage fr-stage" },
     text: "Froschsprung: Halten lädt den Sprung, Loslassen springt – lande auf dem nächsten Seerosenblatt, am besten genau in der Mitte.",
     baut: "der Teich mit den Seerosen",
-  },
-  {
-    seite: "kranhafen", spiel: "craneHarbor", page: "harbor", js: "kranhafen.js",
-    titel: "Kranhafen", buehne: { id: "kh-stage", klasse: "cm-stage kh-stage" },
-    text: "Kranhafen: Der Container pendelt am Kran – tippe im richtigen Moment und stapel ihn auf das fahrende Schiff. Jedes Schiff bringt einen Auftrag: Hochhaus, Treppe, Sortieren, Eilfracht, Gefahrgut.",
-    baut: "der Hafen mit dem Kran",
   },
   {
     seite: "seiltaenzer", spiel: "ropeWalk", page: "rope", js: "seiltaenzer.js",
@@ -181,12 +163,6 @@ export const SPIELE = [
     titel: "Ball hochhalten", buehne: { id: "bh-stage", klasse: "cm-stage bh-stage" },
     text: "Ball hochhalten: Tippe auf den Ball, bevor er fällt – wo du ihn triffst, dorthin fliegt er.",
     baut: "der Platz mit dem Ball",
-  },
-  {
-    seite: "jongleur", spiel: "juggler", page: "juggle", js: "jongleur.js",
-    titel: "Jongleur", buehne: { id: "jg-stage", klasse: "cm-stage jg-stage" },
-    text: "Jongleur: Links wirft die linke Hand, rechts die rechte – halte alle Bälle in der Luft. Länger halten wirft höher. Alle zehn Fänge kommt einer dazu.",
-    baut: "die Manege mit dem Jongleur",
   },
   {
     seite: "turmspringen", spiel: "highDive", page: "highdive", js: "turmspringen.js",
@@ -219,34 +195,16 @@ export const SPIELE = [
     baut: "der Dojo-Hof mit dem Ninja",
   },
   {
-    seite: "freitaucher", spiel: "freeDive", page: "freedive", js: "freitaucher.js",
-    titel: "Freitaucher", buehne: { id: "fd-stage", klasse: "cm-stage fd-stage" },
-    text: "Freitaucher: Ein Atemzug, so tief du dich traust – halte, um zu schwimmen. Nur Perlen, die du nach oben bringst, zählen.",
-    baut: "das Meer mit dem Taucher",
-  },
-  {
     seite: "schwarm", spiel: "flockFlight", page: "flock", js: "schwarm.js",
     titel: "Schwarm", buehne: { id: "sw-stage", klasse: "cm-stage sw-stage" },
     text: "Schwarm: Links lenkt nach links, rechts nach rechts, beide ballen den Schwarm – führ ihn genau durch die Mitte jeder Lücke. Perfekt bringt Vögel.",
     baut: "das Meer im Abendlicht mit dem Schwarm",
   },
   {
-    seite: "welle", spiel: "waveRide", page: "wave", js: "welle.js",
-    titel: "Die Welle", buehne: { id: "wl-stage", klasse: "cm-stage wl-stage" },
-    text: "Die Welle: Links halten fährt die Wand hinauf, rechts hinunter – pump dir Schwung und surf tief in der Röhre, nur dort gibt es Punkte. Hinter dir jagt der Schaum.",
-    baut: "die Welle im Abendlicht mit der Surferin",
-  },
-  {
     seite: "steinhuepfer", spiel: "stoneSkip", page: "skip", js: "steinhuepfer.js",
     titel: "Steinhüpfer", buehne: { id: "sh-stage", klasse: "cm-stage sh-stage" },
     text: "Steinhüpfer: Drücken, wenn der Stein aufsetzt, halten, so weit er springen soll – über Seerosen, Treibholz, Enten und Boote auf dem stillen Bergsee. Wie viele Meter schaffst du?",
     baut: "der Bergsee bei Tagesanbruch mit dem Stein",
-  },
-  {
-    seite: "eiskanal", spiel: "iceRun", page: "icerun", js: "eiskanal.js",
-    titel: "Eiskanal", buehne: { id: "ek-stage", klasse: "cm-stage ek-stage" },
-    text: "Eiskanal: Links halten lenkt nach links, rechts nach rechts – eine Bobfahrt bei Nacht durch Steilkurven im Flutlicht. Die ruhige Linie bringt Tempo, jede Bande bremst.",
-    baut: "die Eisbahn bei Nacht mit dem Bob",
   },
   {
     seite: "felsflug", spiel: "cliffFlight", page: "cliff", js: "felsflug.js",
@@ -429,12 +387,6 @@ export const SPIELE = [
     baut: "das Heckenlabyrinth im Schlossgarten mit dem Gärtnerjungen",
   },
   {
-    seite: "flipperturm", spiel: "flipperTower", page: "flipperturm", js: "flipperturm.js",
-    titel: "Flipperturm", buehne: { id: "fu-stage", klasse: "cm-stage fu-stage" },
-    text: "Flipperturm: Links und rechts die Flipper, Halten fängt die Kugel – ein alter Flipperkasten aus Holz und Messing, hochkant und ohne Ende. Durch die leuchtende Klappe geht es in die nächste Etage, und von unten rückt der Boden nach.",
-    baut: "den Flipperturm aus Holz und Messing mit Kugel, Flippern und Klappen",
-  },
-  {
     seite: "brio-bahn", spiel: "signalBox", page: "brio-bahn", js: "brio-bahn.js",
     titel: "Brio-Bahn", buehne: { id: "wk-stage", klasse: "cm-stage wk-stage" }, gross: "bilder/brio-bahn",
     text: "Brio-Bahn: Die Holzbahn auf der Wolldecke – Tippen dreht die Weichen. Aus dem Tunnel kommen farbige Züge, und jeder muss in das Haus seiner Farbe. Zuerst zwei Weichen und drei Farben, dann wächst die Bahn mitten in der Fahrt: neue Schienen, neue Weichen, neue Häuser – bis zum ersten falschen Zug.",
@@ -457,12 +409,6 @@ export const SPIELE = [
     titel: "Zeitdreher", buehne: { id: "zd-stage", klasse: "cm-stage zd-stage" },
     text: "Zeitdreher: Halten dreht die Zeit zurück – im Innern einer riesigen Turmuhr läuft eine Aufziehfigur aus Messing von selbst über den Steg. Pendel, Gatter und Torräder laufen rückwärts, solange die Feder reicht; nur die Figur läuft weiter.",
     baut: "das Uhrwerk der Turmuhr mit der Aufziehfigur, Pendeln, Gattern und Torrädern",
-  },
-  {
-    seite: "duenneseis", spiel: "thinIce", page: "duenneseis", js: "duenneseis.js",
-    titel: "Dünnes Eis", buehne: { id: "di-stage", klasse: "cm-stage di-stage" },
-    text: "Dünnes Eis: Halten lenkt, die Laternen geben Schwung – ein Bergsee in der Mondnacht, schwarzes Eis unter Sternen und Nordlicht. Hinter der Läuferin bricht das Eis, und die Kante wird immer schneller: um Wasserlöcher herum, über dünnes Eis, das bremst, von Laterne zu Laterne.",
-    baut: "den Bergsee in der Mondnacht mit der Läuferin und den Laternen",
   },
   {
     seite: "huetehund", spiel: "sheepDog", page: "huetehund", js: "huetehund.js",
@@ -489,22 +435,10 @@ export const SPIELE = [
     baut: "das Bergdorf in der Gewitternacht mit Leitblitzen und Blitzableiter",
   },
   {
-    seite: "lawinenpieps", spiel: "avalancheBeacon", page: "lawinenpieps", js: "lawinenpieps.js",
-    titel: "Lawinenpieps", buehne: { id: "lp-stage", klasse: "cm-stage lp-stage" },
-    text: "Lawinenpieps: Das Suchgerät piepst schneller, je näher du kommst – ein Lawinenkegel im klaren Winterlicht. Der Pfeil führt im Bogen der Feldlinie hin, unter drei Metern zählt nur noch die kleinste Zahl: dort sondieren, treffen, graben. Jeder Verschüttete hat eine Überlebensuhr, und später liegen zwei oder drei im Kegel.",
-    baut: "den Lawinenkegel im Winterlicht mit Retter, Suchgerät, Sonde und Schaufel",
-  },
-  {
     seite: "dominobahn", spiel: "dominoRun", page: "dominobahn", js: "dominobahn.js",
     titel: "Dominobahn", buehne: { id: "db-stage", klasse: "cm-stage db-stage" },
     text: "Dominobahn: Hinter deinem Finger kippt die Kette – ein langer Holztisch am Abend, Tassen, Bücher und Teelichter im Lampenlicht. Du hältst eine Richtung, und der Ring legt die Steine von selbst vor die fallende Kette: zur Seite gezogen biegt sie im Bogen, zurückgezogen nimmt er Steine wieder auf – wer zögert, wird eingeholt. Um Tassen herum, über Läufer und Bücherstufen, und über die Lücke zwischen zwei Tischen hilft ein Rampenstein.",
     baut: "den Holztisch am Abend mit Tassen, Büchern, Teelichtern und der Dominokette",
-  },
-  {
-    seite: "schneemann", spiel: "summerSnowman", page: "schneemann", js: "schneemann.js",
-    titel: "Schneemann im Sommer", buehne: { id: "smr-stage", klasse: "cm-stage smr-stage" },
-    text: "Schneemann im Sommer: Bleib im Schatten, die Sonne schmilzt ihn – ein Dorfplatz im Hochsommer, Pflaster, Brunnen, Café, Park und Badi. Der Finger führt den Schneemann von Schatten zu Schatten: unter Wolken, Sonnenschirmen und Bäumen, hinter Velos, Lieferwagen und dem Zeppelin her – bevor ihn die Mittagshitze einholt.",
-    baut: "den Dorfplatz im Hochsommer mit Schatten, Schirmen, Brunnen und dem Schneemann",
   },
   {
     seite: "sturmauge", spiel: "stormEye", page: "sturmauge", js: "sturmauge.js",
@@ -615,12 +549,6 @@ export const SPIELE = [
     baut: "ein Puppenhaus mit erleuchteten Zimmern und davor zwei Zügelmänner, die einen Flügel auf einem Balken hinaufziehen",
   },
   {
-    seite: "trychler", spiel: "bellRinger", page: "trychler", js: "trychler.js",
-    titel: "Trychler", buehne: { id: "tyl-stage", klasse: "cm-stage tyl-stage" },
-    text: "Trychler: Schwing die schwere Glocke und vertreib die Geister – Altjahrswoche im Haslital, ein lebender Holzschnitt aus Schnee, Fackeln und Nebel. Der Finger führt den Trychler, die Glocke schwingt am Lederriemen hinterher. Nur eine schnelle Glocke vertreibt; mehrere Geister im selben Schwung zählen +1, +2, +3. Berührt dich einer, ist die Runde vorbei. Wie lange hältst du bis Mitternacht durch?",
-    baut: "den Dorfplatz im Haslital mit Holzhäusern, Fackeln, Geistern und dem Trychler mit seiner Glocke",
-  },
-  {
     seite: "apfelschuss", spiel: "appleShot", page: "apfelschuss", js: "apfelschuss.js",
     titel: "Apfelschuss", buehne: { id: "aps-stage", klasse: "cm-stage aps-stage" },
     text: "Zurückziehen, zielen, loslassen: Kein Apfel darf zu Boden fallen – ein Schweizer Reiseplakat wird lebendig, Tell kniet mit der Armbrust auf dem Marktplatz von Altdorf. Walter und Hedwig werfen die Äpfel, der Bolzen braucht einen Augenblick bis zum Ziel: vorhalten! Mehrere Äpfel auf einer Linie geben mit einem einzigen Bolzen viel mehr. Und immer wieder wird es still: Walter steht drüben mit dem Apfel auf dem Kopf, und du hast genau einen Schuss.",
@@ -643,12 +571,6 @@ export const SPIELE = [
     titel: "Kaleidoskop", buehne: { id: "kal-stage", klasse: "cm-stage kal-stage" },
     text: "Kaleidoskop: Eine Perle führen, und alle ihre Spiegelbilder ziehen mit – der Blick durchs Messingrohr auf leuchtendes Glas, das sich dreht und bei jeder Stufe in ein neues Muster fällt. Jede Perle holt Edelsteine, keine darf eine Scherbe berühren: Splitter, Zeiger, Pendel und Wellen ziehen quer durchs ganze Rund, und mit jeder Stufe werden es mehr Spiegel, erst zwei Perlen, am Schluss acht.",
     baut: "das Kaleidoskop aus Messing und Glas, die Perle mit ihren Spiegelbildern, die Edelsteine und die Scherben",
-  },
-  {
-    seite: "zapping", spiel: "channelZap", page: "zapping", js: "zapping.js",
-    titel: "Zapping", buehne: { id: "zap-stage", klasse: "cm-stage zap-stage" },
-    text: "Grosis alter Fernseher schaltet von selbst um – mach auf jedem Kanal, was das Wort verlangt. Kaminfeger, Quizshow, Western, Rösti: Alle paar Sekunden wartet eine andere Aufgabe. Jeder Fehler brennt eine von drei Sicherungen durch, und nach jeder Sendepause läuft alles schneller.",
-    baut: "zapping.js – der Kern, 21 Kanäle, die Stube",
   },
   {
     seite: "roesselsprung", spiel: "knightRun", page: "roesselsprung", js: "roesselsprung.js",
@@ -681,34 +603,10 @@ export const SPIELE = [
     baut: "die Werkstatt am Meer mit Bogenfenster und Regal, die Scheibe, den nassen Ton und die Glasuren",
   },
   {
-    seite: "boxbude", spiel: "boxingBooth", page: "boxbude", js: "boxbude.js",
-    titel: "Boxbude", buehne: { id: "box-stage", klasse: "cm-stage box-stage" },
-    text: "Boxbude: Jahrmarkt um 1900, sieben Gegner, zwei Fäuste – du stehst im Ring und schaust aus den eigenen Augen. Holt der Gegner aus, wische weg von der leuchtenden Faust (nach unten: ducken); geht sein Schlag ins Leere, steht er offen, und du tippst links und rechts zu. Der Bäckermeister, der Matrose, der Turnlehrer, der Kraftmensch, das Känguru, der Baron und der Box-Automat verraten sich alle anders. Wer drauflosschlägt, trifft nur die Deckung; nach drei Treffern gehst du k. o.",
-    baut: "boxbude.js",
-  },
-  {
-    seite: "champagner", spiel: "champagneTray", page: "champagner", js: "champagner.js",
-    titel: "Champagner", buehne: { id: "cha-stage", klasse: "cm-stage cha-stage" },
-    text: "Champagner: Trag ein volles Silbertablett durch den Ballsaal – in den Zwanzigerjahren gleiten Tanzpaare in fliessenden Roben über spiegelndes Parkett, und auf dem Tablett rutschen, klirren und kippen die Schalen, wie es ihnen passt. Es geht von selbst vorwärts, immer schneller; der Finger führt nach links und rechts. Wer die Hand hebt, nimmt im Vorbeigehen ein Glas, und jedes Glas in Serie zählt mehr. Fällt eines herunter, beginnt die Serie von vorn – beim Zusammenstoss oder ohne ein einziges Glas ist Schluss.",
-    baut: "champagner.js",
-  },
-  {
     seite: "abbruch", spiel: "wreckingBall", page: "abbruch", js: "abbruch.js",
     titel: "Abbruch", buehne: { id: "abb-stage", klasse: "cm-stage abb-stage" },
     text: "Abbruch: Hol Schwung und reiss ein, was dem Kran im Weg steht – ein riesiger Kran fährt von selbst die Strasse entlang, und an seinem Seil hängt eine tonnenschwere Kugel. Der Finger führt die Laufkatze hin und her und das Seil hinauf und hinunter, den Rest macht das Pendel. Häuser mit rotem Kreuz müssen weg, bevor der Kran da ist; golden gerahmte darf die Kugel nie berühren. Wer tief trifft, holt alles auf einmal herunter – samt Badewannen, Klavieren und Betten.",
     baut: "abbruch.js",
-  },
-  {
-    seite: "fahnenschwinger", spiel: "flagThrow", page: "fahnenschwinger", js: "fahnenschwinger.js",
-    titel: "Fahnenschwinger", buehne: { id: "fah-stage", klasse: "cm-stage fah-stage" },
-    text: "Fahnenschwinger: Die Fahne hinaufwerfen und am Griff wieder fangen – eine riesige Fahne aus Seide, durch die das Licht scheint, und ein Band quer über die Wiese. Halten und schwingen, im Schwung hinauf loslassen, und wenn sie herunterkommt, am freien Griff zupacken. Jeder Wurf muss über das Band, und das Band steigt. Der Alphornbläser hält seinen Ton nur kurz, dazu kommen Böen, ein zweites Band, eine schwere Fahne, Dohlen und der Zuwurf eines zweiten Schwingers. Jede halbe Drehung zählt.",
-    baut: "fahnenschwinger.js",
-  },
-  {
-    seite: "hosenlupf", spiel: "swissWrestling", page: "hosenlupf", js: "hosenlupf.js",
-    titel: "Hosenlupf", buehne: { id: "hos-stage", klasse: "cm-stage hos-stage" },
-    text: "Hosenlupf: Zwei Schwinger, ein Griff, ein Wurf in den Abendhimmel – links halten drückt nach links, rechts halten nach rechts, beide zugleich lupfen. Gelupft wird, wenn der andere schlecht steht: Dann fliegt er in hohem Bogen auf den Rücken. Vom Lehrling über den Metzger und den Bösen mit dem Eichenkranz bis zum jungen Muni, der nicht umfallen will. Zehn Punkte je Gang, dazu bis zu zehn für den Wurf.",
-    baut: "hosenlupf.js baut die Bühne in #hos-stage auf. Reihenfolge wie bei klavierzuegler.html.",
   },
   {
     seite: "primadonna", spiel: "primaDonna", page: "primadonna", js: "primadonna.js",
@@ -717,28 +615,10 @@ export const SPIELE = [
     baut: "das barocke Papiertheater mit der Primadonna, ihrer Stimme als leuchtendem Band, den Kristallgläsern und dem Kronleuchter",
   },
   {
-    seite: "geisselchloepfer", spiel: "whipCrack", page: "geisselchloepfer", js: "geisselchloepfer.js",
-    titel: "Geisselchlöpfer", buehne: { id: "gei-stage", klasse: "cm-stage gei-stage" },
-    text: "Geisselchlöpfer: Nur der Knall vertreibt die Wintergeister – Ein verschneiter Dorfplatz in der blauen Stunde, dichter Nebel, drei Laternen und eine Geissel aus Licht. Ausholen, zuschlagen, zurückziehen: Wo die Spitze umschlägt, knallt es, der Nebel reisst auf und die Geister lösen sich. Mehrere mit einem Knall geben mehr Punkte. Holzmasken brauchen zwei Knalle, Kinder mit Räbeliechtli darf keiner treffen, der Westwind drückt die Schnur ab, und der Wilde Mann trägt drei Glocken. Geht die letzte Laterne aus, ist die Nacht verloren.",
-    baut: "geisselchloepfer.js",
-  },
-  {
-    seite: "burgbelagerung", spiel: "castleSiege", page: "burgbelagerung", js: "burgbelagerung.js",
-    titel: "Burgbelagerung", buehne: { id: "bur-stage", klasse: "cm-stage bur-stage" },
-    text: "Burgbelagerung: Eine mittelalterliche Buchseite wird lebendig – Hasen mit Spiessen, Ritter auf Schnecken und ein Drache aus der Initiale ziehen gegen deine Burg. Halte gedrückt, und der Arm der grossen Schleuder schwingt; lass los, und die Schlinge geht auf: früh steil und nah, spät flach und weit. Trifft ein Stein mehrere, zählt jeder mehr als der vorige. Türme kippst du auf das eigene Heer, Schnecken triffst du nur von oben, Schildkröten nur unten durch. Nach jeder Welle blättert die Seite um.",
-    baut: "die gemalten Buchseiten mit Rautenhimmel, Ranken und Initialen, die Burg mit der grossen Schleuder und das Heer aus Hasen, Schnecken und Türmen",
-  },
-  {
     seite: "kugellabyrinth", spiel: "marbleMaze", page: "kugellabyrinth", js: "kugellabyrinth.js",
     titel: "Kugellabyrinth", buehne: { id: "kgl-stage", klasse: "cm-stage kgl-stage" },
     text: "Kugellabyrinth: Das Holzlabyrinth von früher, nur ohne Ende – eine schwere Stahlkugel, Nussbaum, Messing und tief darunter das Räderwerk einer riesigen Uhr. Der Finger kippt das Brett: Auflegen und ziehen, die Kugel rollt an und lässt sich nur mit Gegenneigen wieder fangen. Hinter ihr klappen die Bretter weg und stürzen in die Tiefe, vor ihr warten Löcher, Stege, Klapptüren, drehende Scheiben, Wippen, Magnete und Federbolzen. Jeder Meter zählt, Glöckchen und Sterne liegen dort, wo es heikel ist.",
     baut: "ein endloses Holzlabyrinth über einem Uhrwerk, darauf eine spiegelnde Stahlkugel zwischen Löchern und Leisten",
-  },
-  {
-    seite: "wanderfalke", spiel: "falconDive", page: "wanderfalke", js: "wanderfalke.js",
-    titel: "Wanderfalke", buehne: { id: "wfk-stage", klasse: "cm-stage wfk-stage" },
-    text: "Flügel anlegen und stürzen, im letzten Augenblick abfangen – ein Wanderfalke fliegt durch ein Alpental, der See glänzt, unter ihm ziehen die Tauben. Halten lässt ihn fallen, bis gegen 390 km/h, loslassen öffnet die Flügel, und der Schwung trägt ihn wieder hinauf. Nur im Sturz und schnell genug schlägt er seine Beute; sie gibt ihm Kraft, und je schneller, desto mehr Punkte. Dazwischen Felsbögen, Seilbahnen, ein Steinadler, Heissluftballone, ein Nebelmeer mit dem nächsten Tal darunter und ein Gewitter in der Nacht.",
-    baut: "das Alpental mit See, Dörfern und Bergen, den Wanderfalken Feder für Feder, die Vögel und was ihm im Weg steht",
   },
   {
     seite: "wunderkerzen", spiel: "sparklers", page: "wunderkerzen", js: "wunderkerzen.js",
@@ -855,12 +735,6 @@ export const SPIELE = [
     baut: "die Wiesen, Dörfer und Städte aus Zahlen, den Boden, der Scholle für Scholle abbricht, und alles, was hineinfällt; Bilder, Modelle, Klänge und three.js liegen in loch/",
   },
   {
-    seite: "rundlauf", spiel: "tableRun", page: "rundlauf", js: "rundlauf.js",
-    titel: "Rundlauf", buehne: { id: "rdl-stage", klasse: "cm-stage rdl-stage" },
-    text: "Rundlauf: Sechs rennen um den Pingpongtisch, jeder schlägt einmal – kurz getippt fliegt der Ball flach und schnell, länger gehalten hoch und langsam. Flach wirft die anderen hinaus, hoch lässt dir Zeit zum Rennen. Je weniger übrig bleiben, desto schneller bist du wieder dran.",
-    baut: "den Pausenplatz, den Pingpongtisch und die Kinder, die darum herum rennen",
-  },
-  {
     seite: "laserpunkt", spiel: "laserCat", page: "laserpunkt", js: "laserpunkt.js",
     titel: "Laserpunkt", buehne: { id: "lsp-stage", klasse: "cm-stage lsp-stage" },
     text: "Laserpunkt: Dein Finger ist der rote Punkt, und die Katze jagt ihn – lass los, und sie springt genau dorthin und fegt alles weg. Jeder Sprung kostet einen Laserpunkt. Hohe Schränke kippen, was fällt, reisst mit, und wer den besten Weg sieht, räumt ein ganzes Zimmer mit zwei oder drei Punkten leer.",
@@ -902,6 +776,41 @@ export const SPIELE = [
     text: "Stosszeit: Zieh den Lift durchs Hochhaus und bring alle dorthin, wo sie hinwollen – ihre Farbe ist die Farbe ihres Stockwerks. Steigen mehrere am selben Ort aus, zählt jeder mehr. Das Haus wächst, der Lift nicht, und ewig wartet niemand.",
     baut: "das gezeichnete Hochhaus mit seinen farbigen Stockwerken, den Lift und alle, die davor warten",
   },
+];
+
+/*
+ * Das Archiv: Spiele, die es in der App nicht mehr gibt. Ihr Code liegt in
+ * archiv/<seite>/ – wie man eines zurückholt, steht in archiv/README.md.
+ *
+ * Ausgeliefert wird davon nichts (netlify/build.mjs). Hier stehen nur die
+ * Namen, weil in der Datenbank noch Runden dieser Spiele liegen: Die Regeln
+ * lassen sie weiter gelten (firestore.rules, miniSpiele), das Widget nennt
+ * sie beim Namen, und ein alter Link führt auf die Startseite (weiterSeite).
+ * mini-games.js führt dieselbe Liste (ARCHIV); scripts/pruefen.mjs hält die
+ * drei zusammen.
+ */
+export const ARCHIV = [
+  { seite: "boxbude", spiel: "boxingBooth", titel: "Boxbude" },
+  { seite: "burgbelagerung", spiel: "castleSiege", titel: "Burgbelagerung" },
+  { seite: "champagner", spiel: "champagneTray", titel: "Champagner" },
+  { seite: "welle", spiel: "waveRide", titel: "Die Welle" },
+  { seite: "duenneseis", spiel: "thinIce", titel: "Dünnes Eis" },
+  { seite: "eiskanal", spiel: "iceRun", titel: "Eiskanal" },
+  { seite: "fahnenschwinger", spiel: "flagThrow", titel: "Fahnenschwinger" },
+  { seite: "fischteich", spiel: "fishPond", titel: "Fischteich" },
+  { seite: "flipperturm", spiel: "flipperTower", titel: "Flipperturm" },
+  { seite: "freitaucher", spiel: "freeDive", titel: "Freitaucher" },
+  { seite: "geisselchloepfer", spiel: "whipCrack", titel: "Geisselchlöpfer" },
+  { seite: "hosenlupf", spiel: "swissWrestling", titel: "Hosenlupf" },
+  { seite: "jongleur", spiel: "juggler", titel: "Jongleur" },
+  { seite: "kranhafen", spiel: "craneHarbor", titel: "Kranhafen" },
+  { seite: "lawinenpieps", spiel: "avalancheBeacon", titel: "Lawinenpieps" },
+  { seite: "rundlauf", spiel: "tableRun", titel: "Rundlauf" },
+  { seite: "schneemann", spiel: "summerSnowman", titel: "Schneemann im Sommer" },
+  { seite: "trychler", spiel: "bellRinger", titel: "Trychler" },
+  { seite: "wanderfalke", spiel: "falconDive", titel: "Wanderfalke" },
+  { seite: "ballon", spiel: "balloonRide", titel: "Windschichten" },
+  { seite: "zapping", spiel: "channelZap", titel: "Zapping" },
 ];
 
 // Das Firebase-SDK. Kein firebase-auth auf den Spielseiten: Dort meldet sich
@@ -1490,8 +1399,8 @@ ${skripte(adminSkripte())}
  * /turnier?t=hotdog. Gibt es das Turnier nicht, sagt das die Turnierseite.
  *
  * Eine Seite, die es gibt, nur anders geschrieben (/Turmbau), führt zu
- * ihr. Alles andere sieht diese Seite: nicht gefunden, und der Weg zu den
- * Spielen.
+ * ihr, ein Spiel aus dem Archiv (/boxbude) zur Startseite. Alles andere
+ * sieht diese Seite: nicht gefunden, und der Weg zu den Spielen.
  *
  * Kein Skript von aussen und nicht im Zwischenspeicher des Service Workers:
  * Sie soll schnell weiterleiten und sonst nichts. Ihre Vorschau ist die eines
@@ -1523,6 +1432,8 @@ ${kopf({
     <script>
       (function () {
         var seiten = ${JSON.stringify(seiten)};
+        // Spiele, die es nicht mehr gibt: Ein alter Link führt zu den andern.
+        var archiv = ${JSON.stringify(ARCHIV.map((s) => s.seite))};
         var weg = "";
         try { weg = decodeURIComponent(window.location.pathname); } catch (e) { weg = window.location.pathname; }
         weg = weg.replace(/^[/]+|[/]+$/g, "").toLowerCase();
@@ -1541,7 +1452,7 @@ ${kopf({
           return "woche-" + jahr + "-" + (kw < 10 ? "0" : "") + kw;
         }
         var ziel = "";
-        if (weg === "index") ziel = "/";
+        if (weg === "index" || archiv.indexOf(weg) >= 0) ziel = "/";
         else if (weg === "woche") ziel = "/turnier?t=" + wocheJetzt(Date.now());
         else if (seiten.indexOf(weg) >= 0) ziel = "/" + weg + window.location.search;
         else if (/^[a-z0-9-]{6,48}$/.test(weg)) ziel = "/turnier?t=" + weg;
@@ -1649,7 +1560,8 @@ export function serviceWorker() {
 // Die Function nennt die Spiele beim Namen, mit ihrer Einheit («326 Punkte»,
 // «22 Blöcke»). Laden kann sie weder diese Tabelle noch highscore.js (eine
 // Datei für den Browser) – darum steht beides hier als kleines Modul neben
-// ihr: der Titel aus SPIELE, die Einheit aus highscore.js.
+// ihr: der Titel aus SPIELE, die Einheit aus highscore.js. Die aus dem
+// Archiv sind dabei: In der Aktivität stehen noch Runden von ihnen.
 export function widgetSpiele() {
   const highscore = readFileSync(path.join(WURZEL, "highscore.js"), "utf8");
   const einheiten = new Map();
@@ -1658,7 +1570,7 @@ export function widgetSpiele() {
     const einheit = /einheit: "([^"]+)"/.exec(zeile)?.[1];
     if (id && einheit) einheiten.set(id, einheit);
   }
-  const zeilen = SPIELE.map((s) => `  ${JSON.stringify(s.spiel)}: [${JSON.stringify(s.titel)}, ${JSON.stringify(einheiten.get(s.spiel) || "Punkte")}],`);
+  const zeilen = [...SPIELE, ...ARCHIV].map((s) => `  ${JSON.stringify(s.spiel)}: [${JSON.stringify(s.titel)}, ${JSON.stringify(einheiten.get(s.spiel) || "Punkte")}],`);
   return `// Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
 // Je Spiel der Titel und die Einheit seiner Punkte, für /api/widget.
 export const SPIELE = {

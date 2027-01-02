@@ -1,0 +1,69 @@
+/* Geisselchlöpfer: der Stil von früher, aus styles.css herausgelöst. Die ersten Regeln
+   (-platz, -feld, -prompt …) teilte es sich dort mit den anderen Spielen. */
+
+.gei-platz {
+  position: absolute;
+  inset: 0;
+}
+
+.gei-feld {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.gei-prompt {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: var(--ar-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  text-shadow: none;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.gei-stage {
+  --cm-accent: #E9A53A;
+  --cm-accent-dark: #1d2c62;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+.gei-stage:not([data-phase="intro"]) .gei-prompt { opacity: 0; }
+
+.gei-prompt { transition: opacity 0.3s ease; }
+
+.gei-prompt.gei-unten { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
+
+.gei-feld { width: 100%; background: #16204a; }
+
+.gei-canvas, .gei-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+
+.gei-hud { pointer-events: none; }
+
+@media (hover: hover) and (pointer: fine) {
+.gei-stage[data-phase="play"] .gei-feld { cursor: none; }
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+.gei-prompt {
+    top: calc(var(--cm-oben) + 8px);
+  }
+}

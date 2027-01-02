@@ -1,0 +1,240 @@
+/* ===========================================================================
+   Fischteich
+   ---------------------------------------------------------------------------
+   Dieselbe Bühne, nur mit einem Teich darauf. Die Fische stehen in Pixeln auf
+   dem Teich – wo genau, rechnet fischteich.js Bild für Bild aus der Uhr der
+   Runde; hier steht nur, wie ein Fisch aussieht, wie er mit dem Schwanz
+   schlägt und was beim Antippen passiert.
+   =========================================================================== */
+
+/* Fischteich: der Stil von früher, aus styles.css herausgelöst. Die ersten Regeln
+   (-platz, -feld, -prompt …) teilte es sich dort mit den anderen Spielen. */
+
+.ft-prompt {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: var(--ar-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  text-shadow: none;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+/* Kein Rollen, kein Markieren, kein Zoomen beim schnellen Tippen. */
+.ft-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Der Satz liegt über dem Teich (wie bei den Spielen mit Leinwand) und geht
+   mit dem ersten Tipp: Danach braucht der Teich jede Zeile. */
+.ft-stage:not([data-phase="intro"]) .ft-prompt { opacity: 0; }
+
+/* Der Teich reicht bis an die Ränder (Die Bühne, Vollbild). */
+.ft-stage .cm-play { padding-bottom: 0; }
+
+.ft-pond {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* Ein dunklerer Saum am Rand: Dort kommen die Fische her und gehen hin. */
+.ft-pond::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 28px rgba(8, 52, 82, 0.45);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ft-pond-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Ein Fisch: kein Kasten, kein Rand, nur die Figur. Platz, Blickrichtung und
+   Neigung kommen aus dem Stil-Attribut, das fischteich.js jedes Bild neu
+   setzt – deshalb hier keine Übergänge, die würden gegen die Bewegung
+   arbeiten. Getippt wird auf den Teich (fischteich.js, waehleTreffer): Der
+   Kasten um die Figur ragt bei vielen Fischen über den Nachbarn. */
+.ft-fisch {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  pointer-events: none;
+  will-change: transform;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Gespiegelt und geneigt wird nur das Bild, nicht der Knopf: sonst stünde das
+   Häkchen bei nach links schwimmenden Fischen seitenverkehrt da. */
+.ft-fisch-art {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.ft-fisch:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Am Ende sind alle Fische gesperrt. Blass werden dürfen sie dabei nicht –
+   man soll ja noch sehen, welcher die Runde beendet hat. */
+.ft-fisch:disabled { cursor: default; opacity: 1; }
+
+/* Der Schwanz schlägt, jeder Fisch in seinem Takt (--ft-takt). Wer geht,
+   schlägt dreimal so schnell – zusammen mit dem Abdrehen zum Rand sieht man
+   gut eine Sekunde vorher, wer als Nächster geht. */
+.ft-schwanz {
+  transform-box: view-box;
+  transform-origin: 23px 32px;
+  animation: ft-schwanz 0.5s ease-in-out var(--ft-takt, 0s) infinite alternate;
+}
+
+.ft-fisch.is-weg .ft-schwanz { animation-duration: 0.16s; }
+
+@keyframes ft-schwanz {
+  from { transform: scaleY(1) skewY(-9deg); }
+  to { transform: scaleY(0.82) skewY(9deg); }
+}
+
+/* Gefangen: Das Häkchen springt auf, und der Fisch taucht weg – kleiner und
+   durchsichtig, in TAUCH_MS (fischteich.js). Gespiegelt und geneigt wird die
+   Figur im transform; das Wegtauchen nimmt scale, das dazukommt. */
+.ft-haken {
+  position: absolute;
+  top: -6%;
+  right: 4%;
+  width: 34%;
+  height: auto;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ft-fisch.is-gefangen .ft-haken { animation: ft-haken 0.32s ease-out both; }
+
+.ft-fisch.is-gefangen .ft-fisch-art { animation: ft-tauchen 0.32s ease-in both; }
+
+@keyframes ft-haken {
+  0% { opacity: 0; transform: scale(0.5); }
+  30% { opacity: 1; transform: scale(1.1); }
+  60% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes ft-tauchen {
+  0% { scale: 1; opacity: 1; }
+  30% { scale: 1.08; opacity: 1; }
+  100% { scale: 0.35; opacity: 0; }
+}
+
+/* Woran die Runde endete: der Fisch, der entwischt ist – mit einem roten
+   Ring. Wackeln darf er nicht: seine Lage steht im selben transform, das hier
+   überschrieben würde. */
+.ft-fisch.is-entwischt {
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #e2694f, 0 0 0 9px rgba(226, 105, 79, 0.3);
+}
+
+/* Ein Ring im Wasser: wo der erste Tipp ins Wasser ging (er beginnt die
+   Runde) und, grösser, wo ein Fisch wegtaucht. */
+.ft-platsch {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+  animation: ft-platsch 0.45s ease-out both;
+}
+
+.ft-platsch.is-fang { border-color: rgba(255, 255, 255, 0.95); animation: ft-fang 0.4s ease-out both; }
+
+@keyframes ft-platsch {
+  from { transform: scale(0.4); opacity: 0.9; }
+  to { transform: scale(4.5); opacity: 0; }
+}
+
+@keyframes ft-fang {
+  from { transform: scale(1.5); opacity: 0.95; }
+  to { transform: scale(6); opacity: 0; }
+}
+
+/* Daneben: ein dunkler Ring, der sich zusammenzieht – so lange, wie danach
+   kein Tipp fängt (ZOEGERN_MS). Ein Tipp in dieser Zeit hinterlässt nur einen
+   kleinen Punkt: Er kam an, fängt aber nichts. */
+.ft-platsch.is-daneben {
+  border-color: rgba(9, 44, 70, 0.75);
+  animation: ft-daneben 0.5s ease-in both;
+}
+
+.ft-platsch.is-zoegern {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-width: 2px;
+  border-color: rgba(9, 44, 70, 0.6);
+  animation: ft-platsch 0.25s ease-out both;
+}
+
+@keyframes ft-daneben {
+  from { transform: scale(3.2); opacity: 0.95; }
+  to { transform: scale(0.5); opacity: 0.2; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.ft-platsch, .ft-platsch.is-fang { animation-duration: 0.2s; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.ft-schwanz, .ft-fisch.is-weg .ft-schwanz { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.ft-fisch.is-gefangen .ft-haken { animation: ft-haken-still 0.32s step-end both; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.ft-fisch.is-gefangen .ft-fisch-art { animation: ft-haken-still 0.32s step-end both; }
+}
+
+/* Ohne Bewegung schlägt kein Schwanz, und das Häkchen steht kurz, statt
+   aufzuspringen; der Fisch verschwindet, statt wegzutauchen. Die Fische selbst
+   schwimmen weiter – das ist das Spiel. */
+
+@keyframes ft-haken-still {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+.ft-prompt {
+    top: calc(var(--cm-oben) + 8px);
+  }
+}

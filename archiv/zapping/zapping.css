@@ -1,0 +1,68 @@
+/* Zapping: der Stil von früher, aus styles.css herausgelöst. Die ersten Regeln
+   (-platz, -feld, -prompt …) teilte es sich dort mit den anderen Spielen. */
+
+.zap-platz {
+  position: absolute;
+  inset: 0;
+}
+
+.zap-feld {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.zap-prompt {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: var(--ar-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  text-shadow: none;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.zap-stage {
+  --cm-accent: #FF9A3C;
+  --cm-accent-dark: #a34a12;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+.zap-stage:not([data-phase="intro"]) .zap-prompt { opacity: 0; }
+
+.zap-prompt { transition: opacity 0.4s ease; }
+
+.zap-feld { width: 100%; background: #2a120c; }
+
+/* Die Ebenen der Stube: jede eine eigene Leinwand, vom Spiel hingestellt. */
+.zap-ebene { position: absolute; display: block; pointer-events: none; }
+
+.zap-blende { opacity: 0; transition: opacity 1.4s ease; }
+
+.zap-nacht { position: absolute; inset: 0; background: #0a0a2c; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
+
+.zap-canvas { background: #050409; }
+
+@media (max-width: 760px), (max-height: 500px) {
+.zap-prompt {
+    top: calc(var(--cm-oben) + 8px);
+  }
+}

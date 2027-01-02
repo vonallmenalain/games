@@ -1,0 +1,129 @@
+/* Flipperturm: der Stil von früher, aus styles.css herausgelöst. Die ersten Regeln
+   (-platz, -feld, -prompt …) teilte es sich dort mit den anderen Spielen. */
+
+.fu-platz {
+  position: absolute;
+  inset: 0;
+}
+
+.fu-feld {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.fu-prompt {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: var(--ar-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  text-shadow: none;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.fu-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+.fu-stage:not([data-phase="intro"]) .fu-prompt { opacity: 0; }
+
+.fu-prompt { transition: opacity 0.4s ease; }
+
+.fu-feld { width: 100%; background: #0a0605; }
+
+.fu-canvas { display: block; width: 100%; height: 100%; }
+
+/* Ein dunkler Rand ums Bild: Das Licht bleibt im Turm. */
+.fu-feld::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 62%, rgba(8, 4, 2, 0.42) 100%);
+}
+
+/* Die zwei Knöpfe: unten links die linken Flipper, unten rechts die rechten.
+   Gedrückt wird die ganze Hälfte des Bildes; die Knöpfe zeigen nur, wo, und
+   leuchten, solange ein Finger darauf liegt. Vor dem ersten Tipp pulsieren
+   sie. */
+.fu-tipp {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(14px + var(--safe-bottom, 0px));
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 clamp(12px, 4%, 30px);
+  pointer-events: none;
+}
+
+.fu-knopf {
+  display: grid;
+  place-items: center;
+  width: clamp(50px, 13vmin, 72px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: #ffd98a;
+  background: rgba(20, 10, 4, 0.45);
+  border: 1.5px solid currentColor;
+  opacity: 0.28;
+  transition: opacity 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
+}
+
+.fu-knopf svg { width: 60%; height: 60%; display: block; }
+
+.fu-knopf.ist-an {
+  opacity: 0.95;
+  transform: scale(0.92);
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1), 0 0 22px currentColor;
+}
+
+.fu-stage[data-phase="intro"] .fu-knopf {
+  opacity: 0.95;
+  background: rgba(20, 10, 4, 0.6);
+  animation: fu-puls 1.4s ease-in-out infinite;
+}
+
+/* Im Wechsel: erst der linke, dann der rechte. */
+.fu-stage[data-phase="intro"] .fu-knopf-links { animation-delay: 0s; }
+
+.fu-stage[data-phase="intro"] .fu-knopf-rechts { animation-delay: 0.7s; }
+
+/* Beim Anschauen eines Laufs flippert niemand. */
+.fu-stage[data-zuschauen] .fu-tipp,
+.fu-stage[data-live="zuschauen"] .fu-tipp { display: none; }
+
+@keyframes fu-puls {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 217, 138, 0.35); }
+  50% { transform: scale(1.07); box-shadow: 0 0 0 10px rgba(255, 217, 138, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.fu-stage[data-phase="intro"] .fu-knopf { animation: none; }
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+.fu-prompt {
+    top: calc(var(--cm-oben) + 8px);
+  }
+}

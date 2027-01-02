@@ -11,7 +11,7 @@
  * Geprüft wird, was im Bild steht: Was der Zuschauer zuletzt von einem
  * anderen gesehen hat, muss ein Stand sein, den der andere selbst hatte – und
  * wer bis zum Schluss zugeschaut hat, sieht genau sein Ende: dieselben
- * Blöcke, dieselben Brücken, dieselben Pfeile, Kacheln, Fische, Kessel und
+ * Blöcke, dieselben Brücken, dieselben Pfeile, Kacheln, Kessel und
  * Antworten.
  *
  * Wie check-live.mjs: Emulator der Realtime Database mit den echten Regeln,
@@ -311,26 +311,6 @@ const BOTS = {
     };
     requestAnimationFrame(tick);
   },
-  // Fängt, wer gerade im Teich ist – zuerst den, der als nächster geht –,
-  // und hört nach raus Fängen auf: Der nächste entwischt.
-  fishPond: ({ raus }) => {
-    let getippt = 0;
-    let warte = 0;
-    const tick = () => {
-      const F = window.LernappFischteich;
-      const st = F.state;
-      if (window.LernappLiveSpiel.istFertig() || st.phase === "over" || st.phase === "zuschauen") return;
-      requestAnimationFrame(tick);
-      if (st.phase !== "play" || performance.now() < warte || getippt >= raus) return;
-      warte = performance.now() + 120;
-      const t = F.zeit();
-      const frei = st.fische.filter((f) => !f.gefangen && f.tIn + 0.2 <= t && t < f.tWeg - 0.1).sort((a, b) => a.tWeg - b.tWeg)[0];
-      if (!frei) return;
-      getippt += 1;
-      frei.node.click();
-    };
-    requestAnimationFrame(tick);
-  },
   boilerRoom: ({ raus }) => {
     let getippt = 0;
     let warte = 0;
@@ -391,30 +371,7 @@ const BOTS = {
     };
     requestAnimationFrame(tick);
   },
-  craneHarbor: ({ raus, seed }) => {
-    let r = seed;
-    const zufall = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
-    // Ein Ziel neben der Mitte – oder genau die Mitte (dort rastet "perfekt" ein).
-    const neu = () => { const z = (zufall() - 0.5) * 20; return Math.abs(z) < 3 ? 0 : z; };
-    let ziel = neu();
-    const host = document.querySelector(".cm-stage") || document.body;
-    const tick = () => {
-      const K = window.LernappKranhafen;
-      const st = K.state;
-      if (window.LernappLiveSpiel.istFertig() || st.phase === "ende" || st.phase === "zuschauen") return;
-      requestAnimationFrame(tick);
-      if (st.phase !== "spiel") return;
-      // Wo der Container landen würde, liesse man ihn jetzt los – auf einen
-      // Platz, auf den er gehört.
-      const v = K.vorhersage();
-      if (!v) return;
-      const tippen = st.kisten >= raus ? v.daneben : !v.daneben && v.passt && Math.abs(v.ende - ziel) < 1.2;
-      if (!tippen) return;
-      ziel = neu();
-      host.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-    };
-    requestAnimationFrame(tick);
-  },  twinLanes: ({ raus, seed }) => {
+  twinLanes: ({ raus, seed }) => {
     let r = seed;
     const zufall = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
     const host = document.querySelector(".cm-stage") || document.body;
@@ -460,13 +417,6 @@ const BILD = {
   tileMemory: () => {
     return { punkte: Number(document.querySelector(".cm-count-value")?.textContent), kacheln: [...document.querySelectorAll(".kk-kachel")].map((k) => ["is-muster", "is-treffer", "is-daneben"].filter((c) => k.classList.contains(c)).join("+")).join(",") };
   },
-  // Welche Fische gefangen sind (ihre Nummern im Strom) und woran die Runde
-  // endete – die Bahnen kommen bei beiden aus derselben Saat.
-  fishPond: () => {
-    const st = window.LernappFischteich.state;
-    const ende = st.ende && st.ende.art !== "zeit" ? `${st.ende.art}#${st.ende.nr}` : "";
-    return { punkte: st.punkte, gefangen: (st.strom?.fische || []).filter((f) => f.gefangen).map((f) => f.nr).join(","), ende };
-  },
   boilerRoom: () => {
     const st = window.LernappHeizer.state;
     const vorbei = st.phase !== "play" && st.phase !== "zuschauen";
@@ -478,12 +428,7 @@ const BILD = {
     const antwort = !document.querySelector(".zg-ziel")?.hidden;
     return { zahl: Math.min(9, st.index), punkte: st.punkte, antwort, ...(antwort ? { p: Math.round(st.p * 1000) } : {}) };
   },
-  craneHarbor: () => {
-    // Die Container auf dem Schiff unter dem Kran, je Stellplatz, in
-    // Hundertstel – so genau, wie der Zug sie trägt.
-    const st = window.LernappKranhafen.state;
-    return { punkte: st.punkte, kisten: st.kisten, schiff: st.schiffNr, verpatzt: st.schiff.verpatzt, stapel: st.stapel.map((k) => `${k.spalte}:${Math.round(k.off * 100)}`) };
-  },  twinLanes: () => {
+  twinLanes: () => {
     const st = window.LernappSpuren.state;
     return { punkte: st.punkte, ziele: `${st.schlitten[0].ziel}${st.schlitten[1].ziel}`, fehler: st.fehler ? `${st.fehler.art}#${st.fehler.ding.id}` : "" };
   },
@@ -493,7 +438,7 @@ try {
   const leitung = await geraet("Alain", { admin: true });
   await leitung.seite.goto(`${BASIS}/live?neu`, { waitUntil: "load" });
   await bis(() => leitung.seite.locator(".lv-formular").isVisible());
-  const PROGRAMM = (process.env.PROGRAMM || "towerStack,bridgeBuilder,dartWheel,tileMemory,fishPond,boilerRoom,numberLine,craneHarbor,twinLanes").split(",");
+  const PROGRAMM = (process.env.PROGRAMM || "towerStack,bridgeBuilder,dartWheel,tileMemory,boilerRoom,numberLine,twinLanes").split(",");
   while (await leitung.seite.locator(".lv-zeile").count() < PROGRAMM.length) await leitung.seite.getByRole("button", { name: "Spiel hinzufügen" }).click();
   while (await leitung.seite.locator(".lv-zeile").count() > PROGRAMM.length) await leitung.seite.locator(".lv-zeile").last().getByRole("button", { name: "Entfernen" }).click();
   for (let i = 0; i < PROGRAMM.length; i += 1) {
@@ -532,7 +477,7 @@ try {
     await Promise.all(frames.map((f) => f.evaluate(() => new Promise((ok) => { const t = setInterval(() => { if (window.LernappLiveSpiel.gestartet()) { clearInterval(t); ok(); } }, 20); }))));
     const kennungen = await Promise.all(frames.map((f) => f.evaluate(() => window.LernappLiveSpiel.runde().ich.kennung)));
     // Alain scheidet zuerst aus, Mia später, Jonas zuletzt.
-    const RAUS = { towerStack: [2, 8, 16], bridgeBuilder: [2, 6, 12], dartWheel: [2, 8, 18], tileMemory: [2, 9, 18], fishPond: [2, 9, 16], boilerRoom: [4, 31, 60], numberLine: [3, 9, 16], craneHarbor: [3, 12, 24], twinLanes: [6, 16, 30] };
+    const RAUS = { towerStack: [2, 8, 16], bridgeBuilder: [2, 6, 12], dartWheel: [2, 8, 18], tileMemory: [2, 9, 18], boilerRoom: [4, 31, 60], numberLine: [3, 9, 16], twinLanes: [6, 16, 30] };
     const raus = RAUS[spiel] || [2, 6, 10];
     // Jeder merkt sich, was er zuletzt im Bild hatte – je nachdem, wem er
     // gerade zuschaut (oder sich selbst).

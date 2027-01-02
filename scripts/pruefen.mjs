@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, spielrundeSkripte, ZWEI, zweiSkripte, VIER, EIGENE, EIGENE_ZWEI, eigeneSkripte } from "./seiten-bauen.mjs";
+import { SPIELE, ARCHIV as ALTE_SPIELE, FASSUNG, alleDateien, seitenSkripte, hubSkripte, turnierSkripte, adminSkripte, spielrundeSkripte, ZWEI, zweiSkripte, VIER, EIGENE, EIGENE_ZWEI, eigeneSkripte } from "./seiten-bauen.mjs";
 import { regeln as himmelRegeln, leitung as himmelLeitung, felsen as himmelFelsen } from "./himmel-probe.mjs";
 import { logikLaden as vierLogik, stimmeOffen as vierStimme, VIER_SEITEN } from "./vier-stimme.mjs";
 import { probeSpiel as vierProbe } from "./vier-probe.mjs";
@@ -483,12 +483,42 @@ pruefe("firestore.rules: miniSpiele ist Text in höchstens 25 Zeilen, keine List
   spieleText.length > 0 && (spieleText.match(/"/g) || []).length <= 50);
 pruefe("firestore.rules: miniSpiele hat keine Lücken, Leerzeichen oder doppelten Namen",
   inRegeln.every((id) => /^[A-Za-z]+$/.test(id)) && new Set(inRegeln).size === inRegeln.length);
-pruefe(`firestore.rules kennt ${SPIELE.length} Spiele (gefunden: ${inRegeln.length})`, inRegeln.length === SPIELE.length);
-for (const spiel of SPIELE) {
+// Die Spiele aus dem Archiv bleiben in den Regeln stehen: In der Datenbank
+// liegen noch ihre Runden und die Turniere, in denen sie vorkamen. Ohne ihren
+// Namen liesse sich dort nichts mehr ändern – auch der eigene Name nicht.
+pruefe(`firestore.rules kennt ${SPIELE.length} Spiele und ${ALTE_SPIELE.length} aus dem Archiv (gefunden: ${inRegeln.length})`, inRegeln.length === SPIELE.length + ALTE_SPIELE.length);
+for (const spiel of [...SPIELE, ...ALTE_SPIELE]) {
   pruefe(`firestore.rules lässt ${spiel.spiel} zu`, inRegeln.includes(spiel.spiel));
 }
 for (const id of inRegeln) {
-  pruefe(`firestore.rules kennt kein erfundenes Spiel (${id})`, SPIELE.some((s) => s.spiel === id));
+  pruefe(`firestore.rules kennt kein erfundenes Spiel (${id})`, [...SPIELE, ...ALTE_SPIELE].some((s) => s.spiel === id));
+}
+
+// --- 9b. Das Archiv: Spiele, die es in der App nicht mehr gibt ---------------
+// Ihr Code liegt in archiv/<seite>/. In der App darf keine Spur davon bleiben:
+// keine Seite, kein Skript, kein Bild, kein Eintrag in einer Tabelle.
+{
+  const zeilen = [...(miniJs.match(/const ARCHIV = \[([\s\S]*?)\];/)?.[1] || "").matchAll(/\{ id: "([^"]+)", seite: "([^"]+)" \}/g)].map((m) => `${m[1]}/${m[2]}`);
+  pruefe(`Archiv: mini-games.js führt dieselben ${ALTE_SPIELE.length} Spiele wie scripts/seiten-bauen.mjs (gefunden: ${zeilen.length})`,
+    JSON.stringify(zeilen) === JSON.stringify(ALTE_SPIELE.map((s) => `${s.spiel}/${s.seite}`)));
+  pruefe("Archiv: archiv/README.md sagt, wie man ein Spiel zurückholt", existsSync(path.join(WURZEL, "archiv", "README.md")) && lies("archiv/README.md").includes("zurückholen"));
+  const klangJs = lies("klang.js"), swJs = lies("service-worker.js"), stile = lies("styles.css"), nichtDa = lies("404.html");
+  for (const s of ALTE_SPIELE) {
+    pruefe(`Archiv: ${s.seite} ist kein Spiel der App mehr`, !SPIELE.some((x) => x.spiel === s.spiel || x.seite === s.seite || x.page === s.seite));
+    const weg = [`${s.seite}.js`, `${s.seite}.html`, `scripts/vorfuehrung/${s.seite}.mjs`, ...["quer", "hoch", "klein"].map((f) => `bilder/${s.seite}-${f}.webp`), ...["quer", "hoch"].flatMap((f) => [`filme/${s.seite}-${f}.mp4`, `filme/${s.seite}-${f}.webp`])];
+    pruefe(`Archiv: von ${s.seite} liegt nichts mehr im Ausgelieferten`, weg.every((d) => !existsSync(path.join(WURZEL, d))));
+    pruefe(`Archiv: archiv/${s.seite}/ hat Skript, Bilder, Vorführung, Stil, Einträge und Prüfung`,
+      [`${s.seite}.js`, `${s.seite}.css`, "vorfuehrung.mjs", "pruefung.mjs", "eintraege.md", ...["quer", "hoch", "klein"].map((f) => `bilder/${s.seite}-${f}.webp`)].every((d) => existsSync(path.join(WURZEL, "archiv", s.seite, d))));
+    pruefe(`Archiv: ${s.spiel} steht in keiner Tabelle mehr (SPIELE, SEIT, TIERS_VORGABE, ANSEHBAR, Klänge)`,
+      !new RegExp(`\\b${s.spiel}\\s*:`).test(miniJs + klangJs) && !klangJs.includes(`"${s.seite}.`));
+    pruefe(`Archiv: Service Worker und Stylesheet kennen ${s.seite} nicht mehr`,
+      !swJs.includes(`./${s.seite}.`) && !stile.includes(`(${s.seite}.js)`));
+    pruefe(`Archiv: Ein alter Link (/${s.seite}) führt auf die Startseite`, new RegExp(`var archiv = \\[[^\\]]*"${s.seite}"`).test(nichtDa));
+  }
+  pruefe("Archiv: 404.html schickt ein Spiel aus dem Archiv auf die Startseite, bevor es nach einem Turnier sucht",
+    /if \(weg === "index" \|\| archiv\.indexOf\(weg\) >= 0\) ziel = "\/";/.test(nichtDa));
+  pruefe("Archiv: netlify/build.mjs nimmt archiv/ nicht mit",
+    !/const ORDNER = \[[^\]]*"archiv"/.test(lies("netlify/build.mjs")));
 }
 
 // Die Grenzen, die an der Zahl der Spiele hängen. Bis November 2026 liessen
@@ -1045,7 +1075,7 @@ pruefe("styles.css: Auf dem Handy beginnt die Spielfläche ganz oben (--cm-oben 
   /@media \(max-width: 760px\), \(max-height: 500px\) \{\s*\.cm-play \{ top: 0; padding-top: var\(--cm-oben\); \}/.test(stilCss));
 pruefe("game-shell.js misst, was oben unter den Knöpfen liegt (frei)", /function frei\(knoten = play\)/.test(lies("game-shell.js")));
 for (const datei of ["liane.js", "huegel.js", "tunnelflug.js", "drift.js", "planeten.js", "mondlandung.js", "schwerkraft.js", "drehscheibe.js",
-  "ballon.js", "slalom.js", "frosch.js", "kranhafen.js", "seiltaenzer.js", "draht.js", "spuren.js", "ball.js"]) {
+  "slalom.js", "frosch.js", "seiltaenzer.js", "draht.js", "spuren.js", "ball.js"]) {
   pruefe(`${datei} zeigt seine Anzeige oben unter den Knöpfen (frei)`, /shell\?\.frei\?\.\(canvas\)/.test(lies(datei)));
 }
 
@@ -1061,7 +1091,7 @@ pruefe("live.js führt in der Turnier-App zum Turnier statt zur Startseite", /Le
 // seine Plätze und keinen der alten Kinder-App-Klänge mehr.
 const klangJs = lies("klang.js");
 const plaetze = [...klangJs.matchAll(/^    "?([a-z]+(?:\.[a-z]+)?)"?: \{ ([sd]): "([a-z0-9-]+)"/gm)].map((m) => ({ id: m[1], art: m[2], name: m[3] }));
-pruefe(`klang.js nennt 1464 Plätze (gefunden: ${plaetze.length})`, plaetze.length === 1464);
+pruefe(`klang.js nennt 1238 Plätze (gefunden: ${plaetze.length})`, plaetze.length === 1238);
 // Ein Platz mit erzeugtem Klang (s) nennt einen, den es gibt: einen
 // Einmal-Klang in SYNTH, eine Kulisse (schleife) in SCHLEIFE. Sonst bleibt er
 // still – und die Probe im Browser (check-spiele 4q) merkt das nur, solange
@@ -2012,8 +2042,8 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
     { game: "chalkTrack", name: "Eva", punkte: 326, zeitMs: jetzt - 2 * MIN, quelle: "" },
     { game: "towerStack", name: "eva ", punkte: 12, zeitMs: jetzt - 4 * MIN, quelle: "" },
     { game: "towerStack", name: "Tom", punkte: 22, zeitMs: jetzt - 9 * MIN, quelle: "turnier" },
-    { game: "fishPond", name: "Lea", punkte: 31, zeitMs: jetzt - 60 * MIN, quelle: "live" },
-    { game: "fishPond", name: "Max", punkte: 5, zeitMs: jetzt - 90 * MIN, quelle: "" },
+    { game: "tileMemory", name: "Lea", punkte: 31, zeitMs: jetzt - 60 * MIN, quelle: "live" },
+    { game: "tileMemory", name: "Max", punkte: 5, zeitMs: jetzt - 90 * MIN, quelle: "" },
   ];
   // Der Wochencup: zwei Spiele, Wochenpunkte. Kreidebahn: Ana 200 (100),
   // Ben 150 (75), Cleo 100 (50); Turmbau: Ben 40 (100), Ana 10 (25), Dora
@@ -2057,7 +2087,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
         return json({
           mini_aaaaaaaaaa: { name: "Eva", spiel: "chalkTrack", lebt: jetzt - 10000, p: 120 },
           mini_bbbbbbbbbb: { name: "Alt", spiel: "chalkTrack", lebt: jetzt - 5 * MIN },
-          mini_cccccccccc: { name: "Lea", spiel: "fishPond", lebt: jetzt - 70000, fertig: true, p: 31 },
+          mini_cccccccccc: { name: "Lea", spiel: "tileMemory", lebt: jetzt - 70000, fertig: true, p: 31 },
           mini_dddddddddd: { name: "Fremd", spiel: "gibtEsNicht", lebt: jetzt },
           mini_eeeeeeeeee: { name: "eva", spiel: "chalkTrack", lebt: jetzt - 5000 },
         });
@@ -2111,7 +2141,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       && q.where.fieldFilter.op === "LESS_THAN_OR_EQUAL" && Math.abs(Number(q.where.fieldFilter.value.integerValue) - (jetzt + 5 * MIN)) < 5000);
     pruefe(`Widget: Drei Namen, je mit ihrer letzten Runde – «eva» ist Eva (${JSON.stringify(d.zuletzt)})`,
       JSON.stringify(d.zuletzt.spieler.map((p) => [p.name, p.spiel, p.punkte, p.einheit, p.wo])) === JSON.stringify([
-        ["Eva", "Kreidebahn", 326, "Punkte", ""], ["Tom", "Turmbau", 22, "Blöcke", "Turnier"], ["Lea", "Fischteich", 31, "Fische", "Multiplayer"],
+        ["Eva", "Kreidebahn", 326, "Punkte", ""], ["Tom", "Turmbau", 22, "Blöcke", "Turnier"], ["Lea", "Kacheln-Knobeln", 31, "Kacheln", "Multiplayer"],
       ]) && d.zuletzt.spieler[0].zeitMs === jetzt - 2 * MIN);
     const zaehlung = gefragt.firestore.find((f) => f.pfad === ":runAggregationQuery")?.koerper?.structuredAggregationQuery;
     const ab = Number(zaehlung?.structuredQuery?.where?.compositeFilter?.filters?.[0]?.fieldFilter?.value?.integerValue);
@@ -2119,7 +2149,7 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
       d.zuletzt.rundenHeute === 42 && zaehlung?.aggregations?.[0]?.count && ab === widget.mitternacht("Europe/Zurich", jetzt) && ab <= jetzt && jetzt - ab < 24 * 60 * MIN);
     pruefe(`Widget: Live – wer spielt, wer eben fertig ist, im Wochencup; kein Alter, kein fremdes Spiel, kein Name doppelt (${JSON.stringify(d.live)})`,
       JSON.stringify(d.live.spielen.map((p) => [p.name, p.spiel, p.punkte, p.pause, p.wo])) === JSON.stringify([
-        ["Eva", "Kreidebahn", 120, false, ""], ["Tom", "Turmbau", null, false, "Wochencup"], ["Lea", "Fischteich", 31, true, ""],
+        ["Eva", "Kreidebahn", 120, false, ""], ["Tom", "Turmbau", null, false, "Wochencup"], ["Lea", "Kacheln-Knobeln", 31, true, ""],
       ]) && gefragt.rtdb.includes("/amSpielen.json") && gefragt.rtdb.includes(`/turnierAmSpielen/${woche}.json`));
     pruefe(`Widget: Der Wochencup – Wochenpunkte, ein Name eine Person, ein alter Versuch ohne Ergebnis zählt nicht (${JSON.stringify(d.wochencup)})`,
       d.wochencup.id === woche && d.wochencup.name === "Wochencup KW 51" && d.wochencup.kurz === `KW ${Number(woche.slice(-2))}` && d.wochencup.personen === 4
@@ -2179,8 +2209,8 @@ pruefe("game-shell.js: Tafel/Rekord und Stille kommen aus klang.js, kein Ton zum
   pruefe(`Widget: Ein Multiplayer zählt mit seinem Gewicht, einer mit 0 gar nicht (${JSON.stringify(mitAbend)})`,
     JSON.stringify(mitAbend.map((p) => [p.platz, p.name, p.wertText])) === JSON.stringify([[1, "Cleo", "250"], [2, "Ana", "200"], [3, "Ben", "100"]]));
 
-  pruefe("Widget: Die Liste der Spiele hat jedes Spiel, mit Titel und Einheit (aus seiten-bauen.mjs und highscore.js)",
-    seiten.SPIELE.every((sp) => WIDGET_SPIELE[sp.spiel]?.[0] === sp.titel) && Object.keys(WIDGET_SPIELE).length === seiten.SPIELE.length
+  pruefe("Widget: Die Liste der Spiele hat jedes Spiel, auch die aus dem Archiv, mit Titel und Einheit (aus seiten-bauen.mjs und highscore.js)",
+    [...seiten.SPIELE, ...seiten.ARCHIV].every((sp) => WIDGET_SPIELE[sp.spiel]?.[0] === sp.titel) && Object.keys(WIDGET_SPIELE).length === seiten.SPIELE.length + seiten.ARCHIV.length
     && WIDGET_SPIELE.towerStack?.[1] === "Blöcke" && WIDGET_SPIELE.chalkTrack?.[1] === "Punkte");
   const quelle = lies("netlify/functions/widget/widget.mjs");
   pruefe("Widget: Die Function liegt unter /api/widget und fragt nach dem Projekt und der Realtime Database aus cloud.js",

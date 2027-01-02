@@ -1,0 +1,89 @@
+/* Kranhafen: der Stil von früher, aus styles.css herausgelöst. Die ersten Regeln
+   (-platz, -feld, -prompt …) teilte es sich dort mit den anderen Spielen. */
+
+.kh-platz {
+  position: absolute;
+  inset: 0;
+}
+
+.kh-feld {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.kh-prompt {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: var(--ar-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  text-shadow: none;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.kh-stage {
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.kh-stage:not([data-phase="intro"]) .kh-prompt { opacity: 0; }
+
+.kh-feld { width: 100%; background: #24304f; }
+
+.kh-canvas { display: block; width: 100%; height: 100%; }
+
+.kh-tipp {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(44px, 13%, 68px);
+  transform: translate(-50%, -50%);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
+}
+
+.kh-stage[data-phase="intro"] .kh-tipp { opacity: 0.95; }
+
+.kh-tipp svg { width: 100%; height: auto; display: block; }
+
+.kh-tipp-fuell {
+  stroke-dasharray: 139;
+  stroke-dashoffset: 139;
+  transform: rotate(-90deg);
+  transform-origin: 32px 32px;
+  animation: li-fuell 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+.kh-tipp-fuell { animation: none; stroke-dashoffset: 40; }
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+.kh-prompt {
+    top: calc(var(--cm-oben) + 8px);
+  }
+}

@@ -1,0 +1,205 @@
+/* Lawinenpieps: der Stil von früher, aus styles.css herausgelöst. Die ersten Regeln
+   (-platz, -feld, -prompt …) teilte es sich dort mit den anderen Spielen. */
+
+.lp-platz {
+  position: absolute;
+  inset: 0;
+}
+
+.lp-feld {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+.lp-prompt {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 6px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  font-size: clamp(0.85rem, 1.8vw, 1.1rem);
+  background: var(--ar-glas);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  color: var(--ar-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  text-shadow: none;
+  pointer-events: none;
+  transition: opacity 0.25s ease;
+}
+
+.lp-stage {
+  --cm-accent: #FF8A1E;
+  --cm-accent-dark: #b85a08;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+.lp-stage:not([data-phase="intro"]) .lp-prompt { opacity: 0; }
+
+.lp-prompt { transition: opacity 0.4s ease; }
+
+/* Oben steht das Suchgerät: Der Satz vor dem ersten Zug steht darum unten
+   links, neben dem Knopf. */
+.lp-stage .lp-prompt {
+  top: auto;
+  bottom: calc(var(--safe-bottom, 0px) + 20px);
+  left: clamp(12px, 4%, 28px);
+  transform: none;
+  max-width: calc(100% - clamp(80px, 22vmin, 108px) - 2 * clamp(12px, 4%, 28px) - 12px);
+  text-align: left;
+}
+
+.lp-feld { width: 100%; background: #eef3f9; }
+
+.lp-canvas { display: block; width: 100%; height: 100%; }
+
+/* Das Winterlicht: tief von links oben, warm; unten ein kühler Rand. Als
+   Ebene über der Leinwand – ein Verlauf über das ganze Bild in jedem Bild
+   wäre auf dem iPhone zu teuer. */
+.lp-feld::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 60% at 4% 0%, rgba(255, 214, 150, 0.3), rgba(255, 214, 150, 0) 70%),
+    radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, 0) 62%, rgba(40, 62, 112, 0.22) 100%);
+}
+
+/* Der Schneestaub zwischen zwei Lawinen: weiss über allem, das Spiel blendet. */
+.lp-weiss {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: #f4f8fc;
+  opacity: 0;
+}
+
+/* Zu Beginn jeder Lawine: welche, wie viele, wie lange – und was neu ist. */
+.lp-banner {
+  position: absolute;
+  left: 50%;
+  top: var(--lp-oben, 120px);
+  z-index: 2;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  padding: 10px 20px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 18px;
+  background: rgba(24, 40, 72, 0.72);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(24, 40, 72, 0.3);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -10px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.lp-banner.ist-da { opacity: 1; transform: translate(-50%, 0); }
+
+.lp-banner-titel { font-size: 1.25rem; font-weight: 900; letter-spacing: 0.01em; }
+
+.lp-banner-wer { font-size: 0.9rem; font-weight: 700; opacity: 0.85; }
+
+.lp-banner-neu { display: none; max-width: 30em; margin-top: 4px; font-size: 0.92rem; font-weight: 700; color: #ffd08a; }
+
+.lp-banner.ist-neu .lp-banner-neu { display: block; }
+
+/* Der Knopf unten rechts: drücken sondiert, halten gräbt. Der Ring zeigt,
+   wie weit gegraben ist. */
+.lp-knopf {
+  position: absolute;
+  right: calc(var(--safe-right, 0px) + clamp(12px, 4%, 28px));
+  bottom: calc(var(--safe-bottom, 0px) + 16px);
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: clamp(80px, 22vmin, 108px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  border-radius: 50%;
+  background: rgba(24, 40, 72, 0.62);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 6px 18px rgba(24, 40, 72, 0.3);
+  transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
+}
+
+.lp-knopf > * { grid-area: 1 / 1; }
+
+.lp-knopf-ring { width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+
+.lp-knopf-ring circle {
+  fill: none;
+  stroke: #ff8a1e;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-dasharray: 289;
+  stroke-dashoffset: calc(289 * (1 - var(--lp-k, 0)));
+}
+
+.lp-knopf-bild { width: 40%; height: 40%; margin-top: -14%; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+
+.lp-knopf .lp-schaufel { display: none; }
+
+.lp-knopf.ist-graben .lp-schaufel { display: inline; }
+
+.lp-knopf.ist-graben .lp-sonde { display: none; }
+
+.lp-knopf-text { align-self: end; margin-bottom: 18%; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.02em; pointer-events: none; }
+
+.lp-knopf.ist-fein { border-color: #ffc27a; }
+
+.lp-knopf.ist-graben { border-color: #ffb066; background: rgba(150, 70, 10, 0.7); }
+
+.lp-knopf.ist-an { transform: scale(0.92); background: rgba(24, 40, 72, 0.86); }
+
+.lp-knopf.ist-graben.ist-an { background: rgba(180, 86, 12, 0.85); }
+
+.lp-stage[data-phase="intro"] .lp-knopf { animation: lp-puls 1.4s ease-in-out infinite; }
+
+/* Beim Anschauen eines Laufs drückt niemand – man sieht nur, wann er drückte. */
+.lp-stage[data-zuschauen] .lp-knopf { pointer-events: none; opacity: 0.7; }
+
+@keyframes lp-puls {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4); }
+  50% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.lp-stage[data-phase="intro"] .lp-knopf { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.lp-banner { transition: none; }
+}
+
+@media (max-width: 760px), (max-height: 500px) {
+.lp-prompt {
+    top: calc(var(--cm-oben) + 8px);
+  }
+}

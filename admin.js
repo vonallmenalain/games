@@ -109,6 +109,11 @@
   // Bestenliste) – ihren Namen sagt mini-games.js (ZWEI_SPIELER,
   // EIGENE_SPIELE).
   const titel = (id) => [...(mini()?.ZWEI_SPIELER || []), ...(mini()?.EIGENE_SPIELE || [])].find((s) => s.id === id)?.titel || hs()?.titel?.(id) || id;
+  // Ein Spiel aus dem Archiv gibt es in der App nicht mehr (mini-games.js,
+  // ARCHIV). In alten Runden und Turnieren steht sein Titel noch, ohne Zusatz;
+  // von einem Spiel, das niemand mehr kennt, bleibt nur die Kennung.
+  const archiviert = (id) => (mini()?.ARCHIV || []).some((s) => s.id === id);
+  const titelOderRest = (id, bekannt) => (bekannt || archiviert(id) ? titel(id) : `${id} (kein Spiel mehr)`);
   const zahlWort = (anzahl, eins, viele) => `${anzahl} ${anzahl === 1 ? eins : viele}`;
   const einheit = (id) => hs()?.spiel?.(id)?.einheit || "Punkte";
 
@@ -1672,10 +1677,12 @@
     : null);
 
   // Die Spiele, die es gibt, in der Reihenfolge der Liste – dahinter, was
-  // von Spielen übrig ist, die es nicht mehr gibt.
+  // von Spielen übrig ist, die es nicht mehr gibt. Was im Archiv liegt
+  // (mini-games.js, ARCHIV), gehört nicht dazu: Diese Spiele sind mit Absicht
+  // weg und sollen auch hier nicht mehr stehen.
   function alleSpiele(stand) {
     const gespielt = [...stand.alle, ...(stand.zeit?.eintraege || [])].map((e) => e.game);
-    const verwaist = [...new Set(gespielt)].filter((id) => !stand.bekannte.includes(id)).sort();
+    const verwaist = [...new Set(gespielt)].filter((id) => !stand.bekannte.includes(id) && !archiviert(id)).sort();
     return [...stand.bekannte, ...verwaist];
   }
 
@@ -2234,6 +2241,8 @@
     "index", "admin", "turnier", "live", "404",
     "icons", "bilder", "filme", "klang",
     ...(mini()?.SPIELE || []).map((s) => s.seite),
+    // Auch ein Spiel aus dem Archiv: Sein alter Link führt auf die Startseite.
+    ...(mini()?.ARCHIV || []).map((s) => s.seite),
   ]);
   // Was mit dem getippten Link nicht stimmt – leer, wenn er taugt.
   function linkProblem(link) {
@@ -6907,7 +6916,7 @@
 
   function spielName(spiel, bekannt) {
     const name = el("span", "adm-spielname");
-    name.append(el("span", "", bekannt ? titel(spiel) : `${spiel} (kein Spiel mehr)`));
+    name.append(el("span", "", titelOderRest(spiel, bekannt)));
     return name;
   }
 
@@ -8655,7 +8664,7 @@
       return;
     }
     const z = spielZahlen(stand, spiel);
-    const name = z.bekannt ? titel(spiel) : `${spiel} (kein Spiel mehr)`;
+    const name = titelOderRest(spiel, z.bekannt);
     let angaben = null;
     const fenster = dashFenster({
       titelText: name,
@@ -9082,7 +9091,7 @@
 
       const zaehle = (ohne, test) => runden.reduce((n, r) => n + (test(r) && passtHier(r, ohne) ? 1 : 0), 0);
       const spiele = [...new Set(runden.map((r) => r.game))]
-        .map((id) => [id, bekannt(id) ? titel(id) : `${id} (kein Spiel mehr)`])
+        .map((id) => [id, titelOderRest(id, bekannt(id))])
         .sort((a, b) => a[1].localeCompare(b[1], "de"));
       fuelle(spielWahl, "spiel", "Alle Spiele", [
         { optionen: spiele.map(([id, text]) => [id, text, zaehle("spiel", (r) => r.game === id)]) },
@@ -9373,7 +9382,7 @@
         const punkte = Math.max(0, ...eintraege.map((e) => Number(e.punkte) || 0));
         const geraete = new Set(eintraege.map((e) => e.spieler)).size;
         return {
-          art: "hof", titel: stand.bekannte.includes(spiel) ? titel(spiel) : spiel, eintraege, an: true,
+          art: "hof", titel: stand.bekannte.includes(spiel) || archiviert(spiel) ? titel(spiel) : spiel, eintraege, an: true,
           detail: [`${punkte} ${einheit(spiel)}`, geraete > 1 ? `${geraete} Geräte` : ""].filter(Boolean).join(" · "),
         };
       })

@@ -62,7 +62,6 @@
   // und den Service Worker; scripts/pruefen.mjs hält beides zusammen.
   const SPIELE = [
     { id: "tileMemory", seite: "kacheln", page: "tiles" },
-    { id: "fishPond", seite: "fischteich", page: "pond" },
     { id: "leafFlow", seite: "blaetter", page: "leaves" },
     { id: "towerStack", seite: "turmbau", page: "tower" },
     { id: "bridgeBuilder", seite: "bruecke", page: "bridge" },
@@ -74,25 +73,19 @@
     { id: "moonLander", seite: "mondlandung", page: "moon" },
     { id: "gravityRun", seite: "schwerkraft", page: "gravity" },
     { id: "hillGlide", seite: "huegel", page: "hills" },
-    { id: "balloonRide", seite: "ballon", page: "balloon" },
     { id: "skiSlalom", seite: "slalom", page: "slalom" },
     { id: "frogHop", seite: "frosch", page: "frog" },
-    { id: "craneHarbor", seite: "kranhafen", page: "harbor" },
     { id: "ropeWalk", seite: "seiltaenzer", page: "rope" },
     { id: "wireLoop", seite: "draht", page: "wire" },
     { id: "twinLanes", seite: "spuren", page: "lanes" },
     { id: "keepyUppy", seite: "ball", page: "keepy" },
-    { id: "juggler", seite: "jongleur", page: "juggle" },
     { id: "highDive", seite: "turmspringen", page: "highdive" },
     { id: "skyDive", seite: "fallschirm", page: "skydive" },
     { id: "lumberCut", seite: "holzfaeller", page: "lumber" },
     { id: "batEcho", seite: "fledermaus", page: "bat" },
     { id: "timeNinja", seite: "ninja", page: "ninja" },
-    { id: "freeDive", seite: "freitaucher", page: "freedive" },
     { id: "flockFlight", seite: "schwarm", page: "flock" },
-    { id: "waveRide", seite: "welle", page: "wave" },
     { id: "stoneSkip", seite: "steinhuepfer", page: "skip" },
-    { id: "iceRun", seite: "eiskanal", page: "icerun" },
     { id: "cliffFlight", seite: "felsflug", page: "cliff" },
     { id: "numberLine", seite: "zahlengleis", page: "numberline" },
     { id: "boilerRoom", seite: "heizer", page: "boiler" },
@@ -123,19 +116,15 @@
     { id: "pufferFish", seite: "kugelfisch", page: "kugelfisch" },
     { id: "snowBall", seite: "schneeball", page: "schneeball" },
     { id: "hedgeRun", seite: "heckenlaeufer", page: "heckenlaeufer" },
-    { id: "flipperTower", seite: "flipperturm", page: "flipperturm" },
     { id: "signalBox", seite: "brio-bahn", page: "brio-bahn" },
     { id: "spinWorld", seite: "drehwelt", page: "drehwelt" },
     { id: "ropeBridge", seite: "haengebruecke", page: "haengebruecke" },
     { id: "clockRewind", seite: "zeitdreher", page: "zeitdreher" },
-    { id: "thinIce", seite: "duenneseis", page: "duenneseis" },
     { id: "sheepDog", seite: "huetehund", page: "huetehund" },
     { id: "chalkTrack", seite: "kreidebahn", page: "kreidebahn" },
     { id: "fireworks", seite: "feuerwerker", page: "feuerwerker" },
     { id: "lightningRod", seite: "blitzfaenger", page: "blitzfaenger" },
-    { id: "avalancheBeacon", seite: "lawinenpieps", page: "lawinenpieps" },
     { id: "dominoRun", seite: "dominobahn", page: "dominobahn" },
-    { id: "summerSnowman", seite: "schneemann", page: "schneemann" },
     { id: "stormEye", seite: "sturmauge", page: "sturmauge" },
     { id: "dulcimer", seite: "hackbrett", page: "hackbrett" },
     { id: "ropeTeam", seite: "abseilen", page: "abseilen" },
@@ -154,27 +143,18 @@
     { id: "shadowPlay", seite: "schattentheater", page: "schattentheater" },
     { id: "lampLighter", seite: "laternenanzuender", page: "laternenanzuender" },
     { id: "pianoHoist", seite: "klavierzuegler", page: "klavierzuegler" },
-    { id: "bellRinger", seite: "trychler", page: "trychler" },
     { id: "appleShot", seite: "apfelschuss", page: "apfelschuss" },
     { id: "musketeer", seite: "musketier", page: "musketier" },
     { id: "mothFlame", seite: "motte", page: "motte" },
     { id: "kaleidoscope", seite: "kaleidoskop", page: "kaleidoskop" },
-    { id: "channelZap", seite: "zapping", page: "zapping" },
     { id: "knightRun", seite: "roesselsprung", page: "roesselsprung" },
     { id: "seasonRun", seite: "jahreszeiten", page: "jahreszeiten" },
     { id: "foxHunt", seite: "fuchs", page: "fuchs" },
     { id: "kiteFight", seite: "drachenkampf", page: "drachenkampf" },
     { id: "potteryWheel", seite: "toepferscheibe", page: "toepferscheibe" },
-    { id: "boxingBooth", seite: "boxbude", page: "boxbude" },
-    { id: "champagneTray", seite: "champagner", page: "champagner" },
     { id: "wreckingBall", seite: "abbruch", page: "abbruch" },
-    { id: "flagThrow", seite: "fahnenschwinger", page: "fahnenschwinger" },
-    { id: "swissWrestling", seite: "hosenlupf", page: "hosenlupf" },
     { id: "primaDonna", seite: "primadonna", page: "primadonna" },
-    { id: "whipCrack", seite: "geisselchloepfer", page: "geisselchloepfer" },
-    { id: "castleSiege", seite: "burgbelagerung", page: "burgbelagerung" },
     { id: "marbleMaze", seite: "kugellabyrinth", page: "kugellabyrinth" },
-    { id: "falconDive", seite: "wanderfalke", page: "wanderfalke" },
     { id: "sparklers", seite: "wunderkerzen", page: "wunderkerzen" },
     { id: "noBrakes", seite: "ohne-bremsen", page: "ohne-bremsen" },
     { id: "kebabStand", seite: "doener", page: "doener" },
@@ -194,7 +174,6 @@
     { id: "lassoLoop", seite: "lasso", page: "lasso" },
     { id: "planetSoup", seite: "planetensuppe", page: "planetensuppe" },
     { id: "sinkhole", seite: "loch", page: "loch" },
-    { id: "tableRun", seite: "rundlauf", page: "rundlauf" },
     { id: "laserCat", seite: "laserpunkt", page: "laserpunkt" },
     { id: "roundabout", seite: "kreisel", page: "kreisel" },
     { id: "snowFight", seite: "schneeballschlacht", page: "schneeballschlacht" },
@@ -204,21 +183,51 @@
     { id: "liftRush", seite: "stosszeit", page: "stosszeit" },
   ];
 
+  // Das Archiv: Spiele, die es in der App nicht mehr gibt (archiv/README.md).
+  // In der Datenbank liegen noch Runden und Ranglisten von ihnen. Die App
+  // zeigt sie nirgends mehr; wo ein alter Eintrag doch noch vorkommt (die
+  // Aktivität im Adminbereich, ein beendetes Turnier), steht ihr Titel da
+  // (highscore.js kennt ihn weiter). Dieselbe Liste wie ARCHIV in
+  // scripts/seiten-bauen.mjs.
+  const ARCHIV = [
+    { id: "boxingBooth", seite: "boxbude" },
+    { id: "castleSiege", seite: "burgbelagerung" },
+    { id: "champagneTray", seite: "champagner" },
+    { id: "waveRide", seite: "welle" },
+    { id: "thinIce", seite: "duenneseis" },
+    { id: "iceRun", seite: "eiskanal" },
+    { id: "flagThrow", seite: "fahnenschwinger" },
+    { id: "fishPond", seite: "fischteich" },
+    { id: "flipperTower", seite: "flipperturm" },
+    { id: "freeDive", seite: "freitaucher" },
+    { id: "whipCrack", seite: "geisselchloepfer" },
+    { id: "swissWrestling", seite: "hosenlupf" },
+    { id: "juggler", seite: "jongleur" },
+    { id: "craneHarbor", seite: "kranhafen" },
+    { id: "avalancheBeacon", seite: "lawinenpieps" },
+    { id: "tableRun", seite: "rundlauf" },
+    { id: "summerSnowman", seite: "schneemann" },
+    { id: "bellRinger", seite: "trychler" },
+    { id: "falconDive", seite: "wanderfalke" },
+    { id: "balloonRide", seite: "ballon" },
+    { id: "channelZap", seite: "zapping" },
+  ];
+
   // Seit wann es jedes Spiel hier gibt – für «Neu» im Regal der Startseite
   // (arcadeBuehne, regal). Ein neues Spiel bekommt hier seinen Tag, sonst ist
   // es nie neu; scripts/pruefen.mjs besteht darauf. Die Tage stammen aus der
   // Geschichte des Repositorys: der Merge, mit dem die Datei des Spiels
   // (zuletzt) dazukam.
   const SEIT = {
-    tileMemory: "2026-09-20", fishPond: "2026-09-20", leafFlow: "2026-09-20", towerStack: "2026-09-20",
+    tileMemory: "2026-09-20", leafFlow: "2026-09-20", towerStack: "2026-09-20",
     numberLine: "2026-09-20", boilerRoom: "2026-09-21",
     bridgeBuilder: "2026-10-12", dartWheel: "2026-10-12", vineSwing: "2026-10-12", tunnelFlight: "2026-10-12",
     driftRace: "2026-10-13", planetHop: "2026-10-13", moonLander: "2026-10-13", gravityRun: "2026-10-13", hillGlide: "2026-10-13",
-    balloonRide: "2026-10-24", skiSlalom: "2026-10-24", frogHop: "2026-10-24", craneHarbor: "2026-10-24", ropeWalk: "2026-10-24",
+    skiSlalom: "2026-10-24", frogHop: "2026-10-24", ropeWalk: "2026-10-24",
     wireLoop: "2026-10-25", twinLanes: "2026-10-25", keepyUppy: "2026-10-25",
-    juggler: "2026-10-26", skyDive: "2026-10-26", lumberCut: "2026-10-26", batEcho: "2026-10-26", timeNinja: "2026-10-26",
-    highDive: "2026-10-28", freeDive: "2026-10-28",
-    flockFlight: "2026-11-10", waveRide: "2026-11-10", stoneSkip: "2026-11-10", iceRun: "2026-11-10", cliffFlight: "2026-11-10",
+    skyDive: "2026-10-26", lumberCut: "2026-10-26", batEcho: "2026-10-26", timeNinja: "2026-10-26",
+    highDive: "2026-10-28",
+    flockFlight: "2026-11-10", stoneSkip: "2026-11-10", cliffFlight: "2026-11-10",
     hammerThrow: "2026-11-12", duckCrossing: "2026-11-12",
     mineCart: "2026-11-18", twinRotor: "2026-11-18", eyeMeasure: "2026-11-18", fireRope: "2026-11-18", flagCommand: "2026-11-18",
     timeSense: "2026-11-18",
@@ -227,11 +236,9 @@
     beeFlight: "2026-11-26", marsRover: "2026-11-26", mirrorLake: "2026-11-26",
     soapBubble: "2026-11-26", pondSkater: "2026-11-26", poleSwitch: "2026-11-26",
     liftBoy: "2026-11-30", bellTower: "2026-11-30", pufferFish: "2026-11-30", snowBall: "2026-11-30",
-    hedgeRun: "2026-12-10", flipperTower: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", thinIce: "2026-12-10", sheepDog: "2026-12-10", chalkTrack: "2026-12-10", fireworks: "2026-12-11",
+    hedgeRun: "2026-12-10", signalBox: "2026-12-10", spinWorld: "2026-12-10", ropeBridge: "2026-12-10", clockRewind: "2026-12-10", sheepDog: "2026-12-10", chalkTrack: "2026-12-10", fireworks: "2026-12-11",
     lightningRod: "2026-12-11",
-    avalancheBeacon: "2026-12-11",
     dominoRun: "2026-12-11",
-    summerSnowman: "2026-12-11",
     stormEye: "2026-12-16",
     dulcimer: "2026-12-16",
     ropeTeam: "2026-12-16",
@@ -250,27 +257,18 @@
     shadowPlay: "2026-12-17",
     lampLighter: "2026-12-17",
     pianoHoist: "2026-12-22",
-    bellRinger: "2026-12-22",
     appleShot: "2026-12-22",
     musketeer: "2026-12-22",
     mothFlame: "2026-12-22",
     kaleidoscope: "2026-12-22",
-    channelZap: "2026-12-22",
     knightRun: "2026-12-22",
     seasonRun: "2026-12-22",
     foxHunt: "2026-12-22",
     kiteFight: "2026-12-22",
     potteryWheel: "2026-12-22",
-    boxingBooth: "2026-12-22",
-    champagneTray: "2026-12-22",
     wreckingBall: "2026-12-22",
-    flagThrow: "2026-12-22",
-    swissWrestling: "2026-12-22",
     primaDonna: "2026-12-22",
-    whipCrack: "2026-12-22",
-    castleSiege: "2026-12-22",
     marbleMaze: "2026-12-22",
-    falconDive: "2026-12-22",
     sparklers: "2026-12-23",
     noBrakes: "2026-12-24",
     kebabStand: "2026-12-24",
@@ -290,7 +288,6 @@
     lassoLoop: "2026-12-31",
     planetSoup: "2026-12-31",
     sinkhole: "2026-12-31",
-    tableRun: "2027-01-01",
     laserCat: "2027-01-01",
     roundabout: "2027-01-01",
     snowFight: "2027-01-01",
@@ -310,20 +307,15 @@
     towerStack: 1, bridgeBuilder: 1, vineSwing: 1, tunnelFlight: 1, driftRace: 1, hillGlide: 1,
     leafFlow: 2, dartWheel: 2, planetHop: 2, boilerRoom: 2,
     // Gebaut nach dem Muster von Tier 1.
-    balloonRide: 1, skiSlalom: 1, frogHop: 1, craneHarbor: 1, ropeWalk: 1,
+    skiSlalom: 1, frogHop: 1, ropeWalk: 1,
     // Die drei mit eigener Eingabe: Ziehen, zwei Finger, Tippen auf den Ball.
     wireLoop: 1, twinLanes: 1, keepyUppy: 1,
-    // Die mit neuen Mechaniken: zwei Hände, Turm, Fallschirm, Schnitt, Echo,
-    // Zeitlupe und ein Atemzug.
-    juggler: 1, highDive: 1, skyDive: 1, lumberCut: 1, batEcho: 1, timeNinja: 1, freeDive: 1,
+    // Die mit neuen Mechaniken: Turm, Fallschirm, Schnitt, Echo und Zeitlupe.
+    highDive: 1, skyDive: 1, lumberCut: 1, batEcho: 1, timeNinja: 1,
     // Das erste in 3D: ein Schwarm, zwei Richtungen.
     flockFlight: 1,
-    // Die Welle: ein Finger, eine Wand aus Wasser.
-    waveRide: 1,
     // Ein Stein, ein Tipp: genau im Moment des Aufsetzens.
     stoneSkip: 1,
-    // Eine Bobfahrt bei Nacht, aus dem Schlitten gesehen.
-    iceRun: 1,
     // Im Wingsuit durch die Schlucht: nah am Fels zählt.
     cliffFlight: 1,
     // Gebaut nach dem Muster von Tier 1: ein Tipp, eine Regel.
@@ -378,8 +370,6 @@
     snowBall: 1,
     // Heckenläufer: wischen biegt ab, springt und rutscht – von hinten gesehen durchs Heckenlabyrinth.
     hedgeRun: 1,
-    // Flipperturm: links und rechts die Flipper, Halten fängt – durch die Klappe in die nächste Etage, der Boden rückt nach.
-    flipperTower: 1,
     // Brio-Bahn: ein Tipp auf eine Weiche stellt sie um – jeder Zug in den Bahnhof seiner Farbe, und das Netz wächst.
     signalBox: 1,
     // Drehwelt: links und rechts drehen die Kammer, die Murmel fällt immer nach unten – Stacheln, und der Zähler gibt bis zu 10 Punkte je Kammer, bevor der Sand sie füllt.
@@ -388,8 +378,6 @@
     ropeBridge: 1,
     // Zeitdreher: Halten dreht im Uhrwerk die Zeit zurück, die Aufziehfigur läuft weiter – Pendel, Gatter, Steg und Torrad.
     clockRewind: 1,
-    // Dünnes Eis: links und rechts halten lenkt, Laternen geben Schwung – hinter der Läuferin bricht das Eis.
-    thinIce: 1,
     // Hütehund: der Finger führt den Hund, die Schafe weichen aus – möglichst viele Schafe durch Gatter um Gatter, vorbei an Kante, Bach, Wölfen und Adler; Schluss ist, wenn keines mehr da ist.
     sheepDog: 1,
     // Kreidebahn: die Fingerhöhe zeichnet die Linie vor dem Schlitten – loslassen springt, über Felsen Rampe oder Sprung, über nasse Stellen nur mit Schwung und Schanze.
@@ -398,12 +386,8 @@
     fireworks: 1,
     // Blitzfänger: ein Tipp setzt den Blitzableiter, bevor der Leitblitz einschlägt – früh gesetzt zählt mehr; Täuschäste, Wind, Doppelblitze, Wanderer.
     lightningRod: 1,
-    // Lawinenpieps: das Suchgerät führt im Bogen der Feldlinie zum Verschütteten – unter 3 m die kleinste Zahl suchen, sondieren, graben, gegen die Überlebensuhr.
-    avalancheBeacon: 1,
     // Dominobahn: hinter dem Finger kippt die Kette – zu schnell gezogen stehen die Steine zu weit auseinander, zu langsam holt sie dich ein.
     dominoRun: 1,
-    // Schneemann im Sommer: der Finger führt den Schneemann von Schatten zu Schatten – die Sonne schmilzt ihn, von unten kommt die Mittagshitze.
-    summerSnowman: 1,
     // Auge des Sturms: links und rechts halten kreist die Sturmschwalbe im Auge – durch die Lücken der Wolkenringe, die sich zur Mitte zusammenziehen.
     stormEye: 1,
     // Hackbrett: die leuchtende Saite anschlagen, bevor sie über den Steg rutscht – falsche Saite oder verpasst ist aus; lange Noten halten, Doppelgriffe, ein Medley, das schneller wird.
@@ -442,8 +426,6 @@
     // Ab hier ohne Tier, Stand «Neu» (9): So beginnt jedes neue Spiel, bis der Admin es getestet und eingestuft hat.
     // Klavierzügler: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben.
     pianoHoist: 9,
-    // Trychler: neu im Dezember 2026.
-    bellRinger: 9,
     // Apfelschuss: neu im Dezember 2026.
     appleShot: 9,
     // Musketier: Fechten mit zwei Eingaben (links, rechts) auf einem Plakat aus Papier und Tusche; Reichweite und
@@ -455,8 +437,6 @@
     // Edelsteine holen, keines darf eine Scherbe berühren; mit jeder Stufe fällt das Glas in ein neues Muster
     // (kaleidoskop.js, Dezember 2026).
     kaleidoscope: 9,
-    // Zapping: neu im Dezember 2026.
-    channelZap: 9,
     // Rösselsprung: Rösselschritte auf brechendem Marmor (Dezember 2026)
     knightRun: 9,
     // Jahreszeiten: neu; ein Tipp wechselt Sommer und Winter, lesen und im richtigen Moment wechseln.
@@ -469,33 +449,13 @@
     // Töpferscheibe: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben. Ein Strich zieht die Wand
     // hoch; wer den Umriss verfehlt, bringt den Ton ins Eiern.
     potteryWheel: 9,
-    // Boxbude: Ausweichen und kontern aus den eigenen Augen, sieben Gegner mit eigener Schwäche, gemalt wie ein
-    // Plakat um 1900 (Wischen und Tippen, Pfeile und A/D).
-    boxingBooth: 9,
-    // Champagner: Ein Silbertablett voller Champagnerschalen durch den Ballsaal der Zwanzigerjahre: ausweichen,
-    // servieren, nichts verschütten; echte Glasphysik, 3D in Art déco.
-    champagneTray: 9,
     // Abbruch: Eine Abbruchkugel am Kran: Schwung holen und Häuser einreissen; echtes Pendel, frei geführt,
     // Plakatfarben der Sechziger, vom Sommertag bis in die Nacht.
     wreckingBall: 9,
-    // Fahnenschwinger: Eine Fahne schwingen, werfen und am Griff fangen; ein starrer Stock mit Trägheit und Drall,
-    // die Seide als Gitter in WebGL, das Band steigt mit jedem Wurf.
-    flagThrow: 9,
-    // Hosenlupf: zwei Körper mit echter Physik, am Gurt verhakt – links und rechts halten drückt, beides zugleich
-    // lupft; Punkte je Gang und Wurf (Hosenlupf)
-    swissWrestling: 9,
     // Primadonna: Neu (Dezember 2026), noch nicht eingestuft
     primaDonna: 9,
-    // Geisselchlöpfer: Mit dem Finger eine gerechnete Peitsche schwingen; nur wo die Spitze umschlägt, knallt es und
-    // lösen sich Geister auf. Drei Laternen hüten, Nebel in WebGL.
-    whipCrack: 9,
-    // Burgbelagerung: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben. Ein Griff: drücken lässt den
-    // Arm schwingen, loslassen wirft; wer die Mauer erreicht, bricht sie, danach entscheidet das Tor.
-    castleSiege: 9,
     // Kugellabyrinth: neu; der Besitzer hat es am 22. Dezember 2026 in Auftrag gegeben und beurteilt es dort.
     marbleMaze: 9,
-    // Wanderfalke: Neu (Dezember 2026), noch nicht eingestuft
-    falconDive: 9,
     // Wunderkerzen: Zwei Finger fahren zugleich zwei verschiedene Figuren nach (wie Kopf tätscheln und Bauch
     // kreisen); Genauigkeit gibt Punkte und hält die Flammen am Leben, die gezeichneten Figuren zerplatzen als
     // Feuerwerk über dem See (WebGL).
@@ -553,9 +513,6 @@
     // Loch: Ein Loch im Boden, das mit jedem Bissen wächst, von der Milchkanne bis zum Wolkenkratzer, so
     // lange die Erde bebt; jeder Bissen verlängert das Beben (three.js, eigene Bilder, Modelle und Klänge in loch/).
     sinkhole: 9,
-    // Rundlauf: je Schlag 1 (hoch) bis 4 (flach), mal die Hitze des Ballwechsels, genau getroffen doppelt; je Hinauswurf 10,
-    // an jedem Ort 5 mehr; allein am Tisch 5, 10, 15 … Nur wenige kommen über 3000.
-    tableRun: 9,
     // Laserpunkt: Der Finger führt den roten Punkt, beim Loslassen springt die Katze hin und fegt alles weg, was auf der
     // Linie steht. Jeder Sprung kostet einen Laserpunkt; Schränke kippen, und was fällt, reisst mit: 1 + 2 + 3 … je Sprung.
     laserCat: 9,
@@ -668,7 +625,6 @@
     moonLander: { fassung: "p5", winkel: true },
     gravityRun: { fassung: "t1", winkel: true },
     hillGlide: { fassung: "t1" },
-    balloonRide: { fassung: "t2" },
     skiSlalom: { fassung: "t1", winkel: true },
     frogHop: { fassung: "t1", winkel: true },
     ropeWalk: { fassung: "t4", winkel: true },
@@ -678,15 +634,10 @@
     skyDive: { fassung: "t2" },
     batEcho: { fassung: "t1", winkel: true },
     timeNinja: { fassung: "t1" },
-    freeDive: { fassung: "t1", winkel: true },
     flockFlight: { fassung: "t2" },
-    // Hier ist c kein Winkel, sondern der Abstand zum Schaum (mal 100) – er
-    // soll genauso mitgleiten.
-    waveRide: { fassung: "t2", winkel: true },
     // Fassung t3: Seit Dezember 2026 baut dieselbe Saat einen etwas anderen
     // See (steinhuepfer.js, knickBogen).
     stoneSkip: { fassung: "t3" },
-    iceRun: { fassung: "t1" },
     cliffFlight: { fassung: "t2", winkel: true },
     duckCrossing: { fassung: "t1" },
     // Hier ist a der Weg auf dem Gleis und b die Höhe darüber (beides in
@@ -762,10 +713,6 @@
     // Fassung t2: Seit dem schnelleren, engeren Garten (10. Dezember 2026) gibt dieselbe Saat
     // einen anderen Garten – ältere Läufe passen nicht mehr.
     hedgeRun: { fassung: "t2" },
-    // Der Flipperturm: a und b der Ort der Kugel im Turm (Zehntel; der Turm ist 100 breit, eine Etage 112 hoch),
-    // c welche Flipper oben sind (1 die linken, 2 die rechten) und 4, sobald der Boden die Kugel geholt hat. Der
-    // Turm folgt aus der Saat, Schieber und Boden aus der Spielzeit – flipperturm.js, zuschauenTakt.
-    flipperTower: { fassung: "t1" },
     // Die Drehwelt: a und b der Ort der Murmel in der Kammer (Zehntel einer Zelle, in der Kammer gemessen), c die
     // Vierteldrehungen mal 4 und dazu 1, wenn ein Stachel sie zerschlagen hat, oder 2, wenn der Sand sie
     // verschüttet hat, darüber die geschafften Kammern (mal 1024). Die Kammern folgen aus der Saat, Zähler
@@ -780,10 +727,6 @@
     // wird (1), ob der Finger liegt (2) und ab 4, woran der Lauf endete. Wo die Figur ist, folgt aus der Spielzeit,
     // das Werk aus der Saat und b – zeitdreher.js, zuschauenTakt.
     clockRewind: { fassung: "t2" },
-    // Dünnes Eis: a die Strecke voraus (cm), b quer (cm), c 0 steht, 1 fährt, 2 auf dünnem Eis, mal 4
-    // der Sturz (Platz in STURZ_ART + 1). Die Bruchkante rechnet das Spiel aus Zeit und Vorsprung nach –
-    // duenneseis.js, zuschauenTakt.
-    thinIce: { fassung: "t1" },
     // Der Hütehund: a und b, wohin der Hund will (halbe Einheiten; die Alp ist 100 breit, ein Abschnitt 115
     // hoch), c 1 solange der Finger liegt und 4, sobald das letzte Schaf verloren ist. Gelesen wird alle drei
     // Schritte; die Herde läuft beim Zuschauen aus der Saat Schritt für Schritt neu – huetehund.js, zuschauenTakt.
@@ -812,23 +755,12 @@
     // Zuschauen aus der Saat Schritt für Schritt neu, jeder neue Ableiter an seinem Ort – blitzfaenger.js,
     // zuschauenTakt.
     lightningRod: { fassung: "b1" },
-    // Der Lawinenpieps: a und b, wo der Retter steht (2 cm; x quer zum Hang, y hangab), c 1 solange der
-    // Knopf gehalten wird (graben), 2 sobald die Uhr abgelaufen ist, und ab 4 wie oft der Knopf gedrückt
-    // wurde (mal 4, die letzten sechs Bits – so geht beim Ausdünnen einer langen Aufzeichnung kein Stich
-    // verloren). Gelesen wird jeden Schritt; Gerät, Sonde, Graben und Uhr rechnet der Kern beim Zuschauen
-    // aus der Saat neu – lawinenpieps.js, zuschauenTakt.
-    avalancheBeacon: { fassung: "l1" },
     // Die Dominobahn: a, b, wohin der Stift soll (Zehntel einer Steinlänge; a quer, b längs des Tischs),
     // c 1 solange der Finger liegt und 4, sobald die Kette steht. Gelesen wird alle drei Schritte; die
     // Kette entsteht beim Zuschauen aus der Saat Schritt für Schritt neu – dominobahn.js, zuschauenTakt.
     // Fassung d2: Seit Dezember 2026 hält man eine Richtung, der Stift läuft von selbst, und ein Stein,
     // der nicht hielte, wird nie gelegt (der Stift bleibt stehen) – ältere Läufe gingen anders aus.
     dominoRun: { fassung: "d2", eingabe: "ab" },
-    // Der Schneemann im Sommer: a, b, wohin er will (halbe Einheiten des Wegs, 4 Einheiten sind ein Meter),
-    // c 1 solange ein Finger liegt (oder die Maus im Bild ist, eine Pfeiltaste gedrückt), dazu 4, sobald er
-    // geschmolzen ist. Gelesen wird alle drei Schritte; er geht beim Zuschauen aus der Saat Schritt für
-    // Schritt neu – schneemann.js, zuschauenTakt.
-    summerSnowman: { fassung: "s1" },
     // Das Auge des Sturms: a, wo die Schwalbe auf ihrer Bahn ist (Tausendstelradiant, frei weitergezählt –
     // nie über den ganzen Kreis gesprungen), c 1 solange links gehalten wird, 2 rechts, 4 sobald ein Ring sie
     // erfasst hat, 8 solange sie seitlich an einer Wand anliegt. Die Ringe kommen beim Zuschauen aus der Saat
@@ -911,10 +843,6 @@
     // Klavierzügler: Aus der Saat entsteht dasselbe Haus, und c hält für jeden Schritt, welche Seite
     // gezogen wurde – der Lauf entsteht daraus Schritt für Schritt neu.
     pianoHoist: { fassung: "k2", eingabe: "c" },
-    // Trychler: a, b ist je Schritt, wohin der Finger den Trychler führt (Viertel-Einheiten), c = 1 am
-    // Schluss; die Geister kommen aus der Saat, der Kern rechnet denselben Lauf neu – trychler.js,
-    // zuschauenTakt.
-    bellRinger: { fassung: "t1", eingabe: "abc" },
     // Apfelschuss: a wohin die Armbrust zeigt (Grad), b wie weit gespannt (0 … 15), c der Schuss in diesen
     // 33 ms (Stärke, Richtung, Schritt), 4 am Ende
     appleShot: { fassung: "a1", eingabe: "c" },
@@ -928,8 +856,6 @@
     // dazu 1 nach dem Ende. Gelesen wird jeden Schritt; Spiegelbilder, Steine und Scherben entstehen beim
     // Zuschauen aus der Saat und derselben Hand Schritt für Schritt neu – kaleidoskop.js, zuschauenTakt.
     kaleidoscope: { fassung: "k1", eingabe: "abc" },
-    // gezogen (a, b) und gedrückt (c), der Kern rechnet neu
-    channelZap: { fassung: "z1", eingabe: "abc" },
     // die Tipps (c), daraus springt er Schritt für Schritt neu
     knightRun: { fassung: "r1", eingabe: "c" },
     // Jahreszeiten: c trägt die Tipps (Bits 4, 8, 16) – daraus und aus der Saat läuft sie beim Zuschauen
@@ -946,38 +872,15 @@
     // Töpferscheibe: Aus der Saat entstehen dieselben Bestellungen; a und b halten für jede Probe, wohin
     // die Hand den Rand zog, c, ob sie am Ton war und wie es endete. Fassung t2: ohne die Katze.
     potteryWheel: { fassung: "t2", eingabe: "abc" },
-    // Boxbude: c hält je Probe die Eingaben der drei Schritte (1, 2 Schlag, 3, 4 weichen, 5 ducken, 6 bis
-    // 8 dasselbe aus einem Tipp heraus; je Schritt eine Stelle zur Basis 9, +729 am Ende); aus Saat und
-    // Eingaben entsteht der Kampf neu. a zählt nur mit, b ist der wievielte Gegner.
-    boxingBooth: { fassung: "b1", eingabe: "c" },
-    // Champagner: a wohin die Hand will (mm), b wo der Kellner geht (cm), c 1 = hier war Schluss; aus Saat
-    // und Hand entsteht der Lauf neu.
-    champagneTray: { fassung: "c1", eingabe: "a" },
     // Abbruch: a wohin die Hand die Laufkatze führt (je 6 cm), b das Seil (je 8 cm), c wie weit der
     // Kran ist (Dezimeter); aus Saat und Hand entsteht der Lauf neu.
     wreckingBall: { fassung: "a1", eingabe: "ab" },
-    // Fahnenschwinger: a und b, wo der Finger ist (cm), c, ob er in jedem der drei Schritte aufliegt (1,
-    // 2, 4; 64 am Ende); aus Saat und Finger entsteht der Lauf neu.
-    flagThrow: { fassung: "f1", eingabe: "abc" },
-    // Hosenlupf: Die Aufzeichnung hält je Schritt links und rechts, der Kern rechnet daraus denselben Lauf
-    // (hosenlupf.js, zuschauenTakt).
-    swissWrestling: { fassung: "h1", eingabe: "c" },
     // Primadonna: a die Tonhöhe ihrer Stimme (Zehntel-Halbtöne, 0: sie schweigt), b die Seile des
     // Leuchters, c die Höhe des Fingers (Promille) mal 8, dazu 1, solange sie singt, und 4 am Ende
     primaDonna: { fassung: "p1", eingabe: "c" },
-    // Geisselchlöpfer: a und b, wo die Hand ist (1/60 Einheit), c der Knall in diesen drei Schritten (Ort,
-    // Tempo, Schritt; + 4 am Ende); aus Saat und Knallen entsteht der Lauf neu, die Schnur wird aus der
-    // Hand nachgezeichnet.
-    whipCrack: { fassung: "g1", eingabe: "c" },
-    // Burgbelagerung: Aus der Saat entsteht dasselbe Heer; c hält für je drei Schritte, in welchem
-    // gedrückt und losgelassen wurde, und das Ende.
-    castleSiege: { fassung: "b1", eingabe: "c" },
     // Kugellabyrinth: Aus der Saat entstehen dieselben Bretter, und c hält alle 33 ms die Neigung – die
     // Kugel rollt daraus Schritt für Schritt neu.
     marbleMaze: { fassung: "k1", eingabe: "c" },
-    // Wanderfalke: a wie weit im Tal, b wie hoch, c wohin er lenkt (Viertelmeter mal 16), 1/2/4 je Schritt
-    // gehalten, 8 am Ende
-    falconDive: { fassung: "w1", eingabe: "c" },
     // Wunderkerzen: a und b, wie weit die Kerze vom Licht weg ist (1/32 Einheit), abwechselnd rechts und
     // links; c = 1, wo Schluss war. Aus Saat und Abweichung entsteht der Lauf neu.
     sparklers: { fassung: "w1", eingabe: "ab" },
@@ -1025,17 +928,10 @@
     bridgeBuilder: { fassung: "z1" },
     dartWheel: { fassung: "z1" },
     tileMemory: { fassung: "z1" },
-    // Fassung z3: Seit Dezember 2026 ein Strom, in dem zuerst geht, wer zuerst kam; Gefangene tauchen weg,
-    // und wer einen entwischen lässt, ist raus. Die Züge sind die Fänge – b die lückenlos gefangenen ab dem
-    // ersten, a die danach als Bits, c was (0 Fang, 1 weg, 2 Fisch b entwischt); die Fische schwimmen beim
-    // Zuschauen aus der Saat auf denselben Bahnen (fischteich.js, meldeZug).
-    fishPond: { fassung: "z3" },
     numberLine: { fassung: "z2" },
     eyeMeasure: { fassung: "z3" },
     boilerRoom: { fassung: "z1" },
-    craneHarbor: { fassung: "z2" },
     twinLanes: { fassung: "t1" },
-    juggler: { fassung: "z1" },
     lumberCut: { fassung: "z1" },
     hammerThrow: { fassung: "z1" },
     fireRope: { fassung: "z1" },
@@ -1083,10 +979,6 @@
     // Planetensuppe: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // planetensuppe.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     planetSoup: { fassung: "z1" },
-    // Rundlauf: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
-    // rundlauf.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu. Seit z2 fliegt der Ball für alle gleich
-    // schnell, und wer jemanden hinauswirft, schlägt selbst auf.
-    tableRun: { fassung: "z2" },
     // Kreisel: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // kreisel.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     roundabout: { fassung: "z1" },
@@ -1133,13 +1025,10 @@
     bridgeBuilder: { zug: true },
     dartWheel: { zug: true },
     tileMemory: { zug: true },
-    fishPond: { zug: true },
     boilerRoom: { zug: true },
     numberLine: { zug: true },
     eyeMeasure: { zug: true },
-    craneHarbor: { zug: true },
     twinLanes: { zug: true },
-    juggler: { zug: true },
     lumberCut: { zug: true },
     hammerThrow: { zug: true },
     fireRope: { zug: true },
@@ -1161,7 +1050,6 @@
     recoil: { zug: true },
     wallPose: { zug: true },
     planetSoup: { zug: true },
-    tableRun: { zug: true },
     roundabout: { zug: true },
     snowFight: { zug: true },
     groupPhoto: { zug: true },
@@ -3355,8 +3243,8 @@
   // Wer ist der beste Spieler über alle Spiele hinweg? "Der beste" ist dabei
   // der Durchschnittsrang: Wer in drei Spielen Zweiter
   // ist, steht über dem, der in einem Erster und in zweien Letzter ist. Die
-  // Summe der Punkte wäre sinnlos – 40 Blöcke in Turmbau und 40 Fische im
-  // Fischteich sind nicht dasselbe.
+  // Summe der Punkte wäre sinnlos – 40 Blöcke in Turmbau und 40 Kacheln im
+  // Kacheln-Knobeln sind nicht dasselbe.
   function auswertung(alle, offen) {
     const spieler = new Map();
     offen.forEach((spiel) => {
@@ -6205,6 +6093,7 @@
 
   window.LernappMini = {
     SPIELE,
+    ARCHIV,
     SEIT,
     ZWEI_SPIELER,
     EIGENE_SPIELE,

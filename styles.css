@@ -1090,7 +1090,7 @@ h2 {
 /* Bis an den unteren Rand. Den Abstand dort hält der Innenabstand – den
    brauchen die Spiele, die ihre Knöpfe und Kacheln frei hinstellen. Eine
    Fläche, die bis an den Rand reicht, liegt darüber (inset: 0) oder nimmt
-   ihn sich zurück (Fischteich, Blätter im Strom).
+   ihn sich zurück (Blätter im Strom).
 
    Oben beginnt sie unter der Leiste: --cm-oben sagt, wie weit das ist – mit
    den Gegnern darunter mehr, auf dem Handy quer weniger. Auf dem Handy
@@ -1130,14 +1130,14 @@ h2 {
    rechnete der Browser über das Seitenverhältnis sonst auch die Höhe
    kleiner, und unter der Welt bliebe ein Streifen frei. */
 .tb-platz, .br-platz, .dr-platz, .li-platz, .tf-platz, .dt-platz, .ph-platz, .ml-platz, .sl-platz, .hf-platz,
-.bl-platz, .sk-platz, .fr-platz, .kh-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .fu-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .lp-platz, .db-platz, .smr-platz, .stm-platz, .hbr-platz, .ssf-platz, .flz-platz, .tfl-platz, .lht-platz, .dpg-platz, .spk-platz, .pkl-platz, .glw-platz, .trs-platz, .flg-platz, .ebo-platz, .eip-platz, .zds-platz, .sth-platz, .lta-platz, .klz-platz, .tyl-platz, .aps-platz, .mus-platz, .mot-platz, .kal-platz, .zap-platz, .rsp-platz, .jhz-platz, .fux-platz, .dra-platz, .toe-platz, .box-platz, .cha-platz, .abb-platz, .fah-platz, .hos-platz, .pri-platz, .gei-platz, .bur-platz, .kgl-platz, .wfk-platz, .wun-platz, .ohb-platz, .dnr-platz, .gol-platz, .ris-platz, .swl-platz, .dtr-platz, .slw-platz, .bxs-platz, .tf2-platz,
+.sk-platz, .fr-platz, .st-platz, .hw-platz, .ef-platz, .gl-platz, .zr-platz, .am-platz, .fe-platz, .fk-platz, .zf-platz, .fh-platz, .kn-platz, .es-platz, .gw-platz, .kf-platz, .dl-platz, .sm-platz, .bf-platz, .mr-platz, .sg-platz, .sb-platz, .wa-platz, .pw-platz, .lb-platz, .gt-platz, .kg-platz, .sn-platz, .wk-platz, .dw-platz, .hb-platz, .zd-platz, .hh-platz, .kb-platz, .fw-platz, .bz-platz, .db-platz, .stm-platz, .hbr-platz, .ssf-platz, .flz-platz, .tfl-platz, .lht-platz, .dpg-platz, .spk-platz, .pkl-platz, .glw-platz, .trs-platz, .flg-platz, .ebo-platz, .eip-platz, .zds-platz, .sth-platz, .lta-platz, .klz-platz, .aps-platz, .mus-platz, .mot-platz, .kal-platz, .rsp-platz, .jhz-platz, .fux-platz, .dra-platz, .toe-platz, .abb-platz, .pri-platz, .kgl-platz, .wun-platz, .ohb-platz, .dnr-platz, .gol-platz, .ris-platz, .swl-platz, .dtr-platz, .slw-platz, .bxs-platz, .tf2-platz,
 .rks-platz, .lvf-platz, .liw-platz, .nbl-platz, .rku-platz, .kge-platz, .las-platz, .pls-platz, .loc-platz,
-.rdl-platz, .lsp-platz, .ksl-platz, .sbs-platz, .gfo-platz, .hws-platz, .kfr-platz, .stz-platz {
+.lsp-platz, .ksl-platz, .sbs-platz, .gfo-platz, .hws-platz, .kfr-platz, .stz-platz {
   position: absolute;
   inset: 0;
 }
 .tb-feld, .br-feld, .dr-feld, .li-feld, .tf-feld, .dt-feld, .ph-feld, .ml-feld, .sl-feld, .hf-feld,
-.bl-feld, .sk-feld, .fr-feld, .kh-feld, .st-feld, .hw-feld, .ef-feld {
+.sk-feld, .fr-feld, .st-feld, .hw-feld, .ef-feld {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -1151,10 +1151,10 @@ h2 {
 /* Heisser Draht, Zwei Spuren und Ball hochhalten rechnen ihre Welt aus jeder
    Form: Ihre Fläche ist die ganze Spielfläche, ohne Seitenverhältnis. */
 .hd-feld, .zs-feld, .bh-feld,
-.jg-feld, .ts-feld, .fs-feld, .hl-feld, .fm-feld, .nj-feld, .fd-feld, .sw-feld, .wl-feld, .kw-feld, .sh-feld, .ek-feld, .ff-feld,
-.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .fu-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .di-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .lp-feld, .db-feld, .smr-feld, .stm-feld, .hbr-feld, .ssf-feld, .flz-feld, .tfl-feld, .lht-feld, .dpg-feld, .spk-feld, .pkl-feld, .glw-feld, .trs-feld, .flg-feld, .ebo-feld, .eip-feld, .zds-feld, .sth-feld, .lta-feld, .klz-feld, .tyl-feld, .aps-feld, .mus-feld, .mot-feld, .kal-feld, .zap-feld, .rsp-feld, .jhz-feld, .fux-feld, .dra-feld, .toe-feld, .box-feld, .cha-feld, .abb-feld, .fah-feld, .hos-feld, .pri-feld, .gei-feld, .bur-feld, .kgl-feld, .wfk-feld, .wun-feld, .ohb-feld, .dnr-feld, .gol-feld, .ris-feld, .swl-feld, .dtr-feld, .slw-feld, .bxs-feld, .tf2-feld,
+.ts-feld, .fs-feld, .hl-feld, .fm-feld, .nj-feld, .sw-feld, .kw-feld, .sh-feld, .ff-feld,
+.gl-feld, .zr-feld, .am-feld, .fe-feld, .fk-feld, .zf-feld, .fh-feld, .kn-feld, .es-feld, .gw-feld, .kf-feld, .dl-feld, .sm-feld, .bf-feld, .mr-feld, .sg-feld, .sb-feld, .wa-feld, .pw-feld, .lb-feld, .gt-feld, .kg-feld, .sn-feld, .hk-feld, .wk-feld, .dw-feld, .hb-feld, .zd-feld, .hh-feld, .kb-feld, .fw-feld, .bz-feld, .db-feld, .stm-feld, .hbr-feld, .ssf-feld, .flz-feld, .tfl-feld, .lht-feld, .dpg-feld, .spk-feld, .pkl-feld, .glw-feld, .trs-feld, .flg-feld, .ebo-feld, .eip-feld, .zds-feld, .sth-feld, .lta-feld, .klz-feld, .aps-feld, .mus-feld, .mot-feld, .kal-feld, .rsp-feld, .jhz-feld, .fux-feld, .dra-feld, .toe-feld, .abb-feld, .pri-feld, .kgl-feld, .wun-feld, .ohb-feld, .dnr-feld, .gol-feld, .ris-feld, .swl-feld, .dtr-feld, .slw-feld, .bxs-feld, .tf2-feld,
 .rks-feld, .lvf-feld, .liw-feld, .nbl-feld, .rku-feld, .kge-feld, .las-feld, .pls-feld, .loc-feld,
-.rdl-feld, .lsp-feld, .ksl-feld, .sbs-feld, .gfo-feld, .hws-feld, .kfr-feld, .stz-feld {
+.lsp-feld, .ksl-feld, .sbs-feld, .gfo-feld, .hws-feld, .kfr-feld, .stz-feld {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -1166,12 +1166,12 @@ h2 {
    eigene Zeile darüber kostete die Leinwand eine Zeile Höhe – für einen
    Satz, der nach dem ersten Tipp niemandem mehr etwas sagt. */
 .tb-prompt, .br-prompt, .dr-prompt, .li-prompt, .tf-prompt, .dt-prompt, .ph-prompt, .ml-prompt, .sl-prompt, .hf-prompt,
-.bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
+.sk-prompt, .fr-prompt, .st-prompt,
 .hd-prompt, .zs-prompt, .bh-prompt,
-.jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt, .dtr-prompt, .slw-prompt, .bxs-prompt, .tf2-prompt,
+.ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .sw-prompt, .kw-prompt, .sh-prompt, .ff-prompt,
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .sn-prompt, .hk-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .hh-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .db-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .abb-prompt, .pri-prompt, .kgl-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt, .dtr-prompt, .slw-prompt, .bxs-prompt, .tf2-prompt,
 .rks-prompt, .lvf-prompt, .liw-prompt, .nbl-prompt, .rku-prompt, .kge-prompt, .las-prompt, .pls-prompt, .loc-prompt,
-.rdl-prompt, .lsp-prompt, .ksl-prompt, .sbs-prompt, .gfo-prompt, .hws-prompt, .kfr-prompt, .stz-prompt {
+.lsp-prompt, .ksl-prompt, .sbs-prompt, .gfo-prompt, .hws-prompt, .kfr-prompt, .stz-prompt {
   position: absolute;
   top: 12px;
   left: 50%;
@@ -1195,43 +1195,14 @@ h2 {
 }
 
 
-/* --- Die Spiele aus Tier 1 (Windschichten, Slalom, Froschsprung, Kranhafen,
-   Seiltänzer, Heisser Draht, Zwei Spuren, Ball hochhalten) -----------------
+/* --- Die Spiele aus Tier 1 (Slalom, Froschsprung, Seiltänzer, Heisser Draht,
+   Zwei Spuren, Ball hochhalten) --------------------------------------------
    Alle zeichnen auf eine Leinwand, die die ganze Bühne füllt – jedes rechnet
    seine Welt selbst so, dass sie hochkant wie quer passt. Gleich gebaut:
    die Bühne (Farbe des Bereichs, kein Rollen, kein Markieren), die Fläche,
    die Leinwand, der Hinweis vor dem ersten Zug (-tipp: ein Ring, der sich
    füllt) und das Rekord-Abzeichen auf der Tafel. */
 
-.bl-stage {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.bl-stage:not([data-phase="intro"]) .bl-prompt { opacity: 0; }
-.bl-feld { width: 100%; background: #f6b88a; }
-.bl-canvas { display: block; width: 100%; height: 100%; }
-.bl-tipp {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: clamp(44px, 13%, 68px);
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
-}
-.bl-stage[data-phase="intro"] .bl-tipp { opacity: 0.95; }
-.bl-tipp svg { width: 100%; height: auto; display: block; }
-.bl-tipp-fuell {
-  stroke-dasharray: 139;
-  stroke-dashoffset: 139;
-  transform: rotate(-90deg);
-  transform-origin: 32px 32px;
-  animation: li-fuell 1.6s ease-in-out infinite;
-}
 .sk-stage {
   touch-action: none;
   -webkit-user-select: none;
@@ -1303,35 +1274,6 @@ h2 {
 .fr-stage[data-phase="intro"] .fr-tipp { opacity: 0.95; }
 .fr-tipp svg { width: 100%; height: auto; display: block; }
 .fr-tipp-fuell {
-  stroke-dasharray: 139;
-  stroke-dashoffset: 139;
-  transform: rotate(-90deg);
-  transform-origin: 32px 32px;
-  animation: li-fuell 1.6s ease-in-out infinite;
-}
-.kh-stage {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.kh-stage:not([data-phase="intro"]) .kh-prompt { opacity: 0; }
-.kh-feld { width: 100%; background: #24304f; }
-.kh-canvas { display: block; width: 100%; height: 100%; }
-.kh-tipp {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: clamp(44px, 13%, 68px);
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  transition: opacity 0.25s ease;
-  pointer-events: none;
-  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.45));
-}
-.kh-stage[data-phase="intro"] .kh-tipp { opacity: 0.95; }
-.kh-tipp svg { width: 100%; height: auto; display: block; }
-.kh-tipp-fuell {
   stroke-dasharray: 139;
   stroke-dashoffset: 139;
   transform: rotate(-90deg);
@@ -1477,20 +1419,6 @@ h2 {
   transform-origin: 32px 32px;
   animation: li-fuell 1.6s ease-in-out infinite;
 }
-/* === Jongleur (jongleur.js) – Anfang ======================================== */
-.jg-stage {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.jg-stage:not([data-phase="intro"]) .jg-prompt { opacity: 0; }
-.jg-feld { width: 100%; background: #101018; }
-.jg-canvas { display: block; width: 100%; height: 100%; }
-/* === Jongleur – Ende ========================================================== */
-
-
-
 /* === Turmspringen (turmspringen.js) – Anfang ====================================== */
 .ts-stage {
   touch-action: none;
@@ -1502,18 +1430,6 @@ h2 {
 .ts-feld { width: 100%; background: #101018; }
 .ts-canvas { display: block; width: 100%; height: 100%; }
 /* === Turmspringen – Ende ========================================================= */
-
-/* === Freitaucher (freitaucher.js) – Anfang ======================================= */
-.fd-stage {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.fd-stage:not([data-phase="intro"]) .fd-prompt { opacity: 0; }
-.fd-feld { width: 100%; background: #04121c; }
-.fd-canvas { display: block; width: 100%; height: 100%; }
-/* === Freitaucher – Ende ========================================================== */
 
 /* === Schwarm (schwarm.js) – Anfang ============================================== */
 .sw-stage {
@@ -1548,40 +1464,6 @@ h2 {
   text-align: center;
 }
 /* === Schwarm – Ende ============================================================== */
-
-/* === Die Welle (welle.js) – Anfang ============================================== */
-.wl-stage {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.wl-stage:not([data-phase="intro"]) .wl-prompt { opacity: 0; }
-.wl-feld { width: 100%; background: #0b1a22; }
-/* Zwei Leinwände übereinander: die Welt (WebGL), darüber Zahlen und Namen. */
-.wl-canvas, .wl-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.wl-hud { pointer-events: none; }
-/* Ein dunkler Rand ums Bild, wie durch die Linse einer Helmkamera. */
-.wl-feld::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 48%, rgba(0, 0, 0, 0) 55%, rgba(3, 12, 18, 0.4) 100%);
-}
-.wl-ohne {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 24px;
-  color: var(--ar-text);
-  font-weight: 800;
-  text-align: center;
-}
-/* === Die Welle – Ende ============================================================ */
 
 /* === Kletterwand (kletterwand.js) – Anfang ====================================== */
 .kw-stage {
@@ -2421,40 +2303,6 @@ h2 {
 }
 /* === Steinhüpfer – Ende ========================================================== */
 
-/* === Eiskanal (eiskanal.js) – Anfang ============================================ */
-.ek-stage {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-.ek-stage:not([data-phase="intro"]) .ek-prompt { opacity: 0; }
-.ek-feld { width: 100%; background: #060a14; }
-/* Zwei Leinwände übereinander: die Welt (WebGL), darüber Zahlen und Namen. */
-.ek-canvas, .ek-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.ek-hud { pointer-events: none; }
-/* Ein dunkler Rand ums Bild, wie durch das Visier des Helms. */
-.ek-feld::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 44%, rgba(0, 0, 0, 0) 55%, rgba(2, 4, 10, 0.5) 100%);
-}
-.ek-ohne {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 24px;
-  color: var(--ar-text);
-  font-weight: 800;
-  text-align: center;
-}
-/* === Eiskanal – Ende ============================================================= */
-
 /* === Felsflug (felsflug.js) – Anfang ============================================ */
 .ff-stage {
   touch-action: none;
@@ -2524,79 +2372,6 @@ h2 {
   text-align: center;
 }
 /* === Heckenläufer – Ende ========================================================= */
-
-/* === Flipperturm (flipperturm.js) – Anfang ====================================== */
-.fu-stage {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.fu-stage:not([data-phase="intro"]) .fu-prompt { opacity: 0; }
-.fu-prompt { transition: opacity 0.4s ease; }
-.fu-feld { width: 100%; background: #0a0605; }
-.fu-canvas { display: block; width: 100%; height: 100%; }
-/* Ein dunkler Rand ums Bild: Das Licht bleibt im Turm. */
-.fu-feld::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 46%, rgba(0, 0, 0, 0) 62%, rgba(8, 4, 2, 0.42) 100%);
-}
-/* Die zwei Knöpfe: unten links die linken Flipper, unten rechts die rechten.
-   Gedrückt wird die ganze Hälfte des Bildes; die Knöpfe zeigen nur, wo, und
-   leuchten, solange ein Finger darauf liegt. Vor dem ersten Tipp pulsieren
-   sie. */
-.fu-tipp {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(14px + var(--safe-bottom, 0px));
-  z-index: 1;
-  display: flex;
-  justify-content: space-between;
-  padding: 0 clamp(12px, 4%, 30px);
-  pointer-events: none;
-}
-.fu-knopf {
-  display: grid;
-  place-items: center;
-  width: clamp(50px, 13vmin, 72px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  color: #ffd98a;
-  background: rgba(20, 10, 4, 0.45);
-  border: 1.5px solid currentColor;
-  opacity: 0.28;
-  transition: opacity 0.14s ease, transform 0.1s ease, box-shadow 0.14s ease;
-}
-.fu-knopf svg { width: 60%; height: 60%; display: block; }
-.fu-knopf.ist-an {
-  opacity: 0.95;
-  transform: scale(0.92);
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.1), 0 0 22px currentColor;
-}
-.fu-stage[data-phase="intro"] .fu-knopf {
-  opacity: 0.95;
-  background: rgba(20, 10, 4, 0.6);
-  animation: fu-puls 1.4s ease-in-out infinite;
-}
-/* Im Wechsel: erst der linke, dann der rechte. */
-.fu-stage[data-phase="intro"] .fu-knopf-links { animation-delay: 0s; }
-.fu-stage[data-phase="intro"] .fu-knopf-rechts { animation-delay: 0.7s; }
-/* Beim Anschauen eines Laufs flippert niemand. */
-.fu-stage[data-zuschauen] .fu-tipp,
-.fu-stage[data-live="zuschauen"] .fu-tipp { display: none; }
-@keyframes fu-puls {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 217, 138, 0.35); }
-  50% { transform: scale(1.07); box-shadow: 0 0 0 10px rgba(255, 217, 138, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .fu-stage[data-phase="intro"] .fu-knopf { animation: none; }
-}
-/* === Flipperturm – Ende ========================================================= */
 
 /* === Brio-Bahn (brio-bahn.js) – Anfang ========================================== */
 .wk-stage {
@@ -2869,44 +2644,6 @@ h2 {
 }
 /* === Zeitdreher – Ende ========================================================== */
 
-/* === Dünnes Eis (duenneseis.js) – Anfang ======================================= */
-.di-stage {
-  --cm-accent: #5FC8E8;
-  --cm-accent-dark: #2a87a6;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.di-stage:not([data-phase="intro"]) .di-prompt { opacity: 0; }
-.di-prompt { transition: opacity 0.4s ease; }
-.di-feld { width: 100%; background: #060b1c; }
-/* Zwei Leinwände übereinander: der See (WebGL), darüber Namen, Hinweise und die Kante. */
-.di-canvas, .di-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.di-hud { pointer-events: none; }
-/* Ein dunkler Rand ums Bild: Nacht. */
-.di-feld::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: radial-gradient(ellipse at 50% 44%, rgba(0, 0, 0, 0) 56%, rgba(2, 4, 16, 0.45) 100%);
-}
-.di-ohne {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  margin: 0;
-  padding: 24px;
-  color: var(--ar-text);
-  font-weight: 800;
-  text-align: center;
-}
-/* === Dünnes Eis – Ende =========================================================== */
-
 /* === Hütehund (huetehund.js) – Anfang =========================================== */
 .hh-stage {
   --cm-accent: #E8A33D;
@@ -2983,137 +2720,6 @@ h2 {
 .bz-canvas { display: block; width: 100%; height: 100%; }
 /* === Blitzfänger – Ende ========================================================= */
 
-/* === Lawinenpieps (lawinenpieps.js) – Anfang ===================================== */
-.lp-stage {
-  --cm-accent: #FF8A1E;
-  --cm-accent-dark: #b85a08;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.lp-stage:not([data-phase="intro"]) .lp-prompt { opacity: 0; }
-.lp-prompt { transition: opacity 0.4s ease; }
-/* Oben steht das Suchgerät: Der Satz vor dem ersten Zug steht darum unten
-   links, neben dem Knopf. */
-.lp-stage .lp-prompt {
-  top: auto;
-  bottom: calc(var(--safe-bottom, 0px) + 20px);
-  left: clamp(12px, 4%, 28px);
-  transform: none;
-  max-width: calc(100% - clamp(80px, 22vmin, 108px) - 2 * clamp(12px, 4%, 28px) - 12px);
-  text-align: left;
-}
-.lp-feld { width: 100%; background: #eef3f9; }
-.lp-canvas { display: block; width: 100%; height: 100%; }
-/* Das Winterlicht: tief von links oben, warm; unten ein kühler Rand. Als
-   Ebene über der Leinwand – ein Verlauf über das ganze Bild in jedem Bild
-   wäre auf dem iPhone zu teuer. */
-.lp-feld::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 90% 60% at 4% 0%, rgba(255, 214, 150, 0.3), rgba(255, 214, 150, 0) 70%),
-    radial-gradient(ellipse at 50% 42%, rgba(0, 0, 0, 0) 62%, rgba(40, 62, 112, 0.22) 100%);
-}
-/* Der Schneestaub zwischen zwei Lawinen: weiss über allem, das Spiel blendet. */
-.lp-weiss {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: #f4f8fc;
-  opacity: 0;
-}
-/* Zu Beginn jeder Lawine: welche, wie viele, wie lange – und was neu ist. */
-.lp-banner {
-  position: absolute;
-  left: 50%;
-  top: var(--lp-oben, 120px);
-  z-index: 2;
-  display: grid;
-  justify-items: center;
-  gap: 2px;
-  width: max-content;
-  max-width: calc(100% - 32px);
-  padding: 10px 20px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 18px;
-  background: rgba(24, 40, 72, 0.72);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-  color: #fff;
-  text-align: center;
-  box-shadow: 0 8px 24px rgba(24, 40, 72, 0.3);
-  pointer-events: none;
-  opacity: 0;
-  transform: translate(-50%, -10px);
-  transition: opacity 0.35s ease, transform 0.35s ease;
-}
-.lp-banner.ist-da { opacity: 1; transform: translate(-50%, 0); }
-.lp-banner-titel { font-size: 1.25rem; font-weight: 900; letter-spacing: 0.01em; }
-.lp-banner-wer { font-size: 0.9rem; font-weight: 700; opacity: 0.85; }
-.lp-banner-neu { display: none; max-width: 30em; margin-top: 4px; font-size: 0.92rem; font-weight: 700; color: #ffd08a; }
-.lp-banner.ist-neu .lp-banner-neu { display: block; }
-/* Der Knopf unten rechts: drücken sondiert, halten gräbt. Der Ring zeigt,
-   wie weit gegraben ist. */
-.lp-knopf {
-  position: absolute;
-  right: calc(var(--safe-right, 0px) + clamp(12px, 4%, 28px));
-  bottom: calc(var(--safe-bottom, 0px) + 16px);
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: clamp(80px, 22vmin, 108px);
-  aspect-ratio: 1;
-  padding: 0;
-  border: 2px solid rgba(255, 255, 255, 0.75);
-  border-radius: 50%;
-  background: rgba(24, 40, 72, 0.62);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-  box-shadow: 0 6px 18px rgba(24, 40, 72, 0.3);
-  transition: transform 0.1s ease, background 0.12s ease, border-color 0.12s ease;
-}
-.lp-knopf > * { grid-area: 1 / 1; }
-.lp-knopf-ring { width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
-.lp-knopf-ring circle {
-  fill: none;
-  stroke: #ff8a1e;
-  stroke-width: 7;
-  stroke-linecap: round;
-  stroke-dasharray: 289;
-  stroke-dashoffset: calc(289 * (1 - var(--lp-k, 0)));
-}
-.lp-knopf-bild { width: 40%; height: 40%; margin-top: -14%; pointer-events: none; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
-.lp-knopf .lp-schaufel { display: none; }
-.lp-knopf.ist-graben .lp-schaufel { display: inline; }
-.lp-knopf.ist-graben .lp-sonde { display: none; }
-.lp-knopf-text { align-self: end; margin-bottom: 18%; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.02em; pointer-events: none; }
-.lp-knopf.ist-fein { border-color: #ffc27a; }
-.lp-knopf.ist-graben { border-color: #ffb066; background: rgba(150, 70, 10, 0.7); }
-.lp-knopf.ist-an { transform: scale(0.92); background: rgba(24, 40, 72, 0.86); }
-.lp-knopf.ist-graben.ist-an { background: rgba(180, 86, 12, 0.85); }
-.lp-stage[data-phase="intro"] .lp-knopf { animation: lp-puls 1.4s ease-in-out infinite; }
-/* Beim Anschauen eines Laufs drückt niemand – man sieht nur, wann er drückte. */
-.lp-stage[data-zuschauen] .lp-knopf { pointer-events: none; opacity: 0.7; }
-@keyframes lp-puls {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.4); }
-  50% { box-shadow: 0 0 0 12px rgba(255, 255, 255, 0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lp-stage[data-phase="intro"] .lp-knopf { animation: none; }
-  .lp-banner { transition: none; }
-}
-/* === Lawinenpieps – Ende ========================================================= */
-
 /* === Dominobahn (dominobahn.js) – Anfang ========================================= */
 .db-stage {
   --cm-accent: #E8B26A;
@@ -3129,36 +2735,6 @@ h2 {
 .db-feld { width: 100%; background: #24160f; }
 .db-canvas { display: block; width: 100%; height: 100%; }
 /* === Dominobahn – Ende =========================================================== */
-
-/* === Schneemann im Sommer (schneemann.js) – Anfang =============================== */
-.smr-stage {
-  --cm-accent: #5DB7E6;
-  --cm-accent-dark: #2f7fae;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.smr-stage:not([data-phase="intro"]) .smr-prompt { opacity: 0; }
-.smr-prompt { transition: opacity 0.4s ease; }
-.smr-feld { width: 100%; background: #b9ab95; }
-.smr-canvas { display: block; width: 100%; height: 100%; }
-/* Die Sonne oben rechts: ein warmer Schein über dem Platz, gegen Mittag
-   heller (schneemann.js setzt --smr-sonne). Als Ebene über der Leinwand –
-   ein Verlauf über das ganze Bild in jedem Bild wäre auf dem iPhone zu
-   teuer. */
-.smr-feld::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: var(--smr-sonne, 0.55);
-  background:
-    radial-gradient(ellipse 70% 45% at 100% 0%, rgba(255, 250, 222, 0.55), rgba(255, 236, 180, 0.18) 45%, rgba(255, 230, 170, 0) 75%),
-    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(60, 40, 10, 0.16) 100%);
-}
-/* === Schneemann im Sommer – Ende ================================================= */
 
 /* === Hackbrett (hackbrett.js) – Anfang ========================================== */
 .hbr-stage {
@@ -3580,26 +3156,6 @@ h2 {
 
 
 
-/* === Trychler (trychler.js) – Anfang =========================================== */
-.tyl-stage {
-  --cm-accent: #FFB02E;
-  --cm-accent-dark: #a8521a;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.tyl-stage:not([data-phase="intro"]) .tyl-prompt { opacity: 0; }
-.tyl-prompt { transition: opacity 0.4s ease; text-wrap: balance; }
-.tyl-feld { width: 100%; background: #17103f; }
-/* Zwei Leinwände übereinander: der Holzschnitt (WebGL), darüber die Figuren. */
-.tyl-schnitt, .tyl-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.tyl-canvas { pointer-events: none; }
-/* === Trychler – Ende =========================================================== */
-
-
-
 /* === Apfelschuss (apfelschuss.js) – Anfang ====================================== */
 .aps-stage {
   --cm-accent: #E2261C;
@@ -3693,28 +3249,6 @@ h2 {
   .kal-stage[data-phase="play"] .kal-canvas { cursor: none; }
 }
 /* === Kaleidoskop – Ende ========================================================== */
-
-
-
-/* === Zapping (zapping.js) – Anfang =============================================== */
-.zap-stage {
-  --cm-accent: #FF9A3C;
-  --cm-accent-dark: #a34a12;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.zap-stage:not([data-phase="intro"]) .zap-prompt { opacity: 0; }
-.zap-prompt { transition: opacity 0.4s ease; }
-.zap-feld { width: 100%; background: #2a120c; }
-/* Die Ebenen der Stube: jede eine eigene Leinwand, vom Spiel hingestellt. */
-.zap-ebene { position: absolute; display: block; pointer-events: none; }
-.zap-blende { opacity: 0; transition: opacity 1.4s ease; }
-.zap-nacht { position: absolute; inset: 0; background: #0a0a2c; opacity: 0; transition: opacity 1.4s ease; pointer-events: none; }
-.zap-canvas { background: #050409; }
-/* === Zapping – Ende ============================================================== */
 
 
 
@@ -3955,45 +3489,6 @@ h2 {
 
 
 
-/* === Boxbude (boxbude.js) – Anfang ================================================ */
-.box-stage {
-  --cm-accent: #D63D24;
-  --cm-accent-dark: #7c1f12;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.box-stage:not([data-phase="intro"]) .box-prompt { opacity: 0; }
-.box-prompt { transition: opacity 0.3s ease; }
-.box-feld { width: 100%; background: #e9c98d; }
-.box-canvas { display: block; width: 100%; height: 100%; }
-.box-hud { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-/* === Boxbude – Ende =============================================================== */
-
-
-
-/* === Champagner (champagner.js) – Anfang ======================================== */
-.cha-stage {
-  --cm-accent: #D9A441;
-  --cm-accent-dark: #6b4712;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.cha-stage:not([data-phase="intro"]) .cha-prompt { opacity: 0; }
-.cha-prompt { transition: opacity 0.4s ease; }
-.cha-feld { width: 100%; background: #2a170d; }
-.cha-canvas,
-.cha-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.cha-hud { pointer-events: none; }
-/* === Champagner – Ende ========================================================== */
-
-
-
 /* === Abbruch (abbruch.js) – Anfang ========================================== */
 .abb-stage {
   --cm-accent: #E5472F;
@@ -4034,53 +3529,6 @@ h2 {
 
 
 
-/* === Fahnenschwinger (fahnenschwinger.js) – Anfang ================================ */
-.fah-stage {
-  --cm-accent: #E3001B;
-  --cm-accent-dark: #8f0a18;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.fah-stage:not([data-phase="intro"]) .fah-prompt { opacity: 0; }
-.fah-prompt { transition: opacity 0.3s ease; }
-.fah-feld { width: 100%; background: #f6efe3; }
-.fah-canvas { display: block; width: 100%; height: 100%; }
-.fah-canvas[hidden] { display: none; }
-/* === Fahnenschwinger – Ende ======================================================= */
-
-
-
-/* === Hosenlupf (hosenlupf.js) – Anfang ============================================= */
-.hos-stage {
-  --cm-accent: #D8483A;
-  --cm-accent-dark: #7c2418;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.hos-stage:not([data-phase="intro"]) .hos-prompt { opacity: 0; }
-.hos-prompt { transition: opacity 0.35s ease; }
-.hos-feld { width: 100%; background: #e8bd6c; }
-.hos-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-/* Für Neue: Hier hält man. Verschwindet, sobald eine Seite einmal gehalten war. */
-.hos-haende { position: absolute; left: 0; right: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; justify-content: space-around; pointer-events: none; }
-.hos-hand { min-width: 84px; padding: 10px 14px; border-radius: 16px; border: 2px solid rgba(255, 243, 207, 0.85); background: rgba(45, 36, 80, 0.62); color: #fff3cf; font-weight: 800; font-size: 17px; text-align: center; animation: hosHand 1.5s ease-in-out infinite; transition: opacity 0.45s ease; }
-.hos-hand-rechts { animation-delay: 0.75s; }
-.hos-hand-links::before { content: "◀ "; }
-.hos-hand-rechts::after { content: " ▶"; }
-.hos-hand-taste::before, .hos-hand-taste::after { content: none; }
-.hos-hand-fertig { opacity: 0; }
-@keyframes hosHand { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-@media (prefers-reduced-motion: reduce) { .hos-hand { animation: none; } }
-/* === Hosenlupf – Ende ============================================================== */
-
-
-
 /* === Primadonna (primadonna.js) – Anfang ========================================== */
 .pri-stage {
   --cm-accent: #F2A3BC;
@@ -4097,63 +3545,6 @@ h2 {
 .pri-canvas { display: block; width: 100%; height: 100%; }
 .pri-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
 /* === Primadonna – Ende ============================================================ */
-
-
-
-/* === Geisselchlöpfer (geisselchloepfer.js) – Anfang ============================== */
-.gei-stage {
-  --cm-accent: #E9A53A;
-  --cm-accent-dark: #1d2c62;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.gei-stage:not([data-phase="intro"]) .gei-prompt { opacity: 0; }
-.gei-prompt { transition: opacity 0.3s ease; }
-.gei-prompt.gei-unten { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
-.gei-feld { width: 100%; background: #16204a; }
-.gei-canvas, .gei-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.gei-hud { pointer-events: none; }
-@media (hover: hover) and (pointer: fine) {
-  .gei-stage[data-phase="play"] .gei-feld { cursor: none; }
-}
-/* === Geisselchlöpfer – Ende ======================================================= */
-
-
-
-.bur-stage {
-  --cm-accent: #C9351F;
-  --cm-accent-dark: #22449a;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.bur-feld { width: 100%; overflow: hidden; background: #e6d6b2; }
-.bur-canvas { display: block; width: 100%; height: 100%; }
-/* Die Gegner auf ihren Wolken. */
-.bur-schild { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-/* Der Satz vor dem Start: ein Pergamentstreifen, mit Tinte umfahren. */
-.bur-stage .bur-prompt {
-  max-width: min(92%, 44rem);
-  padding: 0.55em 0.95em;
-  background: #f8eed6;
-  color: #2b1a10;
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 700;
-  text-shadow: none;
-  border: 0;
-  border-radius: 3px;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  box-shadow: 0 0 0 2px #2b1a10, 0 0 0 5px #c9351f, 0 6px 18px rgba(30, 14, 6, 0.4);
-  transition: opacity 0.2s ease;
-}
-.bur-stage .bur-prompt.bur-unten { top: auto; bottom: calc(14px + var(--safe-bottom, 0px)); }
-.bur-stage:not([data-phase="intro"]) .bur-prompt { opacity: 0; }
 
 
 
@@ -4179,31 +3570,6 @@ h2 {
 .kgl-waage::before { content: ""; position: absolute; left: calc(-1 * var(--weite, 70px)); top: calc(-1 * var(--weite, 70px)); width: calc(2 * var(--weite, 70px)); height: calc(2 * var(--weite, 70px)); box-sizing: border-box; border: 2px solid rgba(255, 214, 140, 0.34); border-radius: 50%; }
 .kgl-punkt { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; box-sizing: border-box; border: 2px solid rgba(255, 232, 186, 0.75); background: rgba(255, 206, 120, 0.2); }
 /* === Kugellabyrinth – Ende ====================================================== */
-
-
-
-/* === Wanderfalke (wanderfalke.js) – Anfang ====================================== */
-.wfk-stage {
-  --cm-accent: #3E74C9;
-  --cm-accent-dark: #1d3b78;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-.wfk-stage:not([data-phase="intro"]) .wfk-prompt { opacity: 0; }
-.wfk-prompt { transition: opacity 0.4s ease; text-wrap: balance; }
-.wfk-feld { width: 100%; background: #8fb4dc; }
-.wfk-canvas,
-.wfk-hud { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.wfk-hud { pointer-events: none; }
-/* Für Neue: ein Wort am Ort, wenn etwas zum ersten Mal kommt. */
-.wfk-hinweis { position: absolute; left: 50%; top: 24%; max-width: calc(100% - 32px); padding: 9px 18px; border-radius: 999px; background: rgba(22, 40, 84, 0.72); color: #ffffff; font-weight: 800; font-size: clamp(16px, 4.6vw, 21px); line-height: 1.2; text-align: center; text-wrap: balance; pointer-events: none; opacity: 0; transform: translate(-50%, 6px); transition: opacity 0.16s ease, transform 0.16s ease; }
-.wfk-hinweis-an { opacity: 1; transform: translate(-50%, 0); }
-.wfk-hinweis-not { background: rgba(196, 24, 44, 0.9); }
-@media (max-height: 480px) { .wfk-hinweis { top: 18%; font-size: 16px; } }
-/* === Wanderfalke – Ende ========================================================= */
 
 
 
@@ -5024,34 +4390,6 @@ h2 {
 @keyframes loc-da { 0%, 100% { opacity: 0; } 14%, 70% { opacity: 1; } }
 /* === Loch – Ende ================================================================ */
 
-/* === Rundlauf (rundlauf.js) – Anfang === */
-.rdl-stage {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  overscroll-behavior: none;
-}
-/* Das Bild reicht auch am Computer bis ganz hinauf, die Leiste schwebt darüber. */
-.rdl-stage .cm-play { top: 0; padding: 0; }
-.rdl-stage .cm-title { text-shadow: 0 1px 8px rgba(0, 0, 0, 0.7); }
-.rdl-stage .cm-count {
-  padding: 4px 12px 4px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 999px;
-  background: var(--ar-glas);
-  -webkit-backdrop-filter: blur(10px) saturate(1.3);
-  backdrop-filter: blur(10px) saturate(1.3);
-  text-shadow: none;
-}
-/* Der Satz steht unten: Oben schlagen die anderen auf. */
-.rdl-stage .rdl-prompt { top: auto; bottom: calc(10px + var(--safe-bottom, 0px)); }
-.rdl-stage:not([data-phase="intro"]) .rdl-prompt { opacity: 0; }
-.rdl-prompt { max-width: min(46ch, calc(100% - 24px)); transition: opacity 0.35s ease; text-wrap: balance; }
-.rdl-feld { width: 100%; background: #1f3a36; }
-.rdl-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-/* === Rundlauf – Ende === */
-
 /* === Laserpunkt (laserpunkt.js) – Anfang === */
 .lsp-stage {
   touch-action: none;
@@ -5471,7 +4809,7 @@ h2 {
 
 
 @media (prefers-reduced-motion: reduce) {
-  .bl-tipp-fuell, .fr-tipp-fuell, .kh-tipp-fuell,
+  .fr-tipp-fuell,
   .hd-tipp-fuell, .zs-tipp-fuell, .bh-tipp-fuell { animation: none; stroke-dashoffset: 40; }
   .sk-stage[data-phase="intro"] .sk-knopf { animation: none; }
   .st-stage[data-phase="intro"] .st-knopf { animation: none; }
@@ -5773,198 +5111,6 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
   .kk-kachel, .kk-kachel.is-treffer, .kk-kachel.is-daneben { animation: none; transition: none; }
-}
-
-/* ===========================================================================
-   Fischteich
-   ---------------------------------------------------------------------------
-   Dieselbe Bühne, nur mit einem Teich darauf. Die Fische stehen in Pixeln auf
-   dem Teich – wo genau, rechnet fischteich.js Bild für Bild aus der Uhr der
-   Runde; hier steht nur, wie ein Fisch aussieht, wie er mit dem Schwanz
-   schlägt und was beim Antippen passiert.
-   =========================================================================== */
-
-/* Kein Rollen, kein Markieren, kein Zoomen beim schnellen Tippen. */
-.ft-stage {
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-
-/* Der Satz liegt über dem Teich (wie bei den Spielen mit Leinwand) und geht
-   mit dem ersten Tipp: Danach braucht der Teich jede Zeile. */
-.ft-stage:not([data-phase="intro"]) .ft-prompt { opacity: 0; }
-
-/* Der Teich reicht bis an die Ränder (Die Bühne, Vollbild). */
-.ft-stage .cm-play { padding-bottom: 0; }
-.ft-pond {
-  position: relative;
-  flex: 1 1 auto;
-  width: 100%;
-  min-height: 0;
-  overflow: hidden;
-  overflow: clip;
-}
-
-/* Ein dunklerer Saum am Rand: Dort kommen die Fische her und gehen hin. */
-.ft-pond::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  box-shadow: inset 0 0 28px rgba(8, 52, 82, 0.45);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.ft-pond-art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* Ein Fisch: kein Kasten, kein Rand, nur die Figur. Platz, Blickrichtung und
-   Neigung kommen aus dem Stil-Attribut, das fischteich.js jedes Bild neu
-   setzt – deshalb hier keine Übergänge, die würden gegen die Bewegung
-   arbeiten. Getippt wird auf den Teich (fischteich.js, waehleTreffer): Der
-   Kasten um die Figur ragt bei vielen Fischen über den Nachbarn. */
-.ft-fisch {
-  position: absolute;
-  top: 0;
-  left: 0;
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-  pointer-events: none;
-  will-change: transform;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* Gespiegelt und geneigt wird nur das Bild, nicht der Knopf: sonst stünde das
-   Häkchen bei nach links schwimmenden Fischen seitenverkehrt da. */
-.ft-fisch-art {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
-.ft-fisch:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-/* Am Ende sind alle Fische gesperrt. Blass werden dürfen sie dabei nicht –
-   man soll ja noch sehen, welcher die Runde beendet hat. */
-.ft-fisch:disabled { cursor: default; opacity: 1; }
-
-/* Der Schwanz schlägt, jeder Fisch in seinem Takt (--ft-takt). Wer geht,
-   schlägt dreimal so schnell – zusammen mit dem Abdrehen zum Rand sieht man
-   gut eine Sekunde vorher, wer als Nächster geht. */
-.ft-schwanz {
-  transform-box: view-box;
-  transform-origin: 23px 32px;
-  animation: ft-schwanz 0.5s ease-in-out var(--ft-takt, 0s) infinite alternate;
-}
-.ft-fisch.is-weg .ft-schwanz { animation-duration: 0.16s; }
-
-@keyframes ft-schwanz {
-  from { transform: scaleY(1) skewY(-9deg); }
-  to { transform: scaleY(0.82) skewY(9deg); }
-}
-
-/* Gefangen: Das Häkchen springt auf, und der Fisch taucht weg – kleiner und
-   durchsichtig, in TAUCH_MS (fischteich.js). Gespiegelt und geneigt wird die
-   Figur im transform; das Wegtauchen nimmt scale, das dazukommt. */
-.ft-haken {
-  position: absolute;
-  top: -6%;
-  right: 4%;
-  width: 34%;
-  height: auto;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.ft-fisch.is-gefangen .ft-haken { animation: ft-haken 0.32s ease-out both; }
-.ft-fisch.is-gefangen .ft-fisch-art { animation: ft-tauchen 0.32s ease-in both; }
-
-@keyframes ft-haken {
-  0% { opacity: 0; transform: scale(0.5); }
-  30% { opacity: 1; transform: scale(1.1); }
-  60% { opacity: 1; transform: scale(1); }
-  100% { opacity: 0; transform: scale(1); }
-}
-
-@keyframes ft-tauchen {
-  0% { scale: 1; opacity: 1; }
-  30% { scale: 1.08; opacity: 1; }
-  100% { scale: 0.35; opacity: 0; }
-}
-
-/* Woran die Runde endete: der Fisch, der entwischt ist – mit einem roten
-   Ring. Wackeln darf er nicht: seine Lage steht im selben transform, das hier
-   überschrieben würde. */
-.ft-fisch.is-entwischt {
-  border-radius: 50%;
-  box-shadow: 0 0 0 4px #e2694f, 0 0 0 9px rgba(226, 105, 79, 0.3);
-}
-
-/* Ein Ring im Wasser: wo der erste Tipp ins Wasser ging (er beginnt die
-   Runde) und, grösser, wo ein Fisch wegtaucht. */
-.ft-platsch {
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
-  border-radius: 50%;
-  border: 3px solid rgba(255, 255, 255, 0.85);
-  pointer-events: none;
-  animation: ft-platsch 0.45s ease-out both;
-}
-.ft-platsch.is-fang { border-color: rgba(255, 255, 255, 0.95); animation: ft-fang 0.4s ease-out both; }
-
-@keyframes ft-platsch {
-  from { transform: scale(0.4); opacity: 0.9; }
-  to { transform: scale(4.5); opacity: 0; }
-}
-
-@keyframes ft-fang {
-  from { transform: scale(1.5); opacity: 0.95; }
-  to { transform: scale(6); opacity: 0; }
-}
-
-/* Daneben: ein dunkler Ring, der sich zusammenzieht – so lange, wie danach
-   kein Tipp fängt (ZOEGERN_MS). Ein Tipp in dieser Zeit hinterlässt nur einen
-   kleinen Punkt: Er kam an, fängt aber nichts. */
-.ft-platsch.is-daneben {
-  border-color: rgba(9, 44, 70, 0.75);
-  animation: ft-daneben 0.5s ease-in both;
-}
-.ft-platsch.is-zoegern {
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-width: 2px;
-  border-color: rgba(9, 44, 70, 0.6);
-  animation: ft-platsch 0.25s ease-out both;
-}
-
-@keyframes ft-daneben {
-  from { transform: scale(3.2); opacity: 0.95; }
-  to { transform: scale(0.5); opacity: 0.2; }
-}
-
-/* Ohne Bewegung schlägt kein Schwanz, und das Häkchen steht kurz, statt
-   aufzuspringen; der Fisch verschwindet, statt wegzutauchen. Die Fische selbst
-   schwimmen weiter – das ist das Spiel. */
-@media (prefers-reduced-motion: reduce) {
-  .ft-platsch, .ft-platsch.is-fang { animation-duration: 0.2s; }
-  .ft-schwanz, .ft-fisch.is-weg .ft-schwanz { animation: none; }
-  .ft-fisch.is-gefangen .ft-haken { animation: ft-haken-still 0.32s step-end both; }
-  .ft-fisch.is-gefangen .ft-fisch-art { animation: ft-haken-still 0.32s step-end both; }
-}
-
-@keyframes ft-haken-still {
-  from { opacity: 1; }
-  to { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -7987,12 +7133,12 @@ h2 {
     transform: none;
   }
   .tb-prompt, .br-prompt, .dr-prompt, .li-prompt, .tf-prompt, .dt-prompt, .ph-prompt, .ml-prompt, .sl-prompt, .hf-prompt,
-  .bl-prompt, .sk-prompt, .fr-prompt, .kh-prompt, .st-prompt,
+  .sk-prompt, .fr-prompt, .st-prompt,
   .hd-prompt, .zs-prompt, .bh-prompt,
-  .jg-prompt, .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .fd-prompt, .sw-prompt, .wl-prompt, .kw-prompt, .sh-prompt, .ek-prompt, .ff-prompt,
-.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .fu-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .di-prompt, .hh-prompt, .ft-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .lp-prompt, .db-prompt, .smr-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .tyl-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .zap-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .box-prompt, .cha-prompt, .abb-prompt, .fah-prompt, .hos-prompt, .pri-prompt, .gei-prompt, .bur-prompt, .kgl-prompt, .wfk-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt, .dtr-prompt, .slw-prompt, .bxs-prompt, .tf2-prompt,
+  .ts-prompt, .fs-prompt, .hl-prompt, .fm-prompt, .nj-prompt, .sw-prompt, .kw-prompt, .sh-prompt, .ff-prompt,
+.hw-prompt, .ef-prompt, .gl-prompt, .zr-prompt, .am-prompt, .fe-prompt, .fk-prompt, .zf-prompt, .fh-prompt, .kn-prompt, .es-prompt, .gw-prompt, .kf-prompt, .dl-prompt, .sm-prompt, .bf-prompt, .mr-prompt, .sg-prompt, .sb-prompt, .wa-prompt, .pw-prompt, .lb-prompt, .gt-prompt, .kg-prompt, .hk-prompt, .wk-prompt, .dw-prompt, .hb-prompt, .zd-prompt, .hh-prompt, .kb-prompt, .fw-prompt, .bz-prompt, .db-prompt, .stm-prompt, .hbr-prompt, .ssf-prompt, .flz-prompt, .tfl-prompt, .lht-prompt, .dpg-prompt, .spk-prompt, .pkl-prompt, .glw-prompt, .trs-prompt, .flg-prompt, .ebo-prompt, .eip-prompt, .zds-prompt, .sth-prompt, .lta-prompt, .klz-prompt, .aps-prompt, .mus-prompt, .mot-prompt, .kal-prompt, .rsp-prompt, .jhz-prompt, .fux-prompt, .dra-prompt, .toe-prompt, .abb-prompt, .pri-prompt, .kgl-prompt, .wun-prompt, .dnr-prompt, .gol-prompt, .ris-prompt, .swl-prompt, .dtr-prompt, .slw-prompt, .bxs-prompt, .tf2-prompt,
 .rks-prompt, .lvf-prompt, .liw-prompt, .nbl-prompt, .rku-prompt, .kge-prompt, .las-prompt, .pls-prompt, .loc-prompt,
-.rdl-prompt, .lsp-prompt, .ksl-prompt, .sbs-prompt, .gfo-prompt, .hws-prompt, .kfr-prompt, .stz-prompt {
+.lsp-prompt, .ksl-prompt, .sbs-prompt, .gfo-prompt, .hws-prompt, .kfr-prompt, .stz-prompt {
     top: calc(var(--cm-oben) + 8px);
   }
   .tb-combo, .br-combo { top: calc(var(--cm-oben) + 10px); }
@@ -9203,6 +8349,7 @@ select.adm-feld { background-color: var(--ar-flaeche); }
 .adm-spieler-summe strong { font-size: 1.05rem; font-weight: 900; color: var(--ar-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .adm-spieler-summe > span > span { font-size: 0.7rem; font-weight: 700; color: var(--ar-leise); }
 .adm-spieler-spiele { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.adm-spieler-spiele > li { min-width: 0; max-width: 100%; }
 .adm-spieler-spiel {
   appearance: none;
   min-height: 0;
@@ -9806,6 +8953,8 @@ body.adm-dash-offen { overflow: hidden; }
 @media (max-width: 620px) {
   .adm-verlauf-filter .adm-filter-wahl { flex: 1 1 100%; }
   .adm-verlauf-tabelle th, .adm-verlauf-tabelle td { padding-left: 6px; padding-right: 6px; }
+  /* Punkte und Einheit brechen um, wenn der Titel daneben lang ist. */
+  .adm-verlauf-tabelle td.adm-verlauf-punkte { white-space: normal; }
   /* Woher unter dem Spiel statt in einer Spalte (admin.js, spielverlauf). */
   .adm-verlauf-tabelle .adm-verlauf-woher { display: none; }
   .adm-verlauf-tabelle .adm-verlauf-woher-klein {
