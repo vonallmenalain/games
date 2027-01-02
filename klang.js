@@ -1633,6 +1633,9 @@
     "hochwasser.ramme": { s: "hws-ramme" },
     "hochwasser.quelle": { s: "hws-quelle" },
     "hochwasser.leer": { s: "hws-leer" },
+    "hochwasser.damm": { s: "hws-damm" },
+    "hochwasser.uhr": { s: "hws-uhr" },
+    "hochwasser.flut": { s: "hws-flut" },
     "hochwasser.alarm": { s: "hws-alarm" },
     "hochwasser.donner": { s: "hws-donner" },
     "hochwasser.ende": { s: "hws-ende" },
@@ -3838,6 +3841,12 @@
     "hws-quelle": (t) => { ton(84, t, { f2: 196, gleit: 0.14, a: 0.01, h: 0.06, r: 0.1, laut: 0.55 }); ton(110, t + 0.16, { f2: 240, gleit: 0.1, a: 0.006, h: 0.03, r: 0.08, laut: 0.35 }); rausch(t + 0.1, { dauer: 0.75, typ: "lowpass", f: 320, f2: 980, a: 0.08, r: 0.45, laut: 0.5 }); },
     // Keine Erde mehr: Die Schaufel kratzt über den Stein.
     "hws-leer": (t) => { rausch(t, { dauer: 0.1, f: 680, f2: 420, q: 1.6, a: 0.01, r: 0.05, laut: 0.5 }); ton(150, t + 0.02, { typ: "triangle", f2: 118, gleit: 0.06, r: 0.07, tief: 700, laut: 0.25 }); },
+    // Eine Ladung Erde schlägt auf, dumpf und schwer; festgestampft klingt sie tiefer (hoehe).
+    "hws-damm": (t, o) => { const h = Number(o?.hoehe) || 1; ton(112 * h, t, { f2: 46 * h, gleit: 0.07, a: 0.001, r: 0.13, laut: 0.7 }); rausch(t, { dauer: 0.05, typ: "lowpass", f: 620 * h, f2: 180, a: 0.001, r: 0.09, laut: 0.55 }); rausch(t + 0.07, { dauer: 0.1, typ: "lowpass", f: 420, f2: 220, a: 0.02, r: 0.08, laut: 0.22 }); },
+    // Die letzten Sekunden vor der Flut: ein Holzschlegel auf den Pfahl, kurz und tief.
+    "hws-uhr": (t, o) => { const h = Number(o?.hoehe) || 1; ton(146 * h, t, { typ: "triangle", f2: 108 * h, gleit: 0.03, a: 0.001, r: 0.08, tief: 640, laut: 0.6 }); rausch(t, { dauer: 0.02, typ: "lowpass", f: 520, f2: 240, a: 0.001, r: 0.03, laut: 0.3 }); },
+    // Die Flut kommt: Der Berg grollt, dann schiebt sich die Wand aus Wasser und Geröll heran.
+    "hws-flut": (t) => { ton(52, t, { f2: 74, gleit: 0.9, a: 0.25, h: 0.5, r: 0.7, laut: 0.45 }); rausch(t, { dauer: 1.7, typ: "lowpass", f: 130, f2: 620, a: 0.5, r: 0.9, laut: 0.8 }); [0.34, 0.55, 0.7, 0.92, 1.08].forEach((s, i) => { ton(92 - i * 5, t + s, { f2: 48, gleit: 0.06, a: 0.002, r: 0.1, laut: 0.34 }); rausch(t + s, { dauer: 0.03, typ: "lowpass", f: 480, f2: 200, r: 0.05, laut: 0.28 }); }); },
     // Wasser im Haus: Jemand läutet die Glocke neben der Tür, zweimal.
     "hws-alarm": (t) => { for (const [s, l] of [[0, 1], [0.34, 0.8]]) [[196, 0.3], [392, 0.16], [541, 0.1], [760, 0.045]].forEach(([f, q], i) => ton(f, t + s, { typ: i ? "sine" : "triangle", a: 0.002, r: 0.62 - i * 0.1, laut: q * l })); },
     "hws-donner": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.1, f: 620 * h, f2: 220, q: 0.5, a: 0.002, r: 0.12, laut: 0.35 }); rausch(t + 0.06, { dauer: 2.1, typ: "lowpass", f: 260 * h, f2: 70, a: 0.06, r: 1.5, laut: 0.8 }); rausch(t + 0.55, { dauer: 0.9, typ: "lowpass", f: 190 * h, f2: 80, a: 0.2, r: 0.6, laut: 0.5 }); },
@@ -4157,7 +4166,7 @@
     "gfo-glas": 5, "gfo-rakete": -3, "gfo-knall": -6.4, "gfo-haa": -0.4, "gfo-hatschi": -5.2, "gfo-grollen": 0.4, "gfo-schirme": 1.2, "gfo-ende": -9.4,
     // Gruppenfoto: Pegel – Ende
     // Hochwasser: Pegel – Anfang
-    "hws-muehle": 3.5, "hws-saege": 3, "hws-kraftwerk": -4.5, "hws-gegend": -4.5, "hws-stamm": 2, "hws-ramme": -2, "hws-quelle": -4, "hws-leer": 4, "hws-alarm": 2, "hws-donner": 7, "hws-ende": 0,
+    "hws-muehle": 3.5, "hws-saege": 3, "hws-kraftwerk": -4.5, "hws-gegend": -4.5, "hws-stamm": 2, "hws-ramme": -2, "hws-quelle": -4, "hws-leer": 4, "hws-damm": -1, "hws-uhr": 3, "hws-flut": -4.5, "hws-alarm": 2, "hws-donner": 7, "hws-ende": 0,
     // Hochwasser: Pegel – Ende
     // Kofferraum: Pegel – Anfang
     "kfr-nimm": 0, "kfr-legen": -3, "kfr-dreh": 6, "kfr-zurueck": 2, "kfr-deckel": -4.5, "kfr-randvoll": -2.5,

@@ -12569,48 +12569,56 @@ sind dieselben geblieben.
 
 ### Hochwasser (Januar 2027)
 
-**Hochwasser** (`hochwasser.js`, `floodDam`) ist ein Tal von oben und ein
-Bergbach, der anschwillt. Wo der Finger zieht, liegt sofort ein Damm, und das
-Wasser fliesst wirklich: Es staut sich, sucht die Lücke, läuft über und reisst
-eine Bresche. Auf ein Mühlrad geleitet gibt jede Umdrehung Punkte – mal die Zahl
-der Räder, die gerade zugleich drehen; die Säge zählt doppelt, das Kraftwerk
-dreifach. Im Bach saugt sich jeder Damm voll und bricht nach gut zehn Sekunden.
+**Hochwasser** (`hochwasser.js`, `floodDam`): zuerst bauen, dann zuschauen. Ein
+Tal von oben, der Bergbach fliesst noch ruhig, und Pfeile zeigen, woher die Flut
+kommt. Zwanzig Sekunden lang zieht der Finger Dämme, mit «Fertig» geht es früher
+los. Dann kommt das Hochwasser, zehn Sekunden lang, und niemand greift mehr ein:
+Das Wasser fliesst wirklich, es staut sich, sucht die Lücke, läuft über und
+reisst eine Bresche. Danach zieht Nebel über das Tal, und ein neues liegt da.
 
-Wie stark ein Damm wird, entscheidet die Hand: Ein schneller Strich gibt einen
-schmalen Wall, mit dem man genau lenkt. Bleibt der Finger liegen, wird der Damm
-in knapp einer Sekunde breit genug für den ganzen Bach, dazu höher und fest. Ein
-fester Damm hält etwa doppelt so lange, und ein Baumstamm reisst ihn nur halb
-auf. Man sieht es an den Sandsäcken, die einer nach dem anderen dazukommen, und
-daran, dass sie dunkel werden, bevor er bricht.
+Punkte geben die Mühlräder, und nur in der Flut. Je schneller eines dreht, desto
+mehr Umdrehungen, und jede zählt mal die Zahl der Räder, die gerade zugleich
+drehen; die Säge zählt doppelt, das Kraftwerk dreifach. Ohne Damm plätschert es
+an den meisten Rädern vorbei. Steht das Wasser an einer Haustür, läuft das Haus
+voll; die Leute schöpfen und steigen mit dem Regenschirm aufs Dach. Das erste
+volle Haus ist das Ende, und der Besitzer treibt in der Badewanne davon.
 
-Die Erde kommt von dem Haufen neben dem Bagger, und der ist begrenzt: Wer für
-drei Räder staut, hat vielleicht keine mehr für das Haus daneben. Steht das
-Wasser an einer Tür, läuft das Haus voll; die Leute schöpfen, steigen mit dem
-Regenschirm aufs Dach, und wer das Wasser noch wegleitet, rettet es. Das erste
-volle Haus ist das Ende, und der Besitzer treibt in der Badewanne davon. In den
-ersten 20 Sekunden läuft ein Haus langsamer voll: Wer gleich falsch staut, sieht
-es und kann noch retten.
+Die Erde liegt am Haufen neben dem Bagger und reicht für etwa drei Dämme: Wer
+jedes Haus grosszügig einmauert, hat keine mehr für die Räder und kommt fast ohne
+Punkte durch die ersten Täler. Um jedes Haus liegt zudem ein Garten mit einer
+Zufahrt, dort fällt keine Erde (beim Schütten gestrichelt, beim Versuch rot). Ein
+schneller Strich gibt einen schmalen, losen Wall, den die Flut bald wegträgt.
+Bleibt der Finger liegen, ist der Damm nach gut drei Zehntelsekunden breit genug
+für den ganzen Bach, dazu höher und fest. «Zurück» legt den letzten Strich wieder
+auf den Haufen.
 
-Alle 27 Sekunden gleitet das Bild ein Stück talabwärts: Alpwiese, Dorf (ab hier
-kommen Regenschübe und Baumstämme, die den ersten Damm rammen), Herbstwald (neue
-Quellen brechen aus dem Hang, fünf Sekunden vorher wird er nass), Schneeschmelze
-und Nachtgewitter, dann von vorn mit mehr Wasser. Jedes Talstück entsteht aus der
-Saat: fünf Plätze abwechselnd links und rechts, darauf Räder und Häuser.
+Jedes Tal entsteht aus der Saat und bringt zuerst etwas Neues: Alpwiese (zwei
+Räder, ein Haus), Dorf (zwei Häuser), Herbstwald (von der Seite kommt ein zweiter
+Bach), Schneeschmelze (der Bach teilt sich um eine Insel, und Baumstämme rammen
+den ersten Damm), Nachtgewitter (aus dem Hang bricht eine Quelle). Danach mischt
+es sich, mit jedem Tal mehr Wasser und weniger Erde.
 
-- **Wasser:** Flachwasser auf einem Raster von 48 × 128 Zellen, das als Ring mit
-  der Kamera wandert; zwei Teilschritte je Schritt, gut 0,1 ms. Der Kern rechnet
-  nur mit + − × ÷ und Wurzel, damit aus Saat und Hand überall derselbe Lauf wird.
-  Die Höhen haben kein Gefälle, es steckt als feste Kraft in der Rechnung.
+- **Bis 2. Januar 2027** baute man, während die Flut schon lief, und das Bild glitt
+  alle 27 Sekunden talabwärts. Häuser standen dabei manchmal schon im Wasser,
+  und am sichersten war, sie rundum zuzubauen. Seit der Fassung `h3` gilt das
+  Obige. Die Bestenliste zählt bis dahin nach den alten Regeln; der Admin leert
+  sie beim Veröffentlichen («Bestenliste leeren»).
+- **Wasser:** Flachwasser auf einem Raster von 48 × 128 Zellen, zwei Teilschritte
+  je Schritt, gut 0,1 ms. Der Kern rechnet nur mit + − × ÷ und Wurzel, damit aus
+  Saat und Hand überall derselbe Lauf wird. Die Höhen haben kein Gefälle, es
+  steckt als feste Kraft in der Rechnung.
 - **Aufzeichnung:** `a` ist der Ort quer zum Tal, `b` der Ort entlang (Viertel
-  einer Zelle, ab dem Bildrand), `c`, ob geschüttet wird. Ohne Finger bleiben `a`
-  und `b` stehen, sonst würde die Bahn zu lang.
+  einer Zelle, ab dem oberen Rand des Tals), `c`, was die Hand tut: 1 schütten,
+  2 zurücknehmen, 4 die Flut kommen lassen (mal 2, dazu 1 am Ende). Ohne Finger
+  bleiben `a` und `b` stehen, sonst würde die Bahn zu lang.
 - **Bild:** Hochkant kommt der Bach von oben, auf breiten Schirmen von links; die
   Welt ist dieselbe. Der Boden wird in Streifen vorgemalt, Wasser und Erde
   entstehen je Bild als kleines Pixelbild (vier Punkte je Zelle) und werden nur
   dort aufgelegt, wo es nass ist. Was der Kern auf breiten Schirmen nicht mehr
-  rechnet, fliesst im Bild auf der Höhe des Randes weiter.
+  rechnet, geht im Bild so weiter, wie es am Rand aufhört.
 - **Maus und Tasten:** ziehen wie mit dem Finger, oder mit Pfeilen (WASD) eine
-  Schaufel führen und mit der Leertaste schütten.
+  Schaufel führen und mit der Leertaste schütten; Z oder die Rücktaste nimmt
+  zurück, Enter lässt die Flut kommen.
 
 ### Kofferraum (Januar 2027)
 

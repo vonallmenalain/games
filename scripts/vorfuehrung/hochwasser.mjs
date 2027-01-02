@@ -1,18 +1,19 @@
 // Hochwasser: Der eingebaute Pilot spielt eine feste Runde bis kurz vor den Augenblick,
-// den das Bild zeigt. Herbstwald, drei Räder drehen zugleich, und Wälle aus Sandsäcken
-// halten das Wasser von den Häusern fern.
+// den das Bild zeigt. Die Flut ist da, die Wälle aus Sandsäcken halten sie von den
+// Häusern fern, und die Räder drehen.
 export default {
   bereit: () => Boolean(window.LernappHochwasser?.bereit?.()),
   spiele: () => {
-    const G = window.LernappHochwasser, st = G.state, saat = 50;
+    const G = window.LernappHochwasser, st = G.state, saat = 3, tal = 2;
+    window.__hwsDa = () => st.S.k === tal && st.S.phase === G.K.FLUT && st.S.t >= 6.4;
     G.halte(saat);
     document.querySelector(".cm-bar-left .cm-icon-again")?.click();
-    G.autopilot({ guete: "perfekt", saat });
+    G.autopilot({ guete: "perfekt", saat: saat });
     G.losGehts();
     st.neuling = false;
     // Vorgespult bis kurz vor den Augenblick; danach läuft es im Takt des Bildes.
     st.stumm = true;
-    for (let n = 0; n < 30000 && st.S.tick < 4160 - 240 && !st.endet; n += 1) G.takt(1 / 60);
+    for (let n = 0; n < 30000 && !(st.S.k === tal && st.S.wege.length > 2) && !st.endet; n += 1) G.takt(1 / 60);
     st.stumm = false;
     st.punkte = -1;
     G.anfang(st.S);
@@ -29,7 +30,7 @@ export default {
     const id = window.requestAnimationFrame(() => {});
     for (let i = id - 6; i <= id; i += 1) window.cancelAnimationFrame(i);
     window.requestAnimationFrame = () => 0;
-    for (let n = 0; n < 9000 && !st.endet && st.S.tick < 4160; n += 1) G.takt(1 / 60);
+    for (let n = 0; n < 9000 && !st.endet && !window.__hwsDa(); n += 1) G.takt(1 / 60);
     G.zeichnen();
     window.__hwsSteht = true;
     return true;
