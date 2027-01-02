@@ -1385,6 +1385,7 @@
     "hochwasser.ramme": { s: "hws-ramme" },
     "hochwasser.quelle": { s: "hws-quelle" },
     "hochwasser.leer": { s: "hws-leer" },
+    "hochwasser.kuh": { s: "rku-muh" },
     "hochwasser.damm": { s: "hws-damm" },
     "hochwasser.uhr": { s: "hws-uhr" },
     "hochwasser.flut": { s: "hws-flut" },

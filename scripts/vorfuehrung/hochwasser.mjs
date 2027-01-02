@@ -1,11 +1,11 @@
 // Hochwasser: Der eingebaute Pilot spielt eine feste Runde bis kurz vor den Augenblick,
 // den das Bild zeigt. Die Flut ist da, die Wälle aus Sandsäcken halten sie von den
-// Häusern fern, und die Räder drehen.
+// Häusern fern, und beide Räder drehen in vollem Tempo.
 export default {
   bereit: () => Boolean(window.LernappHochwasser?.bereit?.()),
   spiele: () => {
-    const G = window.LernappHochwasser, st = G.state, saat = 3, tal = 2;
-    window.__hwsDa = () => st.S.k === tal && st.S.phase === G.K.FLUT && st.S.t >= 6.4;
+    const G = window.LernappHochwasser, st = G.state, saat = 14, tal = 1;
+    window.__hwsDa = () => st.S.k === tal && st.S.phase === G.K.FLUT && st.S.t >= 5.5;
     G.halte(saat);
     document.querySelector(".cm-bar-left .cm-icon-again")?.click();
     G.autopilot({ guete: "perfekt", saat: saat });
