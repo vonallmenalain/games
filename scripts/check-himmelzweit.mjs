@@ -71,7 +71,7 @@ const db = (pfad, optionen = {}) => fetch(`http://${EMULATOR}/${pfad}.json?ns=${
     method: "PUT", headers: { Authorization: "Bearer owner" }, body: readFileSync(path.join(WURZEL, "database.rules.json"), "utf8"),
   });
   if (!antwort.ok) { console.error(`Die Regeln liessen sich nicht laden: ${antwort.status} ${await antwort.text()}`); process.exit(2); }
-  for (const p of ["partie", "partieCode", "partieOffen"]) await db(p, { method: "DELETE" });
+  for (const p of ["partie", "partieCode", "partieOffen", "spielzeit"]) await db(p, { method: "DELETE" });
 }
 
 const server = spawn(process.execPath, [path.join(HIER, "local-pwa-server.cjs"), String(PORT)], { cwd: WURZEL, stdio: "ignore" });
@@ -137,8 +137,9 @@ async function geraet(name, { viewport = { width: 1180, height: 820 }, stand = n
     route.fulfill({ contentType: "text/javascript; charset=utf-8", body: SDK.get(teil) || "/* unbekannt */" });
   });
   await kontext.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
-  await kontext.addInitScript(({ name, emulator, stand, leitung }) => {
+  await kontext.addInitScript(({ name, emulator, stand, leitung, raum }) => {
     window.__zweiTest = { emulator };
+    window.__spielzeitTest = { datenbank: `http://${emulator}`, frage: `&ns=${raum}` };
     // Die Leitung trödelt: Jede Nachricht kommt später, und nicht immer gleich viel.
     window.addEventListener("DOMContentLoaded", () => {
       const Z = window.LernappZwei; if (!Z || !leitung) return; const live = Z.live;
@@ -148,7 +149,7 @@ async function geraet(name, { viewport = { width: 1180, height: 820 }, stand = n
       if (!localStorage.getItem("mini.name")) localStorage.setItem("mini.name", name);
       if (stand && !localStorage.getItem("himmelszauber-v1")) localStorage.setItem("himmelszauber-v1", JSON.stringify(stand));
     } catch { /* egal */ }
-  }, { name, emulator: EMULATOR, stand, leitung: LEITUNG });
+  }, { name, emulator: EMULATOR, stand, leitung: LEITUNG, raum: NAMENSRAUM });
   const seite = await kontext.newPage();
   seite.on("pageerror", (fehler) => fehlerAufSeite.push(`${name}: ${fehler.stack || fehler}`));
   seite.on("console", (n) => { if (n.type() === "error" && !/emulator|Failed to load resource/i.test(n.text())) fehlerAufSeite.push(`${name}: ${n.text()}`); });
@@ -270,6 +271,9 @@ async function hauptpaar() {
   await warte(900);
   const punkte = await beide(a, b, (f) => [f.R.punkte, f.R.meine, f.R.deine]);
   pruefe(punkte[0][0] === punkte[1][0] && punkte[0][1] === punkte[1][2] && punkte[0][0] > 0, `Die Punkte zählen zusammen und stimmen überein (${JSON.stringify(punkte)}, unterwegs höchstens ${punkteWeit} verschieden)`);
+  // Für den Adminbereich zählt es als das Spiel selbst, nicht als eine Seite.
+  const zeiten = Object.values((await (await db("spielzeit")).json()) || {}).filter((z) => ["Ava", "Bo"].includes(z.name)).map((z) => `${z.name} mit ${z.mit}: ${z.spiel}, ${z.art}`).sort().join(" / ");
+  pruefe(zeiten === "Ava mit Bo: himmelszauber, duell / Bo mit Ava: himmelszauber, duell", `Zu zweit geflogen, steht es im Adminbereich bei beiden (${zeiten})`);
 
   // Die Blase: Ava verliert das letzte Herz, Bo fliegt hin.
   await a.flug((f, p) => { p.heil = 0; p.herzen = 1; p.tx = 400; p.ty = 300; });

@@ -1985,6 +1985,39 @@
   }
   const zuschauerHoeren = (spieler, beiStand) => hoere(zuschauerAdresse(spieler), beiStand);
 
+  /*
+   * Die Spielzeit der Spiele ohne Bestenliste (spielzeit.js) – lesen darf sie
+   * nur der Admin. holeToken gibt sein Token (getIdToken); es gilt eine
+   * Stunde, darum wird es bei jedem Verbinden neu geholt.
+   *
+   *   spielzeitHoeren(holeToken, abMs, beiStand)   alles ab abMs, als Strom:
+   *     { <id>: { kennung, name, spiel, art, mit, turnier, ms, lebt, fertig } }
+   *   spielzeitVon(holeToken, vonMs, bisMs)   einmal gelesen, dieselbe Form
+   *   spielzeitLoeschen(holeToken, kennungen)   alles dieser Kennungen
+   */
+  async function spielzeitAdresse(holeToken, frage) {
+    const token = await holeToken();
+    if (!token) throw new Error("Ohne Anmeldung gibt es keine Spielzeit.");
+    return `${firebaseConfig.databaseURL}/spielzeit.json?auth=${encodeURIComponent(token)}${frage}`;
+  }
+  const spielzeitHoeren = (holeToken, abMs, beiStand) => hoere(
+    () => spielzeitAdresse(holeToken, `&orderBy=%22lebt%22&startAt=${Math.round(abMs)}`), beiStand);
+  async function spielzeitFragen(holeToken, frage, mehr = {}) {
+    const antwort = await fetch(await spielzeitAdresse(holeToken, frage), { cache: "no-store", ...mehr });
+    if (!antwort.ok) throw new Error(`Die Datenbank antwortet nicht wie erwartet (${antwort.status}).`);
+    return (await antwort.json()) || {};
+  }
+  const spielzeitVon = (holeToken, vonMs, bisMs) => spielzeitFragen(holeToken, `&orderBy=%22lebt%22&startAt=${Math.round(vonMs)}&endAt=${Math.round(bisMs)}`);
+  async function spielzeitLoeschen(holeToken, kennungen) {
+    const ids = [];
+    for (const k of new Set(kennungen)) {
+      if (SPIELER_ID.test(k)) ids.push(...Object.keys(await spielzeitFragen(holeToken, `&orderBy=%22kennung%22&equalTo=%22${k}%22`)));
+    }
+    if (ids.length) await spielzeitFragen(holeToken, "", { method: "PATCH", body: JSON.stringify(Object.fromEntries(ids.map((id) => [id, null]))) });
+    return ids.length;
+  }
+
+  // adresse: fest, oder eine Funktion, die sie bei jedem Verbinden neu gibt.
   function hoere(adresse, beiStand) {
     if (!adresse || typeof window.EventSource !== "function") return () => {};
     let knoten = null;
@@ -1993,7 +2026,12 @@
     const melde = () => { try { beiStand(knoten); } catch (fehler) { console.warn("Mitschauen", fehler); } };
     const verbinde = () => {
       if (aus) return;
-      quelle = new window.EventSource(adresse);
+      if (typeof adresse !== "function") { oeffne(adresse); return; }
+      Promise.resolve().then(adresse).then((a) => { if (!aus) oeffne(a); }, () => window.setTimeout(verbinde, 30000));
+    };
+    const oeffne = (wohin) => {
+      quelle?.close();
+      quelle = new window.EventSource(wohin);
       quelle.addEventListener("put", (e) => {
         try {
           const { path, data } = JSON.parse(e.data);
@@ -2011,9 +2049,13 @@
       // Die Datenbank kündigt den Strom (Regeln geändert, Verbindung weg):
       // in ein paar Sekunden noch einmal. Bricht er sonst ab, versucht es der
       // Browser selbst – ausser er hat aufgegeben (CLOSED).
-      quelle.addEventListener("cancel", () => { quelle.close(); window.setTimeout(verbinde, 3000); });
+      // auth_revoked: Das Token ist abgelaufen – mit einem neuen wieder hin.
+      const diese = quelle;
+      const nochmal = () => { diese.close(); window.setTimeout(() => { if (quelle === diese) verbinde(); }, 3000); };
+      quelle.addEventListener("cancel", nochmal);
+      quelle.addEventListener("auth_revoked", nochmal);
       quelle.addEventListener("error", () => {
-        if (quelle.readyState === 2) window.setTimeout(() => { if (quelle.readyState === 2) verbinde(); }, 3000);
+        if (diese.readyState === 2) window.setTimeout(() => { if (quelle === diese && diese.readyState === 2) verbinde(); }, typeof adresse === "function" ? 15000 : 3000);
       });
     };
     // Zurück aus dem Hintergrund (Handy, App): Ist der Strom dabei
@@ -2802,7 +2844,7 @@
     turnier, oeffentlicheTurniere, alleTurniere, setzeTurnier, loescheTurnier, loescheTurnierEintraege,
     turnierErgebnisse, meinTurnierEintrag, turnierHoeren, turnierGeaendert, turnierVersuch, turnierErgebnis, turnierUmbenennen, turnierEintraegeBenennen,
     eintraegeSeit,
-    mitschauenSchreiben, mitschauenHoeren, amSpielenSchreiben, amSpielenHoeren, zuschauerMelden, zuschauerHoeren,
+    mitschauenSchreiben, mitschauenHoeren, amSpielenSchreiben, amSpielenHoeren, spielzeitHoeren, spielzeitVon, spielzeitLoeschen, zuschauerMelden, zuschauerHoeren,
     turnierGeist, speichereTurnierGeist, turnierLauf,
     turnierRekorde, speichereTurnierRekord,
     turnierLive, speichereTurnierLive, liveZeiger, offeneMultiplayer, offeneDuelle, multiplayer,

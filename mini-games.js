@@ -5742,6 +5742,16 @@
     b.style.backgroundImage = `url("bilder/${ordner}/kachel.webp?v=1")`;
     return b;
   }
+
+  // Das Bild eines Spiels ohne Bestenliste für den Adminbereich: seine Kachel,
+  // wo es eine als Datei gibt – "", wo sie gezeichnet ist (ZWEI_KUNST), und
+  // null bei einem Spiel mit Bestenliste (das hat bildPfad).
+  const MIT_KACHEL = new Set(["einhorninsel"]);
+  function zweiBild(id) {
+    const spiel = OHNE_LISTE.get(id);
+    if (!spiel) return null;
+    return istEigen(id) || spiel.vier || MIT_KACHEL.has(id) ? `bilder/${spiel.seite}/kachel.webp?v=1` : "";
+  }
   const ZWEI_KUNST = {
     viererreihe(bild) {
       bild.classList.add("ist-brett");
@@ -6208,7 +6218,7 @@
     adminKnopf,
     leiste,
     ergebnis,
-    arcadeKopf, arcadeBuehne, arcadeStart, zweiKachel, viererreiheKachel, zweiOffen, zweiZurueck, zweiZurueckMerken, fenster, mitIcon, kuerzel, spielenSatz, namenListe, bildPfad, bestenliste, zettelLeser,
+    arcadeKopf, arcadeBuehne, arcadeStart, zweiKachel, zweiBild, viererreiheKachel, zweiOffen, zweiZurueck, zweiZurueckMerken, fenster, mitIcon, kuerzel, spielenSatz, namenListe, bildPfad, bestenliste, zettelLeser,
   };
 
   // Die Startseite baut sich selbst; auf einer Spielseite holt game-shell.js
