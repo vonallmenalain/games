@@ -1476,7 +1476,6 @@
     "rettungsgasse.streift": { s: "rtg-streift" },
     "rettungsgasse.vorbei": { s: "rtg-vorbei" },
     "rettungsgasse.horn": { s: "rtg-horn" },
-    "rettungsgasse.storch": { s: "rtg-storch" },
     "rettungsgasse.ende": { s: "rtg-ende" },
     "rettungsgasse.fahrt": { s: "a-fahrtwind", schleife: true },
     "rettungsgasse.regen": { s: "a-regen", schleife: true },
@@ -3348,8 +3347,6 @@
     "rtg-vorbei": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.11, f: 300 * h, f2: 640 * h, q: 1.3, a: 0.07, r: 0.05, laut: 0.5 }); rausch(t + 0.08, { dauer: 0.16, f: 560 * h, f2: 240 * h, q: 1.3, a: 0.02, r: 0.13, laut: 0.5 }); },
     // Das Martinshorn: zwei tiefe Töne, weich, eher von innen gehört
     "rtg-horn": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [s, f] of [[0, 220], [0.4, 165], [0.8, 220]]) { ton(f * h, t + s, { typ: "sawtooth", a: 0.03, h: 0.3, r: 0.07, laut: 0.3, tief: 560 }); ton(f * 1.005 * h, t + s, { typ: "square", a: 0.03, h: 0.3, r: 0.07, laut: 0.1, tief: 640 }); ton(f / 2 * h, t + s, { typ: "triangle", a: 0.03, h: 0.3, r: 0.07, laut: 0.16 }); } },
-    // Der Storch klappert.
-    "rtg-storch": (t) => { let s = 0; for (let i = 0; i < 11; i += 1) { const l = 0.35 + 0.65 * Math.sin((i + 1) / 12 * Math.PI); ton(410 - 9 * i, t + s, { f2: 300, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.5 * l }); rausch(t + s, { dauer: 0.01, f: 900, q: 3, a: 0.001, r: 0.016, laut: 0.45 * l }); s += 0.075 - i * 0.003; } },
     // Der Auffahrunfall: ein dumpfer Schlag, Blech, ein paar Scherben – und eine Hupe, die klemmt
     "rtg-ende": (t) => { ton(112, t, { f2: 34, gleit: 0.22, a: 0.001, r: 0.38, laut: 0.9 }); rausch(t, { dauer: 0.3, typ: "lowpass", f: 1900, f2: 300, a: 0.001, r: 0.24, laut: 0.6 }); [187, 268, 391].forEach((f, i) => ton(f, t + 0.006 * i, { typ: "square", f2: f * 0.8, gleit: 0.14, a: 0.001, r: 0.2 - i * 0.03, laut: 0.13, tief: 1400 })); [[0.14, 620], [0.2, 480], [0.29, 560], [0.41, 430]].forEach(([s, f]) => ton(f, t + s, { typ: "triangle", a: 0.001, r: 0.08, laut: 0.13 })); for (const f of [208, 262]) ton(f, t + 0.3, { typ: "sawtooth", f2: f * 0.72, gleit: 1.1, a: 0.02, h: 0.5, r: 0.6, laut: 0.11, tief: 900 }); },
     // === Rettungsgasse: erzeugte Klänge – Ende ===
@@ -3753,7 +3750,7 @@
     // Rettungsgasse: Pegel – Anfang
     // Was dauernd vorkommt (Ausweichen, Kies, Vorbeizischen, das Horn), liegt tiefer als der Rest.
     "rtg-weicht": -5, "rtg-kies": -3, "rtg-laster": -8, "rtg-hochzeit": 0, "rtg-gespann": -3, "rtg-draengler": -7, "rtg-stoss": -7, "rtg-hupen": -3.5,
-    "rtg-wach": -7.5, "rtg-stufe": -8.5, "rtg-streift": 3, "rtg-vorbei": 5, "rtg-horn": -13, "rtg-storch": 0, "rtg-ende": -2,
+    "rtg-wach": -7.5, "rtg-stufe": -8.5, "rtg-streift": 3, "rtg-vorbei": 5, "rtg-horn": -13, "rtg-ende": -2,
     // Rettungsgasse: Pegel – Ende
     // Mücke: Pegel – Anfang
     "mck-stich": -1, "mck-schluck": -6, "mck-weg": -5, "mck-schnarch": 0, "mck-pfeif": 5, "mck-stutzt": -5, "mck-hebt": 5, "mck-raschelt": 5, "mck-kissen": 2, "mck-holt": -1, "mck-spannt": -2, "mck-saust": 4, "mck-ohrfeige": -3, "mck-schnippt": -3.5,

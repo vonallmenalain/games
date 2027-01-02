@@ -304,7 +304,7 @@
     autopilot: null, autopilotArt: null, zugNr: 0, zugVor: null, stumm: false,
   };
   // Was nur das Bild weiss: Rad des Blaulichts, Zahl auf dem Dach, Hinweis, Unfall
-  const bild = { mal: 1, malT: 9, dreh: 0, hinweis: null, gehinwiesen: false, unfall: null, storch: [1.6, 0], v: 1.4, unruhe: 0, zeitNah: -9 };
+  const bild = { mal: 1, malT: 9, dreh: 0, hinweis: null, gehinwiesen: false, unfall: null, unruhe: 0, zeitNah: -9 };
   // Der Lauf, der im Bild ist
   const lauf = () => (state.demo ? state.demo.S : state.S);
   let shell = null, feld = null, canvas = null, g = null, promptEl = null;
@@ -745,7 +745,6 @@
     if (S.aus && bild.unfall) maleUnfall(S, zeit);
     maleTeile();
     for (let r = Math.ceil(r1); r >= r0 - 1; r -= 1) { for (const q of [-1, 1]) for (let c = 0; c < bahnen; c += 1) { const d = ding(r, q, c); if (d && DING[d[0]][3]) { const D = DING[d[0]], x = hochX(d[1], D[4]), y = hochY(yVon(d[2]), D[4]); legeGerade(vorrat(`d-${d[0]}-o`, D[0], D[1], D[3]), x, y); } } maleSteg(r, zeit); }
-    maleStorch(S, zeit);
     // Tageslicht, dann die Lampen hinein
     const [lr, lg, lb, la] = M.licht; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = `rgba(${lr | 0},${lg | 0},${lb | 0},${la})`; g.fillRect(0, 0, canvas.width, canvas.height);
     // An einem Ort sind die Lampen schon in ihrer Stärke vorgemalt; nur wo zwei Orte ineinander übergehen, blendet das Bild sie ein.
@@ -843,14 +842,6 @@
     stelle(0, y); recht(g, "#6f4a2c", -X, -0.18, 2 * X, 0.36); recht(g, "#b98a54", -X, -0.14, 2 * X, 0.28); for (let x = -Math.ceil(X); x < X; x += 0.2) recht(g, "rgba(70,40,20,.28)", x, -0.14, 0.018, 0.28); recht(g, "#e9d9b4", -X, -0.18, 2 * X, 0.035); recht(g, "#e9d9b4", -X, 0.145, 2 * X, 0.035);
     for (let i = 0; i < 3; i += 1) { const x = -1.9 + i * 1.75 + streu(r, i), w = Math.sin(zeit * 9 + i * 2) * 0.35; g.save(); g.translate(x, 0.02); g.rotate(Math.PI); mensch(g, { ...personFarbe(r + i * 3), arme: i === 1 ? [0.3, 0.3] : [0.2 + w, -0.2], lang: 0.17, r: 1.15 }); g.restore(); }
   }
-  // Der Storch hat es auch eilig: Er fliegt neben der Ambulanz her, das Bündel im Schnabel.
-  function maleStorch(S, zeit) {
-    const u = bild.unfall, [sx, sr] = bild.storch, x = sx, y = yVon(jetztS + sr), auf = u ? weich((u.t - 0.5) / 0.9) : 0, h = 0.16 * (1 - auf) + 0.05; if (view.y1 < 1.9 && !u && !state.demo && S.tick < 1) return;
-    const X = hochX(x, h), Y = hochY(y, h), schlag = auf >= 1 ? 0 : Math.sin(zeit * 7.5), sp = auf >= 1 ? 0.25 : 0.78 + 0.22 * schlag, w = u ? u.sw * auf : Math.sin(zeit * 0.9) * 0.1;
-    stelle(x + 0.3 * (1 - auf) + 0.05, y + 0.34 * (1 - auf) + 0.05, w); g.globalAlpha = 0.3; oval(g, "#18122c", 0, 0, 0.72 * sp, 0.13); oval(g, "#18122c", 0, 0, 0.08, 0.36); g.globalAlpha = 1;
-    stelle(X, Y, w, 1.05); g.lineCap = "round"; for (const k of [-1, 1]) { strich(g, "#d9402a", 0.025, [[k * 0.03, 0.2], [k * 0.05, 0.52]]); eck(g, TINTE, [[k * 0.1, 0.1], [k * 0.72 * sp, 0.02], [k * 0.8 * sp, 0.1 - 0.05 * schlag], [k * 0.55 * sp, 0.2], [k * 0.1, 0.22]]); eck(g, "#fffaf0", [[k * 0.03, -0.12], [k * 0.4 * sp, -0.17], [k * 0.74 * sp, -0.02], [k * 0.45 * sp, 0.1], [k * 0.05, 0.14]]); } oval(g, "#fffaf0", 0, 0.02, 0.09, 0.24); eck(g, TINTE, [[-0.06, 0.2], [0.06, 0.2], [0.03, 0.34], [-0.03, 0.34]]); strich(g, "#fffaf0", 0.07, [[0, -0.15], [0, -0.34]]); rund(g, "#fffaf0", 0, -0.37, 0.055); strich(g, "#d9402a", 0.032, [[0, -0.41], [0, -0.6]]);
-    const b = Math.sin(zeit * 5) * 0.03; eck(g, "#9fd0e0", [[b - 0.09, -0.6], [b, -0.68], [b + 0.09, -0.6], [b + 0.05, -0.5], [b - 0.05, -0.5]]); rund(g, HAUT[0], b, -0.58, 0.04);
-  }
   // Ein einziger Hinweis, dort, wo zum ersten Mal einer im Weg steht
   function maleHinweis() {
     const h = bild.hinweis; if (!h) return; const a = clamp(h.t * 5, 0, 1) * clamp((h.bis - h.t) * 4, 0, 1); if (a <= 0) return; const [X, Y] = zuBild(h.x, yVon(h.r + 1.05)), gr = Math.round(clamp(view.s * 0.27, 15, 24)), text = "Zuerst der Äussere";
@@ -860,7 +851,7 @@
   // ---------------------------------------------------------------------------
   // Der Zusammenstoss: Blechschaden, mehr nicht
   // ---------------------------------------------------------------------------
-  function unfallNeu(S) { const v = S.f.find((u) => u.nr === S.unfall?.nr); bild.unfall = { t: 0, nr: v?.nr ?? 0, ax: 0, ar: S.s, sw: 0, v }; }
+  function unfallNeu(S) { const v = S.f.find((u) => u.nr === S.unfall?.nr); bild.unfall = { t: 0, nr: v?.nr ?? 0, ax: 0, ar: S.s, v }; }
   function maleUnfall(S, zeit) {
     const u = bild.unfall, t = u.t, v = u.v, k = 1 - Math.exp(-t * 9); u.ar = S.s + 0.16 * k; maleAmbulanz(S, 0, u.ar, 0.07 * k, zeit);
     // Die Schnauze steckt im Kofferraum: geknickte Haube, Airbags, Dampf
@@ -1010,12 +1001,11 @@
     while (D.rest >= 1 && state.demo === D) { D.rest -= 1; demoSchritt(D); ereignisse(D.S); }
   }
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
-  function anfang(S) { for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; SPUREN.length = 0; KLEMMT.clear(); Object.assign(bild, { mal: S ? kern.malStufe(S) : 1, malT: 9, hinweis: null, unfall: null, verfolgt: false, passiert: S ? S.s : 0, storch: [1.15, -1.5], unruhe: 0 }); jetztS = S ? S.s : 0; }
-  // Was nur das Bild angeht: Blaulicht, Storch, Hinweis, Unfall
+  function anfang(S) { for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; SPUREN.length = 0; KLEMMT.clear(); Object.assign(bild, { mal: S ? kern.malStufe(S) : 1, malT: 9, hinweis: null, unfall: null, verfolgt: false, passiert: S ? S.s : 0, unruhe: 0 }); jetztS = S ? S.s : 0; }
+  // Was nur das Bild angeht: Blaulicht, Hinweis, Unfall
   function bildTakt(S, dt) {
     if (!S) return; const u = bild.unfall; bild.malT += dt; bild.unruhe *= Math.max(0, 1 - 7 * dt); bild.dreh += dt * (u ? Math.max(2.1, 8.5 - u.t * 4) : 8.5);
-    const t = state.zeit, ziel = u ? [0, -0.9 / REIHE + 0.16] : [1.35 + Math.sin(t * 0.5) * 0.3, -Math.min(1.55, view.y1 - 0.5) + Math.sin(t * 0.37) * 0.25 + clamp((S.v - bild.v) * 0.5, -0.5, 0.5)], k = Math.min(1, dt * (u ? 3.2 : 1.6)); if (!u || u.t > 0.35) { bild.storch[0] += (ziel[0] - bild.storch[0]) * k; bild.storch[1] += (ziel[1] - bild.storch[1]) * k; } bild.v += (S.v - bild.v) * Math.min(1, dt * 1.2);
-    if (u) { const vor = u.t; u.t += dt; if (vor < 1.35 && u.t >= 1.35) ton("rettungsgasse.storch"); }
+    if (u) u.t += dt;
     // Wer eben noch in der Gasse stand, spürt den Luftstoss.
     else if (!state.demo && !state.stumm) { let p = bild.passiert; for (const v of S.f) if (v.weg && v.vsp === 0 && v.r + 0.4 < S.s && v.r > p) { p = v.r; ton("rettungsgasse.vorbei", { hoehe: 0.85 + 0.12 * S.v }, 120); } bild.passiert = p; }
     if (bild.hinweis) { bild.hinweis.t += dt; const v = vonNr(S, bild.hinweis.nr); if (bild.hinweis.t > bild.hinweis.bis) bild.hinweis = null; else if (!v || v.weg) bild.hinweis.bis = Math.min(bild.hinweis.bis, bild.hinweis.t + 0.25); }
