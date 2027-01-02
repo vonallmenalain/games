@@ -35621,6 +35621,28 @@ try {
         ende += `${S.grund} `; pruefe(S.aus && S.teile.voll + S.teile.halb === S.punkte, `Sessellift: Ein Lauf endet nie, oder die Teile geben nicht die Punkte: ${JSON.stringify([nr, S.tick, S.punkte, S.teile])}`); }
       pruefe(ohne.length === 0 && [2, 4, 6, 8].every((n) => weiten.has(n)) && ["bus", "renn", "horn", "schule"].every((a) => arten.has(a)) && JSON.stringify(auf) === JSON.stringify([3, 4].map((i) => [i, kern.AUF[i] / HZ])), `Sessellift: Es geht nicht immer auf, oder unterwegs kommt zu wenig dazu: ${JSON.stringify({ ohne: ohne.slice(0, 6), weiten: [...weiten], arten: [...arten], auf, ende })}`); }
 
+    // Die Glocke: Im Augenblick der Abfahrt läutet die des nächsten Sessels, für jede Grösse eine eigene, und auf der Linie leuchten
+    // seine Plätze auf. Beim Start läutet die erste, nach einem Sturz erst nach dem Schrei, und wenn die Runde aus ist, keine mehr.
+    {
+      const { kontext, seite } = await neueSeite({ width: 390, height: 844 }); await seite.goto(`${BASIS}/sessellift`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappSessellift?.bereit?.(), null, { timeout: 30000 });
+      const l = await seite.evaluate(async () => {
+        const G = window.LernappSessellift, glocken = Object.keys(window.ArcadeKlang.PLAETZE).filter((id) => /\.(zwei|vier|sechs|acht)$/.test(id) && id.startsWith("sessellift.")), rufe = []; window.ArcadeKlang.ton = (id) => { if (glocken.includes(id)) rufe.push([id.split(".")[1], Math.round(G.B.uhr * 1000)]); };
+        // Eine gestellte Runde: auf der Linie fehlen noch zwei; n steigen zu. Der nächste Sessel hat N Plätze.
+        const runde = async (N, n, { bank = 0 } = {}) => {
+          // (Derselbe Klang gilt erst nach 50 ms wieder, in echter Zeit.)
+          const warte = () => new Promise((r) => { setTimeout(r, 70); }); await warte(); rufe.length = 0;
+          G.halte(7); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.losGehts(); G.stopLoop(); const S = G.state.S; for (let i = 0; i < 30; i += 1) G.takt(1 / 60); const start = rufe.map((r) => r[0]).join(); await warte();
+          let nr = 800; S.spur = [[2, 1], [n, 1], [1, 2], [], []].map((a) => a.map((m) => ({ nr: nr += 1, n: m, art: "gruppe", seit: 0, bis: 0 }))); S.sessel = [4, N, 4, 4]; S.linie = []; S.n = 0; S.bereit = 0; S.rest = S.zeit = 1e6; S.dazu = S.bus = S.renn = 1e9; S.bank = Array.from({ length: bank }, () => S.tick + 1e6); G.anfang(S); rufe.length = 0;
+          G.takt(1 / 60); const tipp = (e) => G.fingerAn(1, ...G.zuBild(G.B.bahn[e], G.slotY(0))); tipp(0); const vorher = rufe.length, leuchtet = Boolean(G.B.ansage); tipp(1); const t0 = Math.round(G.B.uhr * 1000), sofort = rufe.map((r) => r[0]).join(), hell = Boolean(G.B.ansage); for (let i = 0; i < 180; i += 1) G.takt(1 / 60); G.zeichnen();
+          return { start, vorher, leuchtet, sofort, hell, danach: rufe.map(([id, t]) => [id, t - t0]), dunkel: !G.B.ansage };
+        };
+        const voll = []; for (const N of [2, 4, 6, 8]) voll.push(await runde(N, 2)); return { glocken: glocken.length, voll, sturz: await runde(6, 3), aus: await runde(6, 3, { bank: 2 }) };
+      });
+      pruefe(l.glocken === 4 && l.voll.every((v, i) => v.start === "vier" && v.vorher === 0 && !v.leuchtet && v.sofort === ["zwei", "vier", "sechs", "acht"][i] && v.hell && v.danach.length === 1 && v.dunkel), `Sessellift: Die Glocke des nächsten Sessels läutet nicht genau einmal, sofort und für seine Grösse: ${JSON.stringify(l)}`);
+      pruefe(l.sturz.sofort === "" && l.sturz.danach.length === 1 && l.sturz.danach[0][0] === "sechs" && l.sturz.danach[0][1] > 1100 && l.sturz.danach[0][1] < 1000 * K.PANNE / HZ - 300 && l.aus.danach.length === 0, `Sessellift: Nach einem Sturz läutet die Glocke zur falschen Zeit, oder sie läutet noch, wenn die Runde aus ist: ${JSON.stringify([l.sturz, l.aus])}`);
+      await kontext.close();
+    }
+
     // Die Hand: Finger, Maus und Tasten
     for (const [width, height, finger] of [[320, 568, true], [390, 664, true], [844, 390, true], [1280, 800, false]]) {
       const { kontext, seite } = await neueSeite({ width, height }, { handy: finger });
@@ -40118,7 +40140,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1393, `klang.js kennt nicht alle 1393 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1397, `klang.js kennt nicht alle 1397 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

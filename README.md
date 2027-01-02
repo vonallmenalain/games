@@ -11189,6 +11189,13 @@ Leertaste).
   zugleich, ist Schluss. Wer sonst noch übrig war, steht wieder zuvorderst.
 - **Es geht immer auf:** `gehtAuf` rechnet mit Bits aus, welche Summen von vorn
   möglich sind. Ginge es nicht auf, lässt jemand eine kleinere Gruppe vor (`vorlassen`).
+- **Den nächsten Sessel hört man,** ohne hinzuschauen: Im Augenblick der Abfahrt läutet
+  seine Glocke (`ansagen`), je grösser der Sessel, desto tiefer, und je zwei Plätze ein
+  Schlag. Der Zweier klingt einmal hell, der Vierer zweimal, der Sechser dreimal, der
+  Achter viermal tief. Die vier Glocken überschneiden sich in der Höhe nie, schon der
+  erste Schlag verrät also die Grösse. Zu jedem Schlag leuchten auf der Linie zwei Plätze
+  auf. Nach einem Sturz läutet sie erst, wenn der Schrei vorbei ist. Dafür ist der Klang
+  für «genau voll» jetzt ein kurzes hölzernes Klacken und keine Glocke mehr.
 - **Die Schlangen sind die Uhr.** Sechs Gruppen haben je Schlange Platz, die siebte
   steht auf der Strasse. Nach viereinhalb Sekunden ist Schluss; so lange hupt das
   Postauto, und jemand packt ein Fondue aus.

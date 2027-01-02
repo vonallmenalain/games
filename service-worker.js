@@ -188,7 +188,7 @@ const CORE_ASSETS = [
   "./vollbild.js?v=d42f1b5ec2",
   "./highscore.js?v=66531cc083",
   "./cloud.js?v=603357af1d",
-  "./klang.js?v=f1b4e3afd0",
+  "./klang.js?v=c2b62362c7",
   "./mini-games.js?v=dadd5f8b8c",
   "./turnier.js?v=a0135ca396",
   "./pwa.js?v=3c81c9e45f",
@@ -406,7 +406,7 @@ const CORE_ASSETS = [
   "./amor.js?v=f540a36859",
   "./rettungsgasse.js?v=37813eea7f",
   "./muecke.js?v=36f2df26de",
-  "./sessellift.js?v=6b8704c9d1",
+  "./sessellift.js?v=724355ffca",
   "./moewe.js?v=d651952242",
   "./pendler.js?v=4ebe28094f",
   "./gepaeckkontrolle.js?v=07caf4215e",
@@ -924,7 +924,7 @@ const SPIEL_DATEIEN = {
   ],
   "sessellift": [
     "./sessellift.html",
-    "./sessellift.js?v=6b8704c9d1"
+    "./sessellift.js?v=724355ffca"
   ],
   "moewe": [
     "./moewe.html",
