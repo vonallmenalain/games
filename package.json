@@ -19,6 +19,7 @@
     "pruefen:lesen": "node scripts/check-lesen.mjs",
     "bilder": "node scripts/filme-aufnehmen.mjs --standbild",
     "icons": "node scripts/icons-bauen.mjs",
+    "vorschau": "node scripts/vorschau-bauen.mjs",
     "filme": "node scripts/filme-aufnehmen.mjs",
     "test:rules": "node scripts/test-rules.mjs"
   },

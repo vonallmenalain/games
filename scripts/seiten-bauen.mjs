@@ -981,11 +981,13 @@ export const eigeneSkripte = (spiel) => ["vollbild.js", "kids.js", "spielzeit.js
 
 /*
  * Der Kopf jeder Seite. Dazu die Vorschau, wenn jemand den Link teilt: Titel,
- * ein kurzer Satz (kurz – so wenig Text wie möglich) und das Logo als Bild
- * (icons/vorschau.jpg, 1200 × 630, entsteht mit npm run icons). Die Spielrunde
- * hat ein eigenes Bild (vorschau, gleich gross).
+ * ein kurzer Satz (kurz – so wenig Text wie möglich) und ein Bild, 1200 × 630.
+ * Ein Spiel zeigt sich selbst (spielBild, entsteht mit npm run vorschau), die
+ * Spielrunde hat ein eigenes Bild, alles andere das Logo (icons/vorschau.jpg,
+ * npm run icons).
  */
-const kopf = ({ titel, text, kurz = text, viewport, manifest = true, farbe = DUNKEL, vorschau = "icons/vorschau.jpg" }) => `    <meta charset="UTF-8" />
+const spielBild = (spiel) => ({ vorschau: `bilder/vorschau/${spiel.seite}.jpg`, bildtext: spiel.titel });
+const kopf = ({ titel, text, kurz = text, viewport, manifest = true, farbe = DUNKEL, vorschau = "icons/vorschau.jpg", bildtext = "arcade" }) => `    <meta charset="UTF-8" />
     <meta name="viewport" content="${viewport}" />
     <meta name="application-name" content="arcade" />
     <meta name="description" content="${text}" />
@@ -1002,7 +1004,7 @@ const kopf = ({ titel, text, kurz = text, viewport, manifest = true, farbe = DUN
     <meta property="og:image:type" content="image/jpeg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="arcade" />
+    <meta property="og:image:alt" content="${bildtext}" />
     <meta name="twitter:card" content="summary_large_image" />
     <title>${titel}</title>
     <link rel="stylesheet" href="${v("styles.css")}" />
@@ -1030,7 +1032,7 @@ export function spielSeite(spiel) {
 -->
 <html lang="de">
   <head>
-${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: kurzText(spiel), viewport: SPIELVIEWPORT })}
+${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: kurzText(spiel), viewport: SPIELVIEWPORT, ...spielBild(spiel) })}
   </head>
   <body data-page="${spiel.page}" data-spiel="${spiel.spiel}">
     <!-- Die Bühne baut ${spiel.js}: die Landschaft, darauf ${spiel.baut}.
@@ -1373,7 +1375,7 @@ export function zweiSeite(spiel) {
 -->
 <html lang="de">
   <head>
-${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT })}${spiel.eigen ? '\n    <meta name="robots" content="noindex, nofollow" />' : ""}${zweiStile(spiel).map((d) => `\n    <link rel="stylesheet" href="${v(d)}" />`).join("")}
+${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT, ...spielBild(spiel) })}${spiel.eigen ? '\n    <meta name="robots" content="noindex, nofollow" />' : ""}${zweiStile(spiel).map((d) => `\n    <link rel="stylesheet" href="${v(d)}" />`).join("")}
   </head>
   <body data-page="${spiel.seite}">
     <main class="vr-seite" data-zwei${spiel.eigen ? ` data-titel="${spiel.titel}"` : ""}>
@@ -1429,7 +1431,7 @@ export function eigeneSeite(spiel) {
 -->
 <html lang="de">
   <head>
-${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT })}
+${kopf({ titel: `${spiel.titel} · arcade`, text: spiel.text, kurz: spiel.kurz, viewport: SPIELVIEWPORT, ...spielBild(spiel) })}
     <meta name="robots" content="noindex, nofollow" />
   </head>
   <body data-page="${spiel.seite}" data-spielzeit="${spiel.id || spiel.seite}">

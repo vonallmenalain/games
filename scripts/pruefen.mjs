@@ -189,11 +189,38 @@ for (const name of ["icon-32.png", "icon-180.png", "vorschau.jpg"]) {
   pruefe(`icons/${name} liegt da`, existsSync(path.join(WURZEL, "icons", name)));
 }
 pruefe("Die App heisst «arcade»", manifest.name === "arcade" && manifest.short_name === "arcade");
-// Ein geteilter Link (WhatsApp & Co.) zeigt Titel, einen kurzen Satz und das
-// Logo – das Bild nur über eine volle Adresse.
+// Ein geteilter Link (WhatsApp & Co.) zeigt Titel, einen kurzen Satz und ein
+// Bild – das nur über eine volle Adresse. Ein Spiel zeigt sich selbst
+// (scripts/vorschau-bauen.mjs), alles andere das Logo.
+const MIT_SPIELBILD = new Set([...SPIELE, ...ZWEI, ...EIGENE, ...EIGENE_ZWEI].map((s) => s.seite));
+{
+  const { abdruck, herkunft, KACHELN, BREIT, HOCH } = await import("./vorschau-bauen.mjs");
+  // Breite und Höhe stehen im ersten SOF-Abschnitt der Datei.
+  const mass = (jpeg) => {
+    for (let i = 2; i + 9 < jpeg.length && jpeg[i] === 0xff; i += 2 + jpeg.readUInt16BE(i + 2)) {
+      if (jpeg[i + 1] >= 0xc0 && jpeg[i + 1] <= 0xc2) return `${jpeg.readUInt16BE(i + 7)} × ${jpeg.readUInt16BE(i + 5)}`;
+    }
+    return "?";
+  };
+  const ausKachel = new Set(KACHELN.map((k) => k.name));
+  for (const seite of MIT_SPIELBILD) {
+    const datei = path.join(WURZEL, "bilder", "vorschau", `${seite}.jpg`);
+    pruefe(`bilder/vorschau/${seite}.jpg liegt da (npm run vorschau -- ${seite})`, existsSync(datei));
+    if (!existsSync(datei)) continue;
+    const jpeg = readFileSync(datei);
+    pruefe(`bilder/vorschau/${seite}.jpg misst ${BREIT} × ${HOCH} (${mass(jpeg)})`, mass(jpeg) === `${BREIT} × ${HOCH}`);
+    pruefe(`bilder/vorschau/${seite}.jpg ist klein genug für WhatsApp (${Math.round(jpeg.length / 1024)} KB)`, jpeg.length > 5000 && jpeg.length < 300 * 1024);
+    pruefe(`bilder/vorschau/${seite}.jpg stammt aus dem heutigen Bild des Spiels (npm run vorschau -- ${seite})`,
+      herkunft(datei) === abdruck(seite) && (ausKachel.has(seite) || abdruck(seite) !== "kachel"));
+  }
+  const fremd = readdirSync(path.join(WURZEL, "bilder", "vorschau")).filter((d) => !MIT_SPIELBILD.has(d.replace(/\.jpg$/, "")));
+  pruefe(`bilder/vorschau/ hat nur Bilder von Spielen (${fremd.join(", ")})`, fremd.length === 0);
+}
 for (const datei of ["index.html", "turnier.html", "live.html", ...ZWEI.map((z) => `${z.seite}.html`), ...[...EIGENE, ...EIGENE_ZWEI].map((e) => `${e.seite}.html`), ...SPIELE.map((sp) => `${sp.seite}.html`)]) {
   const html = lies(datei);
-  pruefe(`${datei}: Vorschau mit Bild`, html.includes('<meta property="og:image" content="https://games.alae.app/icons/vorschau.jpg" />'));
+  const seite = datei.replace(/\.html$/, "");
+  const bild = MIT_SPIELBILD.has(seite) ? `bilder/vorschau/${seite}.jpg` : "icons/vorschau.jpg";
+  pruefe(`${datei}: Vorschau mit Bild (${bild})`, html.includes(`<meta property="og:image" content="https://games.alae.app/${bild}" />`));
   pruefe(`${datei}: Vorschau mit Titel und Satz`, /<meta property="og:title" content="(?:[^"]+ · )?arcade" \/>/.test(html) && /<meta property="og:description" content="[^"]{10,80}" \/>/.test(html));
   pruefe(`${datei}: kein «alae arcade» mehr`, !/alae arcade/i.test(html));
 }
