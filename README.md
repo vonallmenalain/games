@@ -259,6 +259,7 @@ kopiert sie nach `dist/` (`netlify/build.mjs`) und veröffentlicht das.
                                mit echten Klicks
     scripts/check-himmelzweit.mjs  spielt Himmelmagie an zwei Tablets, über
                                eine absichtlich träge Leitung
+    scripts/vorschau-bauen.mjs  das Bild jedes Spiels für einen geteilten Link
     scripts/check-neu-laden.mjs  veröffentlicht vier Versionen hintereinander:
                                Kommt jede von selbst an, ohne zu stören?
     scripts/himmel-probe.mjs   Himmelmagie ohne Browser, für pruefen.mjs: jeder
@@ -11449,9 +11450,17 @@ Blöcke wie im App-Icon – mit «arcade» daneben (`mini-games.js`, `marke`). E
 steht oben auf jeder Seite mit eigenem Kopf und führt zur Startseite.
 
 **Ein geteilter Link** (WhatsApp, Signal, iMessage) zeigt eine Vorschau: den
-Titel der Seite («Multiplayer · arcade»), einen kurzen Satz und das Logo
-(`icons/vorschau.jpg`, 1200 × 630, Logo in der Mitte, damit es auch
-quadratisch beschnitten ganz bleibt). Die Angaben stehen im Kopf jeder Seite
+Titel der Seite («Gruppenfoto · arcade»), einen kurzen Satz und ein Bild,
+1200 × 630. **Der Link eines Spiels zeigt dieses Spiel**
+(`bilder/vorschau/<seite>.jpg`): das Bild, das auch auf der Startseite und im
+Wochencup steht, oben oder unten um einen schmalen Streifen gekürzt – dort, wo
+er am wenigsten durchschneidet. Bei den Spielen zu zweit, zu viert und den
+selbst erfundenen ist es das Bild ihrer Kachel. `npm run vorschau` baut sie
+alle, `npm run bilder` beim Aufnehmen die des Spiels gleich mit; hat ein Spiel
+ein neues Bild und die Vorschau noch das alte, sagt es die Prüfung. Alles
+andere (Startseite, Turnier, Multiplayer) zeigt das Logo
+(`icons/vorschau.jpg`, Logo in der Mitte, damit es auch quadratisch
+beschnitten ganz bleibt). Die Angaben stehen im Kopf jeder Seite
 (`scripts/seiten-bauen.mjs`, `kopf`, `og:`); das Bild braucht eine volle
 Adresse und zeigt deshalb immer auf `games.alae.app`. Der Satz bleibt kurz:
 bei den Spielen ihr Text ohne den Namen davor, bis zum ersten
@@ -11585,8 +11594,8 @@ die Vorführung (`bild`, `bildWenn`: im Turmbau nach fünf, sechs Blöcken, im
 Brückenbauer, während der Balken über die Schlucht wächst):
 `bilder/<seite>-quer.webp` (2560×1440), `-hoch.webp` (1080×1920) und
 `-klein.webp` (480×270, für die Zeile). Wer ein Spiel sichtbar ändert, nimmt
-sein Bild neu auf (`npm run bilder -- turmbau`) und zählt die Fassung hoch – sie
-hängt an den Adressen der Bilder.
+sein Bild neu auf (`npm run bilder -- turmbau`) und lässt danach `npm run bauen`
+laufen – der Abdruck der Bilder hängt an ihren Adressen.
 
 **Die Filme** (bis Oktober 2026 oben auf der Startseite) sind ausgeschaltet:
 Mit `FILME = true` in mini-games.js laufen sie wieder, aus `filme/`.

@@ -19,6 +19,8 @@
  *   bilder/<seite>-quer.webp   16:9, 2560×1440 – für breite Bildschirme
  *   bilder/<seite>-hoch.webp   9:16, 1080×1920 – fürs Handy
  *   bilder/<seite>-klein.webp  480×270 – für die Zeile mit allen Spielen
+ *   bilder/vorschau/<seite>.jpg  1200×630, aus dem queren – für einen Link in
+ *                              WhatsApp & Co. (scripts/vorschau-bauen.mjs)
  *
  * Die Filme (bis Oktober 2026 auf der Startseite, dort ausgeschaltet –
  * mini-games.js, FILME) bleiben aufnehmbar, wie unten beschrieben.
@@ -60,6 +62,7 @@ import path from "node:path";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, statSync } from "node:fs";
 import os from "node:os";
 import { SPIELE } from "./seiten-bauen.mjs";
+import { spielVorschau } from "./vorschau-bauen.mjs";
 
 const HIER = path.dirname(fileURLToPath(import.meta.url));
 const WURZEL = path.resolve(HIER, "..");
@@ -166,6 +169,7 @@ async function standbild(browser, spiel, vorfuehrung, formatName) {
     const klein = path.join(ZIEL_BILDER, `${spiel.seite}-klein.webp`);
     ffmpeg(["-i", roh, "-vf", "scale=480:270:flags=lanczos", "-c:v", "libwebp", "-quality", "80", klein]);
     raus.kleinKb = Math.round(statSync(klein).size / 1024);
+    raus.linkKb = (await spielVorschau(browser, spiel.seite)).kb;
   }
   rmSync(ordner, { recursive: true, force: true });
   return raus;
@@ -252,7 +256,7 @@ try {
         try {
           if (STANDBILD) {
             const r = await standbild(browser, spiel, vorfuehrung, formatName);
-            console.log(`✓ ${spiel.seite}-${formatName}: Bild ${r.kb} KB${r.kleinKb ? `, klein ${r.kleinKb} KB` : ""}`);
+            console.log(`✓ ${spiel.seite}-${formatName}: Bild ${r.kb} KB${r.kleinKb ? `, klein ${r.kleinKb} KB, Link ${r.linkKb} KB` : ""}`);
             break;
           }
           const r = await aufnehmen(browser, spiel, vorfuehrung, formatName);
