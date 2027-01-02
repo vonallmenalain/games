@@ -40571,6 +40571,19 @@ try {
       pruefe(aus.aus && aus.grund === "blick" && aus.schuld === faul && satz.satz.length > 8 && tafel.includes(satz.satz), `Gruppenfoto: Foto und Tafel sagen nicht dasselbe: ${sag({ grund: aus.grund, schuld: aus.schuld, faul, ...satz, tafel })}`);
       await kontext.close();
     }
+    // Die Bilder: Jeder hat seinen Streifen in beiden Grössen und jede Haltung, die der Kern ihm gibt. Fehlen welche, steht
+    // eine einfache Figur da, und das Spiel läuft weiter; vorher lässt es sich nicht beginnen, und die Vorführung wartet.
+    {
+      const { kontext, seite } = await neueSeite({ width: 390, height: 664 }, { handy: true }), ab = []; await seite.route(/gruppenfoto\/(ruth|trudi|baeri|nino|dinge|ort-garten-hoch)\.webp/, (r) => { ab.push(1); return r.fulfill({ contentType: "image/webp", body: "kein Bild" }); }); let frei; const tor = new Promise((r) => { frei = r; }); await seite.route(/gruppenfoto\/lea\.webp/, async (r) => { await tor; await r.continue(); });
+      await seite.goto(`${BASIS}/gruppenfoto`, { waitUntil: "load" }); await seite.waitForSelector(".gfo-laden"); await seite.touchscreen.tap(195, 420); const zuFrueh = await seite.evaluate(() => window.LernappGruppenfoto.state.phase); frei(); await seite.waitForFunction(() => !document.querySelector(".gfo-laden"), null, { timeout: 20000 });
+      const r = await seite.evaluate(async () => {
+        const G = window.LernappGruppenfoto, st = G.state, leer = st.phase === "bereit" && !st.demo; G.halte(8); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.autopilot({ guete: "perfekt", saat: 8 }); G.losGehts(); let n = 0; for (; n < 9000 && !st.endet && st.S.nr < 16; n += 1) { G.takt(1 / 60); if (n % 9 === 0) G.zeichnen(); if (n % 300 === 0) await new Promise((f) => { setTimeout(f, 5); }); }
+        const fehlt = []; for (const { wer, typ } of [...G.kern.LEUTE, ...[0, 1, 2, 3].flatMap((i) => [{ wer: `braut${i}`, typ: "paar" }, { wer: `mann${i}`, typ: "paar" }])]) { if (wer === "eins" || wer === "zwei") continue; const f = G.streifen[wer]?.f || {}, soll = ["schaut", "lacht", "genug", "umher", "hinauf", "erschrickt", ...G.kern.TYP[typ].tut, ...(typ === "blinz" ? ["blinzelt"] : typ === "nies" ? ["haa", "geniest"] : []), ...(["hut", "baby", "hund"].includes(typ) ? [] : ["beleidigt"])]; if (soll.some((h) => !f[h])) fehlt.push(wer); }
+        for (const d of [...Object.keys(G.streifen).flatMap((x) => [x, `${x}-g`]), ...G.kern.ORTE.flatMap((o) => [`ort-${o}-quer`, `ort-${o}-hoch`])]) if (!["ruth", "trudi", "baeri", "nino", "ort-garten-hoch"].includes(d) && !(await fetch(`bilder/gruppenfoto/${d}.webp`, { method: "HEAD" })).ok) fehlt.push(d); return { leer, nr: st.S.nr, aus: st.S.aus, fehlt };
+      });
+      pruefe(zuFrueh === "bereit" && r.leer && ab.length > 3 && r.nr === 16 && !r.aus && !r.fehlt.length, `Gruppenfoto: Ohne einzelne Bilder geht es nicht weiter, oder es beginnt zu früh: ${sag({ zuFrueh, ab: ab.length, ...r })}`);
+      await kontext.close();
+    }
     // Auf kleinen Schirmen: Jedes Gesicht liegt frei, weit genug vom nächsten, und gemeint ist immer das angetippte.
     for (const [width, height] of [[320, 568], [844, 390]]) {
       const { kontext, seite } = await still({ width, height }, { handy: true });
