@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-02-2";
+export const FASSUNG = "2027-01-02-3";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -880,7 +880,7 @@ export const SPIELE = [
   },
   {
     seite: "gruppenfoto", spiel: "groupPhoto", page: "gruppenfoto", js: "gruppenfoto.js",
-    titel: "Gruppenfoto", buehne: { id: "gfo-stage", klasse: "cm-stage gfo-stage" },
+    titel: "Gruppenfoto", buehne: { id: "gfo-stage", klasse: "cm-stage gfo-stage" }, gross: "bilder/gruppenfoto",
     text: "Gruppenfoto: Du fotografierst eine Hochzeit, und immer schaut einer weg – tipp ihn an und drück ab, solange alle in die Kamera sehen. Zuerst ist es nur das Brautpaar, bald die ganze Verwandtschaft samt Baby und Hund, und lachen alle, zählt das Foto dreifach. Hat einer die Augen zu, ist die Hochzeit gelaufen, und das Foto zeigt, wer es war.",
     baut: "die Kamera, das Brautpaar und die ganze Hochzeitsgesellschaft mit ihren Gesichtern",
   },

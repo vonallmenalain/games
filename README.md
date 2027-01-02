@@ -12536,11 +12536,36 @@ nicht, ist die Runde aus, und das Foto füllt das Bild, zeigt ihn und nennt ihn:
 - **Lernkurve** (Median des Piloten): Neuling 63 s und 137 Punkte, geübt 83 s und
   309, Könner 108 s und 576, fast fehlerlos 148 s und 1248. Alle antippen und
   abdrücken, ohne hinzusehen, bringt 2, mit Warten aufs Lachen 6.
-- **Bild:** Alles ist gezeichnet. Köpfe und Körper sind kleine Bilder, die nur
-  neu gemalt werden, wenn sich die Haltung ändert (`kopfBild`, `koerperBild`);
-  der Hintergrund wird je Ort einmal klein gemalt und weich vergrössert, darum
-  ist er unscharf wie auf einem Foto. Wie jemand aussieht, steht in `AUSSEHEN`,
-  womit er sich beschäftigt, in `TAT`.
+
+Seit Januar 2027 sieht alles aus wie ein **3D-Trickfilm** (`bilder/gruppenfoto`,
+mit Higgsfield gezeichnet, 70 Bilder für 52 Credits). Regeln, Trefferflächen und Aufzeichnung
+sind dieselben geblieben.
+
+- **Leute:** 38 Gäste, vier Bräute und vier Bräutigame, jeder ein Streifen mit acht
+  bis zehn Haltungen nebeneinander (`HALTUNGEN`: schaut, lacht, genug, beleidigt,
+  schläft, niest …). Entstanden sind sie über Bauplänen im Massstab des Spiels,
+  darum sitzen Kopf und Füsse genau dort, wo der Kern sie hat. `BOGEN` sagt, wo im
+  Streifen welche Haltung liegt. Alle schauen nach rechts; nach links wird
+  gespiegelt.
+- **Bewegung** (`regung`, `legeFigur`): Jede Figur liegt in zwei Teilen auf, am
+  Hals geschnitten. Der Körper lehnt und federt um die Füsse, der Kopf um den
+  Hals; dort selbst bewegt sich nichts, also sieht man keine Naht. Jede Haltung
+  hat ihre eigene Regung, manche wechseln zwischen zwei Bildern (`WECHSEL`), und
+  von einer Haltung zur nächsten wird kurz überblendet. Wer blinzelt, senkt wie
+  bisher die Lider eine Viertelsekunde vorher.
+- **Zwei Grössen:** `<name>.webp` für die vollen Gruppen, `<name>-g.webp` für die
+  ersten Fotos und für den, der das Foto verdorben hat. Zusammen 20 MB, ein Handy
+  lädt davon rund 9.
+- **Laden** (`laden`): Zuerst Kirche, Kamera und die Leute der ersten Fotos, so
+  lange läuft ein Balken; dann kann man spielen, der Rest kommt nach. Die
+  Vorführung beginnt erst, wenn alle da sind. Fehlt ein Bild, steht eine einfache
+  Figur da, an der man trotzdem sieht, ob sie schaut (`puppe`).
+- **Ausgepackt** wird nur, wer gerade im Bild steht, neben dem Spiel her und gleich
+  in der richtigen Grösse und im Licht des Ortes (`figur`, `ton`). Der Ort wird
+  einmal auf Bildgrösse gebracht, samt Podest und Kamera gemalt (`grundMalen`) und
+  dann nur noch aufgelegt.
+- **Gezeichnet** sind nur noch Rakete, Funken, Regen, Blitz, Sucherecken,
+  Sprechblase und die Abzüge. Was auf der Tafel steht, sagt `TAT`.
 
 ### Hochwasser (Januar 2027)
 
