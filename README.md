@@ -11031,6 +11031,279 @@ Aufgezeichnet wird in Fassung `h2`: je zwei Schritte die Höhe des Fingers in
 hundertstel Stockwerken und ob er aufliegt. Prüfblock 4g140 prüft jede Regel
 am Kern und den echten Finger auf vier Bildschirmen.
 
+### Amor (Januar 2027)
+
+**Amor** (`amor.js`, `cupidArrow`) ist ein Abend im Stadtpark. Der steinerne Amor
+auf dem Brunnen wird lebendig, und jeder seiner Pfeile muss zwei Herzen treffen:
+Er fliegt schnurgerade durch den Ersten hindurch und bleibt im Zweiten stecken.
+Tragen beide dieselbe Farbe, sind sie ein Paar. Passen sie nicht zusammen, gibt es
+eine Ohrfeige, der Blumenstrauss fliegt, und ein Herz bricht. Ziehen zielt,
+loslassen schiesst: Die Linie geht von Amor durch den Finger, und der Pfeil fliegt
+genau dort. Wo auf der Linie der Finger liegt, ist gleich. Am Computer zeigt die
+Maus, ein Klick schiesst; die Pfeiltasten drehen, die Leertaste schiesst.
+
+- **Punkte:** Ein Paar zählt nach der Entfernung, in zehn Stufen von 1 bis 30
+  (`K.PUNKTE`): Zwei, die weit auseinander standen, sind viel mehr wert als zwei
+  Nachbarn. Dazu die Serie, bis fünfmal («14 × 3» steht dort, wo sie sich in die
+  Arme fallen); der Springbrunnen steigt mit ihr. Ein Pfeil ins Leere, in die
+  Kapelle oder in nur einen bricht sie. Wer allein getroffen wird, steht dreieinhalb
+  Sekunden verzückt da und fällt so lange aus. Blind schiessen bringt deshalb nichts.
+- **Schluss** ist, wenn das dritte Herz bricht. Die drei gläsernen Herzen liegen
+  auf dem Brunnenrand. Eines bricht, wenn zwei nicht zusammenpassen, und eines,
+  wenn jemand zu lange allein bleibt: Dann setzt er sich auf seinen Koffer, die
+  Farbe weicht aus ihm, und vier bis sieben Sekunden später geht er heim. Warten
+  ist also nie gratis. Ein Paar quer durch den Park (ab Stufe 7) macht ein Herz
+  wieder ganz. Am Schluss ist Amor wieder aus Stein, und eine Taube setzt sich ihm
+  auf den Kopf. Die Tafel sagt, wer es war: «Rot und Blau passten nicht»
+  oder «Die Dame in Grün ging allein heim».
+- **Die Regie** sorgt dafür, dass es immer etwas zu finden gibt: Wer weitergeht,
+  sucht sich oft einen Platz auf der Linie eines Gleichfarbigen, aber in anderer
+  Entfernung (`neuesZiel`); stehen zwei auf einer Linie, trödeln sie einen
+  Augenblick (`blickt`); Gleichfarbige gehen sich sonst aus dem Weg (`SCHEU`), damit
+  Paare nicht von selbst nebeneinanderstehen. Zu jedem Traurigen kommt jemand
+  seiner Farbe auf dieselbe Linie. Wer viele Paare macht, lockt mehr Leute an
+  (`ANDRANG`).
+- **Abwechslung:** Aus zwei Farben werden fünf (nach 18, 46 und 92 Sekunden), jede
+  mit eigenem Hut und eigenem Stoff, damit man sie auch ohne Farben unterscheidet:
+  Wagenradhut, Melone und Nadelstreifen, Strohhut und Punkte, Federhut und Karo,
+  Zylinder. Dazu kommen Eilige, Leute mit Hund an der Leine und die Blaskapelle, an
+  der jeder Pfeil abprallt; man hört sie, bevor man sie sieht. Aus dem Abend wird
+  Dämmerung, im Regen gehen alle schneller und unter Schirmen, dann Nacht und Schnee.
+- **Der Kern** hat Amor im Ursprung, alles andere ist Winkel und Entfernung.
+  `linie(S, w)` sagt für jede Richtung, wen ein Pfeil träfe; das Bild malt damit die
+  Ziellinie, `tu` schiesst damit, und der Pilot sucht damit. Hochkant geht der Park
+  nach oben, quer nach rechts: Es ist dieselbe Welt, nur gedreht. Umarmung, Ohrfeige
+  und Heimweg sind nur Bild (`SZENEN`), das Spiel läuft darunter weiter.
+- **Bild und Ton** sind ganz im Skript gemacht, ohne Bilddateien: ein Reiseplakat der
+  Dreissigerjahre, jede Tageszeit einmal vorgemalt (`maleGrund`) und überblendet, die
+  Figuren aus wenigen vorgemalten Teilen. Die Kapelle spielt im Schritt ihrer Musikanten.
+
+### Rettungsgasse (Januar 2027)
+
+**Rettungsgasse** (`rettungsgasse.js`, `rescueLane`) ist ein Räumrätsel im Tempo:
+Stau von oben gesehen, und von hinten kommt die Ambulanz, die nie bremst. Ein Tipp
+auf ein Auto, und es weicht um einen Platz dorthin, wohin es schon zeigt – falls
+dort frei ist. Steht dort einer, muss zuerst der weg. Beim ersten Zusammenstoss
+ist Schluss. Gespielt wird mit dem Finger oder der Maus; Spieltasten gibt es
+bewusst keine, denn es geht darum, auf das richtige Auto zu zeigen.
+
+- **Aufbau:** Der Kern rechnet auf einem Raster aus fünf Spuren (Pannenstreifen,
+  Spur, Gasse, Spur, Pannenstreifen) und Reihen. Die Strecke besteht aus Knoten
+  (`KNOTEN`), die rückwärts gedacht sind: Was am Schluss Platz braucht, bleibt
+  beim Füllen frei, darum ist jedes Stück lösbar. `PLAN` sagt, ab welcher Reihe
+  ein Knoten vorkommt; beim ersten Mal kommt er sofort und mit mehr Luft.
+- **Punkte:** Jeder nötige Tipp zählt 1, 2, 4, 5, 6, 8 oder 12, je nachdem, wie
+  viele Reihen vor der Ambulanz (`K.WERT`). Alle 15 richtigen Tipps steigt die
+  Serie um eine Stufe, bis ×4; die Zahl steht auf dem Dach der Ambulanz. Wer ein
+  Auto verschiebt, das niemandem im Weg ist, bekommt nichts.
+- **Falscher Tipp:** Ist kein Platz, verkeilen sich die beiden, und rundherum
+  hupen alle: Gut eine Sekunde lang rührt sich dort keiner, und die Serie ist
+  dahin. Blindes Tippen bringt darum im Median weniger als hundert Punkte.
+- **Tempo:** Die Ambulanz wird mit der Strecke schneller, dazu bei freier Gasse
+  und mit jeder Stufe. Wer vorausräumt, fährt also vom ersten Auto an rascher, hat
+  mehr zu tun und holt mehr Punkte; wer nur das Nächste wegschickt, bleibt langsam.
+- **Einstieg:** Das erste Auto sieht man sofort, es steht aber erst nach gut fünf
+  Sekunden im Weg. Bis Reihe 28 kommen lauter einzelne, dann solche mit zwei
+  Tipps, ab Reihe 54 das Cabrio und die längeren Ketten (`PLAN`). Auch wer sehr
+  langsam liest und tippt, kommt gut zwanzig Sekunden weit.
+- **Im Stau:** Lastwagen und Lieferwagen rollen nur geradeaus vor. Der Fahrer des
+  Cabrios schläft und braucht zwei Tipps, bis er wach ist. Die Hochzeit, drei
+  Wagen an einem Band, weicht nur gemeinsam aus. Der Drängler zieht selbst in die
+  freie Gasse und muss auf die andere Seite; das Gespann mit Wohnwagen braucht
+  zwei Plätze. In der Baustelle fehlt der Pannenstreifen.
+- **Strecke:** Felder, See, Baustelle, Tunnel, Berge, Regen und die Stadt bei
+  Nacht gehen ohne Unterbruch ineinander über (`ORTE`), danach von vorn.
+- **Schluss:** Die Tafel sagt in einem Satz, wer noch in der Gasse stand
+  (`grundSatz`), und rechnet vor, was Platz und Serie brachten.
+- **Bild:** Autos, Leute, Strasse und Landschaft sind gezeichnet, keine Bilder.
+  Jedes Ding wird einmal auf Vorrat gemalt (`vorrat`) und dann nur noch aufgelegt,
+  der Boden in Stücken zu acht Reihen. Hochkant fährt die Ambulanz nach oben, im
+  Querformat nach rechts; man sieht überall gleich viele Reihen voraus.
+- **Klang:** erzeugt (`rtg-…` in `klang.js`). Das Martinshorn ist ein tiefer,
+  leiser Zweiklang, der alle paar Sekunden kommt.
+
+### Mücke (Januar 2027)
+
+**Mücke** (`muecke.js`, `mosquitoNight`): drei Uhr nachts, und man ist die
+Mücke. Finger auf eine Körperstelle: Sie sitzt dort und saugt, solange er
+liegt; loslassen, und sie ist weg. Der erste Tropfen zählt 1, der zweite 2, der
+dritte 3 …, gutgeschrieben wird erst beim Wegfliegen. Stockt das Schnarchen,
+kommt die Hand: Sie hebt sich, ihr Schatten wird dichter, sie holt aus, sie
+fällt. Wer nach dem Ausholen loslässt, sieht zu, wie er sich selbst trifft –
+×2, im Fallen ×3, und zwei Hände zählen zusammen. Trifft sie, ist die Runde
+aus; ohne Blut stürzt die Mücke nach ein paar Sekunden ab. Gestochene Stellen
+schwellen an und geben eine Weile wenig, die Nase gibt am schnellsten, der Zeh
+ist am sichersten. Hat sich einer genug geohrfeigt, ist er k. o., und es geht
+zum Nächsten: fünf Leute mit eigener Art (Ohrfeige, Schnippfinger,
+Taschenlampe, Zeitung, zwei Hände), danach dieselben hellwach und mit Kissen.
+Wer nur die Hand hebt, um sich zu kratzen, meint einen nicht – sein Schatten
+bleibt dünn. Gezeichnet ist alles im Skript, als Linolschnitt in Nachtblau mit
+Rot für Blut, Stiche und Handabdrücke; Bilddateien gibt es keine. Leertaste
+hält, Pfeile wechseln die Stelle. Regeln und Zahlen stehen in `K`, `KURVE`,
+`SCHLAEGE` und `LEUTE` im Kern.
+
+### Sessellift (Januar 2027)
+
+**Sessellift** (`sessellift.js`, `chairLift`) ist Samstagmorgen an der Talstation:
+Davor stehen drei, später vier und fünf Schlangen. Wer zusammengehört, trägt
+denselben Anzug und fährt zusammen. Ein Tipp irgendwo auf eine Schlange schickt
+ihre vorderste Gruppe auf die Linie (am Computer auch 1 bis 5, oder Pfeile und
+Leertaste).
+
+- **Genau voll** fährt der Sessel im selben Augenblick und zählt Plätze mal Serie,
+  «4 × 3», höchstens ×6. Die Tafel über dem Rad zeigt, was der nächste zählt.
+- **Nicht voll:** Passt niemand mehr dazu oder ist die Zeit um, fährt er so. Das
+  zählt n² / Plätze, halbiert die Serie, und der nächste kommt später.
+- **Einer zu viel** baumelt, fällt in den Schnee und setzt sich für 45 Sekunden auf
+  die Bank; der Lift steht zwei Sekunden, die Serie ist weg. Sitzen dort drei
+  zugleich, ist Schluss. Wer sonst noch übrig war, steht wieder zuvorderst.
+- **Es geht immer auf:** `gehtAuf` rechnet mit Bits aus, welche Summen von vorn
+  möglich sind. Ginge es nicht auf, lässt jemand eine kleinere Gruppe vor (`vorlassen`).
+- **Die Schlangen sind die Uhr.** Sechs Gruppen haben je Schlange Platz, die siebte
+  steht auf der Strasse. Nach viereinhalb Sekunden ist Schluss; so lange hupt das
+  Postauto, und jemand packt ein Fondue aus.
+- **Abwechslung:** Sessel für sechs (ab 27 s), zwei (50 s) und acht (88 s); ein
+  Alphorn, das zwei Plätze braucht; ein Rennfahrer, der vordrängt, nicht lange wartet
+  und doppelt zählt; die Skischule zu fünft. Morgen, Tag, Schneetreiben, Alpenglühen
+  und Nacht gehen ineinander über.
+- **Lernkurve** (Median des Piloten): Neuling 50 s und 200 Punkte, geübt 69 s und
+  810, Könner 105 s und 2300, fast perfekt 157 s und 7700. Blinde Muster kommen auf
+  weniger als die Hälfte des Neulings.
+- **Bild:** ein Wintersport-Plakat, alles im Canvas gezeichnet. Die Landschaft wird
+  je Tageszeit einmal gemalt (`maleGrund`), die Leute (`figur`, 13 Anzüge mal
+  Haltung und Blick) und die Sessel je einmal als Sprite. `seilOrt` sagt, wo ein
+  Sessel an der Umlenkung steht. Wer nebeneinander steht, trägt deutlich andere
+  Farben und Muster (`passend`).
+- **Aufzeichnung:** ein einziger Zug, TIPP mit der Nummer der Schlange.
+
+### Möwe (Januar 2027)
+
+**Möwe** (`moewe.js`, `seagullDive`) ist eine freche Möwe an der Seepromenade,
+und die ganze Bedienung ist eine Taste: **Halten ist Sturzflug, loslassen zieht
+sie wieder hoch.** Es gilt jeder Ort der Fläche, dazu die Maustaste, die
+Leertaste oder der Pfeil nach unten, und auch der kürzeste Tipp wirkt. Dazwischen
+schnappt sie den Leuten Glace, Pommes und Fischbrötli aus den Händen.
+
+Der Flug (`flug`) rechnet mit Tempo und Winkel: Im Sturz wird sie schneller, das
+Tempo trägt sie danach in einem weichen Bogen wieder hinauf. Ohne zu halten
+gleitet sie von selbst in acht Einheiten Höhe, über allem hinweg.
+
+**Punkte** gibt, was sie in einem einzigen Sturz holt, und jedes Stück zählt
+eines mehr als das davor:
+
+    1 + 2 + 3 + 4 …     vier in einem Sturz geben 10, zehn geben 55
+    viermal eines        4
+    eine Torte           zählt wie drei Stücke
+
+Gesichert ist es erst **oben**, wo sie es hinunterschluckt (`SCHLUCK`); die gelbe
+Zahl neben ihr sagt, was sie gerade im Schnabel hat. Dazwischen steht die Frage
+jeder Sekunde: hinauf damit, oder den dort vorne auch noch?
+
+Dagegen spricht der **Schrei**: Wer bestohlen wird, schreit, und alle in der
+Nähe (`HOER`) drehen sich um und holen mit der Zeitung aus (`wachIn`: am
+Anfang 3 s, nach 35 Sekunden 1,5 s, später gut 1 s; ab dem vierten Stück im
+Schnabel rascher). Wer Tempo hat, ist vorher vorbei; wer langsam und tief fliegt,
+bekommt sie ab. Einige stehen von Anfang an mit erhobener Zeitung da,
+über die muss man hinweg. Im Hafen, im Gewitter und beim Feuerwerk macht der
+**Lärm** kurz alle taub (`S.taub`): Man sieht ihn eine Sekunde vorher kommen, und
+dann schreit man vergebens.
+
+**Hunger** ersetzt die Uhr: Ohne Beute wird sie dünn und matt, kommt nicht mehr
+so hoch und landet schliesslich (`hunger`: von 20 s bis gut 3 s für einen vollen
+Magen). Oben zu kreisen bringt also nichts. Ausserdem im Weg:
+
+- **Sonnenschirme**: von oben federt sie darauf ab, von vorn klappt er zu.
+- **Laternen, Sprungturm, Masten**: nur darüber.
+- **Boden und Wasser**: Der erste Aufschlag kostet die Beute, ein zweiter kurz
+  danach ist das Ende. Wer danach weiterhält, stürzt nicht gleich nochmals ab:
+  Die Flügel bleiben offen, bis man einmal loslässt (`sternen`).
+- **Eine zweite Möwe**: nimmt einem die Hälfte ab – oder man ihr ihr Stück, von oben.
+
+Die Strecke (`bauen`) entsteht nur aus der Saat und führt alle 90 Einheiten an
+einen anderen Ort: Promenade am Morgen, Badi mit Sprungturm, Hafen mit dem
+Kursschiff, Jahrmarkt am Abend, Gewitter, Feuerwerk – und dann wieder Morgen,
+nur dichter. Das erste, was an einem Ort kommt, gibt es nur dort. Ganz am Anfang
+(`ANFANG`) stehen gut 18 Sekunden lang nur Leute da, dann kommt jede Gefahr einmal
+für sich allein: der Schirm, auf dem man im gewöhnlichen Sturz meist von oben
+abfedert, die erhobene Zeitung nach 26, die Laterne nach 34 Sekunden. Himmel, Boden
+und Bäume sind je Ort im Licht jeder Stunde gedruckt und gehen über 16 Einheiten
+ineinander über (`imLicht`).
+
+Gezeichnet ist alles von Hand in Canvas 2D, wie ein Plakat aus den Sechzigern:
+sechs Farbreihen (`ORTE`), Licht von rechts oben, Streifen und Wellen. Geprüft
+wird es in 4g145: jede Regel einzeln am Kern, dann Finger, Maus und Tasten auf
+vier Bildschirmen. Der eingebaute Pilot plant seine Bahn voraus, mit Verzug,
+Schätzfehler und Zittern je Güte: Neuling 50 s und 17 Punkte, geübt 69 s und 105,
+Könner 90 s und 265, fast fehlerlos 130 s und 600 (Mediane). Blinde Muster bringen
+höchstens 9 Punkte.
+
+### Pendler in Tokio (Januar 2027)
+
+**Pendler in Tokio** (`pendler.js`, `tokyoPush`) ist Stosszeit auf dem Perron:
+Du bist der Bahnbeamte mit den weissen Handschuhen, der die Leute in den Zug
+drückt. Die Handschuhe sind genau dort, wo der Finger ist (am Handy ein Stück
+darüber, damit man sie sieht; mit der Maus genau am Zeiger, mit Pfeilen oder
+WASD geht es auch), und schieben alles vor sich her. Die Menge ist weich: Jeder
+ist eine Scheibe, die nachgibt, sich quetschen lässt und zurückdrückt.
+
+**Punkte** gibt jeder, der drin ist, und zwar so viele, wie schon drin sind:
+
+    der Erste 1, der Zweite 2, … der Zwölfte 12
+    5 in einem Wagen    15
+    10 in einem Wagen   55
+    15 in einem Wagen  120
+    der Ringer zählt für drei
+
+Jede Tür führt in ihren **eigenen Wagen** und zählt für sich. Darum ist die Frage
+jedes Mal: noch einen, wo es schon eng ist und er am meisten zählt, oder hinüber
+zur anderen Tür? Ab etwa zehn quillt der Wagen an der Tür heraus, solange keine
+Hand davor hält (`VOLL`, `QUELLT`). Wer **aussteigen** will, trägt Zinnober: Man
+lässt ihn zuerst hinaus, sonst fehlt sein Platz. Wer schon draussen war und
+wieder hineingeschoben wird, kostet den Wagen zwei (`zurueck`).
+
+Aus ist es auf zwei Arten. Steckt etwas in der Tür, wenn sie zugeht – ein Mantel,
+ein Rollkoffer, der Schal eines Liebespaars oder die eigenen Hände –, geht sie
+wieder auf, und der Zug hat eine Minute **Verspätung**; nach der dritten
+(`MINUTEN`) verbeugt sich der Vorstand und entlässt dich. Oder der **Perron** ist
+so voll, dass sich die Leute die Treppe hinunter stauen (`PERRON`, `TREPPE`).
+Beides sieht man kommen: Die Türen rufen 1,3 s, bevor sie losfahren, und brauchen
+selbst noch 1,3 s, und der Stau wächst Stufe um Stufe.
+
+Ein Tag dauert von Sonnenaufgang bis zum letzten Zug im Schnee. Neues kommt der
+Reihe nach, immer zuerst allein (`ANFANG`): die in Zinnober (2. Zug),
+Schulkinder, zwei Türen, der Ringer, Reisende mit Rollkoffer (man muss beides
+hineinbringen), Liebespaare mit einem gemeinsamen Schal, drei Türen, und solche,
+die im Stehen schlafen und nie von selbst gehen. Danach wählt `naechsterZug` frei
+aus, und es wird stetig enger: mehr Leute, kürzere Halte, versetzte Türen.
+
+Blind hinaufzuwischen lohnt sich nicht. Neu aufgesetzte Hände drücken erst nach
+einem Augenblick voll (`SENKEN`, `ANLAUF`), neben der Tür klebt man die Leute nur
+platt an den Wagen, und jeder Wisch schiebt auch die wieder hinein, die gerade
+ausgestiegen sind.
+
+Gemessen mit dem eingebauten Piloten (Median von 21 Runden):
+
+    ohne Eingabe                24 s      3 Punkte
+    Hände immer in der Tür      14 s      0
+    überall hintippen           26 s     12
+    blind hinaufwischen         53 s    173
+    Neuling                     55 s    315
+    geübt                       75 s    505
+    Könner                      90 s    897
+    perfekt                    146 s   1870
+
+Gezeichnet ist alles auf dem Canvas, wie ein japanischer Holzschnitt, der ein
+Metro-Plakat geworden ist: Indigo, Zinnober, Creme und Jade, Maserung statt
+Verlauf, und die Handschuhe sind das Hellste im Bild. Figuren, Züge und Perron
+werden einmal gemalt und dann nur noch aufgelegt (`SPRITE`, `ZUG`, `BUEHNE`). Auch
+die Klänge sind erzeugt: Stoff, ein dumpfes «uff», Druckluft, Räder und zum
+Schluss ein tiefer Gong.
+
+
+### Gepäckkontrolle (Januar 2027)
+
+**Gepäckkontrolle** (`gepaeckkontrolle.js`, `xrayBags`): Koffer um Koffer fährt unter dem Röntgengerät durch, und man sieht als leuchtende Umrisse, was die Leute einpacken. Ein Tipp reisst heraus, was nicht ins Flugzeug darf: 10 Punkte gleich hinter dem ersten Bogen, 1 am Ende (der Massstab steht am Rand des Schirms). Saubere Koffer wischt man weiter (Leertaste am Computer): Sie schiessen hinaus, zählen 3 bis 1, und das Band rückt rasch nach – wer gut schaut, macht das Tempo selbst. Acht Griffe ohne Fehler vervielfachen alles Weitere, bis fünffach. Ein Griff ins Harmlose sprengt den Koffer: Unterhosen fliegen, das Band steht, die Serie ist weg, und drei Leute mehr stehen an. Schluss ist, wenn etwas Verbotenes hinten hinausfährt (dann sieht man es im Flugzeug sitzen) oder wenn die Schlange gut vier Sekunden bis in die Tür reicht. Der Kern rechnet in festen Schritten über den Ort auf dem Band und weiss nichts vom Bild: Hochkant läuft es von oben nach unten, quer von links nach rechts. Jedes Ding ist eine kleine Liste von Formen mit Stoff (organisch orange, gemischt grün, Metall blau, dicht schwarz), je Koffer einmal übereinandergelegt; Lebewesen sind Skelette und gehen im Koffer umher. Nachts schaltet das Gerät von Weiss auf Schwarz um.
+
 ### Blätter im Strom: Raten kostet (Dezember 2026)
 
 **Blätter im Strom** (`blaetter.js`, `leafFlow`) zählte bis Dezember 2026

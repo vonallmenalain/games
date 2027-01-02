@@ -193,6 +193,13 @@
     { id: "floodDam", titel: "Hochwasser", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.hochwasser", einheit: "Punkte" },
     { id: "carTrunk", titel: "Kofferraum", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kofferraum", einheit: "Punkte" },
     { id: "liftRush", titel: "Stosszeit", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.stosszeit", einheit: "Punkte" },
+    { id: "cupidArrow", titel: "Amor", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.amor", einheit: "Punkte" },
+    { id: "rescueLane", titel: "Rettungsgasse", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.rettungsgasse", einheit: "Punkte" },
+    { id: "mosquitoNight", titel: "Mücke", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.muecke", einheit: "Punkte" },
+    { id: "chairLift", titel: "Sessellift", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.sessellift", einheit: "Punkte" },
+    { id: "seagullDive", titel: "Möwe", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.moewe", einheit: "Punkte" },
+    { id: "tokyoPush", titel: "Pendler in Tokio", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.pendler", einheit: "Punkte" },
+    { id: "xrayBags", titel: "Gepäckkontrolle", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.gepaeckkontrolle", einheit: "Punkte" },
     { id: "speedClimb", titel: "Kletterwand", bereich: "geschwindigkeit", art: "punkte", key: "lernapp.kletterwand", einheit: "Meter" },
 
     // Problemlösen

@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  Erzeugt von scripts/seiten-bauen.mjs – nicht von Hand ändern.
+  Geändert wird die Tabelle dort, dann "npm run bauen".
+-->
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="application-name" content="arcade" />
+    <meta name="description" content="Amor: Abends im Stadtpark, und jeder Pfeil muss zwei Herzen treffen – ziehen zielt, loslassen schiesst, und haben beide dieselbe Farbe, sind sie ein Paar. Je weiter sie auseinander waren, desto mehr Punkte gibt es. Trifft der Pfeil zwei, die nicht zusammenpassen, gibt es eine Ohrfeige und ein gebrochenes Herz; nach dreien ist der Abend gelaufen. Ein Paar quer durch den Park macht eines wieder ganz." />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="arcade" />
+    <meta name="theme-color" content="#0d0c11" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="arcade" />
+    <meta property="og:title" content="Amor · arcade" />
+    <meta property="og:description" content="Abends im Stadtpark, und jeder Pfeil muss zwei Herzen treffen." />
+    <meta property="og:image" content="https://games.alae.app/icons/vorschau.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="arcade" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Amor · arcade</title>
+    <link rel="stylesheet" href="styles.css?v=2027-01-02-7" />
+    <link rel="manifest" href="app.webmanifest?v=2027-01-02-7" />
+    <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png" />
+  </head>
+  <body data-page="amor" data-spiel="cupidArrow">
+    <!-- Die Bühne baut amor.js: die Landschaft, darauf den Stadtpark am Abend, den steinernen Amor auf seinem Brunnen und alle, die dort allein spazieren.
+         Bewusst leer im HTML – hier steht kein Wort ausser dem Namen des
+         Spiels, und den setzt die Bühne. -->
+    <div id="amo-stage" class="cm-stage amo-stage" aria-label="Amor"></div>
+
+    <script defer src="https://www.gstatic.com/firebasejs/12.7.0/firebase-app-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/12.7.0/firebase-firestore-compat.js"></script>
+    <script defer src="vollbild.js?v=2027-01-02-7"></script>
+    <script defer src="highscore.js?v=2027-01-02-7"></script>
+    <script defer src="cloud.js?v=2027-01-02-7"></script>
+    <script defer src="klang.js?v=2027-01-02-7"></script>
+    <script defer src="mini-games.js?v=2027-01-02-7"></script>
+    <script defer src="turnier.js?v=2027-01-02-7"></script>
+    <script defer src="zufall.js?v=2027-01-02-7"></script>
+    <script defer src="kids.js?v=2027-01-02-7"></script>
+    <script defer src="train-art.js?v=2027-01-02-7"></script>
+    <script defer src="train-scenes.js?v=2027-01-02-7"></script>
+    <script defer src="game-cloud.js?v=2027-01-02-7"></script>
+    <script defer src="live-spiel.js?v=2027-01-02-7"></script>
+    <script defer src="game-shell.js?v=2027-01-02-7"></script>
+    <script defer src="geist.js?v=2027-01-02-7"></script>
+    <script defer src="amor.js?v=2027-01-02-7"></script>
+    <script defer src="pwa.js?v=2027-01-02-7"></script>
+  </body>
+</html>

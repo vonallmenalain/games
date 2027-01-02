@@ -1441,6 +1441,172 @@
     "stosszeit.leute": { s: "a-publikum", schleife: true },
     "stosszeit.nacht": { s: "a-grillen", schleife: true },
     // === Stosszeit: Klangplätze – Ende ===
+    // === Amor: Klangplätze – Anfang ===
+    "amor.schuss": { s: "amo-schuss" },
+    "amor.treffer": { s: "amo-treffer" },
+    "amor.paar": { s: "amo-paar" },
+    "amor.umarmt": { s: "amo-umarmt" },
+    "amor.heilt": { s: "amo-heilt" },
+    "amor.ohrfeige": { s: "amo-ohrfeige" },
+    "amor.herz": { s: "amo-herz" },
+    "amor.einzel": { s: "amo-einzel" },
+    "amor.blech": { s: "amo-blech" },
+    "amor.daneben": { s: "amo-daneben" },
+    "amor.seufzer": { s: "amo-seufzer" },
+    "amor.hund": { s: "amo-hund" },
+    "amor.donner": { s: "amo-donner" },
+    "amor.kapelle": { s: "amo-kapelle" },
+    "amor.ende": { s: "amo-ende" },
+    "amor.taube": { s: "amo-taube" },
+    "amor.abend": { s: "a-grillen", schleife: true },
+    "amor.regen": { s: "a-regen", schleife: true },
+    // === Amor: Klangplätze – Ende ===
+    // === Rettungsgasse: Klangplätze – Anfang ===
+    "rettungsgasse.weicht": { s: "rtg-weicht" },
+    "rettungsgasse.kies": { s: "rtg-kies" },
+    "rettungsgasse.laster": { s: "rtg-laster" },
+    "rettungsgasse.hochzeit": { s: "rtg-hochzeit" },
+    "rettungsgasse.gespann": { s: "rtg-gespann" },
+    "rettungsgasse.draengler": { s: "rtg-draengler" },
+    "rettungsgasse.stoss": { s: "rtg-stoss" },
+    "rettungsgasse.hupen": { s: "rtg-hupen" },
+    "rettungsgasse.wach": { s: "rtg-wach" },
+    "rettungsgasse.stufe": { s: "rtg-stufe" },
+    "rettungsgasse.streift": { s: "rtg-streift" },
+    "rettungsgasse.vorbei": { s: "rtg-vorbei" },
+    "rettungsgasse.horn": { s: "rtg-horn" },
+    "rettungsgasse.storch": { s: "rtg-storch" },
+    "rettungsgasse.ende": { s: "rtg-ende" },
+    "rettungsgasse.fahrt": { s: "a-fahrtwind", schleife: true },
+    "rettungsgasse.regen": { s: "a-regen", schleife: true },
+    // === Rettungsgasse: Klangplätze – Ende ===
+    // === Mücke: Klangplätze – Anfang ===
+    "muecke.stich": { s: "mck-stich" },
+    "muecke.schluck": { s: "mck-schluck" },
+    "muecke.weg": { s: "mck-weg" },
+    "muecke.schnarch": { s: "mck-schnarch" },
+    "muecke.pfeif": { s: "mck-pfeif" },
+    "muecke.stutzt": { s: "mck-stutzt" },
+    "muecke.hebt": { s: "mck-hebt" },
+    "muecke.raschelt": { s: "mck-raschelt" },
+    "muecke.kissen": { s: "mck-kissen" },
+    "muecke.holt": { s: "mck-holt" },
+    "muecke.spannt": { s: "mck-spannt" },
+    "muecke.saust": { s: "mck-saust" },
+    "muecke.ohrfeige": { s: "mck-ohrfeige" },
+    "muecke.schnippt": { s: "mck-schnippt" },
+    "muecke.zeitung": { s: "mck-zeitung" },
+    "muecke.doppelt": { s: "mck-doppelt" },
+    "muecke.pfumpf": { s: "mck-pfumpf" },
+    "muecke.autsch": { s: "mck-autsch" },
+    "muecke.brummelt": { s: "mck-brummelt" },
+    "muecke.kratzt": { s: "mck-kratzt" },
+    "muecke.ko": { s: "mck-ko" },
+    "muecke.fenster": { s: "mck-fenster" },
+    "muecke.lampe": { s: "mck-lampe" },
+    "muecke.matt": { s: "mck-matt" },
+    "muecke.patsch": { s: "mck-patsch" },
+    "muecke.zufrieden": { s: "mck-zufrieden" },
+    "muecke.fluegel": { s: "a-summen", schleife: true },
+    "muecke.nacht": { s: "a-grillen", schleife: true },
+    "muecke.zug": { s: "a-zug", schleife: true },
+    // === Mücke: Klangplätze – Ende ===
+    // === Sessellift: Klangplätze – Anfang ===
+    "sessellift.rutsch": { s: "sel-rutsch" },
+    "sessellift.rums": { s: "sel-rums" },
+    "sessellift.buegel": { s: "sel-buegel" },
+    "sessellift.voll": { s: "sel-voll" },
+    "sessellift.schreck": { s: "sel-schreck" },
+    "sessellift.plumps": { s: "sel-plumps" },
+    "sessellift.fall": { s: "sel-fall" },
+    "sessellift.hupe": { s: "sel-hupe" },
+    "sessellift.bremse": { s: "sel-bremse" },
+    "sessellift.alphorn": { s: "sel-alphorn" },
+    "sessellift.renn": { s: "sel-renn" },
+    "sessellift.besetzt": { s: "sel-besetzt" },
+    "sessellift.offen": { s: "sel-offen" },
+    "sessellift.steht": { s: "sel-steht" },
+    "sessellift.rad": { s: "a-zug", schleife: true },
+    "sessellift.wind": { s: "a-wind", schleife: true },
+    "sessellift.leute": { s: "a-publikum", schleife: true },
+    // === Sessellift: Klangplätze – Ende ===
+    // === Möwe: Klangplätze – Anfang ===
+    "moewe.schnapp": { s: "mwe-schnapp" },
+    "moewe.empoert": { s: "mwe-empoert" },
+    "moewe.schluck": { s: "mwe-schluck" },
+    "moewe.ruf": { s: "mwe-ruf" },
+    "moewe.fluegel": { s: "mwe-fluegel" },
+    "moewe.anlegen": { s: "mwe-anlegen" },
+    "moewe.feder": { s: "mwe-feder" },
+    "moewe.aufschlag": { s: "mwe-aufschlag" },
+    "moewe.platsch": { s: "mwe-platsch" },
+    "moewe.rivale": { s: "mwe-rivale" },
+    "moewe.knurren": { s: "mwe-knurren" },
+    "moewe.dampf": { s: "mwe-dampf" },
+    "moewe.horn": { s: "mwe-horn" },
+    "moewe.regenstoss": { s: "mwe-regenstoss" },
+    "moewe.donner": { s: "mwe-donner" },
+    "moewe.rakete": { s: "mwe-rakete" },
+    "moewe.feuerwerk": { s: "mwe-feuerwerk" },
+    "moewe.endeschirm": { s: "mwe-ende-schirm" },
+    "moewe.endezeitung": { s: "mwe-ende-zeitung" },
+    "moewe.endemast": { s: "mwe-ende-mast" },
+    "moewe.endehunger": { s: "mwe-ende-hunger" },
+    "moewe.ende": { s: "mwe-ende" },
+    "moewe.wind": { s: "a-fahrtwind", schleife: true },
+    "moewe.see": { d: "blaetter-fluss", schleife: true },
+    "moewe.leute": { s: "a-publikum", schleife: true },
+    "moewe.abend": { s: "a-grillen", schleife: true },
+    "moewe.regen": { s: "a-regen", schleife: true },
+    // === Möwe: Klangplätze – Ende ===
+    // === Pendler in Tokio: Klangplätze – Anfang ===
+    "pendler.stoff": { s: "pnd-stoff" },
+    "pendler.uff": { s: "pnd-uff" },
+    "pendler.rein": { s: "pnd-rein" },
+    "pendler.wumm": { s: "pnd-wumm" },
+    "pendler.plopp": { s: "pnd-plopp" },
+    "pendler.einfahrt": { s: "pnd-einfahrt" },
+    "pendler.auf": { s: "pnd-auf" },
+    "pendler.ruf": { s: "pnd-ruf" },
+    "pendler.zu": { s: "pnd-zu" },
+    "pendler.dicht": { s: "pnd-dicht" },
+    "pendler.klemmt": { s: "pnd-klemmt" },
+    "pendler.abfahrt": { s: "pnd-abfahrt" },
+    "pendler.kinder": { s: "pnd-kinder" },
+    "pendler.sumo": { s: "pnd-sumo" },
+    "pendler.koffer": { s: "pnd-koffer" },
+    "pendler.schlaf": { s: "pnd-schlaf" },
+    "pendler.ende": { s: "pnd-ende" },
+    "pendler.menge": { s: "a-publikum", schleife: true },
+    "pendler.raeder": { s: "a-zug", schleife: true },
+    "pendler.regen": { s: "a-regen", schleife: true },
+    "pendler.zurueck": { s: "pnd-zurueck" },
+    "pendler.platt": { s: "pnd-platt" },
+    // === Pendler in Tokio: Klangplätze – Ende ===
+    // === Gepäckkontrolle: Klangplätze – Anfang ===
+    "gepaeckkontrolle.stempel": { s: "gpk-stempel" },
+    "gepaeckkontrolle.blech": { s: "gpk-blech" },
+    "gepaeckkontrolle.kiste": { s: "gpk-kiste" },
+    "gepaeckkontrolle.sprung": { s: "gpk-sprung" },
+    "gepaeckkontrolle.weiter": { s: "gpk-weiter" },
+    "gepaeckkontrolle.auf": { s: "gpk-auf" },
+    "gepaeckkontrolle.murren": { s: "gpk-murren" },
+    "gepaeckkontrolle.stufe": { s: "gpk-stufe" },
+    "gepaeckkontrolle.decke": { s: "gpk-decke" },
+    "gepaeckkontrolle.tuer": { s: "gpk-tuer" },
+    "gepaeckkontrolle.gackern": { s: "gpk-gackern" },
+    "gepaeckkontrolle.katze": { s: "lsp-miau" },
+    "gepaeckkontrolle.zischen": { s: "gpk-zischen" },
+    "gepaeckkontrolle.knurren": { s: "mwe-knurren" },
+    "gepaeckkontrolle.troete": { s: "gpk-troete" },
+    "gepaeckkontrolle.klopfen": { s: "gpk-klopfen" },
+    "gepaeckkontrolle.raeuspern": { s: "gpk-raeuspern" },
+    "gepaeckkontrolle.durchsage": { s: "gpk-durchsage" },
+    "gepaeckkontrolle.durch": { s: "gpk-durch" },
+    "gepaeckkontrolle.ansturm": { s: "gpk-ansturm" },
+    "gepaeckkontrolle.band": { s: "a-zug", schleife: true },
+    "gepaeckkontrolle.halle": { s: "a-publikum", schleife: true },
+    // === Gepäckkontrolle: Klangplätze – Ende ===
   };
 
   // Welche Seite welche Plätze braucht: die Dateien eines Spiels werden
@@ -1519,6 +1685,13 @@
     floodDam: "hochwasser",
     carTrunk: "kofferraum",
     liftRush: "stosszeit",
+    cupidArrow: "amor",
+    rescueLane: "rettungsgasse",
+    mosquitoNight: "muecke",
+    chairLift: "sessellift",
+    seagullDive: "moewe",
+    tokyoPush: "pendler",
+    xrayBags: "gepaeckkontrolle",
   };
 
   // ---------------------------------------------------------------------------
@@ -3105,6 +3278,255 @@
     // Jetzt reicht es: ein Schnauben und ein Knurren, das sich überschlägt.
     "stz-ende": (t) => { rausch(t, { dauer: 0.16, typ: "lowpass", f: 700, f2: 300, a: 0.01, r: 0.1, laut: 0.45 }); ton(132, t + 0.12, { typ: "sawtooth", f2: 205, gleit: 0.14, a: 0.02, h: 0.1, r: 0.06, tief: 720, vib: 26, laut: 0.4 }); ton(205, t + 0.34, { typ: "sawtooth", f2: 108, gleit: 0.3, a: 0.015, h: 0.14, r: 0.18, tief: 680, vib: 22, laut: 0.42 }); },
     // === Stosszeit: erzeugte Klänge – Ende ===
+    // === Amor: erzeugte Klänge – Anfang ===
+    // Die Bogensehne: ein tiefes, trockenes Zupfen, dann zieht der Pfeil davon.
+    "amo-schuss": (t) => { ton(104, t, { typ: "triangle", f2: 96, gleit: 0.12, a: 0.001, r: 0.2, laut: 0.6 }); ton(207, t, { typ: "sawtooth", f2: 194, gleit: 0.08, a: 0.001, r: 0.09, laut: 0.2, tief: 900 }); rausch(t, { dauer: 0.02, f: 900, q: 1, a: 0.001, r: 0.02, laut: 0.3 }); rausch(t + 0.015, { dauer: 0.12, f: 900, f2: 380, q: 0.8, a: 0.02, r: 0.07, laut: 0.14 }); },
+    // Der Pfeil fährt dumpf in einen Mantel aus Wollstoff.
+    "amo-treffer": (t, o) => { const h = Number(o?.hoehe) || 1; ton(165 * h, t, { f2: 62 * h, gleit: 0.07, a: 0.001, r: 0.13, laut: 0.75 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 760, a: 0.001, r: 0.05, laut: 0.5 }); },
+    // Zwei Herzen im gleichen Takt; der warme Zweiklang steigt mit der Serie und
+    // wird mit der Entfernung (schritte) voller und länger.
+    "amo-paar": (t, o) => {
+      const n = Math.max(1, Math.min(5, Number(o?.mal) || 1)), d = Math.max(1, Math.min(10, Number(o?.schritte) || 1)), g = [147, 165, 196, 220, 262][n - 1], l = 0.24 + d * 0.06;
+      for (const [s, k] of [[0.1, 1], [0.23, 0.8], [0.58, 0.8], [0.71, 0.6]]) { ton(74, t + s, { f2: 46, gleit: 0.08, a: 0.002, r: 0.15, laut: 0.6 * k }); ton(98, t + s + 0.012, { f2: 60, gleit: 0.08, a: 0.002, r: 0.13, laut: 0.35 * k }); }
+      ton(g, t + 0.05, { typ: "triangle", a: 0.02, h: l * 0.4, r: l, laut: 0.2, tief: 900 }); ton(g * 1.5, t + 0.12, { typ: "triangle", a: 0.02, h: l * 0.4, r: l, laut: 0.14, tief: 1000 });
+      if (d >= 6) ton(g * 2, t + 0.21, { typ: "triangle", a: 0.03, h: l * 0.4, r: l * 1.1, laut: 0.11, tief: 1100 }); if (d >= 8) ton(g * 2.5, t + 0.3, { typ: "triangle", a: 0.03, h: l * 0.5, r: l * 1.2, laut: 0.09, tief: 1300 });
+    },
+    // Zwei Mäntel treffen sich: weich und rund.
+    "amo-umarmt": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.07, typ: "lowpass", f: 620, f2: 260, a: 0.01, r: 0.1, laut: 0.34 }); ton(110 * h, t, { f2: 82 * h, gleit: 0.1, a: 0.004, r: 0.18, laut: 0.45 }); ton(220 * h, t + 0.02, { typ: "triangle", a: 0.012, r: 0.22, laut: 0.16, tief: 900 }); ton(277 * h, t + 0.05, { typ: "triangle", a: 0.012, r: 0.24, laut: 0.12, tief: 900 }); },
+    // Ein Glasherz wird wieder ganz: Die Scherben rücken zusammen und klingen nach.
+    "amo-heilt": (t) => { [0, 0.07, 0.13, 0.18].forEach((s, i) => rausch(t + s, { dauer: 0.012, f: 1000 - i * 90, q: 5, a: 0.001, r: 0.02, laut: 0.2 })); [196, 294, 392, 494].forEach((f, i) => ton(f, t + 0.2 + i * 0.055, { typ: "triangle", a: 0.006, r: 0.5 - i * 0.04, laut: 0.24 - i * 0.035, tief: 1500 })); ton(98, t + 0.2, { a: 0.005, r: 0.3, laut: 0.35 }); },
+    "amo-ohrfeige": (t) => { rausch(t, { dauer: 0.012, f: 1500, q: 0.7, a: 0.0008, r: 0.05, laut: 0.95 }); rausch(t, { dauer: 0.04, typ: "lowpass", f: 700, a: 0.001, r: 0.06, laut: 0.45 }); ton(230, t, { f2: 92, gleit: 0.05, a: 0.0008, r: 0.1, laut: 0.55 }); },
+    // Das Glasherz bricht: ein Schlag, ein Riss, drei tiefe Scherben.
+    "amo-herz": (t) => { ton(118, t, { f2: 48, gleit: 0.1, a: 0.001, r: 0.22, laut: 0.8 }); rausch(t, { dauer: 0.02, f: 1700, q: 0.9, a: 0.0008, r: 0.05, laut: 0.5 }); [[0, 622], [0.035, 466], [0.09, 554], [0.16, 370]].forEach(([s, f], i) => { ton(f, t + s, { a: 0.001, r: 0.11, laut: 0.22 - i * 0.03 }); ton(f * 2.3, t + s, { a: 0.001, r: 0.045, laut: 0.07 }); rausch(t + s, { dauer: 0.006, f: f * 3, q: 3, a: 0.0008, r: 0.02, laut: 0.2 }); }); },
+    // Nur einer getroffen: ein Herz, das auf Antwort wartet.
+    "amo-einzel": (t) => { ton(160, t, { f2: 64, gleit: 0.07, a: 0.001, r: 0.13, laut: 0.7 }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 700, a: 0.001, r: 0.05, laut: 0.45 }); ton(175, t + 0.16, { typ: "triangle", f2: 208, gleit: 0.22, a: 0.03, h: 0.06, r: 0.24, laut: 0.24, tief: 800, vib: 6 }); },
+    // Ins Blech der Tuba: Scheppern, und der Spieler verschluckt seinen Ton.
+    "amo-blech": (t) => { for (const [f, r] of [[196, 0.3], [311, 0.22], [467, 0.16], [690, 0.1]]) ton(f, t, { typ: "square", a: 0.001, r, laut: 0.14, tief: 1200 }); ton(110, t, { f2: 70, gleit: 0.1, a: 0.001, r: 0.16, laut: 0.5 }); ton(117, t + 0.12, { typ: "sawtooth", f2: 69, gleit: 0.3, a: 0.02, h: 0.08, r: 0.2, laut: 0.34, tief: 480, vib: 9 }); },
+    // Ins Leere: Der Pfeil zieht davon und steckt irgendwo im Gras.
+    "amo-daneben": (t) => { rausch(t, { dauer: 0.24, f: 620, f2: 230, q: 1, a: 0.03, r: 0.1, laut: 0.24 }); ton(120, t + 0.3, { f2: 64, gleit: 0.06, a: 0.001, r: 0.09, laut: 0.42 }); rausch(t + 0.3, { dauer: 0.02, typ: "lowpass", f: 520, a: 0.001, r: 0.04, laut: 0.3 }); },
+    "amo-seufzer": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.5, f: 620 * h, f2: 300 * h, q: 1.6, a: 0.12, r: 0.3, laut: 0.24 }); ton(233 * h, t + 0.06, { typ: "triangle", f2: 156 * h, gleit: 0.5, a: 0.1, h: 0.12, r: 0.34, laut: 0.2, tief: 620, vib: 5 }); },
+    "amo-hund": (t) => { for (const s of [0, 0.19]) { ton(310, t + s, { typ: "sawtooth", f2: 150, gleit: 0.08, a: 0.004, r: 0.08, laut: 0.4, tief: 900 }); rausch(t + s, { dauer: 0.03, f: 700, q: 1, a: 0.002, r: 0.05, laut: 0.3 }); } },
+    "amo-donner": (t) => { rausch(t, { dauer: 0.5, typ: "lowpass", f: 260, f2: 90, a: 0.05, r: 1.3, laut: 0.7 }); rausch(t + 0.35, { dauer: 0.3, typ: "lowpass", f: 180, f2: 70, a: 0.1, r: 1.1, laut: 0.5 }); ton(52, t + 0.04, { f2: 34, gleit: 0.7, a: 0.05, r: 0.9, laut: 0.3 }); },
+    // Ein halber Schritt der Blaskapelle (n zählt mit): Tuba auf den Schlag,
+    // Horn dazwischen, darüber die Klarinette mit einem gemütlichen Marsch.
+    "amo-kapelle": (t, o) => {
+      const n = Math.max(0, Math.floor(Number(o?.n) || 0)) % 32, M = [262, 0, 330, 349, 392, 0, 392, 0, 440, 0, 392, 349, 330, 0, 0, 0, 294, 0, 349, 330, 294, 0, 247, 0, 262, 294, 330, 294, 262, 0, 0, 0], B = [131, 98, 131, 98, 175, 131, 131, 98, 147, 98, 147, 98, 131, 98, 131, 131], f = M[n];
+      if (n % 2 === 0) { const b = B[n / 2] / 2; ton(b, t, { typ: "sawtooth", a: 0.012, h: 0.07, r: 0.09, laut: 0.5, tief: 420 }); ton(b, t, { a: 0.008, h: 0.05, r: 0.1, laut: 0.4 }); if (n % 4 === 0) ton(70, t, { f2: 44, gleit: 0.06, a: 0.001, r: 0.14, laut: 0.45 }); }
+      else for (const a of n >= 16 && n < 24 ? [196, 247] : [165, 196]) ton(a, t, { typ: "sawtooth", a: 0.01, h: 0.03, r: 0.05, laut: 0.13, tief: 900 });
+      if (f) { ton(f, t, { typ: "square", a: 0.014, h: M[n + 1] ? 0.1 : 0.22, r: 0.07, laut: 0.1, tief: 1100 }); ton(f, t, { a: 0.014, h: 0.1, r: 0.1, laut: 0.14 }); }
+    },
+    // Amor wird wieder Stein: ein Mahlen, das tief zur Ruhe kommt.
+    "amo-ende": (t) => { rausch(t, { dauer: 0.5, typ: "lowpass", f: 420, f2: 120, a: 0.08, r: 0.3, laut: 0.5 }); [0, 0.09, 0.2, 0.33].forEach((s) => rausch(t + s, { dauer: 0.02, f: 480, q: 2, a: 0.002, r: 0.05, laut: 0.24 })); [[0.05, 147], [0.24, 110], [0.5, 73.4]].forEach(([s, f]) => ton(f, t + s, { typ: "triangle", a: 0.02, h: 0.05, r: 0.5, laut: 0.34, tief: 700 })); },
+    // … und eine Taube setzt sich auf seinen Kopf.
+    "amo-taube": (t) => { [0, 0.07, 0.14].forEach((s) => rausch(t + s, { dauer: 0.03, typ: "lowpass", f: 700, a: 0.006, r: 0.03, laut: 0.3 })); [[0.26, 262, 0.1], [0.42, 311, 0.2], [0.72, 262, 0.14]].forEach(([s, f, h]) => ton(f, t + s, { f2: f * 0.94, gleit: h, a: 0.03, h, r: 0.09, laut: 0.3, vib: 22 })); },
+    // === Amor: erzeugte Klänge – Ende ===
+    // === Rettungsgasse: erzeugte Klänge – Anfang ===
+    // Einer weicht aus: Reifen auf dem Asphalt, dann setzt sich die Federung.
+    "rtg-weicht": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.15, f: 690 * h, f2: 430 * h, q: 3, a: 0.006, r: 0.09, laut: 0.5 }); ton(74 * h, t, { typ: "sawtooth", f2: 112 * h, gleit: 0.09, a: 0.006, h: 0.03, r: 0.09, laut: 0.32, tief: 420 }); ton(128 * h, t + 0.13, { f2: 66 * h, gleit: 0.07, a: 0.002, r: 0.12, laut: 0.5 }); rausch(t + 0.13, { dauer: 0.03, typ: "lowpass", f: 520, a: 0.002, r: 0.04, laut: 0.3 }); },
+    // Hinaus auf den Pannenstreifen: Kies unter den Rädern
+    "rtg-kies": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 13; i += 1) rausch(t + i * 0.021 + 0.008 * Math.random(), { dauer: 0.02, f: (420 + 380 * Math.random()) * h, q: 1.6, a: 0.002, r: 0.02, laut: 0.5 * (1 - i / 16) }); ton(112 * h, t + 0.15, { f2: 60 * h, gleit: 0.07, a: 0.002, r: 0.12, laut: 0.45 }); ton(70 * h, t, { typ: "sawtooth", f2: 98 * h, gleit: 0.12, a: 0.008, h: 0.05, r: 0.1, laut: 0.24, tief: 380 }); },
+    // Der Lastwagen: Die Luft geht aus der Bremse, und er rollt an.
+    "rtg-laster": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.12, f: 1500, q: 0.7, a: 0.004, r: 0.1, laut: 0.26 }); ton(46 * h, t + 0.03, { typ: "sawtooth", f2: 74 * h, gleit: 0.26, a: 0.02, h: 0.18, r: 0.2, laut: 0.6, tief: 430 }); ton(92 * h, t + 0.03, { typ: "square", f2: 148 * h, gleit: 0.26, a: 0.02, h: 0.16, r: 0.2, laut: 0.13, tief: 520, vib: 17 }); ton(84, t + 0.3, { f2: 48, gleit: 0.09, a: 0.003, r: 0.16, laut: 0.5 }); },
+    // Die Hochzeit: drei Wagen, Büchsen an der Schnur, zweimal kurz gehupt
+    "rtg-hochzeit": (t) => { for (const s of [0, 0.05, 0.1]) rausch(t + s, { dauer: 0.13, f: 620, f2: 400, q: 2.6, a: 0.008, r: 0.08, laut: 0.3 }); for (let i = 0; i < 8; i += 1) { const s = t + 0.06 + i * 0.046; ton(330 + 74 * ((i * 5) % 4), s, { typ: "triangle", a: 0.001, r: 0.06, laut: 0.2 }); rausch(s, { dauer: 0.012, f: 1100, q: 2, a: 0.001, r: 0.015, laut: 0.16 }); } for (const s of [0.1, 0.27]) for (const f of [247, 311]) ton(f, t + s, { typ: "sawtooth", a: 0.01, h: 0.07, r: 0.05, laut: 0.16, tief: 1100 }); },
+    // Das Gespann: der Wagen, dann schlägt die Kupplung, dann rumpelt der Wohnwagen nach.
+    "rtg-gespann": (t) => { rausch(t, { dauer: 0.17, f: 560, f2: 360, q: 2.4, a: 0.008, r: 0.1, laut: 0.45 }); for (const [s, l] of [[0.11, 1], [0.24, 0.7]]) { ton(205, t + s, { f2: 118, gleit: 0.05, a: 0.001, r: 0.09, laut: 0.42 * l }); ton(432, t + s, { typ: "triangle", a: 0.001, r: 0.07, laut: 0.13 * l }); ton(78, t + s + 0.02, { f2: 44, gleit: 0.1, a: 0.003, r: 0.17, laut: 0.6 * l }); } },
+    // Der Drängler gibt Gas.
+    "rtg-draengler": (t) => { ton(78, t, { typ: "sawtooth", f2: 176, gleit: 0.26, a: 0.01, h: 0.2, r: 0.16, laut: 0.5, tief: 720 }); ton(156, t, { typ: "square", f2: 352, gleit: 0.26, a: 0.01, h: 0.18, r: 0.15, laut: 0.1, tief: 900 }); rausch(t + 0.05, { dauer: 0.16, f: 640, f2: 480, q: 3, a: 0.02, r: 0.1, laut: 0.25 }); },
+    // Kein Platz: Blech an Blech, dumpf
+    "rtg-stoss": (t, o) => { const h = Number(o?.hoehe) || 1; ton(132 * h, t, { f2: 48 * h, gleit: 0.08, a: 0.001, r: 0.18, laut: 0.8 }); [231, 352].forEach((f, i) => ton(f * h, t + 0.004, { typ: "triangle", f2: f * 0.9 * h, gleit: 0.06, a: 0.001, r: 0.13 - i * 0.03, laut: 0.24 })); rausch(t, { dauer: 0.04, typ: "lowpass", f: 900, a: 0.001, r: 0.06, laut: 0.5 }); },
+    // Und alle hupen: jeder in seiner Höhe, keiner gleich lang
+    "rtg-hupen": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [s, f, d] of [[0, 196, 0.34], [0.07, 277, 0.16], [0.16, 147, 0.42], [0.3, 277, 0.2], [0.36, 233, 0.24]]) for (const k of [1, 1.26]) ton(f * k * h, t + s, { typ: "sawtooth", a: 0.012, h: d, r: 0.06, laut: 0.13, tief: 1000 }); },
+    // Der Schläfer schreckt auf.
+    "rtg-wach": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.09, f: 340 * h, q: 2.4, a: 0.01, r: 0.05, laut: 0.45 }); ton(104 * h, t + 0.03, { typ: "sawtooth", f2: 168 * h, gleit: 0.13, a: 0.014, h: 0.07, r: 0.08, laut: 0.55, tief: 620, vib: 23 }); ton(208 * h, t + 0.03, { typ: "triangle", f2: 336 * h, gleit: 0.13, a: 0.014, h: 0.06, r: 0.07, laut: 0.16 }); },
+    // Ein Gang höher
+    "rtg-stufe": (t, o) => { const h = Number(o?.hoehe) || 1; ton(86 * h, t, { typ: "sawtooth", f2: 142 * h, gleit: 0.2, a: 0.01, h: 0.13, r: 0.06, laut: 0.45, tief: 560 }); ton(104 * h, t + 0.25, { typ: "sawtooth", f2: 172 * h, gleit: 0.24, a: 0.01, h: 0.16, r: 0.22, laut: 0.5, tief: 680 }); for (const s of [0, 0.25]) { ton(98 * h, t + s, { f2: 55, gleit: 0.08, a: 0.002, r: 0.14, laut: 0.55 }); ton(392 * h, t + s, { typ: "triangle", a: 0.003, r: 0.12, laut: 0.1 }); } },
+    // Es streift: Lack an Lack
+    "rtg-streift": (t) => { rausch(t, { dauer: 0.24, f: 980, f2: 620, q: 2.2, a: 0.008, r: 0.15, laut: 0.5 }); ton(318, t, { typ: "sawtooth", f2: 262, gleit: 0.2, a: 0.01, h: 0.08, r: 0.12, laut: 0.14, tief: 1000, vib: 34 }); rausch(t + 0.03, { dauer: 0.3, typ: "lowpass", f: 420, f2: 190, a: 0.03, r: 0.2, laut: 0.5 }); },
+    // Die Ambulanz zischt an einem vorbei.
+    "rtg-vorbei": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.11, f: 300 * h, f2: 640 * h, q: 1.3, a: 0.07, r: 0.05, laut: 0.5 }); rausch(t + 0.08, { dauer: 0.16, f: 560 * h, f2: 240 * h, q: 1.3, a: 0.02, r: 0.13, laut: 0.5 }); },
+    // Das Martinshorn: zwei tiefe Töne, weich, eher von innen gehört
+    "rtg-horn": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [s, f] of [[0, 220], [0.4, 165], [0.8, 220]]) { ton(f * h, t + s, { typ: "sawtooth", a: 0.03, h: 0.3, r: 0.07, laut: 0.3, tief: 560 }); ton(f * 1.005 * h, t + s, { typ: "square", a: 0.03, h: 0.3, r: 0.07, laut: 0.1, tief: 640 }); ton(f / 2 * h, t + s, { typ: "triangle", a: 0.03, h: 0.3, r: 0.07, laut: 0.16 }); } },
+    // Der Storch klappert.
+    "rtg-storch": (t) => { let s = 0; for (let i = 0; i < 11; i += 1) { const l = 0.35 + 0.65 * Math.sin((i + 1) / 12 * Math.PI); ton(410 - 9 * i, t + s, { f2: 300, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.5 * l }); rausch(t + s, { dauer: 0.01, f: 900, q: 3, a: 0.001, r: 0.016, laut: 0.45 * l }); s += 0.075 - i * 0.003; } },
+    // Der Auffahrunfall: ein dumpfer Schlag, Blech, ein paar Scherben – und eine Hupe, die klemmt
+    "rtg-ende": (t) => { ton(112, t, { f2: 34, gleit: 0.22, a: 0.001, r: 0.38, laut: 0.9 }); rausch(t, { dauer: 0.3, typ: "lowpass", f: 1900, f2: 300, a: 0.001, r: 0.24, laut: 0.6 }); [187, 268, 391].forEach((f, i) => ton(f, t + 0.006 * i, { typ: "square", f2: f * 0.8, gleit: 0.14, a: 0.001, r: 0.2 - i * 0.03, laut: 0.13, tief: 1400 })); [[0.14, 620], [0.2, 480], [0.29, 560], [0.41, 430]].forEach(([s, f]) => ton(f, t + s, { typ: "triangle", a: 0.001, r: 0.08, laut: 0.13 })); for (const f of [208, 262]) ton(f, t + 0.3, { typ: "sawtooth", f2: f * 0.72, gleit: 1.1, a: 0.02, h: 0.5, r: 0.6, laut: 0.11, tief: 900 }); },
+    // === Rettungsgasse: erzeugte Klänge – Ende ===
+    // === Mücke: erzeugte Klänge – Anfang ===
+    // Der Rüssel sitzt.
+    "mck-stich": (t) => { ton(330, t, { f2: 190, gleit: 0.03, a: 0.002, r: 0.05, laut: 0.4 }); rausch(t, { dauer: 0.03, f: 1100, q: 2, a: 0.002, r: 0.022, laut: 0.3 }); },
+    // Ein Schluck: nass, kurz, mit jedem etwas höher
+    "mck-schluck": (t, o) => { const h = Number(o?.hoehe) || 1; ton(132 * h, t, { f2: 285 * h, gleit: 0.085, a: 0.012, h: 0.02, r: 0.07, laut: 0.5 }); rausch(t, { dauer: 0.1, f: 420 * h, f2: 880 * h, q: 4, a: 0.015, r: 0.05, laut: 0.5 }); ton(88 * h, t + 0.085, { f2: 62 * h, gleit: 0.05, a: 0.004, r: 0.07, laut: 0.3 }); },
+    // Auf und davon: die Flügel, tief und matt
+    "mck-weg": (t, o) => { const h = Number(o?.hoehe) || 1; ton(112 * h, t, { typ: "sawtooth", f2: 168 * h, gleit: 0.14, a: 0.006, h: 0.06, r: 0.16, laut: 0.4, tief: 640, vib: 27 }); rausch(t, { dauer: 0.16, f: 380, f2: 760, q: 1.2, a: 0.01, r: 0.12, laut: 0.3 }); },
+    // Er schnarcht: ein Rasseln beim Einatmen …
+    "mck-schnarch": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 21; i += 1) { const k = Math.sin((i + 1) / 22 * Math.PI), s = t + i * 0.046 + 0.006 * Math.random(); rausch(s, { dauer: 0.042, f: (230 + 130 * k) * h, q: 2.2, a: 0.006, r: 0.03, laut: 0.5 * k + 0.06 }); ton(54 * h, s, { typ: "sawtooth", a: 0.004, r: 0.034, laut: 0.34 * k + 0.03, tief: 330 }); } },
+    // … und ein langes Püh beim Ausatmen
+    "mck-pfeif": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.85, f: 620 * h, f2: 430 * h, q: 2.4, a: 0.16, r: 0.5, laut: 0.34 }); for (let i = 0; i < 6; i += 1) ton(96 * h, t + 0.06 + i * 0.036, { typ: "triangle", a: 0.004, r: 0.026, laut: 0.12 - i * 0.016, tief: 420 }); },
+    // Das Schnarchen stockt: ein Grunzen, dann ist es still.
+    "mck-stutzt": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.1, f: 300 * h, q: 2, a: 0.006, r: 0.06, laut: 0.55 }); ton(82 * h, t, { typ: "sawtooth", f2: 126 * h, gleit: 0.1, a: 0.006, h: 0.03, r: 0.07, laut: 0.45, tief: 480 }); },
+    // Die Hand kommt hoch: Ärmel auf Leintuch
+    "mck-hebt": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.3, typ: "lowpass", f: 300 * h, f2: 880 * h, a: 0.12, r: 0.14, laut: 0.5 }); },
+    "mck-raschelt": (t) => { for (const [s, f, l] of [[0, 1200, 0.4], [0.05, 900, 0.5], [0.11, 1500, 0.35], [0.17, 1050, 0.5], [0.25, 800, 0.35]]) rausch(t + s, { dauer: 0.05, f, q: 1, a: 0.006, r: 0.035, laut: l }); },
+    "mck-kissen": (t) => { rausch(t, { dauer: 0.42, typ: "lowpass", f: 240, f2: 620, a: 0.2, r: 0.18, laut: 0.7 }); ton(70, t + 0.05, { f2: 92, gleit: 0.25, a: 0.1, r: 0.18, laut: 0.2 }); },
+    // Sie holt aus: Luft, die sich staut
+    "mck-holt": (t, o) => { const h = Number(o?.hoehe) || 1, d = Math.max(0.12, Math.min(0.5, 0.36 / h)); rausch(t, { dauer: d, f: 210, f2: 540, q: 1.6, a: d * 0.75, r: d * 0.2, laut: 0.7 }); ton(68, t, { f2: 104, gleit: d, a: d * 0.7, r: d * 0.25, laut: 0.28 }); },
+    // Der Finger spannt sich
+    "mck-spannt": (t) => { ton(148, t, { typ: "sawtooth", f2: 204, gleit: 0.42, a: 0.14, h: 0.16, r: 0.12, laut: 0.3, tief: 620, vib: 21 }); rausch(t, { dauer: 0.4, f: 520, q: 5, a: 0.2, r: 0.14, laut: 0.24 }); },
+    // … und fällt
+    "mck-saust": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.15, f: 430 * h, f2: 1250 * h, q: 1.1, a: 0.085, r: 0.04, laut: 0.6 }); },
+    // Die Ohrfeige: satt, mit Wange
+    "mck-ohrfeige": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.022, f: 1500 * h, q: 0.5, a: 0.0006, r: 0.018, laut: 0.95 }); rausch(t, { dauer: 0.11, typ: "lowpass", f: 2100 * h, f2: 420 * h, a: 0.0008, r: 0.09, laut: 0.8 }); ton(218 * h, t, { f2: 86 * h, gleit: 0.06, a: 0.001, r: 0.13, laut: 0.7 }); rausch(t + 0.045, { dauer: 0.09, f: 620 * h, f2: 380 * h, q: 1.4, a: 0.006, r: 0.07, laut: 0.3 }); },
+    "mck-schnippt": (t, o) => { const h = Number(o?.hoehe) || 1; ton(470 * h, t, { typ: "triangle", f2: 205 * h, gleit: 0.03, a: 0.0008, r: 0.07, laut: 0.6 }); rausch(t, { dauer: 0.02, f: 1400 * h, q: 1, a: 0.0006, r: 0.016, laut: 0.7 }); ton(150 * h, t + 0.006, { f2: 92 * h, gleit: 0.05, a: 0.002, r: 0.1, laut: 0.5 }); },
+    "mck-zeitung": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.13, f: 980 * h, f2: 460 * h, q: 0.6, a: 0.0008, r: 0.1, laut: 0.95 }); ton(146 * h, t, { f2: 64 * h, gleit: 0.07, a: 0.001, r: 0.15, laut: 0.7 }); for (let i = 0; i < 5; i += 1) rausch(t + 0.07 + i * 0.034, { dauer: 0.022, f: 1300 - 90 * i, q: 1.2, a: 0.002, r: 0.016, laut: 0.3 - i * 0.045 }); },
+    "mck-doppelt": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [s, k, l] of [[0, 1.08, 0.85], [0.028, 0.9, 1]]) { rausch(t + s, { dauer: 0.024, f: 1350 * h * k, q: 0.5, a: 0.0006, r: 0.02, laut: 0.9 * l }); rausch(t + s, { dauer: 0.12, typ: "lowpass", f: 1900 * h * k, f2: 360 * h, a: 0.0008, r: 0.1, laut: 0.7 * l }); ton(196 * h * k, t + s, { f2: 74 * h, gleit: 0.07, a: 0.001, r: 0.15, laut: 0.6 * l }); } },
+    "mck-pfumpf": (t, o) => { const h = Number(o?.hoehe) || 1; ton(104 * h, t, { f2: 40 * h, gleit: 0.14, a: 0.002, r: 0.24, laut: 0.8 }); rausch(t, { dauer: 0.34, typ: "lowpass", f: 760 * h, f2: 150, a: 0.002, r: 0.28, laut: 0.8 }); },
+    // «Aua!», ohne Worte: erst hoch und offen, dann zu und tiefer
+    "mck-autsch": (t, o) => { const h = Number(o?.hoehe) || 1; for (const [s, f, f2, d, mund, l] of [[0.04, 168, 214, 0.1, 1050, 0.34], [0.15, 196, 138, 0.13, 560, 0.34], [0.28, 142, 104, 0.12, 820, 0.22]]) { ton(f * h, t + s, { typ: "sawtooth", f2: f2 * h, gleit: d, a: 0.016, h: d * 0.6, r: 0.06, laut: l, tief: mund }); ton(f * h * 2.01, t + s, { typ: "triangle", f2: f2 * h * 2.01, gleit: d, a: 0.02, h: d * 0.5, r: 0.05, laut: l * 0.3, tief: mund * 1.4 }); } },
+    "mck-brummelt": (t, o) => { const h = Number(o?.hoehe) || 1; let s = 0; for (const [f, d, mund] of [[96, 0.1, 420], [112, 0.07, 620], [88, 0.13, 380], [78, 0.18, 330]]) { ton(f * h, t + s, { typ: "sawtooth", f2: f * h * 0.9, gleit: d, a: 0.02, h: d * 0.6, r: 0.05, laut: 0.4, tief: mund }); s += d + 0.05; } },
+    "mck-kratzt": (t) => { for (let i = 0; i < 5; i += 1) rausch(t + i * 0.1, { dauer: 0.06, f: i % 2 ? 900 : 1250, f2: i % 2 ? 1250 : 850, q: 1.6, a: 0.014, r: 0.034, laut: 0.5 }); },
+    // K. o.: die Ringglocke, tief
+    "mck-ko": (t) => { for (const s of [0, 0.15, 0.3]) { [[1, 0.9, 0.3], [2.02, 0.5, 0.13], [2.76, 0.3, 0.1], [0.5, 0.5, 0.12]].forEach(([k, r, l]) => ton(349 * k, t + s, { a: 0.002, r, laut: l })); rausch(t + s, { dauer: 0.02, f: 900, q: 1.2, a: 0.001, r: 0.016, laut: 0.3 }); } },
+    // Durchs Fenster zum Nächsten
+    "mck-fenster": (t) => { rausch(t, { dauer: 0.62, f: 260, f2: 620, q: 1.3, a: 0.28, r: 0.26, laut: 0.55 }); ton(104, t, { typ: "sawtooth", f2: 142, gleit: 0.35, a: 0.1, h: 0.2, r: 0.28, laut: 0.26, tief: 520, vib: 25 }); },
+    "mck-lampe": (t) => { ton(250, t, { f2: 170, gleit: 0.02, a: 0.001, r: 0.03, laut: 0.5 }); rausch(t, { dauer: 0.016, f: 1100, q: 2, a: 0.001, r: 0.012, laut: 0.5 }); rausch(t + 0.05, { dauer: 0.014, f: 800, q: 2, a: 0.001, r: 0.01, laut: 0.3 }); },
+    // Kein Tropfen mehr: Die Flügel stottern, dann ein kleiner Aufschlag.
+    "mck-matt": (t) => { let s = 0; for (let i = 0; i < 9; i += 1) { ton(118 - 6 * i, t + s, { typ: "sawtooth", f2: 92 - 6 * i, gleit: 0.06, a: 0.008, h: 0.02, r: 0.04, laut: 0.42 - i * 0.03, tief: 560 - 30 * i }); s += 0.062 + i * 0.011; } ton(150, t + s + 0.06, { f2: 78, gleit: 0.04, a: 0.001, r: 0.08, laut: 0.5 }); rausch(t + s + 0.06, { dauer: 0.03, f: 700, q: 1, a: 0.001, r: 0.024, laut: 0.3 }); },
+    "mck-patsch": (t) => { ton(122, t, { f2: 36, gleit: 0.2, a: 0.001, r: 0.34, laut: 0.8 }); rausch(t, { dauer: 0.2, typ: "lowpass", f: 1500, f2: 240, a: 0.0008, r: 0.17, laut: 0.7 }); rausch(t + 0.03, { dauer: 0.13, f: 520, f2: 300, q: 3.5, a: 0.02, r: 0.08, laut: 0.5 }); },
+    // «Hmm.» Er ist zufrieden und schläft weiter.
+    "mck-zufrieden": (t, o) => { const h = Number(o?.hoehe) || 1; ton(104 * h, t, { typ: "sawtooth", f2: 124 * h, gleit: 0.16, a: 0.05, h: 0.1, r: 0.1, laut: 0.4, tief: 400 }); ton(118 * h, t + 0.2, { typ: "sawtooth", f2: 84 * h, gleit: 0.34, a: 0.05, h: 0.18, r: 0.2, laut: 0.42, tief: 360 }); for (let i = 0; i < 9; i += 1) rausch(t + 0.72 + i * 0.046, { dauer: 0.04, f: 290 * h, q: 2.2, a: 0.006, r: 0.03, laut: 0.06 + 0.05 * i }); },
+    // === Mücke: erzeugte Klänge – Ende ===
+    // === Sessellift: erzeugte Klänge – Anfang ===
+    // Eine Gruppe rutscht auf die Linie: Kanten im Schnee, zwei Skischuhe setzen auf
+    "sel-rutsch": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.2, f: 900 * h, f2: 2100 * h, q: 0.8, a: 0.012, r: 0.12, laut: 0.34 }); rausch(t + 0.02, { dauer: 0.15, typ: "lowpass", f: 420 * h, a: 0.01, r: 0.1, laut: 0.3 }); for (const s of [0.13, 0.175]) { ton(128 * h, t + s, { f2: 74 * h, gleit: 0.04, a: 0.002, r: 0.06, laut: 0.42 }); rausch(t + s, { dauer: 0.03, f: 620, q: 1.2, a: 0.002, r: 0.022, laut: 0.24 }); } },
+    // Der Sessel in die Kniekehlen: satt und dumpf, das Gestänge scheppert nach
+    "sel-rums": (t, o) => { const h = Number(o?.hoehe) || 1; ton(142 * h, t, { f2: 46 * h, gleit: 0.12, a: 0.002, r: 0.22, laut: 0.85 }); ton(232 * h, t, { typ: "triangle", f2: 110 * h, gleit: 0.07, a: 0.002, r: 0.1, laut: 0.34 }); rausch(t, { dauer: 0.11, typ: "lowpass", f: 760, f2: 240, a: 0.002, r: 0.09, laut: 0.6 }); [311, 467].forEach((f, i) => ton(f * h, t + 0.035 + i * 0.03, { typ: "triangle", a: 0.002, r: 0.12 - i * 0.03, laut: 0.1 })); },
+    // Der Bügel schnappt zu
+    "sel-buegel": (t) => { for (const [s, l] of [[0, 0.6], [0.045, 1]]) { ton(520, t + s, { typ: "square", f2: 330, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.2 * l, tief: 1500 }); ton(196, t + s, { typ: "triangle", a: 0.001, r: 0.07, laut: 0.34 * l }); rausch(t + s, { dauer: 0.022, f: 1250, q: 1.5, a: 0.001, r: 0.018, laut: 0.34 * l }); } },
+    // Genau voll: eine Treichle am Sessel, mit der Serie höher
+    "sel-voll": (t, o) => { const h = Number(o?.hoehe) || 1; [[1, 0.42, 0.5], [1.51, 0.3, 0.26], [2.37, 0.2, 0.14], [3.1, 0.12, 0.07]].forEach(([k, r, l]) => ton(174 * h * k, t, { typ: k < 2 ? "triangle" : "sine", a: 0.002, r, laut: l })); rausch(t, { dauer: 0.02, f: 900 * h, q: 1.6, a: 0.001, r: 0.016, laut: 0.24 }); ton(174 * h, t + 0.16, { typ: "triangle", a: 0.002, r: 0.26, laut: 0.18 }); },
+    // Einer baumelt: ein Jauchzer, der ins Jammern kippt
+    "sel-schreck": (t) => { for (const [f, l, m] of [[196, 0.3, 900], [392, 0.1, 1500]]) { ton(f, t, { typ: "sawtooth", f2: f * 1.95, gleit: 0.16, a: 0.02, h: 0.12, r: 0.08, laut: l, tief: m, vib: 7 }); ton(f * 1.9, t + 0.24, { typ: "sawtooth", f2: f * 1.05, gleit: 0.6, a: 0.03, h: 0.4, r: 0.2, laut: l * 0.9, tief: m * 0.9, vib: 9 }); } },
+    // Kopfüber in den Schnee
+    "sel-plumps": (t) => { ton(118, t, { f2: 38, gleit: 0.16, a: 0.003, r: 0.26, laut: 0.8 }); rausch(t, { dauer: 0.34, typ: "lowpass", f: 1500, f2: 260, a: 0.004, r: 0.28, laut: 0.62 }); rausch(t + 0.1, { dauer: 0.4, f: 2300, f2: 1100, q: 0.6, a: 0.05, r: 0.3, laut: 0.12 }); for (const s of [0.2, 0.29]) ton(260, t + s, { typ: "triangle", f2: 190, gleit: 0.03, a: 0.002, r: 0.06, laut: 0.16 }); },
+    // In der Schlange fällt einer über den andern
+    "sel-fall": (t) => { const k = 0.85 + Math.random() * 0.4; ton(150 * k, t, { f2: 70 * k, gleit: 0.06, a: 0.002, r: 0.09, laut: 0.55 }); rausch(t, { dauer: 0.12, typ: "lowpass", f: 1000 * k, f2: 380, a: 0.003, r: 0.09, laut: 0.42 }); ton(330 * k, t + 0.03, { typ: "triangle", f2: 240 * k, gleit: 0.03, a: 0.002, r: 0.05, laut: 0.14 }); },
+    // Das Postauto: drei Töne aus dem Horn, hier kurz und ungeduldig
+    "sel-hupe": (t) => { [[0, 277, 0.1], [0.14, 330, 0.1], [0.28, 220, 0.3]].forEach(([s, f, d]) => { ton(f, t + s, { typ: "sawtooth", a: 0.012, h: d, r: 0.05, laut: 0.24, tief: 1050 }); ton(f * 1.26, t + s, { typ: "sawtooth", a: 0.012, h: d, r: 0.05, laut: 0.16, tief: 950 }); ton(f / 2, t + s, { typ: "triangle", a: 0.012, h: d, r: 0.05, laut: 0.16 }); }); },
+    "sel-bremse": (t) => { ton(58, t, { typ: "sawtooth", f2: 41, gleit: 0.5, a: 0.06, h: 0.3, r: 0.2, laut: 0.36, tief: 340 }); rausch(t + 0.42, { dauer: 0.3, typ: "bandpass", f: 2600, f2: 1500, q: 0.7, a: 0.008, r: 0.24, laut: 0.22 }); rausch(t + 0.8, { dauer: 0.12, f: 700, q: 1, a: 0.01, r: 0.09, laut: 0.2 }); },
+    // Das Alphorn vom Sessel herunter
+    "sel-alphorn": (t) => { [[0, 117, 0.3], [0.34, 175, 0.22], [0.6, 234, 0.55]].forEach(([s, f, d]) => { ton(f, t + s, { typ: "sawtooth", a: 0.06, h: d, r: 0.18, laut: 0.3, tief: 620, vib: 4 }); ton(f * 2, t + s, { a: 0.07, h: d, r: 0.16, laut: 0.12 }); ton(f, t + s, { typ: "triangle", a: 0.05, h: d, r: 0.18, laut: 0.24 }); }); },
+    // Der Rennfahrer klopft ungeduldig mit den Ski
+    "sel-renn": (t) => { for (const [s, l] of [[0, 1], [0.1, 0.8], [0.2, 1], [0.3, 0.8]]) { ton(410, t + s, { typ: "triangle", f2: 290, gleit: 0.03, a: 0.001, r: 0.06, laut: 0.4 * l }); rausch(t + s, { dauer: 0.03, f: 1150, q: 1.3, a: 0.001, r: 0.024, laut: 0.28 * l }); ton(120, t + s, { f2: 80, gleit: 0.03, a: 0.002, r: 0.05, laut: 0.3 * l }); } },
+    // Kein Platz: Die Stöcke kreuzen sich vor der Linie
+    "sel-besetzt": (t) => { ton(208, t, { typ: "triangle", f2: 150, gleit: 0.05, a: 0.002, r: 0.1, laut: 0.45 }); rausch(t, { dauer: 0.03, f: 760, q: 1.4, a: 0.001, r: 0.024, laut: 0.28 }); },
+    // Eine Schlange mehr: Das Seil wird ausgehängt, alle rennen
+    "sel-offen": (t) => { ton(590, t, { typ: "triangle", f2: 470, gleit: 0.04, a: 0.001, r: 0.1, laut: 0.2 }); ton(236, t + 0.01, { typ: "triangle", a: 0.002, r: 0.12, laut: 0.34 }); rausch(t, { dauer: 0.03, f: 1400, q: 1.4, a: 0.001, r: 0.024, laut: 0.26 }); for (let i = 0; i < 6; i += 1) { ton(112 + 9 * (i % 3), t + 0.14 + i * 0.075, { f2: 66, gleit: 0.03, a: 0.002, r: 0.05, laut: 0.3 - i * 0.03 }); rausch(t + 0.14 + i * 0.075, { dauer: 0.05, f: 800 + 110 * (i % 2), q: 0.9, a: 0.003, r: 0.035, laut: 0.2 - i * 0.02 }); } },
+    // Der Lift steht: Das Rad läuft aus, das Gestänge ächzt
+    "sel-steht": (t) => { ton(92, t, { typ: "sawtooth", f2: 34, gleit: 0.7, a: 0.01, h: 0.35, r: 0.4, laut: 0.4, tief: 380 }); ton(352, t + 0.06, { typ: "triangle", f2: 214, gleit: 0.4, a: 0.03, h: 0.16, r: 0.24, laut: 0.12, vib: 13 }); rausch(t, { dauer: 0.55, typ: "lowpass", f: 520, f2: 130, a: 0.01, r: 0.4, laut: 0.36 }); },
+    // === Sessellift: erzeugte Klänge – Ende ===
+    // === Möwe: erzeugte Klänge – Anfang ===
+    // Der Schnabel klappt zu: ein sattes Schnappen. hoehe steigt mit jedem Stück im selben Sturzflug.
+    "mwe-schnapp": (t, o) => { const h = Number(o?.hoehe) || 1; ton(210 * h, t, { typ: "triangle", f2: 92 * h, gleit: 0.045, a: 0.001, r: 0.08, tief: 1500, laut: 0.6 }); rausch(t, { dauer: 0.018, typ: "lowpass", f: 1900 * h, f2: 500, a: 0.001, r: 0.03, laut: 0.5 }); ton(118 * h, t + 0.035, { f2: 66 * h, gleit: 0.05, a: 0.002, r: 0.11, laut: 0.45 }); },
+    // «He!» – ein kurzer, tiefer Aufschrei. hoehe unter 1: ein Mann, darüber Frau oder Kind.
+    "mwe-empoert": (t, o) => { const h = Number(o?.hoehe) || 1; ton(168 * h, t, { typ: "sawtooth", f2: 236 * h, gleit: 0.07, a: 0.018, h: 0.05, r: 0.13, tief: 900 * h, vib: 18, laut: 0.34 }); ton(236 * h, t + 0.1, { typ: "sawtooth", f2: 138 * h, gleit: 0.16, a: 0.012, h: 0.03, r: 0.12, tief: 720 * h, laut: 0.26 }); rausch(t, { dauer: 0.07, f: 1150 * h, q: 1.4, a: 0.01, r: 0.06, laut: 0.1 }); },
+    // Glucks: Es rutscht den Hals hinunter.
+    "mwe-schluck": (t, o) => { const h = Number(o?.hoehe) || 1; ton(150 * h, t, { f2: 330 * h, gleit: 0.06, a: 0.006, r: 0.05, laut: 0.5 }); ton(250 * h, t + 0.085, { f2: 82 * h, gleit: 0.12, a: 0.004, r: 0.14, laut: 0.7 }); rausch(t + 0.08, { dauer: 0.05, typ: "lowpass", f: 620, f2: 240, a: 0.004, r: 0.07, laut: 0.22 }); },
+    // Der Möwenschrei, rau und aus der Kehle: drei Rufe, die fallen.
+    "mwe-ruf": (t, o) => { const h = Number(o?.hoehe) || 1; [[0, 1, 0.26], [0.27, 0.95, 0.17], [0.46, 0.88, 0.2]].forEach(([d, k, l]) => { ton(430 * h * k, t + d, { typ: "sawtooth", f2: 560 * h * k, gleit: 0.05, a: 0.014, h: l * 0.3, r: l * 0.55, tief: 1500, vib: 34, laut: 0.3 }); ton(560 * h * k, t + d + 0.06, { typ: "triangle", f2: 360 * h * k, gleit: l, a: 0.02, h: l * 0.2, r: l * 0.5, tief: 1700, vib: 27, laut: 0.26 }); rausch(t + d, { dauer: l * 0.7, f: 1250 * h * k, q: 2.2, a: 0.02, r: l * 0.4, laut: 0.16 }); }); },
+    // Die Flügel gehen auf und fassen Luft.
+    "mwe-fluegel": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.16, typ: "lowpass", f: 240 * h, f2: 720 * h, a: 0.012, r: 0.15, laut: 0.8 }); ton(74 * h, t, { f2: 48 * h, gleit: 0.12, a: 0.006, r: 0.16, laut: 0.5 }); rausch(t + 0.1, { dauer: 0.3, f: 560 * h, f2: 260, q: 0.6, a: 0.05, r: 0.24, laut: 0.22 }); },
+    "mwe-anlegen": (t) => { rausch(t, { dauer: 0.11, f: 760, f2: 320, q: 0.7, a: 0.008, r: 0.08, laut: 0.4 }); rausch(t + 0.05, { dauer: 0.07, typ: "lowpass", f: 420, a: 0.006, r: 0.06, laut: 0.3 }); },
+    // Gespanntes Tuch: ein dumpfes Trommelfell, das nachfedert.
+    "mwe-feder": (t) => { ton(132, t, { f2: 62, gleit: 0.07, a: 0.001, r: 0.2, laut: 0.8 }); ton(98, t + 0.05, { f2: 196, gleit: 0.2, a: 0.02, r: 0.16, laut: 0.4 }); rausch(t, { dauer: 0.04, typ: "lowpass", f: 1100, f2: 300, a: 0.001, r: 0.09, laut: 0.5 }); for (let i = 0; i < 4; i += 1) ton(150 + i * 12, t + 0.16 + i * 0.07, { f2: 120, gleit: 0.04, a: 0.004, r: 0.05, laut: 0.2 - i * 0.04 }); },
+    "mwe-aufschlag": (t) => { ton(104, t, { f2: 44, gleit: 0.08, a: 0.001, r: 0.22, laut: 0.85 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 760, f2: 200, a: 0.001, r: 0.14, laut: 0.7 }); ton(320, t + 0.04, { typ: "sawtooth", f2: 170, gleit: 0.12, a: 0.01, r: 0.12, tief: 900, vib: 30, laut: 0.24 }); },
+    "mwe-platsch": (t) => { ton(128, t, { f2: 52, gleit: 0.12, a: 0.002, r: 0.2, laut: 0.55 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 1300, f2: 420, a: 0.003, r: 0.24, laut: 0.75 }); rausch(t + 0.14, { dauer: 0.5, f: 880, f2: 420, q: 0.6, a: 0.05, r: 0.4, laut: 0.26 }); for (const [d, f] of [[0.2, 300], [0.29, 380], [0.41, 260]]) ton(f, t + d, { f2: f * 1.5, gleit: 0.05, a: 0.003, r: 0.05, laut: 0.14 }); },
+    // Zwei Möwen streiten: ein heiseres Keckern.
+    "mwe-rivale": (t, o) => { const h = Number(o?.hoehe) || 1; for (let i = 0; i < 4; i += 1) { ton((360 + (i % 2) * 50) * h, t + i * 0.085, { typ: "sawtooth", f2: 250 * h, gleit: 0.05, a: 0.006, r: 0.055, tief: 1250, vib: 40, laut: 0.34 }); rausch(t + i * 0.085, { dauer: 0.04, f: 1050 * h, q: 1.6, a: 0.004, r: 0.04, laut: 0.2 }); } rausch(t, { dauer: 0.22, typ: "lowpass", f: 520, a: 0.01, r: 0.18, laut: 0.35 }); },
+    // Der leere Magen
+    "mwe-knurren": (t) => { ton(66, t, { typ: "sawtooth", f2: 92, gleit: 0.3, a: 0.06, h: 0.22, r: 0.16, tief: 360, vib: 15, laut: 0.5 }); ton(92, t + 0.42, { typ: "sawtooth", f2: 54, gleit: 0.36, a: 0.03, h: 0.14, r: 0.24, tief: 300, vib: 19, laut: 0.46 }); for (let i = 0; i < 6; i += 1) ton(130 + (i * 37) % 60, t + 0.1 + i * 0.1, { f2: 86, gleit: 0.04, a: 0.004, r: 0.05, laut: 0.16 }); },
+    // Vor dem Horn zischt der Dampf.
+    "mwe-dampf": (t) => { rausch(t, { dauer: 0.9, f: 900, f2: 620, q: 0.7, a: 0.35, r: 0.35, laut: 0.4 }); rausch(t + 0.1, { dauer: 0.8, typ: "lowpass", f: 420, a: 0.3, r: 0.3, laut: 0.3 }); },
+    "mwe-horn": (t) => { for (const [f, l] of [[98, 0.34], [123.5, 0.28], [147, 0.2]]) ton(f, t, { typ: "sawtooth", a: 0.06, h: 0.95, r: 0.5, tief: 640, laut: l }); ton(49, t, { a: 0.05, h: 0.9, r: 0.45, laut: 0.3 }); rausch(t, { dauer: 1.3, f: 520, q: 0.6, a: 0.08, r: 0.5, laut: 0.1 }); },
+    "mwe-regenstoss": (t) => { rausch(t, { dauer: 1, typ: "lowpass", f: 500, f2: 1100, a: 0.5, r: 0.3, laut: 0.4 }); },
+    "mwe-donner": (t) => { rausch(t, { dauer: 0.07, typ: "lowpass", f: 1500, f2: 420, a: 0.001, r: 0.14, laut: 0.8 }); rausch(t + 0.05, { dauer: 1.5, typ: "lowpass", f: 300, f2: 90, a: 0.04, r: 1.1, laut: 1 }); ton(58, t, { f2: 34, gleit: 0.5, a: 0.006, r: 0.9, laut: 0.55 }); for (const d of [0.3, 0.52, 0.86]) rausch(t + d, { dauer: 0.12, typ: "lowpass", f: 240, a: 0.03, r: 0.3, laut: 0.55 }); },
+    "mwe-rakete": (t) => { rausch(t, { dauer: 1, f: 420, f2: 980, q: 1.5, a: 0.04, r: 0.3, laut: 0.4 }); ton(150, t, { typ: "triangle", f2: 340, gleit: 1, a: 0.06, h: 0.6, r: 0.3, tief: 700, laut: 0.12 }); },
+    "mwe-feuerwerk": (t) => { for (const [d, k] of [[0, 1], [0.15, 1.2], [0.31, 0.9]]) { ton(76 * k, t + d, { f2: 38, gleit: 0.14, a: 0.002, r: 0.34, laut: 0.7 }); rausch(t + d, { dauer: 0.08, typ: "lowpass", f: 900 * k, f2: 220, a: 0.001, r: 0.24, laut: 0.7 }); } for (let i = 0; i < 16; i += 1) rausch(t + 0.22 + i * 0.055 + (i % 3) * 0.012, { dauer: 0.008, f: 1200 + (i * 211) % 700, q: 1.6, a: 0.001, r: 0.016, laut: 0.24 * (1 - i / 20) }); },
+    // Der Schirm klappt zu: Stoff, dann das Gestänge.
+    "mwe-ende-schirm": (t) => { rausch(t, { dauer: 0.22, typ: "lowpass", f: 420, f2: 1300, a: 0.02, r: 0.12, laut: 0.6 }); ton(150, t + 0.2, { typ: "triangle", f2: 74, gleit: 0.05, a: 0.001, r: 0.14, laut: 0.7 }); for (let i = 0; i < 5; i += 1) rausch(t + 0.22 + i * 0.045, { dauer: 0.012, f: 900 - i * 90, q: 3, a: 0.001, r: 0.03, laut: 0.4 }); ton(300, t + 0.34, { typ: "sawtooth", f2: 190, gleit: 0.1, a: 0.01, r: 0.1, tief: 620, vib: 26, laut: 0.2 }); },
+    "mwe-ende-zeitung": (t) => { rausch(t, { dauer: 0.07, f: 520, f2: 1300, q: 0.8, a: 0.02, r: 0.03, laut: 0.4 }); rausch(t + 0.08, { dauer: 0.03, typ: "lowpass", f: 2400, f2: 600, a: 0.001, r: 0.07, laut: 1 }); ton(190, t + 0.08, { typ: "triangle", f2: 84, gleit: 0.05, a: 0.001, r: 0.12, laut: 0.7 }); ton(420, t + 0.14, { typ: "sawtooth", f2: 230, gleit: 0.14, a: 0.01, h: 0.03, r: 0.12, tief: 1100, vib: 34, laut: 0.28 }); },
+    "mwe-ende-mast": (t) => { for (const [f, l, r] of [[124, 0.6, 0.9], [187, 0.3, 0.7], [311, 0.18, 0.5]]) ton(f, t, { typ: "sine", a: 0.001, r, vib: 6, laut: l }); rausch(t, { dauer: 0.03, typ: "lowpass", f: 1100, a: 0.001, r: 0.06, laut: 0.6 }); rausch(t + 0.4, { dauer: 0.8, f: 620, f2: 380, q: 2.4, a: 0.05, r: 0.2, laut: 0.16 }); },
+    "mwe-ende-hunger": (t) => { ton(240, t, { typ: "sawtooth", f2: 118, gleit: 0.6, a: 0.04, h: 0.25, r: 0.35, tief: 620, vib: 9, laut: 0.36 }); rausch(t + 0.5, { dauer: 0.1, typ: "lowpass", f: 420, a: 0.004, r: 0.14, laut: 0.5 }); ton(86, t + 0.5, { f2: 50, gleit: 0.08, a: 0.002, r: 0.16, laut: 0.5 }); },
+    // Ein beleidigter Möwenlaut zum Schluss
+    "mwe-ende": (t, o) => { const h = Number(o?.hoehe) || 1; ton(330 * h, t, { typ: "sawtooth", f2: 250 * h, gleit: 0.1, a: 0.012, h: 0.05, r: 0.1, tief: 1000, vib: 30, laut: 0.32 }); ton(270 * h, t + 0.2, { typ: "sawtooth", f2: 130 * h, gleit: 0.34, a: 0.015, h: 0.12, r: 0.24, tief: 800, vib: 22, laut: 0.36 }); rausch(t + 0.2, { dauer: 0.3, f: 760 * h, q: 1.4, a: 0.03, r: 0.2, laut: 0.1 }); },
+    // === Möwe: erzeugte Klänge – Ende ===
+    // === Pendler in Tokio: erzeugte Klänge – Anfang ===
+    // Stoff an Stoff, wenn die Hände schieben
+    "pnd-stoff": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.12, typ: "bandpass", f: 950 * h, f2: 420 * h, q: 0.7, a: 0.025, r: 0.08, laut: 0.3 }); },
+    // «Uff»: die Luft, die aus einer Menge entweicht
+    "pnd-uff": (t, o) => { const h = Number(o?.hoehe) || 1; ton(128 * h, t, { typ: "sawtooth", tief: 420, f2: 84 * h, gleit: 0.16, a: 0.015, r: 0.17, laut: 0.3 }); rausch(t, { dauer: 0.16, typ: "lowpass", f: 620, f2: 240, a: 0.02, r: 0.12, laut: 0.22 }); },
+    // Einer mehr drin: ein satter Stoss, mit jedem etwas höher
+    "pnd-rein": (t, o) => { const h = Number(o?.hoehe) || 1; ton(196 * h, t, { typ: "triangle", tief: 900, f2: 165 * h, gleit: 0.07, r: 0.15, laut: 0.34 }); ton(98 * h, t, { r: 0.1, laut: 0.2 }); rausch(t, { dauer: 0.05, typ: "lowpass", f: 900, f2: 300, a: 0.002, r: 0.04, laut: 0.24 }); },
+    // Der Ringer ist drin: Der ganze Wagen gibt nach
+    "pnd-wumm": (t) => { ton(78, t, { f2: 42, gleit: 0.18, r: 0.34, laut: 0.5 }); rausch(t, { dauer: 0.22, typ: "lowpass", f: 420, f2: 120, a: 0.004, r: 0.18, laut: 0.36 }); rausch(t + 0.1, { dauer: 0.24, typ: "bandpass", f: 340, f2: 220, q: 5, a: 0.05, r: 0.15, laut: 0.16 }); },
+    // Einer rutscht wieder heraus
+    "pnd-plopp": (t, o) => { const h = Number(o?.hoehe) || 1; ton(150 * h, t, { f2: 330 * h, gleit: 0.07, a: 0.003, r: 0.07, laut: 0.4 }); rausch(t, { dauer: 0.04, typ: "lowpass", f: 800, r: 0.03, laut: 0.2 }); },
+    // Der Zweiklang der Einfahrt
+    "pnd-einfahrt": (t) => { for (const [f, w] of [[196, 0], [146.8, 0.3]]) { ton(f, t + w, { a: 0.008, r: 0.85, laut: 0.26 }); ton(f * 2.01, t + w, { a: 0.008, r: 0.4, laut: 0.07 }); ton(f * 2.99, t + w, { a: 0.004, r: 0.16, laut: 0.03 }); } },
+    // Die Türen: Druckluft, Schiene, Anschlag
+    "pnd-auf": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.34, typ: "bandpass", f: 1900 * h, f2: 900 * h, q: 0.6, a: 0.008, r: 0.24, laut: 0.26 }); ton(104 * h, t + 0.27, { f2: 62, gleit: 0.06, r: 0.12, laut: 0.36 }); },
+    // Gleich gehen sie zu: vier tiefe, weiche Töne
+    "pnd-ruf": (t) => { [196, 247, 294, 220].forEach((f, i) => { ton(f, t + i * 0.17, { typ: "triangle", tief: 1100, a: 0.006, r: i === 3 ? 0.5 : 0.24, laut: 0.2 }); }); },
+    "pnd-zu": (t) => { rausch(t, { dauer: 1.1, typ: "bandpass", f: 700, f2: 1500, q: 0.7, a: 0.2, r: 0.3, laut: 0.2 }); ton(58, t, { typ: "sawtooth", tief: 180, f2: 74, gleit: 1, a: 0.15, h: 0.7, r: 0.3, laut: 0.16 }); },
+    // Dicht: Gummi auf Gummi, ein Riegel
+    "pnd-dicht": (t, o) => { const h = Number(o?.hoehe) || 1; ton(118 * h, t, { f2: 52 * h, gleit: 0.09, r: 0.2, laut: 0.5 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 1300, f2: 300, a: 0.002, r: 0.06, laut: 0.34 }); rausch(t + 0.1, { dauer: 0.3, typ: "bandpass", f: 1300, f2: 600, q: 0.6, a: 0.02, r: 0.24, laut: 0.13 }); },
+    // Da steckt etwas drin
+    "pnd-klemmt": (t) => { ton(110, t, { typ: "sawtooth", tief: 480, f2: 82, gleit: 0.1, a: 0.004, h: 0.05, r: 0.12, laut: 0.36 }); ton(92, t + 0.17, { typ: "sawtooth", tief: 420, f2: 64, gleit: 0.16, a: 0.004, h: 0.06, r: 0.18, laut: 0.38 }); rausch(t, { dauer: 0.09, typ: "lowpass", f: 700, r: 0.07, laut: 0.3 }); },
+    "pnd-abfahrt": (t) => { ton(58, t, { typ: "sawtooth", tief: 260, f2: 150, gleit: 0.85, a: 0.14, h: 0.3, r: 0.45, laut: 0.2 }); ton(87, t, { typ: "triangle", tief: 420, f2: 224, gleit: 0.85, a: 0.2, h: 0.2, r: 0.45, laut: 0.12 }); },
+    // Wer die Treppe herunterkommt: Kinderfüsse, schwere Schritte, Rollen, ein Schnarcher
+    "pnd-kinder": (t) => { for (let i = 0; i < 7; i += 1) { const w = t + i * 0.075 + (i % 2) * 0.015; ton(210 - (i % 3) * 24, w, { f2: 130, gleit: 0.03, a: 0.002, r: 0.045, laut: 0.2 }); rausch(w, { dauer: 0.03, typ: "lowpass", f: 1100, r: 0.02, laut: 0.14 }); } },
+    "pnd-sumo": (t) => { for (const w of [0, 0.34, 0.68]) { ton(66, t + w, { f2: 40, gleit: 0.1, r: 0.2, laut: 0.4 }); rausch(t + w, { dauer: 0.09, typ: "lowpass", f: 380, f2: 140, a: 0.004, r: 0.07, laut: 0.24 }); } },
+    "pnd-koffer": (t) => { for (let i = 0; i < 9; i += 1) rausch(t + i * 0.07, { dauer: 0.05, typ: "bandpass", f: 480 + (i % 3) * 70, q: 1.6, a: 0.004, r: 0.035, laut: 0.24 }); },
+    "pnd-schlaf": (t) => { rausch(t, { dauer: 0.5, typ: "bandpass", f: 230, f2: 330, q: 3, a: 0.2, r: 0.2, laut: 0.34 }); ton(62, t + 0.06, { typ: "sawtooth", tief: 260, vib: 24, a: 0.18, h: 0.06, r: 0.18, laut: 0.16 }); rausch(t + 0.62, { dauer: 0.4, typ: "lowpass", f: 520, f2: 260, a: 0.08, r: 0.28, laut: 0.12 }); },
+    // Die Verbeugung: ein tiefer Gong
+    "pnd-ende": (t) => { ton(98, t, { a: 0.006, r: 1.5, laut: 0.4 }); ton(147.6, t, { a: 0.006, r: 0.9, laut: 0.13 }); ton(263, t, { a: 0.004, r: 0.5, laut: 0.07 }); rausch(t, { dauer: 0.09, typ: "lowpass", f: 520, f2: 160, a: 0.003, r: 0.07, laut: 0.22 }); },
+    // Einer wollte hinaus und ist wieder drin
+    "pnd-zurueck": (t) => { ton(174, t, { typ: "sawtooth", tief: 620, f2: 138, gleit: 0.12, a: 0.008, h: 0.03, r: 0.1, laut: 0.3 }); ton(131, t + 0.15, { typ: "sawtooth", tief: 520, f2: 92, gleit: 0.18, a: 0.008, h: 0.04, r: 0.16, laut: 0.32 }); },
+    // Platt am Wagen: ein dumpfer Klatsch auf Blech
+    "pnd-platt": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.09, typ: "lowpass", f: 1100 * h, f2: 280, a: 0.002, r: 0.07, laut: 0.4 }); ton(132 * h, t, { f2: 88 * h, gleit: 0.05, r: 0.12, laut: 0.34 }); ton(286 * h, t, { typ: "triangle", a: 0.002, r: 0.1, laut: 0.06 }); },
+    // === Pendler in Tokio: erzeugte Klänge – Ende ===
+    // === Gepäckkontrolle: erzeugte Klänge – Anfang ===
+    // Der Stempel: satt auf die Theke, mit dem Papier darunter
+    "gpk-stempel": (t, o) => { const h = Number(o?.hoehe) || 1; ton(132 * h, t, { f2: 54 * h, gleit: 0.07, a: 0.001, r: 0.15, laut: 0.8 }); rausch(t, { dauer: 0.05, typ: "lowpass", f: 1500, f2: 380, a: 0.001, r: 0.05, laut: 0.7 }); rausch(t + 0.012, { dauer: 0.03, f: 760 * h, q: 1.6, a: 0.001, r: 0.03, laut: 0.5 }); ton(236 * h, t, { typ: "triangle", f2: 190 * h, gleit: 0.05, a: 0.001, r: 0.06, laut: 0.24 }); },
+    // Metall fällt zu Metall: dumpf, mit kurzem Nachklingen
+    "gpk-blech": (t, o) => { const h = Number(o?.hoehe) || 1; [[284, 0.2, 0.3], [431, 0.14, 0.22], [668, 0.09, 0.12], [987, 0.06, 0.05]].forEach(([f, r, l]) => { ton(f * h, t, { typ: "triangle", a: 0.001, r, laut: l }); ton(f * h * 1.07, t + 0.075, { typ: "triangle", a: 0.001, r: r * 0.7, laut: l * 0.45 }); }); ton(118 * h, t, { f2: 62 * h, gleit: 0.06, a: 0.001, r: 0.1, laut: 0.5 }); rausch(t, { dauer: 0.04, f: 1250 * h, q: 0.9, a: 0.001, r: 0.04, laut: 0.4 }); },
+    "gpk-kiste": (t, o) => { const h = Number(o?.hoehe) || 1; ton(140 * h, t, { f2: 72 * h, gleit: 0.06, a: 0.001, r: 0.12, laut: 0.6 }); rausch(t, { dauer: 0.07, typ: "lowpass", f: 900, f2: 260, a: 0.001, r: 0.07, laut: 0.6 }); ton(205 * h, t + 0.085, { f2: 130 * h, gleit: 0.04, a: 0.001, r: 0.05, laut: 0.22 }); },
+    "gpk-sprung": (t, o) => { const h = Number(o?.hoehe) || 1; [0, 0.07, 0.17, 0.22].forEach((s, i) => { ton((190 - i * 14) * h, t + s, { f2: 110 * h, gleit: 0.03, a: 0.001, r: 0.045, laut: 0.34 }); rausch(t + s, { dauer: 0.02, f: 820 * h, q: 1.3, a: 0.001, r: 0.02, laut: 0.26 }); }); },
+    // Durchgewinkt: Der Koffer schiesst über die Rollen hinaus
+    "gpk-weiter": (t, o) => { const h = Number(o?.hoehe) || 1; rausch(t, { dauer: 0.3, f: 300 * h, f2: 920 * h, q: 0.9, a: 0.03, r: 0.16, laut: 0.5 }); for (let i = 0; i < 6; i += 1) ton((128 + i * 9) * h, t + i * i * 0.006 + i * 0.022, { f2: 92 * h, gleit: 0.02, a: 0.001, r: 0.03, laut: 0.26 }); },
+    // Aufgesprungen: zwei Schlösser, dann quillt es
+    "gpk-auf": (t) => { [0, 0.055].forEach((s) => { rausch(t + s, { dauer: 0.02, f: 1400, q: 2, a: 0.001, r: 0.02, laut: 0.5 }); ton(318, t + s, { typ: "triangle", f2: 240, gleit: 0.02, a: 0.001, r: 0.035, laut: 0.35 }); }); ton(84, t + 0.1, { f2: 196, gleit: 0.16, a: 0.006, h: 0.05, r: 0.2, vib: 14, laut: 0.55 }); rausch(t + 0.1, { dauer: 0.42, typ: "lowpass", f: 420, f2: 1500, a: 0.02, r: 0.3, laut: 0.6 }); ton(98, t + 0.52, { f2: 52, gleit: 0.08, a: 0.002, r: 0.14, laut: 0.45 }); },
+    // Die Leute sind nicht begeistert
+    "gpk-murren": (t, o) => { const h = (Number(o?.hoehe) || 1) * (0.96 + Math.random() * 0.08); [[124, 0], [157, 0.05], [98, 0.09], [188, 0.13]].forEach(([f, s]) => { ton(f * h, t + s, { typ: "sawtooth", f2: f * h * 0.78, gleit: 0.3, a: 0.05, h: 0.16, r: 0.16, tief: 520, laut: 0.2 }); ton(f * 2 * h, t + s, { f2: f * 1.5 * h, gleit: 0.3, a: 0.05, h: 0.14, r: 0.14, laut: 0.07 }); }); rausch(t, { dauer: 0.45, f: 520, f2: 340, q: 1, a: 0.06, r: 0.2, laut: 0.2 }); },
+    // Der Zweiklang der Durchsage: Jetzt zählt alles mehr
+    "gpk-stufe": (t, o) => { const h = Number(o?.hoehe) || 1; [[220, 0], [277, 0.16]].forEach(([f, s]) => { ton(f * h, t + s, { a: 0.006, h: 0.05, r: 0.42, laut: 0.45 }); ton(f * 2 * h, t + s, { a: 0.006, r: 0.24, laut: 0.1 }); ton(f * 0.5 * h, t + s, { a: 0.006, r: 0.3, laut: 0.16 }); }); },
+    // Die Bleidecke rutscht weg
+    "gpk-decke": (t) => { rausch(t, { dauer: 0.36, typ: "lowpass", f: 340, f2: 980, a: 0.05, r: 0.14, laut: 0.5 }); ton(74, t + 0.3, { f2: 42, gleit: 0.08, a: 0.002, r: 0.2, laut: 0.7 }); rausch(t + 0.3, { dauer: 0.08, typ: "lowpass", f: 620, f2: 180, a: 0.002, r: 0.09, laut: 0.6 }); },
+    // Die Schiebetür will zu und stösst an
+    "gpk-tuer": (t) => { rausch(t, { dauer: 0.3, f: 420, f2: 640, q: 1.1, a: 0.05, r: 0.08, laut: 0.34 }); [0.28, 0.36].forEach((s, i) => { ton(112 - i * 14, t + s, { f2: 64, gleit: 0.05, a: 0.001, r: 0.11, laut: 0.6 - i * 0.2 }); rausch(t + s, { dauer: 0.04, typ: "lowpass", f: 900, f2: 300, a: 0.001, r: 0.04, laut: 0.4 }); }); },
+    // Im Koffer gackert es, dumpf
+    "gpk-gackern": (t) => { const h = 0.95 + Math.random() * 0.1; [[0, 250, 205], [0.12, 262, 212], [0.24, 256, 206], [0.37, 288, 392]].forEach(([s, f, f2], i) => { const l = i === 3; ton(f * h, t + s, { typ: "sawtooth", f2: f2 * h, gleit: l ? 0.12 : 0.05, a: 0.006, h: l ? 0.1 : 0.02, r: l ? 0.09 : 0.04, tief: 1150, laut: 0.34 }); rausch(t + s, { dauer: l ? 0.16 : 0.05, f: 900 * h, q: 1.8, a: 0.006, r: 0.04, laut: 0.16 }); }); },
+    "gpk-zischen": (t) => { rausch(t, { dauer: 0.5, f: 2300, f2: 1500, q: 0.7, a: 0.05, r: 0.24, laut: 0.34 }); rausch(t, { dauer: 0.4, f: 700, q: 0.8, a: 0.05, r: 0.2, laut: 0.16 }); },
+    "gpk-troete": (t) => { [[0, 168, 142, 0.14], [0.22, 176, 128, 0.3]].forEach(([s, f, f2, h]) => { ton(f, t + s, { typ: "sawtooth", f2, gleit: h, a: 0.012, h, r: 0.07, tief: 780, vib: 9, laut: 0.4 }); ton(f * 2.01, t + s, { typ: "square", f2: f2 * 2, gleit: h, a: 0.012, h: h * 0.8, r: 0.06, tief: 900, laut: 0.1 }); }); },
+    "gpk-klopfen": (t) => { [0, 0.11, 0.22].forEach((s) => { ton(126, t + s, { f2: 78, gleit: 0.04, a: 0.001, r: 0.08, laut: 0.6 }); rausch(t + s, { dauer: 0.03, typ: "lowpass", f: 700, f2: 240, a: 0.001, r: 0.03, laut: 0.45 }); }); },
+    "gpk-raeuspern": (t) => { [[0, 0.1], [0.19, 0.22]].forEach(([s, h], i) => { ton(112 - i * 12, t + s, { typ: "sawtooth", f2: 84 - i * 6, gleit: h, a: 0.012, h, r: 0.06, tief: 560, vib: 18, laut: 0.42 }); rausch(t + s, { dauer: h, f: 620 - i * 120, q: 1.1, a: 0.01, r: 0.06, laut: 0.34 }); }); },
+    // Weit weg in der Halle: Zweiklang, und jemand sagt etwas, das niemand versteht
+    "gpk-durchsage": (t) => { [[262, 0], [208, 0.34]].forEach(([f, s]) => { ton(f, t + s, { a: 0.01, h: 0.08, r: 0.5, laut: 0.3 }); ton(f * 2, t + s, { a: 0.01, r: 0.3, laut: 0.06 }); }); let s = 0.95; const n = 7 + Math.floor(Math.random() * 5); for (let i = 0; i < n; i += 1) { const f = 138 + Math.random() * 46 - i * 2, h = 0.05 + Math.random() * 0.09; ton(f, t + s, { typ: "sawtooth", f2: f * (0.88 + Math.random() * 0.2), gleit: h, a: 0.015, h, r: 0.05, tief: 420 + Math.random() * 520, laut: 0.16 }); rausch(t + s, { dauer: h, f: 700 + Math.random() * 500, q: 1.4, a: 0.01, r: 0.04, laut: 0.06 }); s += h + 0.07 + (Math.random() < 0.2 ? 0.14 : 0); } },
+    // Es ist durchgerutscht: das Band steht, und draussen hebt das Flugzeug ab
+    "gpk-durch": (t) => { ton(122, t, { f2: 46, gleit: 0.3, a: 0.002, r: 0.34, laut: 0.7 }); [[196, 0.12], [147, 0.36]].forEach(([f, s], i) => { ton(f, t + s, { typ: "triangle", f2: f * 0.94, gleit: 0.2, a: 0.01, h: 0.08, r: 0.24 + i * 0.2, laut: 0.4 }); ton(f * 0.5, t + s, { a: 0.01, h: 0.08, r: 0.3 + i * 0.2, laut: 0.3 }); }); rausch(t + 0.55, { dauer: 1.7, typ: "lowpass", f: 180, f2: 1150, a: 0.7, r: 0.8, laut: 0.55 }); ton(70, t + 0.55, { typ: "sawtooth", f2: 128, gleit: 1.5, a: 0.6, h: 0.3, r: 0.8, tief: 340, laut: 0.24 }); },
+    // Alle auf einmal: Füsse, Füsse, Füsse
+    "gpk-ansturm": (t) => { [0, 0.06, 0.14].forEach((s, i) => ton([131, 165, 110][i], t + s, { typ: "sawtooth", f2: [196, 233, 156][i], gleit: 0.3, a: 0.04, h: 0.25, r: 0.24, tief: 820, laut: 0.2 })); for (let i = 0; i < 46; i += 1) { const s = 0.18 + i * 0.043 + Math.random() * 0.03, l = Math.min(1, i / 9) * (i > 34 ? (46 - i) / 12 : 1), f = 88 + Math.random() * 54; ton(f, t + s, { f2: f * 0.6, gleit: 0.03, a: 0.001, r: 0.055, laut: 0.4 * l }); rausch(t + s, { dauer: 0.02, f: 480 + Math.random() * 420, q: 1, a: 0.001, r: 0.025, laut: 0.26 * l }); } rausch(t + 0.15, { dauer: 1.5, typ: "lowpass", f: 200, f2: 420, a: 0.3, r: 0.6, laut: 0.4 }); },
+    // === Gepäckkontrolle: erzeugte Klänge – Ende ===
   };
 
   // Eine Hackbrett-Saite (Karplus-Strong): drei Saiten je Chor, ein wenig
@@ -3323,6 +3745,38 @@
     "stz-auf": -2, "stz-zu": -6, "stz-rein": -4, "stz-raus": -1.5, "stz-bonus": 2, "stz-klopfen": -2, "stz-kran": -7, "stz-stock": -3, "stz-velo": 17, "stz-chefin": 0,
     "stz-kinder": 3, "stz-putz": 4, "stz-pizza": -7, "stz-klavier": 0, "stz-rempler": 3, "stz-tuer": -4, "stz-stampfen": -2, "stz-poltern": -1, "stz-ende": -2.5,
     // Stosszeit: Pegel – Ende
+    // Amor: Pegel – Anfang
+    "amo-schuss": 5, "amo-treffer": 5, "amo-paar": -2, "amo-umarmt": 4, "amo-heilt": -3, "amo-ohrfeige": 8, "amo-herz": 3, "amo-einzel": -4, "amo-blech": -4,
+    "amo-daneben": -3, "amo-seufzer": -4, "amo-hund": 2, "amo-donner": -2, "amo-kapelle": -7, "amo-ende": -3, "amo-taube": -7,
+    // Amor: Pegel – Ende
+    // Rettungsgasse: Pegel – Anfang
+    // Was dauernd vorkommt (Ausweichen, Kies, Vorbeizischen, das Horn), liegt tiefer als der Rest.
+    "rtg-weicht": -5, "rtg-kies": -3, "rtg-laster": -8, "rtg-hochzeit": 0, "rtg-gespann": -3, "rtg-draengler": -7, "rtg-stoss": -7, "rtg-hupen": -3.5,
+    "rtg-wach": -7.5, "rtg-stufe": -8.5, "rtg-streift": 3, "rtg-vorbei": 5, "rtg-horn": -13, "rtg-storch": 0, "rtg-ende": -2,
+    // Rettungsgasse: Pegel – Ende
+    // Mücke: Pegel – Anfang
+    "mck-stich": -1, "mck-schluck": -6, "mck-weg": -5, "mck-schnarch": 0, "mck-pfeif": 5, "mck-stutzt": -5, "mck-hebt": 5, "mck-raschelt": 5, "mck-kissen": 2, "mck-holt": -1, "mck-spannt": -2, "mck-saust": 4, "mck-ohrfeige": -3, "mck-schnippt": -3.5,
+    "mck-zeitung": -3, "mck-doppelt": -3.5, "mck-pfumpf": -5, "mck-autsch": -5, "mck-brummelt": -6, "mck-kratzt": 4, "mck-ko": -2, "mck-fenster": -1, "mck-lampe": -2, "mck-matt": -1.5, "mck-patsch": -5.5, "mck-zufrieden": -4,
+    // Mücke: Pegel – Ende
+    // Sessellift: Pegel – Anfang
+    "sel-rutsch": -2, "sel-rums": -3, "sel-buegel": 4, "sel-voll": -1, "sel-schreck": -7.5, "sel-plumps": 1, "sel-fall": 4,
+    "sel-hupe": -8, "sel-bremse": -8, "sel-alphorn": -12.5, "sel-renn": -2, "sel-besetzt": 6, "sel-offen": 2, "sel-steht": -9,
+    // Sessellift: Pegel – Ende
+    // Möwe: Pegel – Anfang
+    "mwe-schnapp": -1.5, "mwe-empoert": -1.5, "mwe-schluck": -4.5, "mwe-ruf": -2.5, "mwe-fluegel": -1.5, "mwe-anlegen": 9.5, 
+    "mwe-feder": -4, "mwe-aufschlag": -8, "mwe-platsch": 0, "mwe-rivale": 4.5, "mwe-knurren": -6, "mwe-dampf": 6, 
+    "mwe-horn": -10, "mwe-regenstoss": 7.5, "mwe-donner": -3, "mwe-rakete": 2.5, "mwe-feuerwerk": -6, "mwe-ende-schirm": 0, 
+    "mwe-ende-zeitung": -2, "mwe-ende-mast": -7, "mwe-ende-hunger": -3.5, "mwe-ende": -2.5,
+    // Möwe: Pegel – Ende
+    // Pendler in Tokio: Pegel – Anfang
+    // Was dauernd vorkommt (Stoff, Einsteigen), liegt tiefer als der Rest.
+    "pnd-stoff": 1, "pnd-uff": 0, "pnd-rein": -1, "pnd-wumm": -1, "pnd-plopp": 0, "pnd-einfahrt": -2, "pnd-auf": 0, "pnd-ruf": 1, "pnd-zu": -1,
+    "pnd-dicht": -0.5, "pnd-klemmt": 0, "pnd-abfahrt": -3, "pnd-kinder": 4, "pnd-sumo": -1, "pnd-koffer": 12, "pnd-schlaf": 0, "pnd-ende": -3, "pnd-zurueck": 0, "pnd-platt": 0,
+    // Pendler in Tokio: Pegel – Ende
+    // Gepäckkontrolle: Pegel – Anfang
+    "gpk-stempel": -5.8, "gpk-blech": -4.9, "gpk-kiste": -4.1, "gpk-sprung": -0.2, "gpk-weiter": -0.2, "gpk-auf": -9.5, "gpk-murren": -10.4, "gpk-stufe": -8.9, "gpk-decke": -6,
+    "gpk-tuer": -5.2, "gpk-gackern": -6.3, "gpk-zischen": -6.2, "gpk-troete": -7.6, "gpk-klopfen": -2.8, "gpk-raeuspern": -9.4, "gpk-durchsage": -17.3, "gpk-durch": -10.4, "gpk-ansturm": -4.9,
+    // Gepäckkontrolle: Pegel – Ende
     "tresor-klick": 8.0, "tresor-alarm": -1.5,
   };
   const PEGEL_SCHLEIFE = {

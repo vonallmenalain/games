@@ -31,7 +31,7 @@ const WURZEL = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Die Fassung steht in jeder Adresse (?v=) und im Namen des Zwischenspeichers.
 // Ändert sie sich, holt der Browser alles neu – ohne sie bekäme jemand das
 // neue Spiel mit dem alten Stylesheet.
-export const FASSUNG = "2027-01-02-6";
+export const FASSUNG = "2027-01-02-7";
 
 // Die Farbe der Leiste des Browsers und des Startbilds der installierten App:
 // der dunkle Grund aller Seiten (--bg in styles.css).
@@ -775,6 +775,48 @@ export const SPIELE = [
     titel: "Stosszeit", buehne: { id: "stz-stage", klasse: "cm-stage stz-stage" }, gross: "bilder/stosszeit",
     text: "Stosszeit: Zieh den Lift durchs Hochhaus und bring alle dorthin, wo sie hinwollen – ihre Farbe ist die Farbe ihres Stockwerks. Steigen mehrere am selben Ort aus, zählt jeder mehr. Das Haus wächst, der Lift nicht, und ewig wartet niemand.",
     baut: "das gezeichnete Hochhaus mit seinen farbigen Stockwerken, den Lift und alle, die davor warten",
+  },
+  {
+    seite: "amor", spiel: "cupidArrow", page: "amor", js: "amor.js",
+    titel: "Amor", buehne: { id: "amo-stage", klasse: "cm-stage amo-stage" },
+    text: "Amor: Abends im Stadtpark, und jeder Pfeil muss zwei Herzen treffen – ziehen zielt, loslassen schiesst, und haben beide dieselbe Farbe, sind sie ein Paar. Je weiter sie auseinander waren, desto mehr Punkte gibt es. Trifft der Pfeil zwei, die nicht zusammenpassen, gibt es eine Ohrfeige und ein gebrochenes Herz; nach dreien ist der Abend gelaufen. Ein Paar quer durch den Park macht eines wieder ganz.",
+    baut: "den Stadtpark am Abend, den steinernen Amor auf seinem Brunnen und alle, die dort allein spazieren",
+  },
+  {
+    seite: "rettungsgasse", spiel: "rescueLane", page: "rettungsgasse", js: "rettungsgasse.js",
+    titel: "Rettungsgasse", buehne: { id: "rtg-stage", klasse: "cm-stage rtg-stage" },
+    text: "Rettungsgasse: Deine Ambulanz rast durch den Stau und bremst nie – tipp die Autos an, und sie weichen zur Seite aus, falls dort Platz ist. Die Reihenfolge zählt, und wer weit vorne räumt, bekommt mehr Punkte. Beim ersten Zusammenstoss ist Schluss.",
+    baut: "die Autobahn mit ihrem Stau, die Ambulanz und alle, die im Weg stehen",
+  },
+  {
+    seite: "muecke", spiel: "mosquitoNight", page: "muecke", js: "muecke.js",
+    titel: "Mücke", buehne: { id: "mck-stage", klasse: "cm-stage mck-stage" },
+    text: "Mücke: Es ist drei Uhr nachts, und du bist die Mücke – halten saugt, loslassen fliegt weg. Jeder Tropfen zählt einen mehr als der davor, aber dann kommt die Hand. Wer erst loslässt, wenn sie schon ausholt, sieht zu, wie er sich selbst ohrfeigt, und bekommt dafür bis zu dreimal so viel.",
+    baut: "das Schlafzimmer um drei Uhr nachts, den Schläfer und die Hand, die nach dir schlägt",
+  },
+  {
+    seite: "sessellift", spiel: "chairLift", page: "sessellift", js: "sessellift.js",
+    titel: "Sessellift", buehne: { id: "sel-stage", klasse: "cm-stage sel-stage" },
+    text: "Sessellift: Samstagmorgen an der Talstation, und die Schlangen werden länger – tipp an, welche Gruppen zusammen den Sessel genau füllen. Jeder volle zählt mehr als der letzte. Ist einer zu viel, baumelt er, und der Lift steht. Reicht die Schlange bis auf die Strasse, ist Schluss.",
+    baut: "die Talstation im Schnee, den Lift mit seinen Sesseln und alle, die davor anstehen",
+  },
+  {
+    seite: "moewe", spiel: "seagullDive", page: "moewe", js: "moewe.js",
+    titel: "Möwe", buehne: { id: "mwe-stage", klasse: "cm-stage mwe-stage" },
+    text: "Möwe: Halten ist Sturzflug, loslassen zieht wieder hoch – so klaust du an der Seepromenade Pommes, Glace und Fischbrötli direkt aus den Händen. Was du in einem einzigen Sturzflug holst, zählt immer mehr. Pass auf Sonnenschirme auf, und auf alle, die schon zu dir hochschauen.",
+    baut: "die Seepromenade mit ihren Leuten, das Wasser und die Möwe",
+  },
+  {
+    seite: "pendler", spiel: "tokyoPush", page: "pendler", js: "pendler.js",
+    titel: "Pendler in Tokio", buehne: { id: "pnd-stage", klasse: "cm-stage pnd-stage" },
+    text: "Pendler in Tokio: Der Zug fährt auf die Sekunde, und alle wollen noch hinein – drück mit dem Finger so viele Leute durch die Tür, wie nur gehen. Je voller der Wagen, desto mehr zählt jeder Einzelne. Aber wer beim Schliessen in der Tür steckt, hält den ganzen Fahrplan auf.",
+    baut: "den Perron in Tokio, die Züge und die Menge, die noch hineinwill",
+  },
+  {
+    seite: "gepaeckkontrolle", spiel: "xrayBags", page: "gepaeckkontrolle", js: "gepaeckkontrolle.js",
+    titel: "Gepäckkontrolle", buehne: { id: "gpk-stage", klasse: "cm-stage gpk-stage" },
+    text: "Gepäckkontrolle: Ein Koffer nach dem anderen fährt durch das Röntgengerät – tipp an, was nicht ins Flugzeug darf, bevor es hinten wieder herauskommt. Je früher du es siehst, desto mehr Punkte. Saubere Koffer wischst du weiter. Harmloses anzutippen hält das Band auf, und hinten wächst die Schlange.",
+    baut: "das Röntgengerät am Flughafen, das Band und alles, was die Leute in ihren Koffern haben",
   },
 ];
 
