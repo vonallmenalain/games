@@ -1084,8 +1084,9 @@
     // planetensuppe.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     planetSoup: { fassung: "z1" },
     // Rundlauf: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
-    // rundlauf.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
-    tableRun: { fassung: "z1" },
+    // rundlauf.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu. Seit z2 fliegt der Ball für alle gleich
+    // schnell, und wer jemanden hinauswirft, schlägt selbst auf.
+    tableRun: { fassung: "z2" },
     // Kreisel: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // kreisel.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     roundabout: { fassung: "z1" },

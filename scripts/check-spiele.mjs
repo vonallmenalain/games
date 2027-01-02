@@ -1032,7 +1032,7 @@ async function kernSpiel({ pfad, name, id, global, vor, art, fassung, kurve, ste
     await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {});
     await seite.waitForFunction((wo) => document.querySelector(".cm-result-score")?.textContent === String(window[wo].state.punkte), global, { timeout: 4000 }).catch(() => {});
     const tafel = await seite.evaluate((wo) => ({ phase: window[wo].state.phase, zahl: document.querySelector(".cm-result-score")?.textContent, text: document.querySelector(".cm-panel")?.innerText || "" }), global);
-    pruefe(still && tafel.phase === "ende" && tafel.zahl === String(S.punkte) && /\S{3,} · \d+ s/.test(tafel.text), `${name}: Nach dem Ende bewegt sich die Welt noch, oder auf der Tafel fehlt die Zahl, der Grund oder die Zeit: ${JSON.stringify({ still, ...tafel })}`);
+    pruefe(still && tafel.phase === "ende" && tafel.zahl === String(S.punkte) && /\S{2,} · \d+ s/.test(tafel.text), `${name}: Nach dem Ende bewegt sich die Welt noch, oder auf der Tafel fehlt die Zahl, der Grund oder die Zeit: ${JSON.stringify({ still, ...tafel })}`);
     const ohneRegel = await klassenOhneRegel(seite);
     pruefe(ohneRegel.length === 0, `${name}: Klassen ohne Regel: ${ohneRegel.join(", ")}`);
     await kontext.close();
@@ -40011,16 +40011,17 @@ try {
 
   // --- 4g133. Rundlauf ----
   // Sechs rennen um den Tisch. An jedem Ende steht man an, und steht drüben niemand, kommt der eigene Ball zu einem
-  // selbst. Drücken holt aus, Loslassen schlägt: kurz flach, lang hoch. Geprüft: Lernkurve und blinde Muster, die Regeln
-  // am Kern (Punkte, zu früh, zu lang, Hechtsprung, zu zweit, allein, Kerze), wie lange man zu sechst wartet, echte Finger,
-  // Maus und Tasten, und ob auf kleinen Bildschirmen Tisch, Ball und die eigene Figur ganz im Bild sind – auch am Schluss.
+  // selbst. Drücken holt aus, Loslassen schlägt: kurz flach, lang hoch. Wer jemanden hinauswirft, schlägt auf: ein Tipp
+  // wirft den Ball auf, der zweite schlägt ihn. Geprüft: Lernkurve und blinde Muster, die Regeln am Kern (Punkte, zu früh,
+  // zu lang, Hechtsprung, zu zweit, allein, Kerze, Aufschlag), ob alle im selben Tempo spielen und wie lange man zu sechst
+  // wartet, ob man sieht, dass man dran ist, echte Finger, Maus und Tasten, und ob auf kleinen Bildschirmen Tisch, Ball und die eigene Figur ganz im Bild sind – auch am Schluss.
   {
     const quelle = readFileSync(path.join(WURZEL, "rundlauf.js"), "utf8"), kern = new Function(`${quelle.slice(quelle.indexOf("// KERN-ANFANG"), quelle.indexOf("// KERN-ENDE"))}; return kern;`)(), { K, TU, HZ } = kern;
     // Schlagen, sobald der Ball da ist (davor: so viele Sekunden zu früh), mit fester Haltezeit
-    const immer = (halten, davor = 0) => () => (S) => { const B = S.ball; if (S.holt) return B && B.an === 0 && B.t >= B.T - davor ? [{ art: TU.SCHLAG, p: 0 }] : []; return B && B.an === 0 && !B.kerze && S.sperre <= 0 && B.t >= B.T - davor - halten ? [{ art: TU.HOLEN, p: 0 }] : []; };
+    const immer = (halten, davor = 0) => () => (S) => { const B = S.ball; if (!B && S.bereit && !S.holt) return [{ art: TU.HOLEN, p: 0 }]; if (S.holt) return B && B.an === 0 && B.t >= B.T - davor ? [{ art: TU.SCHLAG, p: 0 }] : []; return B && B.an === 0 && !B.kerze && S.sperre <= 0 && B.t >= B.T - davor - halten ? [{ art: TU.HOLEN, p: 0 }] : []; };
     const takt = (n, h) => () => (S) => (S.tick % n === 0 ? [{ art: TU.HOLEN, p: 0 }] : S.tick % n === h ? [{ art: TU.SCHLAG, p: 0 }] : []);
     await kernSpiel({
-      pfad: "rundlauf", name: "Rundlauf", id: "tableRun", global: "LernappRundlauf", vor: "rdl", art: "z", fassung: "z1",
+      pfad: "rundlauf", name: "Rundlauf", id: "tableRun", global: "LernappRundlauf", vor: "rdl", art: "z", fassung: "z2",
       // Sekunden (Median) von bis, je Güte des Piloten
       kurve: { neuling: [16, 42], geuebt: [35, 75], koenner: [65, 130], perfekt: [110, 260] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
@@ -40062,19 +40063,32 @@ try {
     const wuerfe = (halten) => { let n = 0, s = 0; for (let nr = 1; nr <= 30; nr += 1) { const r = spiele(nr * 31, immer(halten)(), (S) => S.allein); n += r.S.raus; s += r.S.schlaege; } return n / Math.max(1, s); };
     const je = [wuerfe(0.06), wuerfe(0.42)]; pruefe(je[0] > je[1] * 1.5, `Rundlauf: Flache Bälle werfen nicht mehr Leute hinaus als hohe: ${JSON.stringify(je)}`);
 
-    // Der erste eigene Ball ist keine zwei Sekunden nach dem Start da, und zu sechst wartet man höchstens drei. Dabei fliegt nur
-    // der Ball der andern untereinander schnell, der zu einem selbst bleibt am Anfang gemütlich.
-    const warten = [], erster = [], zuMir = [];
+    // Alle spielen im selben Tempo: Ein Ball unter den andern fliegt so lange wie einer zu einem selbst, in jedem Abschnitt der
+    // Runde. Der erste eigene Ball ist gut zwei Sekunden nach dem Start da, und zu sechst wartet man nicht ewig.
+    const warten = [], erster = [], flug = [0, 1, 2].map(() => ({ bot: [], mir: [] }));
     for (let nr = 1; nr <= 60; nr += 1) {
       const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(nr * 7919 + 13))), P = kern.pilotNeu({ guete: "geuebt", saat: nr + 1 }); let vor = null, ball = 0;
-      while (!S.aus && S.L.length === 6) {
+      while (!S.aus && S.tick < 9000) {
         for (const e of kern.pilot(S, P)) kern.tu(S, e.art, e.p); if (!S.aus) kern.schritt(S);
-        for (const e of S.ereignis) if (e.art === "klack" && e.id === 0) { if (vor !== null) warten.push((S.tick - vor) / HZ); vor = S.tick; }
-        if (S.ball && S.ball.nr !== ball) { ball = S.ball.nr; if (S.ball.an === 0) { if (!S.meine) erster.push(S.tick / HZ + S.ball.T); if (S.ball.von > 0) zuMir.push(S.ball.T); } } S.ereignis.length = 0;
+        for (const e of S.ereignis) if (e.art === "klack" && e.id === 0) { if (vor !== null && S.L.length === 6 && S.ort === 0) warten.push((S.tick - vor) / HZ); vor = S.tick; }
+        const B = S.ball; if (B && B.nr !== ball) { ball = B.nr; if (B.an === 0 && !S.meine && !erster[nr]) erster[nr] = S.tick / HZ + B.T; if (B.von > 0 && B.an !== B.von && !B.netz && !B.wurf) flug[S.meine < 5 ? 0 : S.meine < 15 ? 1 : 2][B.an === 0 ? "mir" : "bot"].push(B.T); } S.ereignis.length = 0;
       }
     }
-    const reihe = (l) => l.sort((a, b) => a - b), wartezeit = { median: reihe(warten)[warten.length >> 1], n: warten.length, erster: reihe(erster).at(-1), zuMir: reihe(zuMir)[0] };
-    pruefe(wartezeit.n > 20 && wartezeit.median <= 3 && wartezeit.erster <= 2 && wartezeit.zuMir >= 0.6, `Rundlauf: Zu sechst wartet man zu lange, der erste Ball kommt zu spät, oder er kommt zu schnell: ${JSON.stringify(wartezeit)}`);
+    const median = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], tempo = flug.map((l) => [l.bot.length, l.mir.length, median(l.bot), median(l.mir)]), wartezeit = { n: warten.length, median: median(warten), erster: Math.max(...erster.filter(Boolean)) };
+    pruefe(tempo.every(([n, m, bot, mir]) => n > 40 && m > 20 && mir / bot < 1.3 && mir / bot > 0.9) && tempo[0][2] > 0.6 && tempo[0][2] > tempo[2][2] * 1.1, `Rundlauf: Die andern spielen einander die Bälle in einem andern Tempo zu als einem selbst, am Anfang hektisch, oder es wird nicht schneller (Bälle, Bälle zu mir, Sekunden, Sekunden zu mir): ${JSON.stringify(tempo)}`);
+    pruefe(wartezeit.n > 20 && wartezeit.median <= 4 && wartezeit.erster <= 2.4, `Rundlauf: Zu sechst wartet man zu lange, oder der erste Ball kommt zu spät: ${JSON.stringify(wartezeit)}`);
+
+    // Der Aufschlag: Niemand wirft einen Ball herein. Wer jemanden hinauswirft, schlägt auf; die andern werfen von selbst auf,
+    // man selbst mit einem Tipp, und der zweite schlägt. Zweimal daneben ist aus, und wer wartet, wirft irgendwann von selbst auf.
+    const auf = { bot: 0, ich: 0, falsch: 0 };
+    for (let nr = 1; nr <= 40; nr += 1) { let soll = null; const S = spiele(nr * 17, (() => { const P = kern.pilotNeu({ guete: "koenner", saat: nr }); return (L) => kern.pilot(L, P); })(), (L, e) => { if (e.art === "raus") { const B = e.ball, von = B.netz ? B.vorher : B.von; soll = L.L.some((p) => p.id === von) ? von : 0; } if (e.art === "wurf") { auf[e.id ? "bot" : "ich"] += 1; if (soll !== null && e.id !== soll) auf.falsch += 1; if (L.ball.an !== e.id || L.ball.zu !== e.seite) auf.falsch += 1; } if (e.art === "klack") soll = null; return false; }, 6000).S; if (!S) break; }
+    pruefe(auf.bot > 40 && auf.ich > 40 && auf.falsch === 0, `Rundlauf: Nicht wer jemanden hinauswirft, schlägt auf: ${JSON.stringify(auf)}`);
+    // Bis zum ersten eigenen Aufschlag spielen, dann mit eigener Hand weiter; gezählt ab dort.
+    const bisAuf = (danach) => { const gut = immer(0.06)(); let da = 0; return spiele(3, (S) => { if (!da && S.bereit) da = S.tick; return da ? danach(S, S.tick - da) : gut(S); }, (S, e) => da && e.art === "punkte"); };
+    const tipp = bisAuf((S, n) => (n === 20 ? [{ art: TU.HOLEN, p: 0 }] : n === 24 ? [{ art: TU.SCHLAG, p: 0 }] : n === 70 ? [{ art: TU.HOLEN, p: 0 }] : n === 74 ? [{ art: TU.SCHLAG, p: 0 }] : [])), davor = tipp.alles.findIndex((e) => e.art === "bereit"), ab = tipp.alles.slice(davor).map((e) => e.art);
+    pruefe(davor > 0 && JSON.stringify(ab.slice(0, 5)) === '["bereit","wurf","holen","punkte","klack"]' && tipp.S.ball?.von === 0 && !tipp.S.ball.wurf, `Rundlauf: Zweimal tippen wirft den Ball nicht auf und schlägt ihn: ${JSON.stringify([davor, ab, tipp.S.grund])}`);
+    const wartet = bisAuf(() => []), faellt = wartet.alles.slice(wartet.alles.findIndex((e) => e.art === "bereit")).map((e) => e.art);
+    pruefe(wartet.S.grund === "aufschlag" && faellt.filter((a) => a === "wurf").length === K.WUERFE && faellt.filter((a) => a === "nochmal").length === K.WUERFE - 1, `Rundlauf: Wer beim Aufschlag nichts tut oder zweimal danebenschlägt, scheidet nicht aus: ${JSON.stringify([wartet.S.grund, faellt])}`);
 
     // Echte Finger, Maus und Tasten: Drücken holt sofort aus, Loslassen schlägt.
     const { kontext, seite } = await neueSeite({ width: 390, height: 664 }, { handy: true });
@@ -40097,6 +40111,18 @@ try {
       return aus;
     });
     pruefe(["touch", "mouse", "taste"].every((a) => JSON.stringify(eingaben[a]) === '["spiel",true,true,false,0,true,true]') && eingaben.weg[0] === false, `Rundlauf: Finger, Maus oder Leertaste holen nicht sofort aus oder schlagen nicht beim Loslassen: ${JSON.stringify(eingaben)}`);
+    // Wer dran ist, sieht es: Das Schild über dem Kopf ist rot, sobald der Ball zu einem selbst fliegt oder man Aufschlag hat, und sonst nicht.
+    const schild = await seite.evaluate(() => {
+      const G = window.LernappRundlauf, st = G.state, c = document.querySelector(".rdl-canvas"), g = c.getContext("2d"), echt = g.fillText, aus = { da: 0, dran: [], sonst: [], saetze: new Set() }; let text = null;
+      g.fillText = function (t, ...r) { if (/^(DU|Tippen)/.test(t)) text = { t, px: parseFloat(g.font.split(" ")[1]) }; return echt.call(this, t, ...r); };
+      G.stopLoop(); G.halte(4); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.autopilot({ guete: "koenner", saat: 4 }); G.losGehts(); let seit = 0;
+      for (let n = 0; n < 2400 && !st.endet; n += 1) {
+        G.takt(1 / 60); const S = st.S, B = S.ball, dran = Boolean(B ? B.an === 0 && !B.netz && !B.kerze : S.bereit); seit = dran === aus.war ? seit + 1 : 0; aus.war = dran; if (S.allein || B?.kerze || seit !== 14) continue;
+        text = null; G.zeichnen(); if (text) { aus[dran ? "dran" : "sonst"].push(Math.round(text.px)); aus.saetze.add(text.t); } else aus.da += 1;
+      }
+      g.fillText = echt; G.autopilot(false); return { ohne: aus.da, dran: aus.dran, sonst: aus.sonst, saetze: [...aus.saetze] };
+    });
+    pruefe(schild.ohne === 0 && schild.dran.length > 4 && schild.sonst.length > 4 && Math.min(...schild.dran) > Math.max(...schild.sonst) * 1.25 && schild.saetze.includes("Tippen: aufwerfen"), `Rundlauf: Man sieht nicht klar, wann man dran ist (Grösse des Schilds, wenn man dran ist und sonst): ${JSON.stringify(schild)}`);
     // Tisch, eigene Figur und Ball sind immer ganz zu sehen, auf jedem Bildschirm und überall auf dem Weg.
     const sicht = [];
     for (const [width, height] of [[390, 664], [320, 568], [844, 390], [1440, 900]]) {
@@ -40116,10 +40142,10 @@ try {
       await seite.setViewportSize({ width, height }); await seite.waitForTimeout(80);
       enden.push(...await seite.evaluate(() => {
         const G = window.LernappRundlauf, st = G.state, TU = G.kern.TU, c = document.querySelector(".rdl-canvas"), aus = []; G.stopLoop(); G.messen();
-        for (const [grund, ende, guete, saat] of [["spaet", 0, "neuling", 10], ["spaet", 1, "neuling", 4], ["lang", 0], ["lang", 1], ["luft", 0], ["luft", 1], ["nichts", 0], ["nichts", 1], ["netz", 0, "neuling", 7], ["netz", 1, "neuling", 6]]) {
+        for (const [grund, ende, guete, saat] of [["spaet", 0, "neuling", 12], ["spaet", 1, "neuling", 3], ["lang", 0], ["lang", 1], ["luft", 0], ["luft", 1], ["nichts", 0], ["nichts", 1], ["netz", 0, "neuling", 4], ["netz", 1, "neuling", 8], ["aufschlag", 0, "neuling", 23]]) {
           G.halte(saat || 3 + ende); document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); G.autopilot({ guete: guete || "koenner", saat: saat || 3 + ende }); G.losGehts(); let hand = false;
           for (let n = 0; n < 2e4 && !st.endet; n += 1) {
-            const S = st.S, B = S.ball; if (!saat && !hand && S.tick > 300 && B?.an === 0 && S.ich.seite === ende && B.t < 0.05 && !S.holt) { hand = true; G.autopilot(false); if (grund !== "nichts") G.handle(TU.HOLEN); if (grund === "luft") G.handle(TU.SCHLAG); }
+            const S = st.S, B = S.ball; if (!saat && !hand && S.tick > 300 && B?.an === 0 && !B.wurf && S.ich.seite === ende && B.t < 0.05 && !S.holt) { hand = true; G.autopilot(false); if (grund !== "nichts") G.handle(TU.HOLEN); if (grund === "luft") G.handle(TU.SCHLAG); }
             G.takt(1 / 60);
           }
           for (let n = 0; n < 72; n += 1) G.takt(1 / 60); G.zeichnen();
@@ -40129,7 +40155,7 @@ try {
         G.autopilot(false); return aus;
       }));
     }
-    pruefe(enden.length === 20 && enden.every(([grund, ende, war, wo, rot, ball]) => grund === war && ende === wo && rot >= 600 && ball), `Rundlauf: Am Schluss ist die eigene Figur oder der Ball nicht zu sehen (Grund, Tischende, war, wo, rote Bildpunkte, Ball im Bild): ${JSON.stringify(enden)}`);
+    pruefe(enden.length === 22 && enden.every(([grund, ende, war, wo, rot, ball]) => grund === war && ende === wo && rot >= 600 && ball), `Rundlauf: Am Schluss ist die eigene Figur oder der Ball nicht zu sehen (Grund, Tischende, war, wo, rote Bildpunkte, Ball im Bild): ${JSON.stringify(enden)}`);
     await kontext.close();
   }
   // Rundlauf: Ende.

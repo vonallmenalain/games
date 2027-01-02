@@ -70,6 +70,9 @@
       TIPP: 0.11, VOLL: 0.48,             // so lange gehalten ist flach, so lange ganz hoch
       LAUF: 1.05, REICH: 0.1, LUECKE: 0.125, // Sekunden für die halbe Runde; so nah reicht ein Hechtsprung; Abstand beim Anstehen
       GESCHENKT: 2, TOCK: 0.6, KERZE: 0.96, KERZE_S: 2.5, SPERRE: 15, ORTE: 6,
+      // Aufschlag: so lange ist der aufgeworfene Ball in der Luft (selber, die andern), so weit darf man danebenliegen
+      // (zu früh, zu spät), so viele Würfe hat man, und nach so vielen Sekunden wirft man von selbst auf.
+      WURF: 0.9, WURF_ANDERE: 0.66, WURF_G: 6, WURF_FRUEH: 0.26, WURF_SPAET: 0.16, WUERFE: 2, WARTET: 8,
     };
     // Die Mitspieler: lauf = Sekunden für die halbe Runde, nerv = wie leicht ein scharfer Ball sie hinauswirft,
     // h = wie hoch sie spielen (von, bis)
@@ -77,7 +80,7 @@
       n: { lauf: 1.05, nerv: 1, h: [0.1, 0.34] },   // spielt, was kommt
       s: { lauf: 0.96, nerv: 0.8, h: [0, 0.05] },    // schmettert: flach und schnell
       a: { lauf: 1.02, nerv: 0.95, h: [0.2, 0.42] }, // schneidet an: Der Ball bleibt nach dem Aufsprung stehen
-      t: { lauf: 1.3, nerv: 1.7, h: [0.66, 0.92] },  // träge: immer hoch
+      t: { lauf: 1.3, nerv: 1.7, h: [0.5, 0.72] },   // träge: immer hoch
     };
     // Wer an welchem Ort dazukommt: Pausenplatz, Badi, Dorffest, Turnhalle, Lehrerzimmer bei Flutlicht, Altersheim
     const LEUTE = ["ntnsn", "nstnn", "antna", "snsas", "natsa", "aasta"];
@@ -90,12 +93,12 @@
         W, z: wuerfel(W.saat), tick: 0, punkte: 0, aus: false, grund: "", ereignis: [],
         ort: 0, seitOrt: 0, L: [], Q: [[], []], bank: [], ich: null, naechsteId: 1,
         ball: null, ballNr: 0, pause: 12, zuNaechst: 1, hitze: 1, schlaege: 0, meine: 0, geschenkt: 0, solo: 0, allein: false,
-        holt: false, holtSeit: 0, sperre: 0, versuch: 0, puffer: null, wind: 0, windZiel: 0,
+        holt: false, holtSeit: 0, sperre: 0, versuch: 0, puffer: null, bereit: 0, fehlwurf: 0, wind: 0, windZiel: 0,
         sP: 0, rP: 0, aP: 0, raus: 0, meist: 0,
       };
       S.ich = { id: 0, typ: "ich", fig: -1, ich: true, seite: 0, rest: K.LUECKE, pr: K.LUECKE, lauf: K.LAUF };
       S.L.push(S.ich); leuteHolen(S);
-      // Drüben schlägt einer vor, dann ist man schon selbst dran: keine zwei Sekunden nach dem Start.
+      // Drüben schlägt einer auf, dann ist man schon selbst dran: gut zwei Sekunden nach dem Start.
       const [a, b, c, d, e] = S.L.slice(1).map((p) => p.id); S.Q = [[0, a, b], [c, d, e]]; aufstellen(S); return S;
     }
     const wer = (S, id) => { for (const p of S.L) if (p.id === id) return p; return null; };
@@ -111,8 +114,13 @@
     const genau = (S) => Math.max(0.032, 0.05 - S.meine * 0.00025);
     // So schnell ist der Ball im Augenblick (Gegend × Hitze des Ballwechsels)
     const fahrt = (S) => tempo(S) * S.hitze;
-    // Die eigenen Bälle: Sekunden in der Luft je Höhe h (0 flach, 1 ganz hoch)
-    const eigenZeit = (S, h) => (S.allein ? (0.56 + 1.24 * h) / Math.min(1.75, tempo(S) * (1 + 0.05 * S.solo)) : Math.max(0.27, (0.36 + 0.84 * h) / fahrt(S)));
+    // Die ersten Schläge sind gemütlicher – für alle gleich, nicht nur für einen selbst.
+    const ruhe = (S) => 1 + 0.16 * Math.max(0, 1 - S.meine / 12);
+    // Sekunden in der Luft je Höhe h (0 flach, 1 ganz hoch). Alle spielen im selben Tempo: Ein Ball unter den andern
+    // fliegt genauso lange wie einer zu einem selbst. Schneller wird es für alle zusammen.
+    const flugZeit = (S, h) => Math.max(0.4, (0.58 + 0.62 * h) * ruhe(S) / fahrt(S));
+    // Die eigenen Bälle: flach ein wenig schärfer als die der andern
+    const eigenZeit = (S, h) => (S.allein ? (0.56 + 1.24 * h) / Math.min(1.75, tempo(S) * (1 + 0.05 * S.solo)) : Math.max(0.32, (0.46 + 0.74 * h) * ruhe(S) / fahrt(S)));
     // Fliegt der Ball zu einem selbst, bleibt er mit ganz hohem Schlag immer zu erwischen.
     const selbstZeit = (S, h) => (S.allein ? eigenZeit(S, h) : (0.56 + 1.24 * h) / Math.min(1.6, fahrt(S)));
     // Wie hoch man mindestens schlagen muss, um selber rechtzeitig drüben zu sein
@@ -122,11 +130,14 @@
     // --- Der Ball ---------------------------------------------------------------
     // Wo er t Sekunden nach dem Schlag ist. Nach dem Treffpunkt (t > T) fliegt er einfach weiter.
     function ballOrt(B, t, o) {
+      if (B.wurf) { // aufgeworfen: aus der Hand hinauf und wieder herunter, am Treffpunkt vorbei bis zum Boden
+        const k = clamp(t / B.T, 0, 1); o.x = lerp(B.x0, B.x2, k); o.y = lerp(B.y0, B.y2, k); o.z = Math.max(0.03, B.z0 + ((B.z2 - B.z0) / B.T + K.WURF_G * B.T / 2) * t - K.WURF_G / 2 * t * t); return o;
+      }
       if (t < B.t1) {
         const k = t / B.t1, tn = clamp((0 - B.y0) / (B.yb - B.y0 || 1), 0.05, 0.95) * B.t1;
         // Ein schneller Ball braucht Drall, damit er über das Netz und doch auf den Tisch kommt.
         const gr = B.hart ? K.G : Math.max(K.G, 2 * (K.TISCH + K.NETZ + 0.07 - lerp(B.z0, K.TISCH, tn / B.t1)) / (tn * (B.t1 - tn)));
-        o.x = lerp(B.x0, B.xb, k); o.y = lerp(B.y0, B.yb, k); o.z = lerp(B.z0, K.TISCH + 0.03, k) + (gr / 2 + B.bogen) * t * (B.t1 - t);
+        o.x = lerp(B.x0, B.xb, k); o.y = lerp(B.y0, B.yb, k); o.z = lerp(B.z0, K.TISCH + 0.03, k) + gr / 2 * t * (B.t1 - t);
       } else {
         const t2 = B.T - B.t1, q = t - B.t1, v = q / t2, k = v > 1 ? 1 + (v - 1) / (1 + 1.4 * (v - 1)) : v; // am Treffpunkt vorbei bremst er, damit man sieht, wohin er springt
         o.x = lerp(B.xb, B.x2, k); o.y = lerp(B.yb, B.y2, k); o.z = lerp(K.TISCH + 0.03, B.z2, k) + K.G / 2 * q * (t2 - q);
@@ -134,26 +145,38 @@
       return o;
     }
     const ORT_Z = { x: 0, y: 0, z: 0 };
-    // Der Ball geht weg: von (Nummer oder -1 = Zuruf vom Rand), nach Seite zu, zu dem, der dort zuvorderst steht.
+    // Der Ball geht weg: von (Nummer), nach Seite zu, zu dem, der dort zuvorderst steht.
     function fliegt(S, von, zu, h, T, aus, o = {}) {
-      const an = S.Q[zu][0], r = zu ? 1 : -1, zahl = S.z, B = { nr: ++S.ballNr, von, zu, an, h, t: 0, x0: aus.x, y0: aus.y, z0: aus.z, nass: false, schnitt: false, kante: false, netz: false, kerze: Boolean(o.kerze), einwurf: Boolean(o.einwurf), sauber: Boolean(o.sauber), hart: false, tock: false, uebers: false, bogen: 0 };
+      const an = S.Q[zu][0], r = zu ? 1 : -1, zahl = S.z, B = { nr: ++S.ballNr, von, zu, an, h, t: 0, x0: aus.x, y0: aus.y, z0: aus.z, nass: false, schnitt: false, kante: false, netz: false, kerze: Boolean(o.kerze), auf: Boolean(o.auf), sauber: Boolean(o.sauber), hart: false, tock: false, uebers: false };
       const ort = S.ort % K.ORTE, runde = Math.floor(S.ort / K.ORTE), jung = S.tick - S.seitOrt < 300, w1 = zahl(), w2 = zahl(), w3 = zahl();
       let t1 = o.kerze ? T - 0.5 : T * K.TOCK, t2 = T - t1;
       // Wind (Dorffest): Gegenwind hält den Ball in der Luft, je höher, desto mehr.
       if (S.wind !== 0 && !B.kerze) t1 *= 1 - 0.2 * S.wind * r * (0.35 + h);
       B.erwartet = t1 + t2;
-      if (!o.einwurf && !B.kerze && von !== an) {
+      if (!o.auf && !B.kerze && von !== an) {
         if ((ort === 1 || runde > 0) && !jung && w1 < 0.34) { B.nass = true; t2 *= 0.62; } else if (o.schnitt && an === 0) { B.schnitt = true; t2 = t2 * 1.4 + 0.05; }
         if (S.ort >= 2 && w2 < 0.07) { B.kante = true; t1 += an === 0 ? 0.2 : 0.1; }
       }
-      B.t1 = t1; B.T = t1 + t2; if (von > 0 && an !== 0) B.bogen = 1.3 * h / (t1 * t1); B.xb = B.nass ? r * 0.3 : (w3 - 0.5) * 0.5; B.yb = r * (B.nass ? 0.78 : lerp(0.72, 1.02, zahl()) - (B.schnitt ? 0.16 : 0)); B.x2 = -r * 0.1; B.y2 = r * 1.62; B.z2 = 1.0;
-      S.ball = B; S.versuch = 0; S.puffer = null; if (!S.allein) S.hitze = clamp(S.hitze + (o.einwurf ? 0 : h < 0.35 ? 0.055 * (1 - h / 0.35) : -0.4 * (h - 0.35)), 1, 1.5);
+      B.t1 = t1; B.T = t1 + t2; B.xb = B.nass ? r * 0.3 : (w3 - 0.5) * 0.5; B.yb = r * (B.nass ? 0.78 : lerp(0.72, 1.02, zahl()) - (B.schnitt ? 0.16 : 0)); B.x2 = -r * 0.1; B.y2 = r * 1.62; B.z2 = 1.0;
+      S.ball = B; S.versuch = 0; S.puffer = null; if (!S.allein) S.hitze = clamp(S.hitze + (o.auf ? 0 : h < 0.35 ? 0.055 * (1 - h / 0.35) : -0.4 * (h - 0.35)), 1, 1.5);
       const p = wer(S, an); S.plan = p && !p.ich ? planen(S, B, p) : null; return B;
+    }
+    // Aufschlag: Wer zuvorderst steht, wirft den Ball selber auf und schlägt ihn, wenn er herunterkommt. Man selbst
+    // tippt dafür zweimal: einmal zum Aufwerfen, einmal zum Schlagen.
+    function aufschlag(S) {
+      const p = wer(S, S.Q[S.zuNaechst][0]); if (p.rest > 0.01) return;
+      if (!p.ich) { aufwerfen(S, p); return; }
+      if (!S.bereit) { S.bereit = S.tick; S.ereignis.push({ art: "bereit" }); } else if (S.tick - S.bereit >= K.WARTET * HZ) aufwerfen(S, p);
+    }
+    function aufwerfen(S, p) {
+      const r = p.seite ? 1 : -1, T = p.ich ? K.WURF : K.WURF_ANDERE; S.bereit = 0; S.versuch = 0; S.puffer = null; S.hitze = 1; S.sperre = 0;
+      S.ball = { nr: ++S.ballNr, von: -1, zu: p.seite, an: p.id, h: 0.5, t: 0, T, t1: T, erwartet: T, x0: r * 0.6, y0: r * 1.52, z0: 1.04, x2: 0, y2: r * 1.56, z2: 1, wurf: true, tock: true, netz: false, kerze: false, sauber: false };
+      S.plan = p.ich ? null : planen(S, S.ball, p); S.ereignis.push({ art: "wurf", id: p.id, seite: p.seite });
     }
     // Was ein Mitspieler mit dem Ball macht, steht fest, sobald er geflogen kommt – man sieht es ihm am Ausholen an.
     function planen(S, B, p) {
       const t = TYP[p.typ], zahl = S.z, selbst = S.Q[1 - B.zu].length === 0, w = zahl(), v = zahl();
-      let h = lerp(t.h[0], t.h[1], zahl()), schaerfe = (1 - B.h) * S.hitze * (B.sauber ? 1.3 : 1) * (B.von === 0 ? 1 : 0.55), fehlt = (0.03 + 0.5 * Math.max(0, schaerfe - 0.25)) * t.nerv * (S.L.length > 4 ? 1.35 : 1) / (1 + 0.05 * Math.min(8, S.ort));
+      let h = lerp(t.h[0], t.h[1], zahl()), schaerfe = (1 - B.h) * S.hitze * (B.sauber ? 1.3 : 1) * (B.von === 0 ? 1 : 0.55), fehlt = (0.05 + 0.5 * Math.max(0, schaerfe - 0.25)) * t.nerv * (S.L.length > 4 ? 1.5 : 1) / (1 + 0.05 * Math.min(8, S.ort));
       if (B.von === -1) fehlt = 0; if (B.kerze) fehlt = 0; if (B.von === p.id) fehlt = 0.24; if (S.schlaege < 4) fehlt = 0;
       const daIn = (p.rest - K.REICH) * p.lauf, spaet = daIn > B.T;
       if (selbst) h = clamp(noetig(S) + 0.1 + 0.25 * zahl(), 0, 1); else if (!S.schlaege) h = 0.2;
@@ -161,20 +184,20 @@
     }
     // Ein Schlag am Ort, wo der Ball gerade ist; danach rennt der Spieler los.
     function schlaegt(S, p, h, T, o) {
-      const B = S.ball, zu = 1 - p.seite, aus = ballOrt(B, B.t, { x: 0, y: 0, z: 0 }); S.schlaege += 1;
+      const B = S.ball, zu = 1 - p.seite, aus = ballOrt(B, B.t, { x: 0, y: 0, z: 0 }); S.schlaege += 1; o.auf = Boolean(B.wurf);
       S.Q[p.seite].shift(); S.Q[zu].push(p.id); p.seite = zu; p.rest += 1; p.pr = p.rest;
-      S.ereignis.push({ art: "klack", id: p.id, h, x: aus.x, y: aus.y, z: aus.z, sauber: Boolean(o.sauber), typ: p.typ, zu, e: o.e || 0 });
-      if (o.netz) { const N = { nr: ++S.ballNr, von: p.id, vorher: B.von, zu, an: -1, h: 0, t: 0, x0: aus.x, y0: aus.y, z0: aus.z, xb: aus.x * 0.5, yb: 0, x2: 0, y2: 0, z2: K.TISCH, t1: 0.26, T: 0.62, erwartet: 0.62, netz: true, hart: true, tock: false, uebers: false, bogen: 0 }; S.ball = N; S.plan = null; return; }
+      S.ereignis.push({ art: "klack", id: p.id, h, x: aus.x, y: aus.y, z: aus.z, sauber: Boolean(o.sauber), typ: p.typ, zu, e: o.e || 0, auf: o.auf });
+      if (o.netz) { const N = { nr: ++S.ballNr, von: p.id, vorher: B.von, zu, an: -1, h: 0, t: 0, x0: aus.x, y0: aus.y, z0: aus.z, xb: aus.x * 0.5, yb: 0, x2: 0, y2: 0, z2: K.TISCH, t1: 0.26, T: 0.62, erwartet: 0.62, netz: true, hart: true, tock: false, uebers: false }; S.ball = N; S.plan = null; return; }
       fliegt(S, p.id, zu, h, T, aus, o);
     }
-    // Ein neuer Ball kommt vom Rand, von denen, die schon draussen sind.
-    function einwurf(S) { const zu = S.zuNaechst, schnell = S.Q[zu][0] === 0 ? (S.meine ? 0.74 : 0.95) : S.schlaege ? 0.52 : 0.7; S.hitze = 1; S.ereignis.push({ art: "einwurf", zu }); fliegt(S, -1, zu, 0.5, schnell, { x: 1.05, y: 0, z: 1.15 }, { einwurf: true }); }
     function rausfliegen(S, p, grund) {
       const B = S.ball, von = B.netz ? B.vorher : B.von, mein = von === 0, s = B.netz ? 1 - p.seite : p.seite, plus = mein ? 10 + 5 * Math.min(8, S.ort) : 0;
       for (const q of S.Q) { const i = q.indexOf(p.id); if (i >= 0) q.splice(i, 1); } S.L.splice(S.L.indexOf(p), 1); S.bank.push({ id: p.id, typ: p.typ, fig: p.fig, seit: S.tick });
       if (mein) { S.punkte += plus; S.rP += plus; S.raus += 1; }
       S.ereignis.push({ art: "raus", id: p.id, fig: p.fig, typ: p.typ, grund, mein, punkte: plus, seite: s, rest: p.rest, ball: B });
-      S.ball = null; S.plan = null; S.pause = S.L.length === 1 ? 46 : 14; S.zuNaechst = S.ich.seite;
+      S.ball = null; S.plan = null; S.pause = S.L.length === 1 ? 46 : 20;
+      // Wer jemanden hinauswirft, hat Aufschlag: Er stellt sich zuvorderst hin.
+      const q = wer(S, von) || S.ich, Q = S.Q[q.seite]; Q.splice(Q.indexOf(q.id), 1); Q.unshift(q.id); S.zuNaechst = q.seite;
       if (S.L.length === 1) { S.allein = true; S.solo = 0; S.ereignis.push({ art: "allein" }); }
     }
     // Eine Kerze holt die Nächsten: Der Ball steigt bis in die Wolken und kommt an einem anderen Ort herunter.
@@ -186,11 +209,11 @@
 
     // --- Der eigene Schlag -------------------------------------------------------
     function treffen(S, h) {
-      const B = S.ball, p = S.ich, dt = B.t - B.T, w = fenster(S), e = dt / w, sauber = (dt < 0 ? -dt : dt) <= genau(S), selbst = S.Q[1 - p.seite].length === 0;
-      S.holt = false; S.puffer = null; S.meine += 1;
+      const B = S.ball, p = S.ich, dt = B.t - B.T, w = B.wurf ? (dt < 0 ? K.WURF_FRUEH : K.WURF_SPAET) : fenster(S), e = dt / w, sauber = (dt < 0 ? -dt : dt) <= genau(S), selbst = S.Q[1 - p.seite].length === 0;
+      S.holt = false; S.puffer = null; S.meine += 1; S.fehlwurf = 0;
       // Zu spät und flach: Der Ball bleibt im Netz. Zu früh: Er springt hoch weg.
-      if (h < 0.3 && e > lerp(0.92, 0.66, Math.min(1, S.meine / 60))) { schlaegt(S, p, h, 0, { netz: true, e }); return; }
-      const kerze = S.allein && h >= K.KERZE; if (e < -0.55 && !kerze) h = Math.min(0.9, Math.max(h, (-e - 0.55) * 1.5));
+      if (!B.wurf && h < 0.3 && e > lerp(0.92, 0.66, Math.min(1, S.meine / 60))) { schlaegt(S, p, h, 0, { netz: true, e }); return; }
+      const kerze = S.allein && h >= K.KERZE; if (!B.wurf && e < -0.55 && !kerze) h = Math.min(0.9, Math.max(h, (-e - 0.55) * 1.5));
       let plus;
       if (S.allein) { S.solo += 1; plus = 5 * S.solo; if (S.solo > S.meist) S.meist = S.solo; } else plus = Math.round((1 + 3 * (1 - h)) * S.hitze);
       if (sauber) plus *= 2; S.punkte += plus; if (S.allein) S.aP += plus; else S.sP += plus;
@@ -203,12 +226,14 @@
     function tu(S, art) {
       if (S.aus) return false;
       if (art === TU.SCHLUSS) { ende(S, "zeit"); return true; }
+      // Hat man selber Aufschlag, wirft der erste Tipp den Ball auf. Sein Loslassen bedeutet nichts.
+      if (art === TU.HOLEN && !S.ball && S.Q[S.zuNaechst][0] === 0) { if (!S.bereit || S.holt) return false; aufwerfen(S, S.ich); return true; }
       if (art === TU.HOLEN) { if (S.holt) return false; S.holt = true; S.holtSeit = S.tick; S.ereignis.push({ art: "holen" }); return true; }
       if (art === TU.LASSEN) { if (!S.holt) return false; S.holt = false; return true; }
       if (art === TU.SCHLAG) {
         if (!S.holt) return false; S.holt = false; const h = hoehe((S.tick - S.holtSeit) * DT), B = S.ball;
         if (B && B.an === 0 && !B.kerze && S.Q[B.zu][0] === 0) {
-          const dt = B.t - B.T, w = fenster(S), frueh = Math.min(w * 0.9, (B.T - B.t1) * 0.85);
+          const dt = B.t - B.T, frueh = B.wurf ? K.WURF_FRUEH : Math.min(fenster(S) * 0.9, (B.T - B.t1) * 0.85);
           if (dt >= -frueh && S.tick >= S.sperre) { if (S.ich.rest <= K.REICH) treffen(S, h); else { S.puffer = { h }; S.ereignis.push({ art: "hecht" }); } return true; }
           // Klar zu früh: ins Leere. Wer danach kurz durchatmet, darf noch einmal.
           S.versuch += 1; S.sperre = S.tick + K.SPERRE;
@@ -219,33 +244,32 @@
     }
     function schritt(S) {
       if (S.aus) return; S.tick += 1;
-      for (const p of S.L) { const s = S.Q[p.seite], ziel = (s[0] === p.id ? 0 : s[1] === p.id ? 1 : s.indexOf(p.id)) * K.LUECKE; p.pr = p.rest; if (p.rest > ziel) p.rest = Math.max(ziel, p.rest - DT / p.lauf); }
+      for (const p of S.L) { const s = S.Q[p.seite], ziel = (s[0] === p.id ? 0 : s[1] === p.id ? 1 : s.indexOf(p.id)) * K.LUECKE; p.pr = p.rest; if (p.rest > ziel) p.rest = Math.max(ziel, p.rest - DT / p.lauf); else if (p.rest < ziel) p.rest = Math.min(ziel, p.rest + DT / p.lauf * 0.5); }
       if (S.ort % K.ORTE === 2 || S.ort > 6) { if (S.tick % 300 === 0) S.windZiel = [-1, 0, 1, 1, -1][Math.floor(S.z() * 5)]; S.wind = Math.abs(S.windZiel - S.wind) < 0.02 ? S.windZiel : S.wind + (S.windZiel > S.wind ? 0.016 : -0.016); }
       const B = S.ball;
-      if (!B) { S.pause -= 1; if (S.pause <= 0) einwurf(S); return; }
+      if (!B) { S.pause -= 1; if (S.pause <= 0) aufschlag(S); return; }
       B.t += DT;
       if (B.netz) { if (!B.tock && B.t >= B.t1) { B.tock = true; S.ereignis.push({ art: "netz" }); } if (B.t >= B.T) { if (B.von === 0) ende(S, "netz"); else rausfliegen(S, wer(S, B.von), "netz"); } return; }
       if (B.kante && !B.uebers && B.t >= B.t1 * 0.55) { B.uebers = true; S.ereignis.push({ art: "kante" }); }
       if (!B.tock && B.t >= B.t1) { B.tock = true; S.ereignis.push({ art: "tock", x: B.xb, y: B.yb, nass: B.nass, kerze: B.kerze, T: B.T - B.t1 }); }
       if (B.an === 0) {
         if (S.puffer && S.ich.rest <= K.REICH) { treffen(S, S.puffer.h); return; }
-        if (B.t <= B.T + fenster(S)) return;
+        if (B.t <= B.T + (B.wurf ? K.WURF_SPAET : fenster(S))) return;
+        // Am eigenen Aufschlag vorbei: Man hat zwei Würfe.
+        if (B.wurf) { S.fehlwurf += 1; if (S.fehlwurf >= K.WUERFE) { ende(S, "aufschlag"); return; } S.ball = null; S.pause = 34; S.zuNaechst = S.ich.seite; S.ereignis.push({ art: "nochmal", ball: B }); return; }
         // Eingespielt wird ohne Folgen: Vor dem ersten eigenen Treffer gibt es zweimal einen neuen Ball.
-        if (!S.meine && S.geschenkt < K.GESCHENKT) { S.geschenkt += 1; S.ball = null; S.plan = null; S.puffer = null; S.pause = 26; S.zuNaechst = S.ich.seite; S.ereignis.push({ art: "nochmal", ball: B }); return; }
+        if (!S.meine && S.geschenkt < K.GESCHENKT) { S.geschenkt += 1; S.ball = null; S.plan = null; S.puffer = null; S.pause = 26; S.zuNaechst = 1 - S.ich.seite; S.ereignis.push({ art: "nochmal", ball: B }); return; }
         ende(S, S.puffer || S.ich.rest > K.REICH ? "spaet" : S.holt ? "lang" : S.versuch ? "luft" : "nichts");
       } else if (B.t >= B.T) {
-        const p = wer(S, B.an), P = S.plan; if (!P.fehlt) { const sch = p.typ === "s", T = P.selbst ? selbstZeit(S, P.h) : S.Q[1 - p.seite][0] === 0 ? zuMir(S, P.h) * (sch ? 0.9 : 1) : unter(S, P.h, S.Q[1 - p.seite][0]) * (sch ? 0.9 : 1); schlaegt(S, p, P.h, T, { schnitt: p.typ === "a" && !P.selbst }); } else if (P.fehlt === "netz") schlaegt(S, p, 0, 0, { netz: true }); else rausfliegen(S, p, P.fehlt);
+        const p = wer(S, B.an), P = S.plan; if (!P.fehlt) { const sch = p.typ === "s", T = P.selbst ? selbstZeit(S, P.h) : Math.max(flugZeit(S, P.h) * (sch ? 0.92 : 1), reicht(S, S.Q[1 - p.seite][0])); schlaegt(S, p, P.h, T, { schnitt: p.typ === "a" && !P.selbst }); } else if (P.fehlt === "netz") schlaegt(S, p, 0, 0, { netz: true }); else rausfliegen(S, p, P.fehlt);
       }
     }
-    // Der Ball eines Mitspielers zu einem selbst: am Anfang gemütlich
-    const zuMir = (S, h) => Math.max(S.L.length < 3 ? 0.56 : 0.42, (0.54 + 0.72 * h) / fahrt(S) * (1.08 + 0.42 * Math.max(0, 1 - S.meine / 16)));
-
-    // Unter sich spielen sie zügig, damit man bald wieder dran ist – aber nie so, dass der Nächste es nicht mehr schafft.
-    const unter = (S, h, an) => { const q = wer(S, an); return Math.max(0.25, (0.235 + 0.15 * h) / fahrt(S), q ? (q.rest - K.REICH) * q.lauf + 0.05 : 0); };
+    // So lange muss ein Ball mindestens fliegen, damit der Nächste ihn noch erreicht.
+    const reicht = (S, an) => { const q = wer(S, an); return q && !q.ich ? (q.rest - K.REICH) * q.lauf + 0.05 : 0; };
 
     // Was einen Lauf ausmacht, in ganzen Zahlen: Daran merken die Prüfungen,
     // ob beim Zuschauen derselbe Lauf entsteht.
-    const abdruck = (S) => { const B = S.ball; return [S.tick, S.punkte, B ? B.nr : -1, B ? Math.round(B.t * 1e6) : S.pause, B ? Math.round(B.T * 1e6) : 0, B ? B.an : -2, S.L.length, S.ort, S.solo, Math.round(S.hitze * 1e6), Math.round(S.ich.rest * 1e6), S.ich.seite, S.holt ? S.holtSeit : -1, S.meine, S.versuch, S.geschenkt]; };
+    const abdruck = (S) => { const B = S.ball; return [S.tick, S.punkte, B ? B.nr : -1, B ? Math.round(B.t * 1e6) : S.pause, B ? Math.round(B.T * 1e6) : 0, B ? B.an : -2, S.L.length, S.ort, S.solo, Math.round(S.hitze * 1e6), Math.round(S.ich.rest * 1e6), S.ich.seite, S.holt ? S.holtSeit : -1, S.meine, S.versuch, S.geschenkt, S.bereit, S.fehlwurf]; };
 
     // Der eingebaute Pilot: für Vorführung und Prüfung, und mit Verzug und zittriger Hand als nachgebildeter Mensch.
     // verzug: Schritte, bis er einen Ball gesehen hat; streu, halt: Fehler beim Loslassen und beim Halten (s);
@@ -258,14 +282,17 @@
     const streuung = (P) => P.z() + P.z() + P.z() + P.z() - 2; // etwa glockenförmig, Breite 0,58
     // Gibt die Handlungen dieses Schritts: [{ art, p }]
     function pilot(S, P) {
-      const B = S.ball, l = []; if (!B || B.an !== 0 || B.kerze) { if (S.holt) return [{ art: TU.LASSEN, p: 0 }]; return l; }
+      const B = S.ball, l = [];
+      // Der eigene Aufschlag: kurz sammeln, dann aufwerfen
+      if (!B && S.bereit && !S.holt) return S.tick - S.bereit >= P.verzug * 1.5 ? [{ art: TU.HOLEN, p: 0 }] : l;
+      if (!B || B.an !== 0 || B.kerze) { if (S.holt) return [{ art: TU.LASSEN, p: 0 }]; return l; }
       if (P.nr !== B.nr) { P.nr = B.nr; P.ab = S.tick + Math.round(P.verzug * (0.8 + 0.4 * P.z()) * (S.Q[1 - S.ich.seite].length ? 1 : 0.5)); P.holen = -1; P.los = -1; P.fehler = streuung(P) * P.streu * 1.73; P.sah = false; P.nochmal = 0; }
       if (P.holen < 0 && S.tick >= P.ab) {
         // Was für ein Ball? Steht drüben niemand, muss er hoch.
         const selbst = S.Q[1 - S.ich.seite].length === 0; let h;
         if (selbst) { const n = noetig(S); h = S.allein && (S.solo >= P.gier || n > 0.72) ? 1.15 : n + 0.16 + 0.16 * P.z(); if (P.z() < P.irrt) h = P.z() * 0.5; } else h = P.z() < P.flach && S.hitze < 1.42 ? -0.1 : 0.2 + 0.5 * P.z();
         const sek = Math.max(0.05, K.TIPP + (K.VOLL - K.TIPP) * h + streuung(P) * P.halt * (h < 0 ? 0.25 : 1)), daIn = Math.max(0, S.ich.rest - K.REICH * 0.5) * K.LAUF, jetzt = B.t;
-        const t = Math.min(Math.max(B.erwartet + P.fehler, jetzt + daIn), B.erwartet + fenster(S) - 0.035 + P.fehler); P.sek = sek; P.los = S.tick + Math.max(3, Math.round((t - jetzt) * HZ)); P.holen = Math.max(S.tick, P.los - Math.max(2, Math.round(sek * HZ)));
+        const t = Math.min(Math.max(B.erwartet + P.fehler, jetzt + daIn), B.erwartet + (B.wurf ? K.WURF_SPAET : fenster(S)) - 0.035 + P.fehler); P.sek = sek; P.los = S.tick + Math.max(3, Math.round((t - jetzt) * HZ)); P.holen = Math.max(S.tick, P.los - Math.max(2, Math.round(sek * HZ)));
       }
       // Was der Aufsprung verrät (Pfütze, Anschnitt, Netzkante), sieht er erst danach.
       if (P.holen >= 0 && B.tock && !P.sah && B.T !== B.erwartet) { P.sah = true; const neu = S.tick + Math.max(1, Math.round((B.T + P.fehler * 1.25 - B.t) * HZ)), frueh = S.tick + Math.round(P.verzug * 0.45); if (P.los >= frueh) { P.los = Math.max(frueh, neu); P.holen = Math.min(P.holen, P.los - 4); } }
@@ -274,7 +301,7 @@
       return l;
     }
 
-    return { K, DT, HZ, TU, TYP, LEUTE, GUETE, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, neueWelt, neuerLauf, tu, schritt, ende, abdruck, pilotNeu, pilot, ballOrt, fenster, genau, tempo, fahrt, noetig, hoehe, eigenZeit, selbstZeit, wer };
+    return { K, DT, HZ, TU, TYP, LEUTE, GUETE, clamp, lerp, weich, laenge, sinus, cosinus, winkel, dreh, wuerfel, neueWelt, neuerLauf, tu, schritt, ende, abdruck, pilotNeu, pilot, ballOrt, fenster, genau, tempo, fahrt, noetig, hoehe, flugZeit, eigenZeit, selbstZeit, wer };
   })();
   // KERN-ENDE
 
@@ -595,9 +622,6 @@
       { haut: "#dba583", haar: "#eceae6", frisur: "kurz", hut: "band", hutF: "#f5c93d", hemd: "#2fa39a", hose: "#39424f", lang: true, aermel: true, schuh: "#f5c93d", gr: 1.1 }, { haut: "#f3c8ac", haar: "#dcd8d2", frisur: "glatze", hemd: "#7c9a5c", hose: "#5f5a52", lang: true, aermel: true, schuh: "#6b5a4a", breit: 1.5, gr: 1.1, rolli: true },
       { haut: "#eabb9a", haar: "#e9e6e2", frisur: "dutt", hemd: "#f3f5f6", streif: "#5f86a8", hose: "#5f86a8", rock: true, schal: true, schuh: "#ffffff", gr: 1.04 }],
   ];
-  // Wer die neuen Bälle hineinwirft
-  const WERFER = [{ haut: "#eab58c", haar: "#3b2a22", frisur: "lang", hemd: "#f0a63a", hose: "#55608a", schuh: "#ffffff", gr: 0.94 }, { haut: "#d99f74", haar: "#3a2a24", frisur: "kurz", hut: "kappe", hutF: "#ffffff", hemd: "#ffffff", hose: "#2f74c9", schuh: "#3fb36a", gr: 1.18 }, { haut: "#efbf9c", haar: "#8c4a2b", frisur: "zoepfe", hemd: "#8fb7d8", hose: "#34405c", schuh: "#3c2c26", gr: 0.95 },
-    { haut: "#8d5a3a", haar: "#241a18", frisur: "wuschel", hemd: "#f2f4f7", streif: "#2f66c4", hose: "#2f66c4", schuh: "#ffffff", gr: 0.96 }, { haut: "#e9b48c", haar: "#2b211f", frisur: "kurz", hemd: "#3f63a8", hose: "#24303f", schuh: "#ffffff", gr: 0.95 }, { haut: "#dfa47c", haar: "#33241f", frisur: "zopf", hemd: "#e7f1f2", hose: "#e7f1f2", lang: true, schuh: "#ffffff", gr: 1.13 }];
   const SCHLAEGERFARBEN = ["#2f5fb0", "#3a7d4c", "#3b3f4c", "#7a4fa8", "#b07a2c"];
   // Farben einer Figur im Licht des Ortes: je eine beleuchtete und eine Schattenseite
   function kleiden(m, O, i) { const L = (c) => mal(c, O.ton), D = (c) => misch(mal(c, O.ton), O.dunkel, 0.32), barfuss = m.barfuss ? m.haut : m.schuh || m.haut, s = m.schl || SCHLAEGERFARBEN[i % 5], f = { haut: L(m.haut), hautD: D(m.haut), haar: L(m.haar), haarD: D(m.haar), hemd: L(m.hemd), hemdD: D(m.hemd), hose: L(m.hose), hoseD: D(m.hose), schuh: L(barfuss), schuhD: D(barfuss), hut: L(m.hutF || "#ffffff"), hutD: D(m.hutF || "#ffffff"), streif: L(m.streif || "#ffffff"), streifD: D(m.streif || "#ffffff"), ringel: L(m.ringel || "#ffffff"), socke: L(m.socke || "#ffffff"), schl: L(s), schlD: D(s) }; return { gr: 1, breit: 1, frisur: "kurz", ...m, f }; }
@@ -633,7 +657,7 @@
   function bank(M, r0, r1, d, holz, fuss) { M.schatten([[r0, d, 0], [r1, d, 0], [r1, d + 0.35, 0], [r0, d + 0.35, 0]], 0.4); for (const r of [r0 + 0.15, r1 - 0.2]) M.quader(r, r + 0.07, d + 0.04, d + 0.3, 0, 0.4, fuss, fuss); M.quader(r0, r1, d, d + 0.34, 0.4, 0.45, misch(holz, "#20182c", 0.3), holz); M.linie([[r0, d + 0.17, 0.455], [r1, d + 0.17, 0.455]], 0.012, misch(holz, "#20182c", 0.35)); }
   function thek(M, r, d, farbe, z = 0) { M.oval(r + 0.08, d - 0.05, 0.2, 0.12, M.O.schatten, z); M.steht(r, d, z, (q) => { q.fillStyle = misch(farbe, "#1c1830", 0.35); rund(q, -0.16, -0.42, 0.32, 0.42, 0.1); q.fillStyle = farbe; rund(q, -0.15, -0.43, 0.26, 0.36, 0.09); q.fillStyle = misch(farbe, "#ffffff", 0.3); rund(q, -0.1, -0.2, 0.18, 0.12, 0.03); q.strokeStyle = misch(farbe, "#1c1830", 0.5); q.lineWidth = 0.02; q.beginPath(); q.arc(-0.02, -0.43, 0.05, Math.PI, 0); q.stroke(); }); }
   function korb(M, r, d, baelle = true) { M.oval(r + 0.14, d - 0.1, 0.26, 0.2, M.O.schatten); M.steht(r, d, 0, (q) => { q.fillStyle = mal("#8a6238", M.O.ton); rund(q, -0.2, -0.36, 0.4, 0.38, 0.05); q.strokeStyle = mal("#c79a5e", M.O.ton); q.lineWidth = 0.022; for (let y = -0.32; y < 0; y += 0.075) { q.beginPath(); q.moveTo(-0.19, y); q.lineTo(0.19, y); q.stroke(); } if (baelle) { q.fillStyle = mal("#fffdf2", M.O.ton); for (const [x, y] of [[-0.13, -0.37], [-0.04, -0.4], [0.06, -0.38], [0.14, -0.36], [0, -0.45]]) { q.beginPath(); q.arc(x, y, 0.045, 0, TAU); q.fill(); } } }); }
-  const WERFER_R = () => (view.quer ? 2.35 : 1.95), BANK_D = () => (view.quer ? 2.3 : 3.05);
+  const KORB_R = () => (view.quer ? 2.77 : 2.37), BANK_D = () => (view.quer ? 2.3 : 3.05);
 
   function schulhof(M, nacht) {
     const { q, z } = M, c = (h) => mal(h, M.O.ton); M.boden(c("#7f8894"), c("#a3abb2")); M.koernung(900, [c("#6b7380"), c("#b4bbc0"), c("#5f6773")], 0.022);
@@ -765,7 +789,7 @@
   const BILDER = new Map();
   function bildVon(nr) {
     const i = ORTNR(nr), spaet = nr >= ORTE.length, schl = `${i}${spaet}`; let B = BILDER.get(schl); if (B) return B; const O = ORTE[i], d = view.dpr;
-    const grund = leinwand(canvas.width, canvas.height), q = grund.getContext("2d", { alpha: false }); q.setTransform(d, 0, 0, d, 0, 0); const M = maler(q, O, kern.wuerfel(77 + i * 131)); O.grund(M); korb(M, WERFER_R() + 0.42, BANK_D() + 0.05);
+    const grund = leinwand(canvas.width, canvas.height), q = grund.getContext("2d", { alpha: false }); q.setTransform(d, 0, 0, d, 0, 0); const M = maler(q, O, kern.wuerfel(77 + i * 131)); O.grund(M); korb(M, KORB_R(), BANK_D() + 0.05);
     // der Schatten des Tisches am Boden
     const ecken = [[-K.BREIT, -K.LANG], [K.BREIT, -K.LANG], [K.BREIT, K.LANG], [-K.BREIT, K.LANG]].map(([x, y]) => [x * view.cP + y * view.sP, y * view.cP - x * view.sP]); M.schatten(ecken, K.TISCH); M.flaeche(ecken.map(([r, e]) => [r * 0.8 + O.licht[0] * 0.1, e * 0.8]), O.schatten);
     M.rand(O.dunkel, i === 4 ? 0.85 : 0.5); if (spaet) { q.globalCompositeOperation = "multiply"; q.fillStyle = "#d8b8e0"; q.fillRect(0, 0, view.cssW, view.cssH); q.globalCompositeOperation = "source-over"; }
@@ -773,7 +797,7 @@
     x0 = Math.floor((x0 - 4) * d); y0 = Math.floor((y0 - 4) * d); const tisch = leinwand((x1 + 4) * d - x0, (y1 + 4) * d - y0), t = tisch.getContext("2d"); t.setTransform(d, 0, 0, d, -x0, -y0); maleTisch(t, O.tisch);
     B = { grund, tisch, tx: x0, ty: y0 }; BILDER.set(schl, B); if (BILDER.size > 3) BILDER.delete(BILDER.keys().next().value); return B;
   }
-  const leuteVon = (nr) => { const O = ORTE[ORTNR(nr)]; return (O.leute ||= { ich: kleiden(ICH, O, 0), l: LEUT[ORTNR(nr)].map((m, i) => kleiden(m, O, i)), werfer: kleiden(WERFER[ORTNR(nr)], O, 2) }); };
+  const leuteVon = (nr) => { const O = ORTE[ORTNR(nr)]; return (O.leute ||= { ich: kleiden(ICH, O, 0), l: LEUT[ORTNR(nr)].map((m, i) => kleiden(m, O, i)) }); };
 
   // ---------------------------------------------------------------------------
   // Der Weg um den Tisch
@@ -798,8 +822,8 @@
   // ---------------------------------------------------------------------------
   // Was nur fürs Bild gemerkt wird
   // ---------------------------------------------------------------------------
-  const bild = { akten: new Map(), ab: [], tot: null, marken: [], alt: null, stern: null, klack: -9, jubel: -9, lach: -9, boe: 0, ruf: null, gerufen: false, wurf: -9 };
-  const neueAkte = (a = 0) => ({ a, hieb: null, hopp: -9 });
+  const bild = { akten: new Map(), ab: [], tot: null, marken: [], alt: null, stern: null, klack: -9, jubel: -9, lach: -9, boe: 0, ruf: null, gerufen: false, dran: 0, stufe: 0, dranSeit: -9, gezeigt: false, hoch: 0 };
+  const neueAkte = (a = 0) => ({ a, hieb: null, hopp: -9, wurf: -9 });
   const akte = (id) => { let v = bild.akten.get(id); if (!v) { v = neueAkte(null); bild.akten.set(id, v); } return v; };
   // Wohin jemand schaut: beim Rennen den Weg entlang, am Platz zum Tisch, beim Anstehen zum Ball
   function zielBlick(S, p) {
@@ -807,7 +831,7 @@
     if (platz && rest < 0.13) return p.seite ? -Math.PI / 2 : Math.PI / 2; if (rennt) return W.a; return Math.atan2(-W.y * 0.5, -W.x);
   }
   function bildTakt(S, dt) {
-    for (const p of S.L) { const v = akte(p.id), z = zielBlick(S, p); if (v.a === null) v.a = z; else v.a += kern.dreh(z, v.a) * Math.min(1, dt * 15); }
+    dranTakt(S, dt); for (const p of S.L) { const v = akte(p.id), z = zielBlick(S, p); if (v.a === null) v.a = z; else v.a += kern.dreh(z, v.a) * Math.min(1, dt * 15); }
     for (let i = bild.ab.length - 1; i >= 0; i -= 1) if (state.zeit - bild.ab[i].t0 > 3.4) bild.ab.splice(i, 1);
     for (let i = bild.marken.length - 1; i >= 0; i -= 1) if (state.zeit - bild.marken[i].t > 0.5) bild.marken.splice(i, 1);
     const T = bild.tot; if (T && !T.ruht) {
@@ -842,15 +866,17 @@
   const zuFigur = (x, y, z, q) => { const dx = x - H.x, dy = y - H.y, c = Math.cos(H.a), s = Math.sin(H.a); return [(dx * c + dy * s) / q, (dx * s - dy * c) / q, z / q]; };
   // Ein Spieler im laufenden Spiel
   function haltungSpiel(S, p, m, f) {
-    grundstellung(); const v = akte(p.id), z = state.zeit, rest = lerp(p.pr, p.rest, f), rennt = p.pr - p.rest > 1e-7, B = S.ball; wegOrt(p.seite, rest); H.x = W.x; H.y = W.y; H.a = v.a ?? W.a;
+    grundstellung(); const v = akte(p.id), z = state.zeit, rest = lerp(p.pr, p.rest, f), rennt = p.pr - p.rest > 1e-7, rueckt = p.rest - p.pr > 1e-7, B = S.ball; wegOrt(p.seite, rest); H.x = W.x; H.y = W.y; H.a = v.a ?? W.a;
     const dran = Boolean(B && !B.netz && !B.kerze && B.an === p.id), tb = B ? B.t + f / HZ : 0, i = p.id;
-    if (rennt && !(dran && rest < 0.05)) { const eile = p.typ === "t" ? 0.8 : 1; lauf3(-rest * weg().ganz / (1.42 * (0.6 + 0.4 * m.gr)) * TAU + i, eile, p.typ === "t" ? 0.08 : p.typ === "s" ? 0.3 : 0.22); if (dran && p.ich) { H.augen = "weit"; H.mund = "oh"; } } else if (S.Q[p.seite][0] === p.id) bereit3(z + i); else { steh3(z, i); if (!p.ich && (i + S.ort) % 3 !== 1) H.mund = "froh"; }
+    if (rennt && !(dran && rest < 0.05)) { const eile = p.typ === "t" ? 0.8 : 1; lauf3(-rest * weg().ganz / (1.42 * (0.6 + 0.4 * m.gr)) * TAU + i, eile, p.typ === "t" ? 0.08 : p.typ === "s" ? 0.3 : 0.22); if (dran && p.ich) { H.augen = "weit"; H.mund = "oh"; } } else if (rueckt) lauf3(-rest * weg().ganz / 0.5 * TAU + i, 0.4, 0.02); else if (S.Q[p.seite][0] === p.id) bereit3(z + i); else { steh3(z, i); if (!p.ich && (i + S.ort) % 3 !== 1) H.mund = "froh"; }
     // Blick zum Ball
     if (B && !rennt) { kern.ballOrt(B, Math.min(tb, B.T), O1); H.kopf = clamp(kern.dreh(Math.atan2(O1.y - H.y, O1.x - H.x), H.a), -1, 1) * 0.8; H.nick += clamp((O1.z - 1.1) * 0.35, -0.2, 0.5) * -1; }
     if (p.ich && S.holt) { const hs = (S.tick + f - S.holtSeit) / HZ; holen3(weich(hs / 0.07), kern.hoehe(hs)); if (hs > K.VOLL) { H.neig += Math.sin(z * 60) * 0.012; } H.mund = "zu"; H.augen = H.augen || "zorn"; } else if (dran && !p.ich && S.plan) {
       const R = S.plan, zu = B.T - tb, dauer = 0.17 + 0.3 * R.h, k = (dauer - zu) / dauer, frueh = R.fehlt === "luft" ? 0.1 : 0; if (k > 0) holen3(Math.min(1, k * 2.4), R.h * Math.min(1, k * 1.3)); if (p.typ === "s" && k > 0) { arm3(H.pr, -0.12, 0.3, 1.22, Math.min(1, k * 2)); H.ra = [-0.5, 0.1, 0.9]; }
       if (zu < 0.05 + frueh) { const u = clamp(1 - (zu - frueh) / 0.05, 0, 1), c = zuFigur(B.x2, B.y2, B.z2, m.gr); arm3(H.pr, c[0] - 0.12 + (frueh ? 0.2 * u : 0), c[1] - 0.02, c[2] - 0.06, u); }
     }
+    // Aufschlag: erst liegt der Ball in der flachen linken Hand, dann fliegt er ihr nach oben davon.
+    const wurf = z - v.wurf; if (amAufschlag(S) === i) { if (!rennt) H.nick += 0.22; arm3(H.pl, 0.26, -0.32, 1, rennt ? 0.7 : 1); } else if (B?.wurf && B.an === i && wurf < 0.5) { const hoch = weich(wurf / 0.13), ab = weich((wurf - 0.24) / 0.24); arm3(H.pl, lerp(0.26, 0.2, hoch), -0.3, lerp(1, 1.36, hoch), 1 - ab); }
     if (v.hieb) hieb3(v, m, z - v.hieb.t);
     const hopp = z - v.hopp; if (hopp >= 0 && hopp < 0.5) { H.z += Math.max(0, Math.sin(hopp / 0.25 * Math.PI)) * 0.1; H.mund = "froh"; H.augen = "froh"; }
   }
@@ -888,11 +914,17 @@
     steh3(0, 0); taumeln(p.seite, weich((t - 0.1) / 0.5) * 0.9); H.kopf = 1.1 * weich(t / 0.2); H.augen = "weit"; if (t > 0.7) { const w = weich((t - 0.7) / 0.2) * (1 - weich((t - 1.35) / 0.2)); H.kopf *= 1 - weich((t - 0.7) / 0.3); arm3(H.pl, 0.14, -0.4, 0.95, w); arm3(H.pr, 0.14, 0.4, 0.95, w); H.nick = -0.12 * w; H.mund = "weh"; H.augen = "weit"; }
   }
   function haltungSpielRuhig(S, p, m) { grundstellung(); wegOrt(p.seite, p.rest); H.x = W.x; H.y = W.y; H.a = akte(0).a ?? W.a; bereit3(0); void m; }
+  // Am Platz steht gleich der Nächste, oft man selbst mit dem Aufschlag: Wer dort hängen bleibt, macht Platz –
+  // hochkant zur Seite, quer vorn einen Schritt zurück. [x, y] in Metern
+  const AUS_0 = [0, 0], AUS_L = [-0.78, 0], AUS_R = [0.78, 0], AUS_Z = [0, -0.85];
+  const platzMachen = (q) => (q.grund === "netz" || (q.grund === "luft" && !fern(q.seite)) ? (q.seite ? AUS_L : view.quer ? AUS_Z : AUS_R) : AUS_0);
   // Wer hinausfliegt: erst das Missgeschick, dann trollt er sich an den Rand
   function haltungAb(q, m) {
-    const t = state.zeit - q.t0; grundstellung(); H.x = q.x; H.y = q.y; H.a = q.a; const geht = t - 0.85; if (geht > 0 && q.seite && !q.weg) { q.weg = true; if (q.grund === "spaet") { hechten(1, q.x, q.y, q.a, 1, 1); q.x = H.x; q.y = H.y; } else if (q.grund === "luft" && !view.quer) { q.x -= 0.34; q.y += 0.75; } H.x = q.x; H.y = q.y; }
-    if (geht > 0) { const [zx, zy] = randPlatz(q.platz); let x0 = q.x, y0 = q.y, k = geht / 1.9; if (!view.quer && q.seite === 0) { // unten hinaus, oben wieder herein
-      if (k < 0.45) { const u = k / 0.45; H.x = x0 - 2.1 * u; H.y = y0 - 0.9 * u; H.a = Math.atan2(-0.9, -2.1); lauf3(t * 15, 0.7, 0.16); H.nick = 0.35; H.mund = "weh"; return true; } x0 = -3.2; y0 = BANK_D() - 0.2; k = (k - 0.45) / 0.55; }
+    const t = state.zeit - q.t0; grundstellung(); H.x = q.x; H.y = q.y; H.a = q.a;
+    const weg = platzMachen(q); if (!q.weg) { const k = weich(t / 0.35); H.x += weg[0] * k; H.y += weg[1] * k; }
+    const geht = t - 0.85; if (geht > 0 && !q.weg) { q.weg = true; if (q.seite && q.grund === "spaet") { hechten(1, q.x, q.y, q.a, 1, 1); q.x = H.x; q.y = H.y; } else if (q.grund === "luft" && fern(q.seite)) { q.x -= 0.34; q.y += 0.75; } else { q.x += weg[0]; q.y += weg[1]; } H.x = q.x; H.y = q.y; }
+    if (geht > 0) { const [zx, zy] = randPlatz(q.platz); let x0 = q.x, y0 = q.y, k = geht / 1.9; if (!view.quer && q.seite === 0) { // unten hinaus, oben wieder herein – auf der Seite, auf der er schon steht
+      const v = weg === AUS_R ? 1 : -1; if (k < 0.45) { const u = k / 0.45; H.x = x0 + v * 2.1 * u; H.y = y0 - 0.9 * u; H.a = Math.atan2(-0.9, v * 2.1); lauf3(t * 15, 0.7, 0.16); H.nick = 0.35; H.mund = "weh"; return true; } x0 = v * 3.2; y0 = BANK_D() - 0.2; k = (k - 0.45) / 0.55; }
       k = Math.min(1, k); H.x = lerp(x0, zx, k); H.y = lerp(y0, zy, k); H.a = Math.atan2(zy - y0, zx - x0); lauf3(t * 15, 0.7, 0.16); H.nick = 0.35; H.mund = "weh"; return true; }
     if (q.grund === "spaet") { const f = weich(t / 0.3); H.hu = lerp(0.58, 0.16, f); H.lean = lerp(0.3, 1.45, f); H.z = Math.sin(clamp(t / 0.3, 0, 1) * Math.PI) * 0.15; hechten(q.seite, q.x, q.y, q.a, 1 - Math.pow(1 - clamp(t / 0.7, 0, 1), 2), f); fuss(H.fl, -0.5 * f, -0.1, 0.08); fuss(H.fr, -0.46 * f, 0.12, 0.03); fuss(H.pl, 0.72, -0.16, 0.1); fuss(H.pr, 0.78, 0.14, 0.14); H.nick = -0.8 * f; H.augen = "weit"; H.mund = "oh"; } else if (q.grund === "luft") { const u = clamp(t / 0.6, 0, 1); bereit3(0); H.a += (1 - (1 - u) * (1 - u)) * TAU; taumeln(q.seite, 1 - (1 - u) * (1 - u)); fuss(H.pr, 0.2, 0.42, 1); fuss(H.pl, 0.05, -0.42, 0.9); H.ra = [0.2, 1, 0.1]; H.neig = 0.12 * Math.sin(t * 9); H.augen = "weit"; H.mund = "oh"; } else { steh3(0, 0); const w = weich(t / 0.2); arm3(H.pl, 0.06, -0.13, 1.28, w); arm3(H.pr, 0.06, 0.15, 1.28, w); H.nick = 0.2; H.mund = "weh"; H.augen = "zu"; }
     return true;
@@ -920,16 +952,12 @@
     const B = S.ball; BALL.da = false; if (bild.tot) { Object.assign(BALL, { da: true, x: bild.tot.x, y: bild.tot.y, z: bild.tot.z, t: 0 }); return B; } if (!B) return null; let t = B.t + (S.aus ? 0 : f / HZ); if (S.aus) t = Math.min(t, B.t);
     const seit = state.zeit - bild.klack, halt = B.von === 0 ? 0.05 : 0.022; if (!ruhig() && seit >= 0 && seit < halt * 3.4) t = Math.max(0, t - halt * (1 - weich(seit / (halt * 3.4)))); BALL.t = t; BALL.da = true; ballPunkt(B, t, BALL); return B;
   }
-  function ballPunkt(B, t, o) {
-    if (B.von !== -1 || t >= B.t1) return kern.ballOrt(B, Math.max(0, t), o);
-    // Ein neuer Ball kommt vom Rand, von dort, wo der Korb steht.
-    const [x0, y0] = ausKamera(WERFER_R() - 0.1, BANK_D() - 0.25), k = clamp(t / B.t1, 0, 1), z0 = 1.15; o.x = lerp(x0, B.xb, k); o.y = lerp(y0, B.yb, k); o.z = lerp(z0, K.TISCH + 0.03, k) + K.G / 2 * t * (B.t1 - t) + 0.5 * k * (1 - k); return o;
-  }
+  const ballPunkt = (B, t, o) => kern.ballOrt(B, Math.max(0, t), o);
   const PT = { x: 0, y: 0, z: 0 };
   function maleBall(S, B) {
     if (!BALL.da) return; pw(BALL.x, BALL.y, BALL.z); const x = P.x, y = P.y, k = P.k, r = Math.max(3.1, 0.041 * k);
     if (B && !bild.tot) { // die Spur
-      const n = 9, lang = 0.011 * (B.sauber ? 1.35 : 1); g.lineCap = "round"; let ax = x, ay = y; for (let i = 1; i <= n; i += 1) { const t = BALL.t - i * lang; if (t < 0) break; ballPunkt(B, t, PT); pw(PT.x, PT.y, PT.z); g.globalAlpha = (B.sauber ? 0.7 : 0.45) * (1 - i / (n + 1)); g.strokeStyle = B.sauber ? "#fff0b0" : "#ffffff"; g.lineWidth = r * 1.7 * (1 - i / (n + 2)); g.beginPath(); g.moveTo(ax, ay); g.lineTo(P.x, P.y); g.stroke(); ax = P.x; ay = P.y; } g.globalAlpha = 1;
+      const meiner = B.an === 0 && !B.wurf && !S.allein && !state.demo, n = 9, lang = 0.011 * (B.sauber ? 1.35 : 1); g.lineCap = "round"; let ax = x, ay = y; for (let i = 1; i <= n; i += 1) { const t = BALL.t - i * lang; if (t < 0) break; ballPunkt(B, t, PT); pw(PT.x, PT.y, PT.z); g.globalAlpha = (B.sauber || meiner ? 0.7 : 0.4) * (1 - i / (n + 1)); g.strokeStyle = meiner ? "#ff8a76" : B.sauber ? "#fff0b0" : "#ffffff"; g.lineWidth = r * 1.7 * (1 - i / (n + 2)); g.beginPath(); g.moveTo(ax, ay); g.lineTo(P.x, P.y); g.stroke(); ax = P.x; ay = P.y; } g.globalAlpha = 1;
     }
     const platt = B && !bild.tot && BALL.t < 0.02 && B.von >= 0 ? 0.3 : 0; g.fillStyle = "rgba(24,20,40,.55)"; g.beginPath(); g.ellipse(x, y, r * (1 + platt) + 1.1, r * (1 - platt) + 1.1, 0, 0, TAU); g.fill(); g.fillStyle = "#fffdf0"; g.beginPath(); g.ellipse(x, y, r * (1 + platt), r * (1 - platt), 0, 0, TAU); g.fill(); g.fillStyle = "rgba(150,140,170,.5)"; g.beginPath(); g.arc(x + r * 0.22, y + r * 0.28, r * 0.62, 0, TAU); g.fill(); g.fillStyle = "#ffffff"; g.beginPath(); g.arc(x - r * 0.15, y - r * 0.15, r * 0.68, 0, TAU); g.fill();
   }
@@ -943,26 +971,59 @@
   function haltungVon(S, e, f, leute) { // stellt H und gibt die Figur
     if (e.art === 0) { const p = e.q, m = p.ich ? leute.ich : leute.l[p.fig]; if (S.aus && p.ich) haltungEnde(S, m, state.zeit - state.endet); else haltungSpiel(S, p, m, S.aus ? 1 : f); return m; }
     if (e.art === 1) { const m = leute.l[e.q.fig]; haltungAb(e.q, m); return m; }
-    if (e.art === 2) { const m = leute.l[e.q.fig]; haltungRand(e.i, m, state.zeit, { neu: false }); [H.x, H.y] = randPlatz(e.i); H.a = zurMitte(H.x, H.y); return m; }
-    haltungRand(7, leute.werfer, state.zeit); [H.x, H.y] = ausKamera(WERFER_R(), BANK_D()); H.a = zurMitte(H.x, H.y); const w = state.zeit - bild.wurf; if (w > -0.2 && w < 0.35) { arm3(H.pr, lerp(-0.1, 0.4, clamp(w / 0.12, 0, 1)), 0.2, 1.25, 1); } else { fuss(H.pr, 0.24, 0.12, 0.98); fuss(H.pl, 0.2, -0.16, 0.8); } return leute.werfer;
+    const m = leute.l[e.q.fig]; haltungRand(e.i, m, state.zeit, { neu: false }); [H.x, H.y] = randPlatz(e.i); H.a = zurMitte(H.x, H.y); return m;
   }
   function szene(S, f, nr, L) {
     const O = ORTE[ORTNR(nr)], bb = bildVon(nr), leute = leuteVon(nr), d = view.dpr, off = Math.round(VY * d), wx = Math.round(Math.sin(state.zeit * 71) * wackel * d), wy = Math.round(Math.cos(state.zeit * 57) * wackel * d); ort = O;
     g.setTransform(1, 0, 0, 1, 0, 0); if (wx || wy) g.drawImage(bb.grund, 0, off); g.drawImage(bb.grund, wx, off + wy); grundZug(); hinterLeben(S, nr);
     const B = ballLage(S, f); let n = 0; const dazu = (art, q, x, y, i = 0) => { const e = SZ[n]; n += 1; e.art = art; e.q = q; e.i = i; pw(x, y, 0.6); e.t = P.t; e.h = hinten(x, y); SZN.push(e); }; SZN.length = 0;
-    for (const p of L) { wegOrt(p.seite, lerp(p.pr, p.rest, f)); dazu(0, p, W.x, W.y); } const unterwegs = new Set(); for (const q of bild.ab) { unterwegs.add(q.id); haltungAb(q, leute.l[q.fig]); dazu(1, q, H.x, H.y); } S.bank.forEach((q, i) => { if (!unterwegs.has(q.id) && i < 5) { const [x, y] = randPlatz(i); dazu(2, q, x, y, i); } }); { const [x, y] = ausKamera(WERFER_R(), BANK_D()); dazu(3, null, x, y); } SZN.sort((a, b) => b.t - a.t);
+    for (const p of L) { wegOrt(p.seite, lerp(p.pr, p.rest, f)); dazu(0, p, W.x, W.y); } const unterwegs = new Set(); for (const q of bild.ab) { unterwegs.add(q.id); haltungAb(q, leute.l[q.fig]); dazu(1, q, H.x, H.y); } S.bank.forEach((q, i) => { if (!unterwegs.has(q.id) && i < 5) { const [x, y] = randPlatz(i); dazu(2, q, x, y, i); } }); SZN.sort((a, b) => b.t - a.t);
     // Schatten aller Figuren in einer Farbe
     g.strokeStyle = O.schatten; for (const e of SZN) { const m = haltungVon(S, e, f, leute); gelenke(m); schatten(m); } ballSchatten(false);
-    const ballUnten = BALL.da && BALL.z < K.TISCH && hinten(BALL.x, BALL.y); for (const e of SZN) if (e.h) figur(haltungVon(S, e, f, leute)); if (ballUnten) maleBall(S, B);
-    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bb.tisch, bb.tx + wx, bb.ty + off + wy); grundZug(); marken(); ballSchatten(true); const ballVor = !ballUnten && BALL.da && (BALL.z < K.TISCH || (B?.netz && !bild.tot));
-    for (const e of SZN) if (!e.h) { figur(haltungVon(S, e, f, leute)); } if (!ballUnten) maleBall(S, B); void ballVor; vorneLeben(S, nr); funkeln(); maleRuf();
+    const ballUnten = BALL.da && BALL.z < K.TISCH && hinten(BALL.x, BALL.y); const hand = amAufschlag(S), mann = (e) => { figur(haltungVon(S, e, f, leute)); if (e.art === 0 && e.q.id === hand) handBall(); }; for (const e of SZN) if (e.h) mann(e); if (ballUnten) maleBall(S, B);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bb.tisch, bb.tx + wx, bb.ty + off + wy); grundZug(); if (L === S.L) maleHaelfte(S); marken(); ballSchatten(true);
+    for (const e of SZN) if (!e.h) mann(e); if (L === S.L) maleSchild(S, f); if (!ballUnten) maleBall(S, B); vorneLeben(S, nr); funkeln(); maleRuf();
+  }
+  // Wer den nächsten Aufschlag hat, solange er den Ball noch in der Hand hält (sonst -1)
+  let ballOben = false; // während der Kerze: Der Ball ist in den Wolken, niemand hat ihn in der Hand
+  const amAufschlag = (S) => (S.ball || S.aus || ballOben ? -1 : S.Q[S.zuNaechst][0] ?? -1);
+  function kugel(x, y, r) { g.fillStyle = "rgba(24,20,40,.55)"; g.beginPath(); g.arc(x, y, r + 1.1, 0, TAU); g.fill(); g.fillStyle = "#fffdf0"; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  const handBall = () => { const k = J.pl.k, r = Math.max(3.1, 0.041 * k); kugel(J.pl.x, J.pl.y - r * 1.1, r); };
+  // --- Bin ich dran? --------------------------------------------------------------
+  // 0: die andern; 1: gleich, der nächste Ball ist meiner; 2: jetzt. Allein am Tisch ist jeder Ball der eigene, da
+  // braucht es die Anzeige nur beim Aufschlag.
+  function dranStufe(S) {
+    const B = S.ball; if (S.aus || B?.netz || B?.kerze) return 0; if (S.allein && B && !B.wurf) return 0;
+    if (!B) return S.bereit ? 2 : S.Q[S.zuNaechst][0] === 0 || S.Q[1 - S.zuNaechst][0] === 0 ? 1 : 0;
+    return B.an === 0 ? 2 : S.Q[1 - B.zu][0] === 0 ? 1 : 0;
+  }
+  function dranTakt(S, dt) { const n = dranStufe(S); if (n === 2 && bild.stufe !== 2) bild.dranSeit = state.zeit; bild.stufe = n; bild.hoch += ((S.bereit || (S.ball?.wurf && S.ball.an === 0) ? 1 : 0) - bild.hoch) * Math.min(1, dt * 14); bild.dran += (n - bild.dran) * Math.min(1, dt * (n > bild.dran ? 16 : 9)); }
+  // Die eigene Tischhälfte wird hell, sobald der Ball zu einem selbst fliegt.
+  function maleHaelfte(S) {
+    const k = clamp(bild.dran - 1, 0, 1); if (k < 0.03 || S.allein || state.demo) return; const v = S.ich.seite ? 1 : -1, z = K.TISCH + 0.002; g.beginPath(); [[-K.BREIT, 0.02], [K.BREIT, 0.02], [K.BREIT, K.LANG], [-K.BREIT, K.LANG]].forEach(([x, y], i) => { pw(x, y * v, z); if (i) g.lineTo(P.x, P.y); else g.moveTo(P.x, P.y); }); g.closePath();
+    g.fillStyle = `rgba(255,236,170,${0.26 * k})`; g.fill(); g.strokeStyle = `rgba(255,244,205,${0.85 * k})`; g.lineWidth = Math.max(1.5, 0.028 * view.s); g.lineJoin = "round"; g.stroke();
+  }
+  // Unter der Leiste hängen während der Runde noch die beiden Rekorde; was man lesen soll, steht darunter.
+  let frei = 0, freiSeit = -9;
+  function obenFrei() { if (Math.abs(state.zeit - freiSeit) > 1) { freiSeit = state.zeit; const l = host.querySelector(".gs-leiste"), b = l && !l.hidden ? l.getBoundingClientRect() : null; frei = Math.max(view.oben, b?.height ? b.bottom - feld.getBoundingClientRect().top + 2 : 0); } return frei; }
+  // Das Schild über dem eigenen Kopf: klein und blass, solange man wartet; gross und rot, wenn man dran ist.
+  const schildText = (S) => { const B = S.ball, warte = S.bereit ? (S.tick - S.bereit) / HZ : 0; if ((S.bereit || B?.wurf) && (!bild.gezeigt || warte > 3)) return S.bereit ? "Tippen: aufwerfen" : "Tippen: schlagen"; return "DU"; };
+  function maleSchild(S, f) {
+    // Beim Aufschlag hängt es höher: Darunter braucht der aufgeworfene Ball Platz.
+    if (state.demo || S.aus || (S.allein && bild.stufe !== 2)) return; const p = S.ich; wegOrt(p.seite, lerp(p.pr, p.rest, f)); pw(W.x, W.y, 1.52 + 0.36 * bild.hoch); const X = P.x, Y = P.y, gr = clamp(view.s / 105, 0.85, 1.8), a = clamp(bild.dran, 0, 1), b = clamp(bild.dran - 1, 0, 1), seit = state.zeit - bild.dranSeit;
+    const text = bild.stufe === 2 ? schildText(S) : "DU", pop = bild.stufe === 2 && !ruhig() ? 1 + 0.35 * Math.max(0, 1 - seit / 0.18) + 0.05 * Math.sin(seit * 11) : 1, px = lerp(lerp(10, 12.5, a), 19, b) * gr * pop, hoch = px * 1.5, hub = bild.stufe === 2 && !ruhig() ? Math.abs(Math.sin(seit * 5.5)) * 4 * gr : 0;
+    g.font = `800 ${px.toFixed(1)}px ${schriftArt()}`; const br = Math.max(hoch * 1.35, g.measureText(text).width + px * 1.1), sp = px * 0.5, x = clamp(X, br / 2 + 6, view.cssW - br / 2 - 6);
+    // Am fernen Ende ist über dem Kopf kein Platz für den aufgeworfenen Ball und das Schild: Dann liegt es vorn auf dem Tisch.
+    const unten = fern(p.seite) && bild.hoch > 0.5; let spitze = Math.max(Y - hub, obenFrei() + hoch + sp + 2), v = -1; if (unten) { pw(W.x, K.LANG, K.TISCH); spitze = P.y + 3 + hub; v = 1; } const fussY = spitze + v * sp, oben = unten ? fussY : fussY - hoch;
+    g.globalAlpha = lerp(0.62, 1, a); g.beginPath(); g.roundRect(x - br / 2, oben, br, hoch, hoch * 0.36); g.moveTo(X - v * sp * 0.9, fussY + v * 0.5); g.lineTo(X, spitze); g.lineTo(X + v * sp * 0.9, fussY + v * 0.5); g.closePath();
+    g.lineJoin = "round"; g.lineWidth = Math.max(2, px * 0.2); g.strokeStyle = "rgba(20,16,32,.55)"; g.stroke(); g.fillStyle = b > 0.02 ? misch("#fffdf4", "#e8322a", b) : "#fffdf4"; g.fill(); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = b > 0.5 ? "#ffffff" : "#2b2540"; g.fillText(text, x, oben + hoch * 0.54); g.globalAlpha = 1;
   }
   // Wo der Ball aufsprang: ein heller Hof, der rasch vergeht
   function marken() { for (const q of bild.marken) { const t = (state.zeit - q.t) / 0.5; if (t < 0 || t > 1) continue; pw(q.x, q.y, q.z); g.globalAlpha = (1 - t) * 0.6; g.strokeStyle = q.nass ? "#d9f4ff" : "#ffffff"; g.lineWidth = Math.max(1, 0.016 * P.k * (1 - t)); g.beginPath(); g.ellipse(P.x, P.y, (0.03 + 0.12 * weich(t)) * P.k, (0.03 + 0.12 * weich(t)) * P.k * view.sE, 0, 0, TAU); g.stroke(); } g.globalAlpha = 1; }
   // Der Treffer: ein kurzer Stern am Schläger, nur bei den eigenen Schlägen
   function funkeln() { const q = bild.stern; if (!q) return; const t = (state.zeit - q.t) / 0.16; if (t < 0 || t > 1) return; pw(q.x, q.y, q.z); const k = P.k, n = q.sauber ? 9 : 6, a = (q.sauber ? 0.13 : 0.08) * k, l = (q.sauber ? 0.2 : 0.1) * k; g.strokeStyle = q.sauber ? "#ffe89a" : "#ffffff"; g.globalAlpha = 1 - t; g.lineCap = "round"; g.lineWidth = Math.max(1.4, 0.026 * k * (1 - t)); g.beginPath(); for (let i = 0; i < n; i += 1) { const w = i / n * TAU + q.w, r0 = a * (0.5 + t), r1 = r0 + l * (1 - t) * (i % 2 ? 0.6 : 1); g.moveTo(P.x + Math.cos(w) * r0, P.y + Math.sin(w) * r0); g.lineTo(P.x + Math.cos(w) * r1, P.y + Math.sin(w) * r1); } g.stroke(); g.globalAlpha = 1; }
   // Ein Zuruf vom Rand, einmal je Runde und nur am Anfang
-  function maleRuf() { const q = bild.ruf; if (!q) return; const t = state.zeit - q.t; if (t < 0 || t > 1.5) return; const [x, y] = randPlatz(q.i); pw(x, y, 1.12); const gr = clamp(view.s / 105, 0.85, 1.7), px = 17 * gr; g.font = `800 ${Math.round(px)}px ${schriftArt()}`; const b = g.measureText(q.text).width + px, v = P.x < view.cssW / 2 ? 1 : -1, X = P.x + v * (b / 2 + 0.34 * P.k), k = t < 0.12 ? t / 0.12 : t > 1.3 ? (1.5 - t) / 0.2 : 1; g.save(); g.translate(X, P.y); g.scale(k, k); g.fillStyle = "#fffdf4"; g.beginPath(); g.roundRect(-b / 2, -px * 0.8, b, px * 1.6, px * 0.7); g.moveTo(-v * (b / 2 - px * 0.3), -px * 0.6); g.lineTo(-v * (b / 2 + px * 0.6), -px * 0.75); g.lineTo(-v * (b / 2 - px * 0.05), px * 0.2); g.fill(); g.fillStyle = "#2b2540"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(q.text, 0, px * 0.04); g.restore(); }
+  function maleRuf() { const q = bild.ruf; if (!q) return; const t = state.zeit - q.t; if (t < 0 || t > 1.5) return; const [x, y] = randPlatz(q.i); pw(x, y, 1.12); const gr = clamp(view.s / 105, 0.85, 1.7), px = 17 * gr, Y = Math.max(P.y, obenFrei() + px); g.font = `800 ${Math.round(px)}px ${schriftArt()}`; const b = g.measureText(q.text).width + px, v = P.x < view.cssW / 2 ? 1 : -1, X = P.x + v * (b / 2 + 0.34 * P.k), k = t < 0.12 ? t / 0.12 : t > 1.3 ? (1.5 - t) / 0.2 : 1; g.save(); g.translate(X, Y); g.scale(k, k); g.fillStyle = "#fffdf4"; g.beginPath(); g.roundRect(-b / 2, -px * 0.8, b, px * 1.6, px * 0.7); g.moveTo(-v * (b / 2 - px * 0.3), -px * 0.6); g.lineTo(-v * (b / 2 + px * 0.6), -px * 0.75); g.lineTo(-v * (b / 2 - px * 0.05), px * 0.2); g.fill(); g.fillStyle = "#2b2540"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(q.text, 0, px * 0.04); g.restore(); }
 
   // --- Was sich am Ort bewegt ----------------------------------------------------
   const dunkel = (S) => { if (ORTNR(S.ort) !== 4) return 0; const t = (S.tick - S.seitOrt) % 460; if (t < 380) return 0; const k = (t - 380) / 80; return k < 0.3 ? (Math.floor(k * 30) % 2 ? 0.5 : 0) : k < 0.85 ? 0.62 : 0.62 * (1 - (k - 0.85) / 0.15); };
@@ -1021,21 +1082,22 @@
   function altSzene(S, alt, tb) {
     const nr = S.ort - 1, O = ORTE[ORTNR(nr)], bb = bildVon(nr), leute = leuteVon(nr), d = view.dpr, off = Math.round(VY * d); ort = O; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bb.grund, 0, off); grundZug(); g.setTransform(view.dpr, 0, 0, view.dpr, 0, off); hinterLeben(S, nr); if (!alt) return;
     const L = []; alt.bank.forEach((q, i) => { if (i < 5) L.push([leute.l[q.fig], () => { haltungRand(i, leute.l[q.fig], state.zeit); [H.x, H.y] = randPlatz(i); H.a = zurMitte(H.x, H.y); H.nick = -0.5 * weich(tb * 3); H.mund = "oh"; H.augen = "weit"; }]); });
-    const ich = [leute.ich, () => { grundstellung(); wegOrt(alt.seite, 0); H.x = W.x; H.y = W.y; H.a = alt.seite ? -Math.PI / 2 : Math.PI / 2; bereit3(0); const v = akte(0); if (v.hieb && state.zeit - v.hieb.t < 0.34) hieb3(v, leute.ich, state.zeit - v.hieb.t); H.nick = -0.6 * weich(tb * 4); H.augen = "weit"; H.mund = "oh"; }]; L.push([leute.werfer, () => { haltungRand(7, leute.werfer, state.zeit); [H.x, H.y] = ausKamera(WERFER_R(), BANK_D()); H.a = zurMitte(H.x, H.y); H.nick = -0.5; }]);
+    const ich = [leute.ich, () => { grundstellung(); wegOrt(alt.seite, 0); H.x = W.x; H.y = W.y; H.a = alt.seite ? -Math.PI / 2 : Math.PI / 2; bereit3(0); const v = akte(0); if (v.hieb && state.zeit - v.hieb.t < 0.34) hieb3(v, leute.ich, state.zeit - v.hieb.t); H.nick = -0.6 * weich(tb * 4); H.augen = "weit"; H.mund = "oh"; }];
     const alle = alt.seite ? [...L, ich] : [...L, ich]; g.strokeStyle = O.schatten; for (const [m, h] of alle) { h(); gelenke(m); schatten(m); } for (const [m, h] of L) { h(); figur(m); } const vorn = !(view.quer ? false : alt.seite === 1); if (!vorn) { ich[1](); figur(ich[0]); } g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bb.tisch, bb.tx, bb.ty + off); g.setTransform(view.dpr, 0, 0, view.dpr, 0, off); if (vorn) { ich[1](); figur(ich[0]); } vorneLeben(S, nr); funkeln();
   }
-  function neueSzene(S, f) { const B = S.ball; S.ball = null; szene(S, f, S.ort, S.L); S.ball = B; }
+  function neueSzene(S, f) { const B = S.ball; S.ball = null; ballOben = true; szene(S, f, S.ort, S.L); ballOben = false; S.ball = B; }
 
   // ---------------------------------------------------------------------------
   // Was im Kern geschieht, wird Bild und Klang
   // ---------------------------------------------------------------------------
   // Steht drüben niemand, kommt der Ball zu einem selbst: Die andern rufen es einem ganz am Anfang einmal zu.
-  function zuruf(S) { if (!state.neuling || bild.gerufen || S.ball?.an !== 0 || !S.bank.length || S.Q[1 - S.ich.seite].length) return; bild.gerufen = true; bild.ruf = { t: state.zeit, text: "Jetzt hoch!", i: Math.min(4, S.bank.length - 1) }; }
+  function zuruf(S) { if (!state.neuling || bild.gerufen || !(S.ball ? S.ball.an === 0 : S.bereit) || !S.bank.length || S.Q[1 - S.ich.seite].length) return; bild.gerufen = true; bild.ruf = { t: state.zeit, text: "Jetzt hoch!", i: Math.min(4, S.bank.length - 1) }; }
   function klackBild(S, e) {
     const mein = e.id === 0, v = akte(e.id); bild.klack = state.zeit; bild.tot = null; bild.stern = mein ? { t: state.zeit, x: e.x, y: e.y, z: e.z, sauber: e.sauber, w: Math.random() } : bild.stern;
     // Wo der Schläger den Ball traf, in den Massen der Figur
     const m = mein ? 1 : 1.1; wegOrt(1 - e.zu, 0); H.x = W.x; H.y = W.y; H.a = 1 - e.zu ? -Math.PI / 2 : Math.PI / 2; const c = zuFigur(e.x, e.y, e.z, m); v.hieb = { t: state.zeit, h: e.h, c: [clamp(c[0] - 0.1, 0, 0.45), clamp(c[1], 0.05, 0.5), clamp(c[2], 0.7, 1.35)] };
     const tief = 1.08 - 0.3 * e.h; ton("rundlauf.klack", { hoehe: tief * (e.typ === "s" ? 1.12 : e.typ === "t" ? 0.86 : 1) * zufallig(0.97, 1.03), laut: mein ? 1 : 0.55 }, 20);
+    if (mein && e.auf) bild.gezeigt = true;
     if (mein) { ton("rundlauf.satt", { hoehe: tief, laut: e.sauber ? 1 : 0.45 }, 20); ruck(e.sauber ? 0.34 : 0.16); zittern(e.sauber ? 16 : 8); spritzer(e.x, e.y, e.z, e.sauber ? 9 : 3, 2.4, e.sauber ? "#ffe89a" : "#ffffff", { leben: 0.22, r: 0.012, strich: true, fall: 2 }); }
     if (!mein) zuruf(S);
   }
@@ -1050,10 +1112,11 @@
       else if (e.art === "raus") {
         bild.akten.delete(e.id); wegOrt(e.seite, 0); if (e.grund === "netz") wegOrt(1 - e.seite, e.rest); else if (e.grund === "spaet") wegOrt(e.seite, e.rest); bild.ab.push({ id: e.id, fig: e.fig, typ: e.typ, grund: e.grund, x: W.x, y: W.y, a: e.grund === "spaet" ? W.a : e.seite ? -Math.PI / 2 : Math.PI / 2, seite: e.seite, platz: Math.min(4, S.bank.length - 1), t0: state.zeit });
         ballTot(e.ball, e.grund === "netz" ? { vx: 0.1, vy: -Math.sign(e.ball.y0 * -1) * 0.45, vz: 0.3 } : {}); bild.jubel = state.zeit + 0.1; pw(W.x, W.y, 1.4);
-        if (e.mein) { zahl(`+${e.punkte}`, W.x, W.y, 1.55, "#ffe27a", 30); ton("rundlauf.raus"); zittern([10, 30, 10]); } else ton("rundlauf.raus", { laut: 0.5, hoehe: 0.9 });
+        if (e.mein) { zahl(`+${e.punkte}`, W.x + platzMachen(e)[0] * 1.3, W.y + platzMachen(e)[1], 1.35, "#ffe27a", 30); ton("rundlauf.raus"); zittern([10, 30, 10]); } else ton("rundlauf.raus", { laut: 0.5, hoehe: 0.9 });
       }
       else if (e.art === "allein") { bild.jubel = state.zeit + 0.25; ton("rundlauf.allein"); if (!state.stumm) { const n = S.ort + 1; window.setTimeout(() => { if (canvas && lauf()?.ort === n - 1) { bildVon(n); leuteVon(n); wolke(); } }, 260); } }
-      else if (e.art === "einwurf") { bild.wurf = state.zeit; bild.tot = null; bild.klack = -9; if (S.schlaege) ton("rundlauf.wurf"); zuruf(S); }
+      else if (e.art === "wurf") { akte(e.id).wurf = state.zeit; bild.tot = null; bild.klack = -9; ton("rundlauf.wurf", { laut: e.id ? 0.6 : 1 }); }
+      else if (e.art === "bereit") zuruf(S);
       else if (e.art === "nochmal") ballTot(e.ball);
       else if (e.art === "netz") { ton("rundlauf.netz"); }
       else if (e.art === "kante") { ton("rundlauf.kante"); spritzer(0, 0, K.TISCH + K.NETZ, 4, 1, "#ffffff", { leben: 0.2 }); }
@@ -1143,7 +1206,7 @@
   }
   // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
   // laufe schon. Drei geprüfte Läufe, still vorgespult: Zu sehen ist er erst, wenn demoDa zutrifft.
-  const DEMO_SAATEN = [30, 38, 41], DEMO_ORT = [1, 3, 2], DEMO_S = 28, demoDa = (S) => S.ort >= DEMO_ORT[demoNr] && S.tick - S.seitOrt > 150 && S.ball && !S.ball.kerze;
+  const DEMO_SAATEN = [88, 91, 65], DEMO_ORT = [1, 3, 2], DEMO_S = 28, demoDa = (S) => S.ort >= DEMO_ORT[demoNr] && S.tick - S.seitOrt > 150 && S.ball && !S.ball.kerze;
   let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
   function demoSchritt(D) { for (const e of kern.pilot(D.S, D.P)) kern.tu(D.S, e.art, e.p); kern.schritt(D.S); }
   function demoNeu() {
@@ -1158,7 +1221,7 @@
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
   function anfang(S) {
     for (const p of TEILE) p.leben = 0; ZAHLEN.length = 0; bild.akten.clear(); bild.marken.length = bild.ab.length = 0;
-    Object.assign(bild, { tot: null, alt: null, stern: null, ruf: null, gerufen: false, klack: -9, jubel: -9, lach: -9, wurf: -9, boe: S?.wind || 0 }); if (S && canvas && view.cssW) { bildVon(S.ort); bildTakt(S, 0); }
+    Object.assign(bild, { tot: null, alt: null, stern: null, ruf: null, gerufen: false, klack: -9, jubel: -9, lach: -9, dran: 0, stufe: 0, dranSeit: -9, gezeigt: false, hoch: 0, boe: S?.wind || 0 }); if (S && canvas && view.cssW) { bildVon(S.ort); bildTakt(S, 0); }
   }
   function takt(dt) {
     state.zeit += dt;
@@ -1220,7 +1283,7 @@
   // Der Satz vor dem Start: die ganze Regel.
   const PROMPT = "Tippe, wenn der Ball kommt. Kurz: flach, wirft andere hinaus. Länger halten: hoch, gibt dir Zeit zum Rennen.";
   // Woran es lag: derselbe Grund, den man im Bild sieht.
-  const GRUND = { zeit: "", spaet: "Der Ball war schneller als du", netz: "Der Ball blieb im Netz hängen", luft: "Ins Leere geschlagen", lang: "Zu lange ausgeholt", nichts: "Den eigenen Ball verschlafen" };
+  const GRUND = { zeit: "", spaet: "Der Ball war schneller als du", netz: "Der Ball blieb im Netz hängen", luft: "Ins Leere geschlagen", lang: "Zu lange ausgeholt", nichts: "Den eigenen Ball verschlafen", aufschlag: "Zweimal am Aufschlag vorbei" };
   function finish() {
     if (state.phase === "zuschauen" || state.phase === "ende") return; clearStep(); stopLoop(); kulissenAus();
     // Im Live-Modus endet die Runde auch, wenn die Zeit des Abends um ist.
@@ -1246,8 +1309,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "tableRun", fassung: "z1", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "tableRun", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "tableRun", fassung: "z2", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "tableRun", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null; }
   startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });
@@ -1255,7 +1318,7 @@
   // Die Welt als Text: das Erste, was einem begegnet – für die Prüfung «dieselbe Welt».
   function kursText(n = 40) { // Wie die Bälle fliegen, wenn man selbst immer gleich schlägt
     const S = kern.neuerLauf(state.S.W), l = []; let nr = -1;
-    for (let i = 0; i < 9000 && !S.aus && l.length < n; i += 1) { const B = S.ball; if (B && B.nr !== nr) { nr = B.nr; l.push(`${B.von}>${B.an}:${B.T.toFixed(3)}/${B.xb.toFixed(3)}`); } if (B && B.an === 0 && !B.kerze) { if (!S.holt && B.t >= B.T - 0.3) kern.tu(S, TU.HOLEN); else if (S.holt && B.t >= B.T) kern.tu(S, TU.SCHLAG); } kern.schritt(S); S.ereignis.length = 0; }
+    for (let i = 0; i < 9000 && !S.aus && l.length < n; i += 1) { const B = S.ball; if (B && B.nr !== nr) { nr = B.nr; l.push(`${B.von}>${B.an}:${B.T.toFixed(3)}/${B.wurf ? "auf" : B.xb.toFixed(3)}`); } if (!B && S.bereit) kern.tu(S, TU.HOLEN); else if (B && B.an === 0 && !B.kerze) { if (!S.holt && B.t >= B.T - 0.3) kern.tu(S, TU.HOLEN); else if (S.holt && B.t >= B.T) kern.tu(S, TU.SCHLAG); } kern.schritt(S); S.ereignis.length = 0; }
     return l.join(" ");
   }
 
