@@ -803,11 +803,11 @@
   }
   function maleSchaf(S, f) {
     const s = S.st, u = view.s, x = lerp(s.px, s.x, f), t = (S.tick + f) / HZ, steht = s.halt > 0 && !s.weg && s.halt < 270, k = steht ? 0 : t * (s.weg ? 22 : 9), n = s.weg ? "sw" : steht ? (Math.sin(t * 11) > 0 ? "sk0" : "sk1") : ["s0", "s1", "s2", "s1"][Math.floor(k / Math.PI * 2) % 4];
-    ding(n, view.ox + x * u, view.oy + (0.95 - Math.abs(Math.sin(k)) * (s.weg ? 0.22 : 0.07)) * u, u, s.d, s.weg ? Math.sin(k) * 0.06 : 0, 1, steht ? 1 + Math.sin(t * 11) * 0.006 : 1);
+    ding(n, view.ox + x * u, view.oy - Math.abs(Math.sin(k)) * (s.weg ? 0.22 : 0.07) * u, u * 1.15, s.d, s.weg ? Math.sin(k) * 0.06 : 0, 1, steht ? 1 + Math.sin(t * 11) * 0.006 : 1);
   }
   function maleKellner(S, f) {
     const s = S.st, x = lerp(s.px, s.x, f), t = (S.tick + f) / HZ, k = t * (s.weg ? 20 : 8), n = s.weg ? `kw${Math.floor(k / Math.PI) % 2}` : ["k0", "k1", "k3", "k2"][Math.floor(k / Math.PI * 2) % 4];
-    ding(n, view.ox + x * view.s, view.oy + (-0.62 - Math.abs(Math.sin(k)) * 0.06) * view.s, view.s, s.d, s.weg ? 0.07 : 0);
+    ding(n, view.ox + x * view.s, view.oy - Math.abs(Math.sin(k)) * 0.06 * view.s, view.s, s.d, s.weg ? 0.07 : 0);
   }
   function maleRakete(S, f) { const s = S.st, t = S.tick + f - s.seit; if (t > 78) return; const k = t / 78, y = 1.4 - Math.pow(k, 0.8) * (S.reihen * K.REIHE + 2.6), [X, Y] = zuBild(s.x, y), u = view.s; const v = g.createLinearGradient(0, Y, 0, Y + u * 1.9); v.addColorStop(0, "rgba(255,226,150,.9)"); v.addColorStop(1, "rgba(255,150,80,0)"); g.strokeStyle = v; g.lineWidth = u * 0.09; g.lineCap = "round"; g.beginPath(); g.moveTo(X, Y); g.quadraticCurveTo(X + Math.sin(t * 0.3) * u * 0.1, Y + u, X + Math.sin(t * 0.2) * u * 0.16, Y + u * 1.9); g.stroke(); kugeln(g, [[X, Y, u * 0.3]], "rgba(255,214,120,.3)"); kugeln(g, [[X, Y, u * 0.1]], "#fff6d8"); }
   // Der Himmel: je weniger Zeit, desto weiter reicht die Wolke
