@@ -12089,7 +12089,8 @@ Live gibt es, wo der Adminbereich «Live und Zuschauen» abgeschaltet hat
 (`ohneLive`, `turnier.js` `liveErlaubt`): Dann gehen auch keine Zettel
 hinaus, der Knopf «live» fehlt, und während einer Runde schickt das Gerät
 nichts ausser dem Ergebnis – das Ruhigste für viele Geräte in einem
-schwachen WLAN. Die Regeln
+schwachen WLAN. (Nur die Spiele ohne Bestenliste melden dem Admin auch dort
+alle zwanzig Sekunden ihre Spielzeit, siehe «Die Aktivität».) Die Regeln
 (`database.rules.json`) lassen nur genau diese Form zu, unter einer Kennung,
 wie bei den Spielern eines Multiplayers.
 
@@ -14019,7 +14020,9 @@ eigenes Tablet; alles andere rechnet Tablet a.
 
 Ein Spiel in der Tabelle `EIGENE` (`scripts/seiten-bauen.mjs`) steht für sich:
 eine Seite, ihre Skripte, ihr Bilderordner. Es hat keine Bestenliste und
-braucht kein Netz. Was es sich merkt, liegt im `localStorage` des Geräts.
+braucht kein Netz. Was es sich merkt, liegt im `localStorage` des Geräts. Die
+Spielzeit für den Adminbereich meldet `spielzeit.js` von selbst
+(`data-spielzeit` am `<body>`), ohne dass das Spiel etwas davon weiss.
 
 **Wo es steht.** Nur dort, wo der Admin es anhakt. Im Adminbereich steht es
 gleich unter den anderen Spielen im Bereich «Eigene Spiele», vor «2 Spieler» – bei den
@@ -14030,8 +14033,9 @@ sie in derselben Liste (`firestore.rules`, `zweiSpielerSpiele`).
 
 - **Im Turnier** steht seine Kachel («selbst erfunden») vorne in der Zeile
   unter «Allein» (`turnier.js`, `eigeneImTurnier`). Hat das Turnier kein Spiel
-  mit Bestenliste, steht es als grosse Karte vor denen zu zweit. Gezählt wird
-  nichts. Der Weg hinaus (im Stall) führt ins Turnier zurück
+  mit Bestenliste, steht es als grosse Karte vor denen zu zweit. Für das
+  Turnier zählt es nicht; wer es wie lange spielt, sieht nur der Admin
+  (`spielzeit.js`, siehe «Die Aktivität»). Der Weg hinaus (im Stall) führt ins Turnier zurück
   (`himmelszauber.js`, `hinaus`).
 - **Nicht angehakt** führt kein Weg dorthin, und Suchmaschinen lassen die Seite
   aus (`noindex`). Wer die Adresse kennt, kann sie trotzdem öffnen – wie bei
@@ -14683,10 +14687,12 @@ heute» bleiben, wie sie sind:
                   auch zugeklappt; aufgeklappt zuoberst, wie viele Spieler,
                   Einträge und Runden es insgesamt gibt
     Jetzt live    nur solange jemand spielt: je Spieler ein Feld mit Spiel,
-                  Punkten und wo (Wochencup, Turnier oder App)
+                  Punkten (ohne Bestenliste: wie lange schon) und wo
+                  (Wochencup, Turnier oder App)
     Filter        woher die Runden kommen: alles, nur App, der Wochencup
                   (alle Wochen oder eine), andere Turniere (alle oder
-                  eines), Multiplayer. Darunter Schalter für die Zeit, sie
+                  eines), Multiplayer, Spiele ohne Bestenliste. Darunter
+                  Schalter für die Zeit, sie
                   wählen dieselben Balken wie ein Tipp: Heute, Gestern,
                   7 Tage, 14 Tage – oder Wochen, Monate. Eine einzelne
                   Woche und ein Turnier bis 14 Tage zeigen ihre eigenen
@@ -14802,6 +14808,27 @@ wer dort spielt, steht erst mit seinen fertigen Runden da. (Bis zum
 25. Dezember 2026 hiess «spielt gerade», die letzte fertige Runde sei weniger
 als zehn Minuten her: Wer aufhörte, stand noch zehn Minuten da, und wer
 anfing, erst nach seiner ersten Runde.)
+
+**Die Spiele ohne Bestenliste** – die eigenen, die zu zweit und die zu viert –
+schreiben keine Runde und keinen Zettel. Bis zum 2. Januar 2027 stand darum
+nirgends, dass sie jemand spielt. Seither schreiben sie mit `spielzeit.js`
+einen Eintrag in die Realtime Database, `spielzeit/<kennung>-<zufall>`: wer,
+welches Spiel, allein, gegen den Computer oder mit wem, aus welchem Turnier,
+wie lange, und ob es noch läuft. Ein eigenes Spiel ist ein Eintrag je Besuch
+(wer nach höchstens fünf Minuten wieder da ist, macht denselben weiter), eines
+zu zweit oder zu viert einer je Partie. Gezählt wird nur, solange die Seite zu
+sehen ist und in den letzten fünf Minuten jemand etwas berührt hat; was kürzer
+als fünf Sekunden dauert oder aus dem Adminbereich ausprobiert wird, zählt
+nicht.
+
+Lesen darf das nur der Admin (`database.rules.json`). Die Startseite, der
+Wochencup und die Turnierseite zeigen weiter nicht, wer so ein Spiel spielt.
+In der Aktivität zählt jeder Eintrag als eine Runde ohne Punkte
+(`aktivBesuche`): «Jetzt live» mit der Dauer statt den Punkten, in den Zahlen,
+den Balken, «Zuletzt gespielt» und «Meistgespielt» – nicht bei den Rekorden,
+nicht im Effizienz-Quotienten und nicht bei «Neu dabei». Das gilt auch in
+einem Turnier ohne Live (`ohneLive`). Wird ein Spieler ganz gelöscht, gehen
+seine Einträge mit.
 
 **Drei Angaben je Spiel** (seit dem 1. Januar 2027; `mini-games.js`, `TIERS`).
 Vorher gab es vierzehn Tiers, und ein Tier beantwortete drei Fragen zugleich:

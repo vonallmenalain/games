@@ -1230,6 +1230,7 @@ const db = (pfad, optionen = {}) => fetch(`http://${EMULATOR}/${pfad}.json?ns=${
   await db("partie", { method: "DELETE" });
   await db("partieCode", { method: "DELETE" });
   await db("partieOffen", { method: "DELETE" });
+  await db("spielzeit", { method: "DELETE" });
 }
 
 const server = spawn(process.execPath, [path.join(HIER, "local-pwa-server.cjs"), String(PORT)], { cwd: WURZEL, stdio: "ignore" });
@@ -1302,8 +1303,9 @@ async function geraet(name, { viewport = { width: 400, height: 820 }, mitName = 
     route.fulfill({ contentType: "text/javascript; charset=utf-8", body: SDK.get(teil) || "/* unbekannt */" });
   });
   await kontext.route("**/cloud.js*", (route) => route.fulfill({ contentType: "text/javascript; charset=utf-8", body: ATTRAPPE }));
-  await kontext.addInitScript(({ name, mitName, emulator }) => {
+  await kontext.addInitScript(({ name, mitName, emulator, raum }) => {
     window.__zweiTest = { emulator };
+    window.__spielzeitTest = { datenbank: `http://${emulator}`, frage: `&ns=${raum}` };
     // Eine Sprachausgabe zum Mithören: Was vorgelesen wird, steht in
     // window.__gesprochen.
     // window.__sprachArt: «gut» (sonst), «stumm-einmal» (das erste Vorlesen
@@ -1337,7 +1339,7 @@ async function geraet(name, { viewport = { width: 400, height: 820 }, mitName = 
     });
     window.SpeechSynthesisUtterance = function SpeechSynthesisUtterance(text) { this.text = text; };
     try { if (mitName && !localStorage.getItem("mini.name")) localStorage.setItem("mini.name", name); } catch { /* egal */ }
-  }, { name, mitName, emulator: EMULATOR });
+  }, { name, mitName, emulator: EMULATOR, raum: NAMENSRAUM });
   const seite = await kontext.newPage();
   seite.on("pageerror", (fehler) => fehlerAufSeite.push(`${name}: ${fehler.message || fehler}`));
   seite.on("console", (n) => {
@@ -1427,6 +1429,16 @@ async function pruefeVorlesen(seiteName) {
   }
 }
 
+// Was die Partien für den Adminbereich schreiben (spielzeit.js) – mit den
+// echten Regeln. Dieselben Zeilen in zwei.js gelten für alle Spiele zu zweit,
+// darum nur beim ersten: Es geht erst nach fünf Sekunden etwas hinaus.
+const spielzeit = async (spiel, art) => Object.values((await (await db("spielzeit")).json()) || {})
+  .filter((z) => z.spiel === spiel && z.art === art)
+  .map((z) => `${z.name}${z.mit ? ` mit ${z.mit}` : ""}${z.turnier ? ` im Turnier ${z.turnier}` : ""}${z.fertig ? " fertig" : ""}`).sort().join(", ");
+async function spielzeitWird(spiel, art, soll, satz) {
+  pruefe(await bis(() => spielzeit(spiel, art).then((t) => t === soll), { ms: 20000, schritt: 300 }), `${satz} (Spielzeit: «${await spielzeit(spiel, art)}» statt «${soll}»)`);
+}
+
 try {
   if (ZU_PRUEFEN.length) await pruefeVorlesen(ZU_PRUEFEN[0].seite);
   for (const z of ZU_PRUEFEN) {
@@ -1463,6 +1475,7 @@ try {
     await papa.seite.locator(`.vr-stufe[data-stufe="${leicht}"]`).click();
     pruefe(await bis(() => papa.seite.locator(w.brett).count().then((n) => n === 1)), `${T}: Gegen den Computer steht das Brett`);
     await w.vorbereiten?.(papa.seite);
+    if (z === ZU_PRUEFEN[0]) await spielzeitWird(id, "computer", "Papa", `${T}: Eine Partie gegen den Computer steht im Adminbereich`);
     if (!w.gleichzeitig) pruefe(await bis(() => satz(papa.seite).then((t) => /Du beginnst/.test(t)), { ms: 4000 }), `${T}: Gegen den Computer beginnst du die erste Partie`);
     // Der Lautsprecher beim Satz liest den Satz vor (und was das Spiel dazu sagt).
     {
@@ -1571,7 +1584,9 @@ try {
       return liste;
     };
     await w.vorDemSieg?.({ papa, lena, raum, pruefe });
+    if (z === ZU_PRUEFEN[0]) await spielzeitWird(id, "duell", "Lena mit Papa, Papa mit Lena", `${T}: Ein Duell steht im Adminbereich bei beiden`);
     await spiele(w.sieg, "a", 1);
+    if (z === ZU_PRUEFEN[0]) await spielzeitWird(id, "duell", "Lena mit Papa fertig, Papa mit Lena fertig", `${T}: Ist die Partie zu Ende, ist es im Adminbereich auch zu Ende`);
     if (w.gemeinsam) {
       pruefe(await bis(() => satz(papa.seite).then((t) => /geschafft/i.test(t))), `${T}: Geschafft – bei Papa`);
       pruefe(await bis(() => satz(lena.seite).then((t) => /geschafft/i.test(t))), `${T}: Geschafft – bei Lena`);
