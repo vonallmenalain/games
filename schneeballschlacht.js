@@ -15,7 +15,11 @@
  * Fünf Plätze: Pausenplatz, Dorfplatz (Werferinnen, Balkon, Schlitten voller
  * Schneebälle), Waldrand (der Grosse mit dem Riesenball, Schneemänner, die
  * keine sind), Gasse bei Nacht (Pfannendeckel), Talstation (Skifahrer). Danach
- * von vorn zu einer andern Stunde und schwerer. Gemalt ist alles von Hand.
+ * dieselben Plätze zu einer andern Stunde. Gemalt ist alles von Hand.
+ *
+ * Dazwischen gibt es keinen Unterbruch: Nach genug Treffern zieht hinten eine
+ * Schneeböe durch und bringt den nächsten Platz, während man weiterspielt. Wer
+ * da ist, bleibt da. Schwerer wird es mit jedem Treffer und jeder Sekunde.
  *
  * Der Kern (KERN-ANFANG bis KERN-ENDE) rechnet das Spiel in festen Schritten
  * und weiss nichts vom Bild. Er rechnet nur mit + − × ÷ und Wurzel: Die geben
@@ -52,7 +56,7 @@
       BAELLE: 6, FORM: 23,        // so viele Bälle trägt die Mauer; Schritte, bis einer geformt ist
       KUCK: 20,                   // wer beim Ducken wirft, schaut so lange über die Mauer
       SCHUTZ: 84, SEIFE: 66,      // Schonzeit nach einem Treffer; so lange holt der an der Mauer aus
-      PAUSE: 108, WECHSEL: 50,    // ein Platz ist geräumt: so lange geht es, bis der nächste beginnt
+      BOE: 240, AUF: 20,          // so lange zieht die Schneeböe durch, die den nächsten Platz bringt; so lange wächst eine Deckung aus dem Schnee
     };
     // Wer mitmacht. h und w im Mass ganz vorn, flug und bogen: wie ihre Bälle kommen.
     const KIND = 0, WERFERIN = 1, GROSSER = 2, DECKEL = 3, RENNER = 4, SCHNEEMANN = 5, SCHLITTEN = 6, SKI = 7;
@@ -82,18 +86,18 @@
         plaetze.push({
           art: i % PLAETZE.length, sp,
           d: P.d.map(([was, x, z, w, h]) => ({ was, x: clamp(x * sp + (zahl() - 0.5) * 0.5, -4, 4), z: z + (zahl() - 0.5) * 0.03, w, h, y: null })),
-          hoch: P.hoch.map(([x, y]) => ({ was: "hoch", x: x * sp, z: 1.15, w: 1.6, h: 1.55, y })),
+          hoch: P.hoch.map(([x, y]) => ({ was: "hoch", x: x * sp, z: 1.15, w: 1.6, h: 1.55, y, wald: P.name === "waldrand" })),
         });
       }
       return { saat: Math.floor(zahl() * 4294967296) >>> 0, plaetze };
     }
 
-    // ---- Wie schwer es ist: druck steigt mit jedem Platz und, solange er
-    // nicht geräumt ist, auch mit der Zeit.
+    // ---- Wie schwer es ist: druck steigt mit jedem Treffer und mit der Zeit
+    // und geht nie zurück, auch nicht, wenn ein neuer Platz kommt.
     const sollTreffer = (i) => Math.min(10 + 3 * i, 26);
     // Nach gut zwei Minuten wird es jede Sekunde enger, damit keine Runde endlos geht.
     const spaet = (S) => { const x = Math.max(0, S.tick - 7800) / 600; return x * 1.6 + x * x * 0.3; };
-    const druck = (S) => S.platz * (1.9 + 0.32 * S.platz) + spaet(S) + clamp((S.tick - S.platzAb) / 1500, 0, 2.5) * 1.2;
+    const druck = (S) => { const x = S.platz + Math.min(1, S.geholt / sollTreffer(S.platz)); return x * (0.6 + 0.36 * x) + spaet(S) + S.tick / 3300; };
     const stufe = (d) => ({
       werfer: d < 0.16 ? 1 : d < 0.45 ? 2 : Math.min(7, 3 + Math.floor(d * 0.62)),
       pause: Math.max(8, 30 + 180 / (1 + d * 0.45) - Math.max(0, d - 30) * 0.4),       // Ruhe zwischen zwei Angriffen
@@ -107,9 +111,10 @@
     });
 
     function neuerLauf(W) {
-      return {
+      const S = {
         W, z: wuerfel(W.saat), tick: 0, punkte: 0, aus: false, grund: "", ereignis: [],
-        platz: 0, platzAb: 0, geholt: 0, pause: 0,
+        platz: 0, platzAb: 0, geholt: 0,
+        decken: [], neu: [], boeR: 1,                   // was auf dem Feld steht; was noch kommt; woher die Böe zieht
         halt: false, kuck: 0, unten: false, stand: 1,   // hält die Mauer; schaut kurz hervor; geduckt; wievieltes Aufstehen
         baelle: K.BAELLE, form: 0, serie: 0, alt: 0, beste: 0,
         muetze: true, schutz: 0, diebAb: 0,
@@ -117,7 +122,39 @@
         naechster: 40, wurfAb: 270, salve: 0, rennerAb: 0, schlittenAb: 0, querAb: 0,
         teile: { treffer: 0, luft: 0, platz: 0 }, zahl: { treffer: 0, luft: 0, platz: 0 },
       };
+      aufPlatz(S, 0); return S;
     }
+
+    /*
+     * Der nächste Platz kommt, während man spielt. Eine Schneeböe zieht hinten
+     * quer durchs Bild; wo sie durch ist, steht die neue Kulisse. Dort versinkt
+     * eine Deckung nach der andern im Schnee, sobald niemand mehr dahinter ist,
+     * und die neuen wachsen heraus. Wer da ist, bleibt da; wer fliegt, fliegt.
+     */
+    const platzVon = (S) => S.W.plaetze[S.platz % S.W.plaetze.length];
+    // Ohne Übergang hinstellen (Anfang, Prüfungen)
+    function aufPlatz(S, i) { S.platz = i; S.platzAb = S.tick - 9999; S.neu = []; S.decken = platzVon(S).d.map((d) => ({ d, platz: i, h: K.AUF, geht: false, ruht: 0 })); }
+    // In diesem Schritt ist die Böe bei x.
+    const boeBei = (S, x) => S.platzAb + K.BOE * (0.5 + S.boeR * x * 0.0625);
+    const imUmzug = (S) => S.neu.length > 0 || S.decken.some((e) => e.platz !== S.platz || e.h < K.AUF);
+    const deckt = (a, b) => Math.abs(a.z - b.z) < 0.22 && Math.abs(a.x - b.x) < (a.w * gross(a.z) + b.w * gross(b.z)) * 0.42;
+    function umzug(S) {
+      for (let i = S.decken.length - 1; i >= 0; i -= 1) {
+        const e = S.decken[i]; if (e.platz === S.platz) { if (e.h < K.AUF) e.h += 1; continue; }
+        if (!e.geht && S.tick >= boeBei(S, e.d.x) + 14) e.geht = true;
+        if (!e.geht || S.tick < e.ruht || S.leute.some((q) => q.deck === e.d && q.zust < LAUF && q.zust !== UNTEN)) continue;
+        if (e.h === K.AUF) S.ereignis.push({ art: "deckAb", x: e.d.x, z: e.d.z, w: e.d.w }); e.h -= 1; if (e.h <= 0) S.decken.splice(i, 1);
+      }
+      for (let i = 0; i < S.neu.length; i += 1) { const d = S.neu[i]; if (S.tick < boeBei(S, d.x) + 20 || S.decken.some((e) => e.platz !== S.platz && deckt(e.d, d))) continue; S.neu.splice(i, 1); i -= 1; S.decken.push({ d, platz: S.platz, h: 1, geht: false, ruht: 0 }); S.ereignis.push({ art: "deckAuf", x: d.x, z: d.z, w: d.w }); }
+    }
+    // Genug getroffen: Es geht weiter auf den nächsten Platz, ohne dass etwas stehen bleibt.
+    function weiter(S) {
+      const p = 10 * Math.min(10, S.platz + 1); S.punkte += p; S.teile.platz += p; S.zahl.platz += 1; S.platz += 1; S.platzAb = S.tick; S.boeR = S.platz % 2 ? 1 : -1; S.geholt = 0; S.schub = 0; S.neu = [...platzVon(S).d];
+      const hatte = S.baelle; S.baelle = K.BAELLE; S.form = 0;
+      if (S.platz === 1) S.schlittenAb = S.tick + 240; if (S.platz === 4) S.querAb = S.tick + 320; S.ereignis.push({ art: "platz", punkte: p, platz: S.platz, hatte });
+    }
+    // Steht das, wohinter er sich duckt, nicht mehr lange?
+    const verliert = (S, q) => (q.y !== null ? !platzVon(S).hoch.includes(q.deck) : S.decken.some((e) => e.d === q.deck && e.geht));
     // Schluss. Was danach kommt, ist nur noch Bild.
     function ende(S, grund, wer) { if (S.aus) return; S.aus = true; S.grund = grund; S.ereignis.push({ art: "ende", grund, wer: wer || null }); }
 
@@ -179,6 +216,7 @@
       wer.leben -= 1;
       if (wer.leben > 0) { wer.zuckt = 24; if (wer.zust === HOLT || wer.zust === SCHAUT) { wer.zust = SCHAUT; wer.t = 54; } S.ereignis.push({ art: "wankt", nr: wer.nr, x: wer.x, y: o.y, z: wer.z }); return; }
       const [mal, p] = zaehle(S, w, wertVon(wer), "treffer"); S.leute.splice(S.leute.indexOf(wer), 1); S.geholt += 1;
+      for (const e of S.decken) if (e.d === wer.deck) e.ruht = S.tick + 105;     // so lange schauen noch seine Stiefel heraus
       S.ereignis.push({ art: "treffer", wer: { ...wer }, x: wer.x, y: o.y, mal, punkte: p });
       if (wer.deine) { S.muetze = true; S.ereignis.push({ art: "zurueck", x: wer.x, y: o.y, z: wer.z }); }
       if (wer.art === SCHLITTEN) { S.baelle = K.BAELLE; S.form = 0; S.ereignis.push({ art: "nachschub", x: wer.x, y: o.y, z: wer.z }); }
@@ -192,7 +230,7 @@
     }
 
     // ---- Wer auftaucht
-    function freie(S, hoch) { const P = S.W.plaetze[S.platz % S.W.plaetze.length]; return (hoch ? P.hoch : P.d).filter((d) => !S.leute.some((q) => q.deck === d)); }
+    function freie(S, hoch) { const l = hoch ? platzVon(S).hoch.filter((d) => S.tick >= boeBei(S, d.x) + 50) : S.decken.filter((e) => !e.geht && e.h >= K.AUF).map((e) => e.d); return l.filter((d) => !S.leute.some((q) => q.deck === d)); }
     function waehle(S, l) { return l.length ? l[Math.min(l.length - 1, Math.floor(S.z() * l.length))] : null; }
     function neuer(S, art, o) { const q = { nr: S.nr, art, x: 0, z: 1, px: 0, pz: 1, y: null, deck: null, hoch: 0, phoch: 0, zust: UNTEN, t: 0, tt: 1, da: 0, runden: 2, leben: WESEN[art].leben, zuckt: 0, deine: false, vx: 0, zx: 0, z0: 1, gut: Math.floor(S.z() * 65536), ...o }; q.px = q.x; q.pz = q.z; S.nr += 1; S.leute.push(q); return q; }
     // Was auf diesem Platz zum ersten Mal kommt, kommt dort sicher als Zweites.
@@ -216,8 +254,8 @@
         if (d) { const seite = d.x < 0 ? -1 : 1, falsch = S.platz >= 2 && (S.z() < 0.4 || (S.platz === 2 && !S.schneemann)); if (falsch) S.schneemann = true; neuer(S, falsch ? SCHNEEMANN : RENNER, { x: d.x, z: d.z, deck: d, t: 4, zx: seite * (1.7 + 1.9 * S.z()), z0: d.z }); }
       }
       // Ein Schlitten voller Schneebälle: am liebsten, wenn einer im Stehen fast leer geschossen hat.
-      if (S.platz >= 1 && S.tick > S.platzAb + 240 && S.tick >= S.schlittenAb && (S.serie >= 3 && S.baelle <= 3 || S.tick >= S.schlittenAb + 900)) { const r = S.z() < 0.5 ? -1 : 1; S.schlittenAb = S.tick + 840; neuer(S, SCHLITTEN, { x: -r * 6.2, z: 0.44, hoch: 1, zust: QUER, vx: r * 3.3 }); S.ereignis.push({ art: "schlitten", r }); }
-      if (S.platz >= 4 && S.tick > S.platzAb + 200 && S.tick >= S.querAb) { const r = S.z() < 0.5 ? -1 : 1; S.querAb = S.tick + Math.round(260 + 260 * S.z()); neuer(S, SKI, { x: -r * 6.2, z: 0.78, hoch: 1, zust: QUER, vx: r * 3.9 }); S.ereignis.push({ art: "ski", r }); }
+      if (S.platz >= 1 && S.tick >= S.schlittenAb && (S.serie >= 3 && S.baelle <= 3 || S.tick >= S.schlittenAb + 900)) { const r = S.z() < 0.5 ? -1 : 1; S.schlittenAb = S.tick + 840; neuer(S, SCHLITTEN, { x: -r * 6.2, z: 0.44, hoch: 1, zust: QUER, vx: r * 3.3 }); S.ereignis.push({ art: "schlitten", r }); }
+      if (S.platz >= 4 && S.tick >= S.querAb) { const r = S.z() < 0.5 ? -1 : 1; S.querAb = S.tick + Math.round(260 + 260 * S.z()); neuer(S, SKI, { x: -r * 6.2, z: 0.78, hoch: 1, zust: QUER, vx: r * 3.9 }); S.ereignis.push({ art: "ski", r }); }
     }
     // Der eine wirft nach dem andern, später miteinander. So gibt es immer wieder einen Augenblick Ruhe.
     // Die erste Viertelminute ist Zeit zum Kennenlernen.
@@ -232,41 +270,37 @@
     function bewege(S, q, st) {
       q.px = q.x; q.pz = q.z; q.phoch = q.hoch; if (q.zuckt > 0) q.zuckt -= 1; if (zuSehen(q)) q.da += 1; else q.da = 0;
       const renner = q.art === RENNER || q.art === SCHNEEMANN;
+      if (q.deck && q.zust < LAUF && verliert(S, q)) {
+        // Wer am Fenster steht, macht es zu, bevor die Böe kommt; wer geduckt wartet, sucht sich etwas anderes.
+        if (q.y !== null) { if (q.zust === UNTEN || S.tick >= boeBei(S, q.x)) return false; if (q.zust !== HOLT) q.zust = SINKT; } else if (q.zust === UNTEN) { const d = waehle(S, freie(S, false)); if (!d) return false; q.deck = d; q.x = q.px = d.x; q.z = q.pz = d.z; if (renner) q.z0 = d.z; }
+      }
       if (q.zust === UNTEN) { q.t -= 1; if (q.t <= 0) q.zust = STEIGT; } else if (q.zust === STEIGT) { q.hoch = Math.min(1, q.hoch + 0.11); if (q.hoch >= 1) { q.zust = renner ? LAUF : SCHAUT; q.t = Math.round(st.schau * (0.6 + 0.8 * S.z())); } } else if (q.zust === SCHAUT) {
         q.t -= 1; if (q.t <= 0 && darfWerfen(S, st)) { q.zust = HOLT; q.t = q.tt = q.art === GROSSER ? 96 : Math.round(st.holt); S.ereignis.push({ art: "holt", nr: q.nr, wer: q.art }); } else if (q.t < -150) q.zust = SINKT;
       } else if (q.zust === HOLT) { q.t -= 1; if (q.t <= 0) { werfen(S, q, st); q.zust = NACH; q.t = Math.round(st.nach); } } else if (q.zust === NACH) { q.t -= 1; if (q.t <= 0) q.zust = SINKT; } else if (q.zust === SINKT) {
-        q.hoch = Math.max(0, q.hoch - 0.11); if (q.hoch <= 0) { q.runden -= 1; if (q.runden <= 0) return false; const d = S.z() < 0.5 ? waehle(S, freie(S, q.y !== null)) : null; if (d) { q.deck = d; q.x = q.px = d.x; q.z = q.pz = d.z; } q.zust = UNTEN; q.t = Math.round(st.weg * (0.5 + 0.8 * S.z())); }
+        q.hoch = Math.max(0, q.hoch - 0.11); if (q.hoch <= 0) { q.runden -= 1; if (q.runden <= 0) return false; const fort = verliert(S, q), d = S.z() < 0.5 || fort ? waehle(S, freie(S, q.y !== null)) : null; if (fort && !d) return false; if (d) { q.deck = d; q.x = q.px = d.x; q.z = q.pz = d.z; } q.zust = UNTEN; q.t = Math.round(st.weg * (0.5 + 0.8 * S.z())); }
       } else if (q.zust === LAUF) {
         // Sie rennen nur, solange man unten ist. Steht man auf, erstarren sie.
         if (S.unten) { q.z = Math.max(0, q.z - 1 / (HZ * st.weg3 * (q.art === SCHNEEMANN ? 1.25 : 1))); q.x = lerp(q.zx, q.deck.x, q.z / q.z0); if (q.z <= 0) { q.zust = DA; q.t = K.SEIFE; S.ereignis.push({ art: "da", nr: q.nr, x: q.x }); } }
       } else if (q.zust === DA) { if (S.unten) { q.t -= 1; if (q.t <= 0) ende(S, q.art === SCHNEEMANN ? "schneemann" : "seife", { nr: q.nr, x: q.x, art: q.art, z: 0 }); } } else if (q.zust === QUER) { q.x += q.vx * DT; if (Math.abs(q.x) > 6.4) return false; }
       return true;
     }
-    // Genug getroffen: Die übrigen geben auf, und es geht auf den nächsten Platz.
-    function geraeumt(S) {
-      const p = 10 * Math.min(10, S.platz + 1); S.punkte += p; S.teile.platz += p; S.zahl.platz += 1; S.pause = K.PAUSE; S.ereignis.push({ art: "geraeumt", punkte: p, platz: S.platz, leute: S.leute.map((q) => ({ ...q })) }); S.leute.length = 0; S.kommt.length = 0; S.wuerfe.length = 0;
-    }
     function schritt(S) {
       if (S.aus) return; S.tick += 1; if (S.schutz > 0) S.schutz -= 1;
       if (S.kuck > 0) { S.kuck -= 1; if (S.kuck === 0 && S.halt) runter(S); }
       if (S.unten && S.baelle < K.BAELLE) { S.form += 1; if (S.form >= K.FORM) { S.form = 0; S.baelle += 1; S.ereignis.push({ art: "form", n: S.baelle }); } }
-      if (S.pause > 0) {
-        S.pause -= 1; if (S.pause === K.PAUSE - K.WECHSEL) { S.platz += 1; S.platzAb = S.tick + K.PAUSE - K.WECHSEL; S.geholt = 0; S.schub = 0; S.baelle = K.BAELLE; S.form = 0; S.salve = 0; S.ereignis.push({ art: "platz", platz: S.platz }); }
-        if (S.pause === 0) { S.naechster = S.tick + 4; S.wurfAb = S.tick + 100; S.rennerAb = S.tick + 150; S.querAb = S.tick + 320; S.schlittenAb = Math.max(S.schlittenAb, S.tick + 200); }
-        return;
-      }
+      if (imUmzug(S)) umzug(S);
       const st = stufe(druck(S)); aufmarsch(S, st);
       for (let i = 0; i < S.leute.length; i += 1) if (!bewege(S, S.leute[i], st)) { S.leute.splice(i, 1); i -= 1; }
       if (S.aus) return;
       for (let i = 0; i < S.wuerfe.length; i += 1) { const w = S.wuerfe[i]; w.t += 1; if (w.t >= w.T) { S.wuerfe.splice(i, 1); i -= 1; landet(S, w); } }
       for (let i = 0; i < S.kommt.length; i += 1) { const b = S.kommt[i]; b.t += 1; if (b.t >= b.T) { S.kommt.splice(i, 1); i -= 1; kommtAn(S, b); if (S.aus) return; } }
-      if (S.geholt >= sollTreffer(S.platz)) geraeumt(S);
+      if (S.geholt >= sollTreffer(S.platz) && !imUmzug(S)) weiter(S);
     }
 
     // Was einen Lauf ausmacht, in ganzen Zahlen: Daran merken die Prüfungen,
     // ob beim Zuschauen derselbe Lauf entsteht.
     function abdruck(S) {
-      let l = 0, b = 0; for (const q of S.leute) l = (l * 31 + q.nr * 7 + q.zust + Math.round(q.x * 1e4) + Math.round(q.z * 1e5) + Math.round(q.hoch * 100)) % 1000000007; for (const k of S.kommt) b = (b * 31 + k.nr * 13 + k.t) % 1000000007; for (const w of S.wuerfe) b = (b * 31 + w.nr * 17 + w.t) % 1000000007;
+      let l = 0, b = 0; for (const q of S.leute) l = (l * 31 + q.nr * 7 + q.zust + Math.round(q.x * 1e4) + Math.round(q.z * 1e5) + Math.round(q.hoch * 100)) % 1000000007; for (const k of S.kommt) b = (b * 31 + k.nr * 13 + k.t) % 1000000007; for (const w of S.wuerfe) b = (b * 31 + w.nr * 17 + w.t) % 1000000007; for (const e of S.decken) l = (l * 31 + e.platz * 7 + e.h) % 1000000007;
       return [S.tick, S.punkte, S.platz, S.geholt, S.baelle, S.form, S.serie, S.unten ? 1 : 0, S.muetze ? 1 : 0, S.leute.length, l, b];
     }
 
@@ -287,7 +321,7 @@
     function pilotNeu(o = {}) { return { ...(GUETE[o.guete] || GUETE.koenner), z: wuerfel((Number(o.saat) || 1) * 7919 + 5), warte: 20, duck: 0, kennt: {}, leer: 0, H: { a: 0, b: 0, c: 0 } }; }
     const glocke = (z) => (z() + z() + z() + z() - 2) * 1.73;
     function pilot(S, P) {
-      if (P.warte > 0) P.warte -= 1; if (P.duck > 0) P.duck -= 1; if (S.pause > 0) { if (S.halt && P.duck === 0) { P.duck = 14; return [{ art: TU.AUF, p: 0 }]; } return []; }
+      if (P.warte > 0) P.warte -= 1; if (P.duck > 0) P.duck -= 1;
       // Was kommt geflogen, und wann glaubt er, ist es da?
       let gleich = 999, schiess = null; for (const b of S.kommt) {
         let e = P.kennt[b.nr]; if (!e) e = P.kennt[b.nr] = { irrt: glocke(P.z) * P.schaetzt, spaet: P.z() < P.traeumt ? 40 : 0, luft: P.z() < P.luft };
@@ -315,7 +349,7 @@
       return [{ art: TU.WURF, p: packe(o.x + ziel.vx * DT * T * P.vorhalt + glocke(P.z) * P.zielt, o.y + glocke(P.z) * P.zielt) }];
     }
 
-    return { K, DT, HZ, TU, GUETE, WESEN, ART: { KIND, WERFERIN, GROSSER, DECKEL, RENNER, SCHNEEMANN, SCHLITTEN, SKI }, ZUST: { UNTEN, STEIGT, SCHAUT, HOLT, NACH, SINKT, LAUF, DA, QUER }, PLAETZE, TIEF, HORIZONT, gross, fuss, fussVon, koerper, zuSehen, geschuetzt, wertVon, ballOrt, packe, packeAus, sollTreffer, druck, stufe, clamp, lerp, weich, wuerfel, neueWelt, neuerLauf, neuer, tu, schritt, ende, abdruck, pilotNeu, pilot };
+    return { K, DT, HZ, TU, GUETE, WESEN, ART: { KIND, WERFERIN, GROSSER, DECKEL, RENNER, SCHNEEMANN, SCHLITTEN, SKI }, ZUST: { UNTEN, STEIGT, SCHAUT, HOLT, NACH, SINKT, LAUF, DA, QUER }, PLAETZE, TIEF, HORIZONT, gross, fuss, fussVon, koerper, zuSehen, geschuetzt, wertVon, ballOrt, packe, packeAus, sollTreffer, druck, stufe, aufPlatz, boeBei, imUmzug, clamp, lerp, weich, wuerfel, neueWelt, neuerLauf, neuer, tu, schritt, ende, abdruck, pilotNeu, pilot };
   })();
   // KERN-ENDE
 
@@ -374,7 +408,7 @@
   function kulissenAn() { kulissenAus(); wind = klang()?.kulisse?.("schneeballschlacht.wind") || null; kulissen = [wind].filter(Boolean); }
   function kulissenAus() { for (const k of kulissen) k?.stop?.(); kulissen = []; wind = null; }
   function kulissenTakt(S) {
-    if (!S) return; const sturm = farbenVon(S.platz).flocken > 50; wind?.laut?.(sturm ? 0.5 : 0.24); wind?.setze?.(sturm ? 0.6 : 0.25);
+    if (!S) return; const sturm = farbenVon(S.platz).flocken > 50, u = boeStand(S, 0), boe = S.platz ? 4 * u * (1 - u) : 0; wind?.laut?.((sturm ? 0.5 : 0.24) + 0.5 * boe); wind?.setze?.((sturm ? 0.6 : 0.25) + 0.35 * boe);
     if (!S.unten || S.aus) return; let nah = 9, x = 0; for (const q of S.leute) if (q.zust === kern.ZUST.LAUF && q.z < nah) { nah = q.z; x = q.x; }
     if (nah < 9 && state.zeit > schrittT) { schrittT = state.zeit + 0.17; ton("schneeballschlacht.schritt", { laut: 0.35 + 0.65 * (1 - Math.min(1, nah)), hoehe: 0.9 + 0.2 * Math.random() }, 90); }
   }
@@ -713,29 +747,49 @@
   // Was stillsteht und gross ist, wird einmal gemalt und dann nur noch aufgelegt
   // (iPhones rastern Canvas 2D auf dem Prozessor).
   const leinwand = (w, h) => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
-  const bild = { W: null, platz: -1, grund: null, deck: [], sims: null, mauer: null, F: FARBEN[0][0] };
+  // Was gerade zu sehen ist (bild), was die Böe eben wegwischt (altBild) und was als Nächstes kommt (naechstes):
+  // Das wird Stück für Stück gemalt, während man spielt, sonst stockte es beim Wechsel.
+  let bild = { W: null, platz: -1, grund: null, mauer: null, F: FARBEN[0][0] }, altBild = null, naechstes = null, frei = null, licht = FARBEN[0][0];
+  const deckBilder = new WeakMap(); let masse = 0;
   function stellen(q, x, y, k) { const a = view.dpr * view.s; q.setTransform(a * k, 0, 0, a * k, view.dpr * view.ox + x * a, view.dpr * view.oy + y * a); }
   function vormalen() {
-    const S = lauf(); if (!S || !canvas.width) return; const P = S.W.plaetze[S.platz % S.W.plaetze.length], F = farbenVon(S.platz), z = kern.wuerfel(S.platz * 77 + 3), { B, T, U, st } = view; Object.assign(bild, { W: S.W, platz: S.platz, F });
-    bild.grund = leinwand(canvas.width, canvas.height); const q = bild.grund.getContext("2d"); stellen(q, 0, 0, 1); q.lineJoin = "round"; q.lineCap = "round"; maleHimmel(q, F, z, T, B); maleBoden(q, F, z, B, U); KULISSE[P.art](q, F, z, B, st, P);
+    const S = lauf(); if (!S || !canvas.width) return; masse += 1; altBild = naechstes = frei = null; bild = { W: S.W, platz: S.platz }; for (const _ of maleSchritte(bild)); licht = bild.F;
+  }
+  // Malt einen Platz in Schritten: nach jedem yield darf ein Bild gezeigt werden.
+  function* maleSchritte(b) {
+    const P = b.W.plaetze[b.platz % b.W.plaetze.length], F = farbenVon(b.platz), z = kern.wuerfel(b.platz * 77 + 3), { B, T, U, st } = view; b.F = F; b.fest = new Set();
+    b.grund = frei && frei.width === canvas.width && frei.height === canvas.height ? frei : leinwand(canvas.width, canvas.height); if (b.grund === frei) frei = null;
+    const q = b.grund.getContext("2d"); stellen(q, 0, 0, 1); q.lineJoin = "round"; q.lineCap = "round"; maleHimmel(q, F, z, T, B); yield; maleBoden(q, F, z, B, U); yield; KULISSE[P.art](q, F, z, B, st, P); yield;
     for (const h of P.hoch) { if (P.art !== 2) stube(q, h.x * st, h.y, F); }
     for (let i = 0; i < 6; i += 1) { const v = i % 2 ? -1 : 1; spuren(q, F, v * (1.6 + 2 * z()), 0.02, v * (0.4 + 4 * z()), 0.85, 0.2 + 0.3 * z()); }
     // Am Rand breiter Schirme geht es weiter: Tannen, Schneehaufen, in der Gasse Laternen, Fässer und Stände
     const RAND = [["tanne", 3.4], ["tanne", 3.2], ["tanne", 3.6], ["laterne", 2, "fass", 2.5, "stand", 3.3, "karren", 3], ["tanne", 3, "ski", 2.9, "stroh", 2.9]][P.art]; let nr = 0;
-    for (let y = 0.92; y > 0.08; y -= 0.16) for (const v of [-1, 1]) for (let x = 5.4 * st + 0.6 * z(); x < B + 1; x += (P.art === 3 ? 2.6 : 1.5) + 1.7 * z()) {
+    for (let y = 0.92; y > 0.08; y -= 0.16) { yield; for (const v of [-1, 1]) for (let x = 5.4 * st + 0.6 * z(); x < B + 1; x += (P.art === 3 ? 2.6 : 1.5) + 1.7 * z()) {
       const k = kern.gross(y), yy = kern.fuss(y), w = z(); q.fillStyle = `rgba(${F.schatten},.2)`; scheibe(q, v * x + 0.5 * k, yy + 0.05, 1.5 * k, 0.3 * k); q.fill(); nr += 1;
       if (w < 0.3) { q.fillStyle = F.wand[1]; q.beginPath(); q.ellipse(v * x, yy, 1.4 * k, 1.1 * k, 0, Math.PI, TAU); q.quadraticCurveTo(v * x, yy + 0.34 * k, v * x - 1.4 * k, yy); q.fill(); q.fillStyle = F.wand[0]; q.beginPath(); q.ellipse(v * x - 0.15 * k, yy - 0.1 * k, 1.1 * k, 0.88 * k, 0, Math.PI, TAU); q.quadraticCurveTo(v * x + 0.4 * k, yy - 0.4 * k, v * x - 0.2 * k, yy - 0.2 * k); q.quadraticCurveTo(v * x - 0.8 * k, yy, v * x - 1.25 * k, yy - 0.1 * k); q.fill(); continue; }
       const i = (nr % (RAND.length / 2)) * 2, D = DECKUNG[RAND[i]]; if (RAND[i] === "tanne") { tanne(q, v * x, yy, (4.4 + 2 * z()) * k, F, 0.9); continue; } if (RAND[i] === "laterne" && F.schein > 0.5) schein(q, v * x, yy - 0.4 * k, 4 * k, "255,196,110", 0.35); stellen(q, v * x, yy, k); D.hinten?.(q, RAND[i + 1], 1.6, F, z); D.vorn(q, RAND[i + 1], 1.6, F, z); stellen(q, 0, 0, 1);
-    }
-    // Jede Deckung: ihr Schatten und was hinter den Leuten steht, in den Grund; was davor steht, als eigenes Bild
-    bild.deck = []; for (const d of [...P.d].sort((a, b) => b.z - a.z)) {
-      const k = kern.gross(d.z), x = d.x * st, y = kern.fuss(d.z), D = DECKUNG[d.was], zz = kern.wuerfel(Math.floor(Math.abs(d.x) * 1000) + d.was.length); q.fillStyle = `rgba(${F.schatten},.26)`; scheibe(q, x + d.w * 0.2 * k, y + 0.06, d.w * 0.62 * k, 0.34 * k); q.fill(); if (F.schein > 0.5 && (d.was === "laterne" || d.was === "stand")) schein(q, x, y - 0.5 * k, 4.6 * k, "255,196,110", 0.4);
-      if (D.hinten) { stellen(q, x, y, k); D.hinten(q, d.w, d.h, F, zz); stellen(q, 0, 0, 1); }
-      const a = view.dpr * view.s * k, wb = d.w * 1.5 + 0.6, ho = d.h * 2.5, hu = 0.6, c = leinwand(wb * a, (ho + hu) * a), e = c.getContext("2d"); e.setTransform(a, 0, 0, a, wb * a / 2, ho * a); e.lineJoin = "round"; D.vorn(e, d.w, d.h, F, zz); bild.deck.push({ d, c, x: view.dpr * view.ox + x * view.dpr * view.s - wb * a / 2, y: view.dpr * view.oy + y * view.dpr * view.s - ho * a });
-    }
+    } }
     // Abendschatten und Laternenschein machen die Ränder ruhiger.
     const r = q.createRadialGradient(0, 3, 3, 0, 3, Math.max(B, 9) * 1.25); r.addColorStop(0, `rgba(${F.schatten},0)`); r.addColorStop(1, `rgba(${F.schatten},${F.schein > 0.5 ? 0.34 : 0.16})`); q.fillStyle = r; q.fillRect(-B, -T, 2 * B, T + U);
-    maleMauerVor(F, z);
+    for (const d of P.d) { yield; deckBild(d, b.platz); } yield; b.mauer = maleMauerVor(F, z); yield; if (b.platz) b.nebel = maleNebel(F, b.platz % 2 ? 1 : -1, z);
+  }
+  // Eine Deckung, zwei Bilder: vorn, was die Leute verdeckt; hinten ihr Schatten, Pfosten und Dächer dahinter und der Laternenschein.
+  function deckBild(d, platz) {
+    const da = deckBilder.get(d); if (da && da.masse === masse && da.platz === platz) return da;
+    const F = farbenVon(platz), m = view.dpr * view.s, k = kern.gross(d.z), a = m * k, D = DECKUNG[d.was], X = view.dpr * view.ox + d.x * view.st * m, Y = view.dpr * view.oy + kern.fuss(d.z) * m, zz = kern.wuerfel(Math.floor(Math.abs(d.x) * 1000) + d.was.length), glanz = F.schein > 0.5 && (d.was === "laterne" || d.was === "stand");
+    const w2 = Math.max(d.w * 1.3 + 0.6, glanz ? 5.1 : 0) * 2, hoch2 = D.hinten || glanz ? 9.2 : 0.6, tief2 = glanz ? 4.3 : 0.9, h = leinwand(w2 * a, (hoch2 + tief2) * a), q = h.getContext("2d"); q.setTransform(a, 0, 0, a, h.width / 2, hoch2 * a); q.lineJoin = "round"; q.lineCap = "round";
+    q.fillStyle = `rgba(${F.schatten},.26)`; scheibe(q, d.w * 0.2, 0.06 / k, d.w * 0.62, 0.34); q.fill(); if (glanz) schein(q, 0, -0.5, 4.6, "255,196,110", 0.4); D.hinten?.(q, d.w, d.h, F, zz);
+    const wb = d.w * 1.5 + 0.6, ho = d.h * 2.5, hu = 0.6, v = leinwand(wb * a, (ho + hu) * a), e = v.getContext("2d"); e.setTransform(a, 0, 0, a, wb * a / 2, ho * a); e.lineJoin = "round"; D.vorn(e, d.w, d.h, F, zz);
+    const neu = { masse, platz, v, h, x: Math.round(X - wb * a / 2), y: Math.round(Y - ho * a), hx: Math.round(X - h.width / 2), hy: Math.round(Y - hoch2 * a) }; deckBilder.set(d, neu); return neu;
+  }
+  // Die Schneeböe: eine Wolke aus aufgewirbeltem Schnee, so hoch wie das Bild. Hinter ihr wechselt die Kulisse.
+  // krumm: wie weit sie in der Höhe y vom geraden Strich abweicht (oben zieht sie voraus)
+  const NEBEL = 4, krumm = (y) => 0.7 * Math.sin(y * 0.62 + 0.8) + 0.3 * Math.sin(y * 1.55) - 0.09 * y;
+  function maleNebel(F, r, z) {
+    const m = view.dpr * view.s, c = leinwand(2 * NEBEL * m, canvas.height), q = c.getContext("2d"), { T, U } = view, n = parseInt(F.wand[0].slice(1), 16), rgb = `${n >> 16},${(n >> 8) & 255},${n & 255}`; q.setTransform(m, 0, 0, m, c.width / 2, view.dpr * view.oy); q.scale(r, 1);
+    const reihe = (schritt, weit, a, b, farbe, dx, dy) => { for (let y = -T - 1; y < U + 1; y += schritt) for (const v of [-1, 1, 0]) { const g = lerp(a, b, z()); q.fillStyle = farbe; scheibe(q, krumm(y) + v * weit * (0.5 + 0.6 * z()) + dx, y + dy + 0.5 * z(), g, g * 0.86); q.fill(); } };
+    for (let y = -T - 1; y < U + 1; y += 0.55) schein(q, krumm(y) + (z() - 0.5) * 1.6 - 0.3, y, 1.9 + 0.6 * z(), rgb, 0.34);
+    reihe(0.62, 0.8, 0.5, 0.95, F.wand[1], 0, 0.12); reihe(0.62, 0.66, 0.42, 0.8, F.wand[0], 0.08, -0.06); reihe(1.5, 0.5, 0.2, 0.42, "rgba(255,255,255,.75)", 0.12, -0.2); return c;
   }
   // Die eigene Mauer von hinten, über die ganze Breite, und der festgetretene Schnee davor
   function maleMauerVor(F, z) {
@@ -748,7 +802,7 @@
     q.save(); form(0); q.clip(); q.fillStyle = F.wand[0]; q.beginPath(); q.moveTo(-view.B - 2, -1); q.lineTo(view.B + 2, -1); for (let x = view.B + 1.4; x > -view.B - 2; x -= 0.95) q.quadraticCurveTo(x + 0.47, 0.42 + 0.14 * z(), x, 0.24); q.closePath(); q.fill(); q.restore();
     // unten liegt Schnee, zertreten
     q.fillStyle = F.wand[2]; scheibe(q, 0, view.wz + 0.3, view.B * 1.3, 0.72); q.fill(); q.fillStyle = F.wand[1]; for (let i = 0; i < 2 * view.B; i += 1) { scheibe(q, (z() * 2 - 1) * view.B, view.wz + 0.16 - 0.3 * z(), 0.3 + 0.5 * z(), 0.1 + 0.08 * z()); q.fill(); }
-    bild.mauer = { c, x: view.dpr * view.ox - w * a / 2, y: view.dpr * view.oy + (K.KAMM - hoch) * a };
+    return { c, x: view.dpr * view.ox - w * a / 2, y: view.dpr * view.oy + (K.KAMM - hoch) * a };
   }
 
   // ---------------------------------------------------------------------------
@@ -759,19 +813,19 @@
   function teil(x, y, vx, vy, leben, r, farbe, fall = 9) { if (state.stumm) return; const p = TEILE[teilZ]; teilZ = (teilZ + 1) % TEIL_MAX; p.x = x; p.y = y; p.vx = vx; p.vy = vy; p.max = p.leben = leben; p.r = r; p.f = farbe; p.fall = fall; }
   // Schnee zerstiebt: Klumpen, die fallen, und Staub, der stehen bleibt. k: wie gross es dort aussieht
   function zerstieben(x, y, k, n = 14, hoch = 1) { const m = ruhig() ? n * 0.5 : n; for (let i = 0; i < m; i += 1) { const w = -Math.PI * Math.random() * 1.1 + 0.15, t = k * (2 + 6 * Math.random()); teil(x, y, Math.cos(w) * t, Math.sin(w) * t * hoch, zufallig(0.3, 0.7), k * zufallig(0.07, 0.2), i % 3 ? "#ffffff" : "#c3d5f2", 15 * k); } for (let i = 0; i < m * 0.4; i += 1) teil(x + zufallig(-0.3, 0.3) * k, y + zufallig(-0.3, 0.3) * k, zufallig(-1, 1) * k, zufallig(-1, 0.2) * k, zufallig(0.25, 0.5), k * zufallig(0.25, 0.5), "rgba(255,255,255,.55)", 0); }
-  const ZAHLEN = [], GEFALLEN = [], HUETE = [], FLUCHT = [], NACHSCHUB = [];
+  const ZAHLEN = [], GEFALLEN = [], HUETE = [], NACHSCHUB = [];
   function zahl(text, x, y, farbe = "#fff", gr = 0.7) { if (!state.stumm && !state.demo) { for (let n = 0; n < 4 && ZAHLEN.some((e) => e.t < 0.5 && Math.abs(e.x - x) < 1.6 && Math.abs(e.y - y) < 0.7); n += 1) y -= 0.75; ZAHLEN.push({ text, x, y, farbe, gr, t: 0 }); if (ZAHLEN.length > 14) ZAHLEN.shift(); } }
   // Der Spieler im Bild: d geduckt (0 bis 1), wurf/wx der letzte Wurf, wackelt, hut: ab hier trägt er die Mütze wieder
-  const ich = { d: 0, wurf: 9, wx: 0, hut: 0, getroffen: 9, ab: null, serie: 0, serieT: 9, wisch: 9, schrieb: 0, knall: 9, delle: [], geduckt: false, leer: 9, klopf: [0, 0, 0, 0, 0, 0], freude: 9 };
+  const ich = { d: 0, wurf: 9, wx: 0, hut: 0, getroffen: 9, ab: null, serie: 0, serieT: 9, wisch: 9, schrieb: 0, knall: 9, delle: [], geduckt: false, leer: 9, klopf: [0, 0, 0, 0, 0, 0], weht: 0 };
   const FLOCKEN = []; for (let i = 0; i < 110; i += 1) FLOCKEN.push([Math.random(), Math.random(), 0.4 + 0.6 * Math.random(), Math.random() * TAU]);
   function teileTakt(dt) {
     for (const p of TEILE) if (p.leben > 0) { p.leben -= dt; p.vx *= 1 - 1.4 * dt; p.vy += p.fall * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     for (let i = ZAHLEN.length - 1; i >= 0; i -= 1) { ZAHLEN[i].t += dt; if (ZAHLEN[i].t > 1) ZAHLEN.splice(i, 1); }
-    for (const [l, lang] of [[GEFALLEN, 1.7], [FLUCHT, 1.1], [NACHSCHUB, 0.6]]) for (let i = l.length - 1; i >= 0; i -= 1) { l[i].t += dt; if (l[i].t > lang) l.splice(i, 1); }
+    for (const [l, lang] of [[GEFALLEN, 1.7], [NACHSCHUB, 0.6]]) for (let i = l.length - 1; i >= 0; i -= 1) { l[i].t += dt; if (l[i].t > lang) l.splice(i, 1); }
     for (let i = HUETE.length - 1; i >= 0; i -= 1) { const h = HUETE[i]; h.t += dt; if (h.t > 1.9) { HUETE.splice(i, 1); continue; } if (h.y < h.boden || h.vy < 0) { h.vy += 13 * h.k * dt; h.x += h.vx * dt; h.y += h.vy * dt; h.w += h.vw * dt; if (h.y >= h.boden) { h.y = h.boden; h.vy = 1; h.w = 0.2; } } }
     state.ruck = Math.max(0, state.ruck - dt * 3.4);
-    const S = lauf(), unten = Boolean(S?.unten); ich.d = clamp(ich.d + (unten ? 1 : -1) * dt * 13, 0, 1);
-    for (const k of ["wurf", "getroffen", "serieT", "wisch", "knall", "leer", "freude"]) ich[k] += dt; for (let i = 0; i < 6; i += 1) ich.klopf[i] = Math.max(0, ich.klopf[i] - dt * 5); if (ich.ab) ich.ab.t += dt; if (ich.hut > 0) ich.hut = Math.max(0, ich.hut - dt); if (ich.delle.length > 9) ich.delle.shift();
+    const S = lauf(), unten = Boolean(S?.unten); if (S) ich.weht += dt * (bild.F.flocken > 50 ? 1.4 : 0.25) + (altBild ? dt * S.boeR * 1.6 : 0); ich.d = clamp(ich.d + (unten ? 1 : -1) * dt * 13, 0, 1);
+    for (const k of ["wurf", "getroffen", "serieT", "wisch", "knall", "leer"]) ich[k] += dt; for (let i = 0; i < 6; i += 1) ich.klopf[i] = Math.max(0, ich.klopf[i] - dt * 5); if (ich.ab) ich.ab.t += dt; if (ich.hut > 0) ich.hut = Math.max(0, ich.hut - dt); if (ich.delle.length > 9) ich.delle.shift();
   }
   function maleTeile() { for (const p of TEILE) if (p.leben > 0) { const k = p.leben / p.max; g.globalAlpha = Math.min(1, k * 2); g.fillStyle = p.f; scheibe(g, p.x, p.y, p.r * (p.fall ? Math.min(1, k * 1.6) : 1.6 - k * 0.6)); g.fill(); } g.globalAlpha = 1; }
   let schrift = ""; const schriftArt = () => (schrift ||= getComputedStyle(host).fontFamily || "system-ui, sans-serif");
@@ -816,7 +870,7 @@
   }
   function maleWer(S, q, f, zeit) {
     const seift = S.aus && state.ende?.nr === q.nr && (S.grund === "seife" || S.grund === "schneemann"), x = lerp(lerp(q.px, q.x, f) * view.st, 0, seift ? weich((state.zeit - state.endet) / 0.22) : 0), z = lerp(q.pz, q.z, f), k = kern.gross(z), h = kern.WESEN[q.art].h, hoch = lerp(q.phoch, q.hoch, f), y = kern.fussVon(q, z), A = aussehen(q), Z = kern.ZUST; if (hoch <= 0.01) return;
-    g.save(); const offen = q.zust === Z.LAUF || q.zust === Z.DA || q.zust === Z.QUER; if (offen) { g.fillStyle = `rgba(${bild.F.schatten},.3)`; scheibe(g, x + 0.25 * k, y, 0.95 * k, 0.24 * k); g.fill(); } else { g.beginPath(); g.rect(x - 4 * k, y - 9 * k, 8 * k, q.y !== null ? 9 * k - 0.55 : 9 * k); g.clip(); if (q.y !== null) { g.beginPath(); g.rect(x - 0.52, y - 2, 1.04, 2); if (bild.platz % 5 !== 2) g.clip(); } }
+    g.save(); const offen = q.zust === Z.LAUF || q.zust === Z.DA || q.zust === Z.QUER; if (offen) { g.fillStyle = `rgba(${licht.schatten},.3)`; scheibe(g, x + 0.25 * k, y, 0.95 * k, 0.24 * k); g.fill(); } else { g.beginPath(); g.rect(x - 4 * k, y - 9 * k, 8 * k, q.y !== null ? 9 * k - 0.55 : 9 * k); g.clip(); if (q.y !== null) { g.beginPath(); g.rect(x - 0.52, y - 2, 1.04, 2); if (!q.deck?.wald) g.clip(); } }
     const sprung = hoch < 1 ? (1 - hoch) * h * 0.72 : 0; g.translate(x, y + sprung * k); g.scale(k, k);
     if (q.art === kern.ART.SCHNEEMANN) schneemann(g, zeit, (q.zust === Z.LAUF || q.zust === Z.DA) && (S.unten || S.aus)); else if (q.art === kern.ART.SCHLITTEN) schlitten(g, A, zeit, Math.sign(q.vx)); else if (q.art === kern.ART.SKI) skifahrer(g, A, zeit, Math.sign(q.vx)); else mensch(g, A, haltung(S, q, A, zeit), q.deine);
     g.restore();
@@ -827,13 +881,13 @@
     if (t < ab) { const u = t / ab, P = HALTUNG(), M = MASS[A.m]; P.schneeKopf = 1; P.ohneMuetze = true; P.l = [-1, M.schulter - 0.7 * u]; P.r = [1, M.schulter - 0.7 * u]; P.neig = e.r * (0.1 + 0.9 * u * u); P.fl = [-0.35, -0.5 * u]; P.fr = [0.35, -0.3 * u]; P.hub = -0.3 * Math.sin(u * Math.PI); g.translate(0, u * u * 1.1); mensch(g, A, P); } else {
       const u = (t - ab) / 1.3, M = MASS[A.m], auf = clamp(u * 7, 0, 1), ab2 = clamp((u - 0.66) * 3, 0, 1), sock = deck ? -q.deck.h * 0.72 : 0.1, lang = (M.bein > 0.3 ? 1.5 : 1.25) * auf * (1 - ab2), zapp = Math.sin(t * 24) * 0.24 * (1 - clamp(u * 1.5, 0, 1));
       g.save(); g.beginPath(); g.rect(-3, -6, 6, deck ? 7 : 6.05); g.clip(); for (const v of [-1, 1]) { const X = v * 0.34 + zapp * v, Y = sock - lang - (v > 0 ? 0.12 : 0); glied(g, v * 0.24, sock + 0.5, X, Y + 0.16, 0.08 * v, M.bein * 1.5, A.hose); g.save(); g.translate(X, Y); g.rotate(v * 0.25 + zapp); rund(g, -0.2, -0.16, 0.4, 0.26, 0.11); voll(g, "#3b3048"); rund(g, v > 0 ? -0.08 : -0.28, -0.3, 0.36, 0.2, 0.09); voll(g, "#3b3048"); g.restore(); } g.restore();
-      if (!deck) { g.globalAlpha = 1 - ab2 * 0.6; g.fillStyle = bild.F.wand[1]; scheibe(g, 0.05, 0.1, 1.05, 0.36); g.fill(); g.fillStyle = bild.F.wand[0]; scheibe(g, -0.04, 0.02, 0.92, 0.28); g.fill(); g.globalAlpha = 1; }
+      if (!deck) { g.globalAlpha = 1 - ab2 * 0.6; g.fillStyle = licht.wand[1]; scheibe(g, 0.05, 0.1, 1.05, 0.36); g.fill(); g.fillStyle = licht.wand[0]; scheibe(g, -0.04, 0.02, 0.92, 0.28); g.fill(); g.globalAlpha = 1; }
     }
     g.restore();
   }
   // Ein Ball in der Luft, mit Schatten auf dem Schnee
   function maleKommt(b, f, geduckt) {
-    const o = kern.ballOrt(b, f), x = o.x * view.st, u = o.u, r = (0.35 * o.g + 0.32 * u * u * u) * (b.riesig ? 2.9 : 1), y = geduckt && u > 0.8 ? lerp(o.y, 6.2, (u - 0.8) * 5) : o.y; g.fillStyle = `rgba(${bild.F.schatten},.3)`; scheibe(g, x, Math.min(o.boden, K.KAMM - 0.2), r * 1.1, r * 0.36); g.fill();
+    const o = kern.ballOrt(b, f), x = o.x * view.st, u = o.u, r = (0.35 * o.g + 0.32 * u * u * u) * (b.riesig ? 2.9 : 1), y = geduckt && u > 0.8 ? lerp(o.y, 6.2, (u - 0.8) * 5) : o.y; g.fillStyle = `rgba(${licht.schatten},.3)`; scheibe(g, x, Math.min(o.boden, K.KAMM - 0.2), r * 1.1, r * 0.36); g.fill();
     for (let i = 3; i > 0; i -= 1) { const p = kern.ballOrt(b, f - i * 1.8); g.globalAlpha = 0.34 - i * 0.08; g.fillStyle = "#fff"; scheibe(g, p.x * view.st, geduckt && u > 0.8 ? lerp(p.y, 6.2, (u - 0.8) * 5) : p.y, r * (1 - i * 0.18)); g.fill(); } g.globalAlpha = 1; ball(g, x, y, r, 0.045 + 0.03 * o.g);
     if (b.riesig && b.leben < 2) { g.strokeStyle = "#4b6299"; g.lineWidth = 0.06; g.beginPath(); g.moveTo(x - r * 0.5, y - r * 0.6); g.lineTo(x - r * 0.1, y - r * 0.1); g.lineTo(x - r * 0.3, y + r * 0.2); g.lineTo(x + r * 0.2, y + r * 0.7); g.moveTo(x - r * 0.1, y - r * 0.1); g.lineTo(x + r * 0.5, y - r * 0.3); g.stroke(); }
   }
@@ -865,19 +919,19 @@
     }
     const e = clamp((d - 0.55) / 0.45, 0, 1), k = Math.min(1.16, (view.wz + 0.3) / 2.75), P = HALTUNG(), f = clamp(S.form / K.FORM, 0, 1), voller = S.baelle >= K.BAELLE, r = Math.sin(zeit * 17) * (voller ? 0 : 0.09); g.save(); g.translate(0, K.KAMM + view.wz - 0.24 + (1 - e) * 1.5); g.scale(k, k);
     P.hub = 0.62; P.fl = [-0.72, -0.02]; P.fr = [0.72, -0.02]; P.l = [-0.24 + r, -0.86]; P.r = [0.3 + r, -0.9 - r]; P.ohneMuetze = !TRAEGT(S); P.blick = voller ? [0, -1] : [0.1, 0.9]; P.mund = voller ? "grins" : "zungenspitze"; P.augen = "offen"; if (ich.knall < 0.4) { P.augen = "zu"; P.mund = "zaehne"; P.hub = 0.7; }
-    g.fillStyle = `rgba(${bild.F.schatten},.3)`; scheibe(g, 0, 0.04, 1.35, 0.24); g.fill(); mensch(g, ICH, P, true); ball(g, 0.04, -0.98 - Math.abs(r) * 0.3, voller ? 0.3 : 0.12 + 0.2 * f); for (const v of [-1, 1]) { scheibe(g, v * 0.26 + 0.04 + r, -0.84, 0.19); voll(g, ICH.schal, 0.06); } g.restore();
+    g.fillStyle = `rgba(${licht.schatten},.3)`; scheibe(g, 0, 0.04, 1.35, 0.24); g.fill(); mensch(g, ICH, P, true); ball(g, 0.04, -0.98 - Math.abs(r) * 0.3, voller ? 0.3 : 0.12 + 0.2 * f); for (const v of [-1, 1]) { scheibe(g, v * 0.26 + 0.04 + r, -0.84, 0.19); voll(g, ICH.schal, 0.06); } g.restore();
   }
   // Die Bälle auf dem Kamm: von aussen nach innen verbraucht
   const LIEGT = [-2.2, 2.2, -3.1, 3.1, -4, 4];
-  function maleMauer(S) {
-    const dy = -0.26 * ich.d, a = view.dpr * view.s; g.setTransform(1, 0, 0, 1, view.wx, view.wy); g.drawImage(bild.mauer.c, Math.round(bild.mauer.x), Math.round(bild.mauer.y + dy * a)); stellen(g, view.wx / a, view.wy / a, 1);
-    for (const e of ich.delle) { g.globalAlpha = 0.9; g.fillStyle = `rgba(${bild.F.schatten},.3)`; scheibe(g, e.x, K.KAMM + dy - 0.1, e.r, e.r * 0.42); g.fill(); g.globalAlpha = 1; }
-    for (let i = 0; i < Math.min(S.baelle, 6); i += 1) { const x = LIEGT[i] * Math.min(view.st, 1.25), k = ich.klopf[i]; g.fillStyle = `rgba(${bild.F.schatten},.3)`; scheibe(g, x + 0.1, K.KAMM + dy + 0.02, 0.36, 0.12); g.fill(); ball(g, x, K.KAMM + dy - 0.28 - Math.sin(k * Math.PI) * 0.4, 0.35); }
+  function maleMauer(S, u) {
+    const dy = -0.26 * ich.d, a = view.dpr * view.s; g.setTransform(1, 0, 0, 1, view.wx, view.wy); for (const b of altBild ? [altBild, bild] : [bild]) { g.globalAlpha = b === altBild || !altBild ? 1 : weich(u * 1.6 - 0.3); g.drawImage(b.mauer.c, Math.round(b.mauer.x), Math.round(b.mauer.y + dy * a)); } g.globalAlpha = 1; stellen(g, view.wx / a, view.wy / a, 1);
+    for (const e of ich.delle) { g.globalAlpha = 0.9; g.fillStyle = `rgba(${licht.schatten},.3)`; scheibe(g, e.x, K.KAMM + dy - 0.1, e.r, e.r * 0.42); g.fill(); g.globalAlpha = 1; }
+    for (let i = 0; i < Math.min(S.baelle, 6); i += 1) { const x = LIEGT[i] * Math.min(view.st, 1.25), k = ich.klopf[i]; g.fillStyle = `rgba(${licht.schatten},.3)`; scheibe(g, x + 0.1, K.KAMM + dy + 0.02, 0.36, 0.12); g.fill(); ball(g, x, K.KAMM + dy - 0.28 - Math.sin(k * Math.PI) * 0.4, 0.35); }
     // Die Serie, mit dem Finger in den Schnee geschrieben
-    const weg = clamp(ich.wisch / 0.3, 0, 1), n = S.serie || (weg < 1 ? ich.schrieb : 0); inPunkten(); const X = (x) => view.ox + x * view.s, Y = (y) => view.oy + (y + dy) * view.s, schreib = (text, x, y, gr, alpha) => { const px = gr * view.s; g.font = `800 ${Math.round(px)}px ${schriftArt()}`; g.textAlign = "center"; g.textBaseline = "middle"; g.globalAlpha = alpha; g.fillStyle = "rgba(255,255,255,.95)"; g.fillText(text, X(x) + px * 0.035, Y(y) + px * 0.045); g.fillStyle = `rgba(${bild.F.schatten},.66)`; g.fillText(text, X(x), Y(y)); g.globalAlpha = 1; };
+    const weg = clamp(ich.wisch / 0.3, 0, 1), n = S.serie || (weg < 1 ? ich.schrieb : 0); inPunkten(); const X = (x) => view.ox + x * view.s, Y = (y) => view.oy + (y + dy) * view.s, schreib = (text, x, y, gr, alpha) => { const px = gr * view.s; g.font = `800 ${Math.round(px)}px ${schriftArt()}`; g.textAlign = "center"; g.textBaseline = "middle"; g.globalAlpha = alpha; g.fillStyle = "rgba(255,255,255,.95)"; g.fillText(text, X(x) + px * 0.035, Y(y) + px * 0.045); g.fillStyle = `rgba(${licht.schatten},.66)`; g.fillText(text, X(x), Y(y)); g.globalAlpha = 1; };
     const ort = Math.min(3.2 * Math.min(view.st, 1.25), view.B - 1.4), mitte = K.KAMM + view.wz * 0.5; if (n > 0) { const pop = S.serie ? 1 + 0.45 * Math.max(0, 1 - ich.serieT / 0.18) : 1; schreib(`×${n}`, ort, mitte, Math.min(1.5, view.wz * 0.48) * pop, S.serie ? 1 : 1 - weg); }
     // Wo man sich festhält: ein Handabdruck, bis man es einmal getan hat
-    if (!ich.geduckt && !state.demo && state.phase !== "zuschauen") { schreib("halten", -ort, mitte + 0.95, 0.62, 0.95); stellen(g, -ort + view.wx / a, mitte - 0.25 + dy, 1); g.fillStyle = `rgba(${bild.F.schatten},.5)`; g.beginPath(); g.ellipse(0, 0.16, 0.42, 0.5, 0, 0, TAU); g.ellipse(-0.5, 0.04, 0.17, 0.32, -0.7, 0, TAU); g.fill(); }
+    if (!ich.geduckt && !state.demo && state.phase !== "zuschauen") { schreib("halten", -ort, mitte + 0.95, 0.62, 0.95); stellen(g, -ort + view.wx / a, mitte - 0.25 + dy, 1); g.fillStyle = `rgba(${licht.schatten},.5)`; g.beginPath(); g.ellipse(0, 0.16, 0.42, 0.5, 0, 0, TAU); g.ellipse(-0.5, 0.04, 0.17, 0.32, -0.7, 0, TAU); g.fill(); }
     stellen(g, view.wx / a, view.wy / a, 1);
   }
 
@@ -887,31 +941,60 @@
   // Gemalt wird zwischen den beiden letzten Schritten (f), damit es auf jedem
   // Bildschirm gleitet.
   function zeichnen() {
-    if (!g || !view.cssW) return; const S = lauf(); if (!S) return; if (bild.W !== S.W || bild.platz !== S.platz) vormalen();
+    if (!g || !view.cssW) return; const S = lauf(); if (!S) return; if (bild.W !== S.W || bild.platz !== S.platz) wechseln(S);
     const f = S.aus ? 1 : clamp(state.demo ? state.demo.rest : state.rest, 0, 1), w = state.ruck * state.ruck * 9 * view.dpr; view.wx = Math.round(Math.sin(state.zeit * 71) * w); view.wy = Math.round(Math.cos(state.zeit * 57) * w);
-    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(bild.grund, view.wx, view.wy); maleWelt(S, f); maleZahlen();
+    const u = boeStand(S, f); if (altBild && u >= 1) { frei = altBild.grund; altBild = null; bild.nebel = null; } licht = altBild && u < 0.5 ? altBild.F : bild.F;
+    vorarbeiten(S); for (const e of S.decken) if (e.platz === bild.platz && e.h >= K.AUF && !bild.fest.has(e.d)) { bild.fest.add(e.d); const d = deckBild(e.d, e.platz), q = bild.grund.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.drawImage(d.h, d.hx, d.hy); }
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    if (!altBild) g.drawImage(bild.grund, view.wx, view.wy); else {
+      // Was die Böe schon hinter sich hat, ist neu, was vor ihr liegt, noch alt.
+      const W = canvas.width, H = canvas.height, [l, r] = S.boeR > 0 ? [bild, altBild] : [altBild, bild], n = 16; for (let i = 0; i < n; i += 1) {
+        const y0 = Math.round(H * i / n), h = Math.round(H * (i + 1) / n) - y0, X = clamp(Math.round(view.dpr * (view.ox + (boeX(S, u) + S.boeR * krumm((y0 + h / 2) / view.dpr / view.s - view.T)) * view.s)), 0, W);
+        if (X > 0) g.drawImage(l.grund, 0, y0, X, h, view.wx, view.wy + y0, X, h); if (X < W) g.drawImage(r.grund, X, y0, W - X, h, view.wx + X, view.wy + y0, W - X, h);
+      }
+    }
+    maleWelt(S, f, u); maleZahlen();
+  }
+  // Wie weit die Böe ist (0 bis 1), wo sie gerade steht, und ob sie an x schon vorbei ist
+  const boeStand = (S, f) => clamp((S.tick + f - S.platzAb) / K.BOE, 0, 1), boeX = (S, u) => { const r = Math.max(8 * view.st, view.B + NEBEL); return S.boeR * lerp(-r, r, u); };
+  const vorbei = (S, u, x) => !altBild || (x - boeX(S, u)) * S.boeR < 0;
+  // Ein neuer Platz: Ist er schon gemalt und zieht die Böe gerade durch, wird gewischt, sonst steht er gleich da.
+  function wechseln(S) {
+    const n = naechstes; if (!n || n.b.W !== S.W || n.b.platz !== S.platz || bild.W !== S.W || S.tick - S.platzAb > K.BOE * 0.25) { vormalen(); return; }
+    while (!n.fertig) n.fertig = n.male.next().done; altBild = bild; bild = n.b; naechstes = null;
+  }
+  // In jedem Bild ein Stück am nächsten Platz malen. Der eine Bildpunkt lässt den Browser gleich fertig rechnen.
+  function vorarbeiten(S) {
+    if (altBild || S.aus || state.stumm || S.tick < S.platzAb + K.BOE + 40 || S.tick < 90) return; if (!naechstes || naechstes.b.W !== S.W || naechstes.b.platz !== S.platz + 1) { const b = { W: S.W, platz: S.platz + 1 }; naechstes = { b, male: maleSchritte(b), fertig: false }; }
+    if (naechstes.fertig) return; naechstes.fertig = naechstes.male.next().done; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(naechstes.b.grund, 0, 0, 1, 1, 0, 0, 1, 1);
   }
   const REIHE = [];
-  function maleWelt(S, f) {
+  function maleWelt(S, f, u) {
     const a = view.dpr * view.s, zeit = state.zeit, E = state.endet ? state.zeit - state.endet : -1; stellen(g, view.wx / a, view.wy / a, 1); g.lineJoin = "round"; REIHE.length = 0;
-    for (const e of bild.deck) REIHE.push({ z: e.d.z - 0.002, e }); for (const q of S.leute) REIHE.push({ z: q.y !== null ? 2 : q.zust === kern.ZUST.LAUF || q.zust === kern.ZUST.DA || q.zust === kern.ZUST.QUER ? q.z - 0.006 : q.z, q }); for (const e of GEFALLEN) REIHE.push({ z: e.q.y !== null ? 2 : e.q.z - (e.q.zust >= kern.ZUST.LAUF ? 0.006 : 0), fallen: e }); for (const e of FLUCHT) REIHE.push({ z: e.q.z, flucht: e });
-    REIHE.sort((x, y) => y.z - x.z); let sims = false; const simse = () => { if (sims) return; sims = true; const P = S.W.plaetze[S.platz % S.W.plaetze.length]; for (const h of P.hoch) simsVorn(g, h.x * view.st, h.y); };
-    for (const r of REIHE) { if (r.z < 2) simse(); if (r.e) { g.setTransform(1, 0, 0, 1, view.wx, view.wy); g.drawImage(r.e.c, Math.round(r.e.x), Math.round(r.e.y)); stellen(g, view.wx / a, view.wy / a, 1); } else if (r.q) maleWer(S, r.q, f, zeit); else if (r.fallen) maleGefallen(r.fallen); else maleFlucht(r.flucht); } simse();
+    // Schatten und Pfosten der Deckungen, die gerade kommen oder gehen (die andern stecken im Grund)
+    g.setTransform(1, 0, 0, 1, view.wx, view.wy); for (const e of S.decken) { const neu = e.platz === bild.platz; if (neu ? bild.fest.has(e.d) : !vorbei(S, u, e.d.x * view.st)) continue; const d = deckBild(e.d, e.platz); g.globalAlpha = e.h / K.AUF; g.drawImage(d.h, d.hx, d.hy); } g.globalAlpha = 1; stellen(g, view.wx / a, view.wy / a, 1);
+    for (const e of S.decken) REIHE.push({ z: e.d.z - 0.002, e }); for (const q of S.leute) REIHE.push({ z: q.y !== null ? 2 : q.zust === kern.ZUST.LAUF || q.zust === kern.ZUST.DA || q.zust === kern.ZUST.QUER ? q.z - 0.006 : q.z, q }); for (const e of GEFALLEN) if (e.q.y === null || e.platz === bild.platz || !vorbei(S, u, e.x)) REIHE.push({ z: e.q.y !== null ? 2 : e.q.z - (e.q.zust >= kern.ZUST.LAUF ? 0.006 : 0), fallen: e });
+    REIHE.sort((x, y) => y.z - x.z); let sims = false; const simse = () => { if (sims) return; sims = true; for (const b of [bild, altBild]) if (b) for (const h of S.W.plaetze[b.platz % S.W.plaetze.length].hoch) if (vorbei(S, u, h.x * view.st) === (b === bild)) simsVorn(g, h.x * view.st, h.y); if (altBild) maleBoee(S, u); };
+    for (const r of REIHE) { if (r.z < 2) simse(); if (r.e) maleDeckung(r.e, a); else if (r.q) maleWer(S, r.q, f, zeit); else maleGefallen(r.fallen); } simse();
     for (const h of HUETE) { g.save(); g.translate(h.x, h.y); g.rotate(h.w); g.scale(h.k, h.k); g.globalAlpha = clamp((1.9 - h.t) * 2, 0, 1); g.translate(0, h.r * 0.6); muetzeMalen(g, h.art, h.r, h.f, h.haar); g.restore(); }
     // Was gleich da ist, fliegt vor dem eigenen Kopf, nicht dahinter.
-    const nahe = (b) => b.t / b.T > 0.6 && ich.d < 0.5; for (const b of S.kommt) if (!nahe(b)) maleKommt(b, f, ich.d > 0.5); for (const w of S.wuerfe) maleWurf(S, w, f); maleTeile(); maleFlocken(zeit);
-    maleMauer(S); maleNachschub(); if (E < 0 || S.grund === "seife" || S.grund === "schneemann") maleIch(S, zeit); for (const b of S.kommt) if (E < 0 && nahe(b)) maleKommt(b, f, false); maleHut(S);
-    if (E >= 0) maleSchluss(S, E); maleVorhang(S, f);
+    const nahe = (b) => b.t / b.T > 0.6 && ich.d < 0.5; for (const b of S.kommt) if (!nahe(b)) maleKommt(b, f, ich.d > 0.5); for (const w of S.wuerfe) maleWurf(S, w, f); maleTeile(); maleFlocken(zeit, S, u);
+    maleMauer(S, u); maleNachschub(); if (E < 0 || S.grund === "seife" || S.grund === "schneemann") maleIch(S, zeit); for (const b of S.kommt) if (E < 0 && nahe(b)) maleKommt(b, f, false); maleHut(S);
+    if (E >= 0) maleSchluss(S, E);
   }
-  function maleFlocken(zeit) {
-    const n = Math.min(FLOCKEN.length, bild.F.flocken), { B, T, U } = view; g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); for (let i = 0; i < n; i += 1) { const [a, b, c, d] = FLOCKEN[i], h = T + U, y = ((b * h + zeit * (1.1 + 1.6 * c)) % h) - T, x = (((a * 2 * B + zeit * (n > 50 ? 1.4 : 0.25) * c + Math.sin(zeit * 0.9 + d) * 0.4) % (2 * B)) + 2 * B) % (2 * B) - B, r = 0.03 + 0.055 * c * c; g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill();
+  // Die Deckung wächst aus dem Schnee oder versinkt darin.
+  function maleDeckung(e, a) {
+    const d = deckBild(e.d, e.platz), c = d.v; g.setTransform(1, 0, 0, 1, view.wx, view.wy); if (e.h >= K.AUF) { g.drawImage(c, d.x, d.y); stellen(g, view.wx / a, view.wy / a, 1); return; }
+    const h = Math.round(c.height * weich(e.h / K.AUF)); if (h > 0) g.drawImage(c, 0, 0, c.width, h, d.x, d.y + c.height - h, c.width, h); stellen(g, view.wx / a, view.wy / a, 1);
+    const k = kern.gross(e.d.z), x = e.d.x * view.st, y = kern.fuss(e.d.z) + 0.3 * k; g.fillStyle = licht.wand[1]; scheibe(g, x + 0.05 * k, y + 0.1 * k, e.d.w * 0.64 * k, 0.5 * k); g.fill(); g.fillStyle = licht.wand[0]; scheibe(g, x - 0.05 * k, y, e.d.w * 0.58 * k, 0.4 * k); g.fill();
   }
-  // Sie geben auf: Arme hoch, einer schwenkt das weisse Taschentuch, und weg sind sie.
-  function maleFlucht(e) { const { q, A, t } = e, k = kern.gross(q.z), lauf = t * 3.4 * e.r, P = HALTUNG(), M = MASS[A.m], s = Math.sin(t * 19 + q.nr), deck = q.deck && q.zust < kern.ZUST.LAUF; P.l = [-0.8, M.kopf - 0.6 + 0.12 * s]; P.r = [0.8, M.kopf - 0.6 - 0.12 * s]; P.fl = [-0.3 + 0.3 * s, -Math.max(0, s) * 0.5]; P.fr = [0.3 - 0.3 * s, -Math.max(0, -s) * 0.5]; P.mund = "o"; P.augen = "weit"; P.blick = [e.r, 0]; P.neig = e.r * 0.12; P.wind = -e.r * 1.4; g.save(); const y = kern.fussVon(q); if (q.y !== null) { g.beginPath(); g.rect(e.x - 0.52, y - 2, 1.04, 1.45); g.clip(); } g.translate(e.x + (q.y !== null ? 0 : lauf), y - (deck ? 0 : 0)); g.scale(k, k); if (q.art === kern.ART.SCHNEEMANN) schneemann(g, t * 1.5, true); else if (q.art !== kern.ART.SCHLITTEN && q.art !== kern.ART.SKI) { mensch(g, A, P, q.deine); if (e.fahne) { g.strokeStyle = "#8a5636"; g.lineWidth = 0.1; g.beginPath(); g.moveTo(0.8, M.kopf - 0.3); g.lineTo(1, M.kopf - 2.1); g.stroke(); g.beginPath(); g.moveTo(1, M.kopf - 2.1); g.quadraticCurveTo(1.5, M.kopf - 2.3 - 0.2 * s, 2, M.kopf - 2 + 0.1 * s); g.lineTo(1.9, M.kopf - 1.2 + 0.1 * s); g.quadraticCurveTo(1.4, M.kopf - 1.4 - 0.2 * s, 0.94, M.kopf - 1.3); g.closePath(); voll(g, "#fff", 0.06); } } g.restore(); }
-  // Zwischen zwei Plätzen rutscht eine Dachlawine durchs Bild.
-  function maleVorhang(S, f) {
-    if (S.pause <= 0) return; const t = (K.PAUSE - S.pause + f) / 60, ab = K.WECHSEL / 60, { B, T, U } = view, h = T + U + 3, unten = -T - 1.5 + h * weich((t - ab + 0.34) / 0.3), oben = -T - 1.5 + h * weich((t - ab - 0.05) / 0.4); if (unten <= -T - 1 || oben >= U + 1) return;
-    const rand = (y, v) => { for (let i = 0; i <= 12; i += 1) { const x = (v > 0 ? 1 : -1) * (-B - 1 + i * (2 * B + 2) / 12); g.quadraticCurveTo(x - v * (B + 1) / 12, y + 0.9 + 0.5 * Math.sin(i * 2.3), x, y + 0.35 * Math.sin(i * 1.7)); } }; g.fillStyle = "#eef4fd"; g.beginPath(); g.moveTo(-B - 1, oben); rand(oben - 0.4, 1); g.lineTo(B + 1, unten); rand(unten, -1); g.closePath(); g.fill(); g.fillStyle = "#cfddf2"; for (let i = 0; i < 22; i += 1) { const x = ((i * 7.3) % (2 * B)) - B, y = lerp(oben, unten, ((i * 0.37 + t * 0.4) % 1)); scheibe(g, x, y, 0.4 + (i % 4) * 0.22, 0.24 + (i % 3) * 0.14); g.fill(); }
+  // Der Schleier der Böe und die Flocken, die sie mitreisst. Er liegt hinter den Leuten: Zu sehen ist immer alles, was zählt.
+  function maleBoee(S, u) {
+    const m = view.dpr * view.s, X = boeX(S, u); g.setTransform(1, 0, 0, 1, view.wx, 0); g.drawImage(bild.nebel, Math.round(view.dpr * view.ox + X * m - bild.nebel.width / 2), 0); stellen(g, view.wx / m, view.wy / m, 1);
+    g.fillStyle = "rgba(255,255,255,.9)"; g.beginPath(); for (let i = 0; i < 64; i += 1) { const [b, c, d, e] = FLOCKEN[i], h = view.T + 6.6, x = X + S.boeR * (((b * 9 + state.zeit * (3 + 5 * d)) % 9) - 5), y = ((c * h + state.zeit * (1 + d)) % h) - view.T + 0.3 * Math.sin(state.zeit * 3 + e), r = 0.03 + 0.07 * d * d; g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill();
+  }
+  function maleFlocken(zeit, S, u) {
+    const n = Math.min(FLOCKEN.length, Math.round(altBild ? lerp(altBild.F.flocken, bild.F.flocken, u) + 130 * u * (1 - u) : bild.F.flocken)), { B, T, U } = view; g.fillStyle = "rgba(255,255,255,.85)"; g.beginPath(); for (let i = 0; i < n; i += 1) { const [a, b, c, d] = FLOCKEN[i], h = T + U, y = ((b * h + zeit * (1.1 + 1.6 * c)) % h) - T, x = (((a * 2 * B + ich.weht * c + Math.sin(zeit * 0.9 + d) * 0.4) % (2 * B)) + 2 * B) % (2 * B) - B, r = 0.03 + 0.055 * c * c; g.moveTo(x + r, y); g.arc(x, y, r, 0, TAU); } g.fill();
   }
   // Was vom Schlitten auf die eigene Mauer fliegt
   function maleNachschub() { for (const e of NACHSCHUB) { const u = clamp(e.t / 0.42 - e.i * 0.06, 0, 1); if (u <= 0 || u >= 1) continue; ball(g, lerp(e.x, LIEGT[e.i] * Math.min(view.st, 1.25), u), lerp(e.y, K.KAMM - 0.3, u) - Math.sin(u * Math.PI) * 2, lerp(0.18, 0.35, u)); } }
@@ -951,14 +1034,12 @@
     for (const e of S.ereignis) {
       if (e.art === "ende") { schluss(S, e); continue; } if (e.art === "runter") ich.geduckt = true; if (leise) continue; const x = (e.x || 0) * st, k = kern.gross(e.z || 0);
       if (e.art === "wurf") { ich.wurf = 0; ich.wx = e.x; T("schneeballschlacht.wurf", { hoehe: 1.1 - 0.25 * (e.z || 0) }, 30); } else if (e.art === "leer") { ich.leer = 0; T("schneeballschlacht.leer", {}, 200); } else if (e.art === "runter") { ich.wisch = 0; ich.schrieb = e.serie; T("schneeballschlacht.ducken", {}, 120); } else if (e.art === "form") { ich.klopf[e.n - 1] = 1; T("schneeballschlacht.form", { hoehe: 0.86 + 0.05 * e.n }); } else if (e.art === "treffer") {
-        const q = e.wer, A = aussehen(q), kk = kern.gross(q.z), M = MASS[A.m], r = x < 0 ? -1 : 1; GEFALLEN.push({ q, A, x, t: 0, r }); zerstieben(x, e.y, kk * 1.25, q.art === kern.ART.GROSSER ? 26 : 18);
+        const q = e.wer, A = aussehen(q), kk = kern.gross(q.z), M = MASS[A.m], r = x < 0 ? -1 : 1; GEFALLEN.push({ q, A, x, t: 0, r, platz: S.W.plaetze[S.platz % S.W.plaetze.length].hoch.includes(q.deck) ? S.platz : -1 }); zerstieben(x, e.y, kk * 1.25, q.art === kern.ART.GROSSER ? 26 : 18);
         HUETE.push({ art: q.art === kern.ART.SCHNEEMANN ? "pfanne" : q.deine ? "ohren" : A.muetze === "dutt" || A.muetze === "band" ? "nurband" : A.muetze, r: M.r, f: q.art === kern.ART.SCHNEEMANN ? ["#3a3750", "#3a3750"] : A.mfarbe, haar: A.haar, x, y: e.y - 0.5 * kk, vx: r * zufallig(0.6, 2.6) * kk, vy: -zufallig(6, 9) * kk, w: 0, vw: r * zufallig(5, 11), k: kk, boden: q.y !== null ? 0.3 : kern.fuss(q.z) + 0.1, t: 0 }); if (q.deine || q.art === kern.ART.SCHLITTEN) HUETE.pop();
         if (q.art === kern.ART.SCHNEEMANN) zerstieben(x, e.y + 0.6 * kk, kk * 1.8, 20); ich.serieT = 0; ich.schrieb = e.mal; zahl(`+${e.punkte}`, x, e.y - 1.1 * kk, e.mal >= 4 ? "#ffd659" : "#ffffff", 0.6 + Math.min(0.5, e.punkte * 0.018)); T("schneeballschlacht.treffer", { hoehe: (q.art === kern.ART.GROSSER ? 0.72 : 1) * (0.92 + 0.045 * Math.min(10, e.mal)) }, 30); if (e.mal > 1) T("schneeballschlacht.serie", { hoehe: Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17][Math.min(10, e.mal - 2)] / 12) }, 30); ruck(0.22);
       } else if (e.art === "luft") { zerstieben(x, e.y, e.g * (e.riesig ? 2.6 : 1.3), e.riesig ? 30 : 16); ich.serieT = 0; ich.schrieb = e.mal; zahl(`+${e.punkte}`, x, e.y - 0.5, e.mal >= 4 ? "#ffd659" : "#ffffff", 0.58 + Math.min(0.5, e.punkte * 0.018)); T("schneeballschlacht.luft", { hoehe: e.riesig ? 0.7 : 1 }, 30); } else if (e.art === "angeknackt") { zerstieben(x, e.y, e.g * 1.2, 10); T("schneeballschlacht.luft", { hoehe: 0.6, laut: 0.8 }, 30); } else if (e.art === "wankt") { zerstieben(x, e.y, k * 1.2, 14); T("schneeballschlacht.treffer", { hoehe: 0.6, laut: 0.8 }, 30); } else if (e.art === "deckel") { zerstieben(x, e.y, k * 0.8, 10); T("schneeballschlacht.deckel", {}, 40); } else if (e.art === "daneben") { zerstieben(x, e.y, k * 0.75, 7); T("schneeballschlacht.daneben", { laut: 0.5 + 0.5 * k }, 40); } else if (e.art === "kommt") { if (e.wer === kern.ART.GROSSER) T("schneeballschlacht.riese", { laut: 0.7 }); else T("schneeballschlacht.kommt", { hoehe: e.wer === kern.ART.WERFERIN ? 1.25 : 1 }, 60); } else if (e.art === "holt" && e.wer === kern.ART.GROSSER) T("schneeballschlacht.stemmt");
       else if (e.art === "mauer") { ich.knall = 0; const X = zufallig(-1, 1); ich.delle.push({ x: X, r: e.riesig ? 1.2 : zufallig(0.25, 0.5), t: 0 }); zerstieben(X, K.KAMM - 0.3, e.riesig ? 2.2 : 1.1, e.riesig ? 40 : 16); ruck(e.riesig ? 1 : 0.42); T(e.riesig ? "schneeballschlacht.krach" : "schneeballschlacht.wand", {}, 40); zittern(e.riesig ? 40 : 12); } else if (e.art === "weggefegt") for (let i = 0; i < e.n; i += 1) { for (let j = 0; j < 5; j += 1) teil(LIEGT[i], K.KAMM - 0.3, zufallig(-3, 3), zufallig(-8, -2), 0.7, zufallig(0.1, 0.22), "#fff", 16); }
-      else if (e.art === "vorbei") T("schneeballschlacht.kommt", { hoehe: 1.5, laut: 0.7 }, 60); else if (e.art === "muetze") { ich.getroffen = 0; ich.ab = { t: 0, x: zufallig(-2.5, 2.5) * st, y: 2 }; ich.wisch = 0; ich.schrieb = 0; zerstieben(0, 4.9, 1.7, 30); ruck(0.95); T("schneeballschlacht.muetze"); zittern([20, 30, 40]); } else if (e.art === "zurueck") { ich.hut = 0.5; ich.hx = x; ich.hy = e.y; T("schneeballschlacht.zurueck"); } else if (e.art === "nachschub") { for (let i = 0; i < 6; i += 1) NACHSCHUB.push({ i, x, y: e.y, t: 0 }); T("schneeballschlacht.nachschub"); } else if (e.art === "da") T("schneeballschlacht.schaben", {}, 200); else if (e.art === "schlitten") T("schneeballschlacht.schlitten"); else if (e.art === "ski") T("schneeballschlacht.ski"); else if (e.art === "platz") { for (const l of [GEFALLEN, HUETE, FLUCHT]) l.length = 0; for (const p of TEILE) p.leben = 0; ich.delle.length = 0; } else if (e.art === "geraeumt") {
-        let fahne = true; for (const q of e.leute) if (q.hoch > 0.3) { FLUCHT.push({ q, A: aussehen(q), x: q.x * st, t: 0, r: q.x < 0 ? -1 : 1, fahne }); fahne = false; } zahl(`+${e.punkte}`, 0, 2.6, "#ffd659", 1.5); ich.freude = 0; T("schneeballschlacht.geraeumt"); T("schneeballschlacht.lawine");
-      }
+      else if (e.art === "vorbei") T("schneeballschlacht.kommt", { hoehe: 1.5, laut: 0.7 }, 60); else if (e.art === "muetze") { ich.getroffen = 0; ich.ab = { t: 0, x: zufallig(-2.5, 2.5) * st, y: 2 }; ich.wisch = 0; ich.schrieb = 0; zerstieben(0, 4.9, 1.7, 30); ruck(0.95); T("schneeballschlacht.muetze"); zittern([20, 30, 40]); } else if (e.art === "zurueck") { ich.hut = 0.5; ich.hx = x; ich.hy = e.y; T("schneeballschlacht.zurueck"); } else if (e.art === "nachschub") { for (let i = 0; i < 6; i += 1) NACHSCHUB.push({ i, x, y: e.y, t: 0 }); T("schneeballschlacht.nachschub"); } else if (e.art === "da") T("schneeballschlacht.schaben", {}, 200); else if (e.art === "schlitten") T("schneeballschlacht.schlitten"); else if (e.art === "ski") T("schneeballschlacht.ski"); else if (e.art === "deckAb" || e.art === "deckAuf") zerstieben(x, kern.fuss(e.z) + 0.2 * k, k * 0.9, 12, 0.7); else if (e.art === "platz") { zahl(`+${e.punkte}`, 0, 3.5, "#ffd659", 0.9); for (let i = e.hatte; i < K.BAELLE; i += 1) ich.klopf[i] = 1; T("schneeballschlacht.geraeumt", { laut: 0.8 }); }
     }
     S.ereignis.length = 0;
   }
@@ -1059,7 +1140,7 @@
   // Vor dem Start führt sich das Spiel selbst vor – nie vom Anfang an, sonst meint man, die eigene Runde
   // laufe schon. Drei geprüfte Läufe, still vorgespult: Zu sehen ist er erst, wenn demoDa zutrifft.
   // (jede an einem andern Platz: Dorfplatz, Waldrand, Gasse)
-  const DEMO_SAATEN = [4, 84, 28], DEMO_S = 24, demoDa = (S) => S.platz >= demoNr + 1 && S.pause === 0 && S.tick > S.platzAb + 200 && S.serie >= 2 && S.muetze;
+  const DEMO_SAATEN = [9, 90, 150], DEMO_S = 24, demoDa = (S) => S.platz >= demoNr + 1 && S.tick > S.platzAb + 320 && S.serie >= 2 && S.muetze;
   let demoNr = Math.floor(Math.random() * DEMO_SAATEN.length);
   function demoSchritt(D) { for (const e of kern.pilot(D.S, D.P)) kern.tu(D.S, e.art, e.p); kern.schritt(D.S); }
   function demoNeu() {
@@ -1072,7 +1153,7 @@
     while (D.rest >= 1 && state.demo === D) { D.rest -= 1; demoSchritt(D); ereignisse(D.S); }
   }
   // Bild und Kamera auf einen Lauf einstellen, ohne Übergang
-  function anfang(S) { for (const p of TEILE) p.leben = 0; for (const l of [ZAHLEN, GEFALLEN, HUETE, FLUCHT, NACHSCHUB]) l.length = 0; Object.assign(ich, { d: S?.unten ? 1 : 0, wurf: 9, wx: 0, hut: 0, getroffen: 9, ab: null, serieT: 9, wisch: 9, schrieb: 0, knall: 9, delle: [], geduckt: (S?.stand || 1) > 1, leer: 9, freude: 9 }); ich.klopf.fill(0); }
+  function anfang(S) { for (const p of TEILE) p.leben = 0; for (const l of [ZAHLEN, GEFALLEN, HUETE, NACHSCHUB]) l.length = 0; Object.assign(ich, { d: S?.unten ? 1 : 0, wurf: 9, wx: 0, hut: 0, getroffen: 9, ab: null, serieT: 9, wisch: 9, schrieb: 0, knall: 9, delle: [], geduckt: (S?.stand || 1) > 1, leer: 9 }); ich.klopf.fill(0); }
   function takt(dt) {
     state.zeit += dt;
     if (state.phase === "zuschauen") zuschauenTakt(); else if (state.phase === "bereit") demoTakt(dt);
@@ -1085,7 +1166,7 @@
   // Zuschauen
   // ---------------------------------------------------------------------------
   // Lautlos und ohne Bild nachrechnen (Spulen, verspätete Züge)
-  function stummBis(f) { state.stumm = true; f(); state.stumm = false; anfang(state.S); state.punkte = state.S.punkte; shell.setCount(state.punkte); }
+  function stummBis(f) { state.stumm = true; f(); state.stumm = false; if (kern.imUmzug(state.S)) bild.W = null; anfang(state.S); state.punkte = state.S.punkte; shell.setCount(state.punkte); }
   // Aus derselben Saat und denselben Handlungen entsteht Schritt für Schritt derselbe Lauf.
   let zugListe = [], zugNaechster = 0, zugAnker = -1, zugErwartet = 0, gesehenBis = -Infinity;
   function zugAuspacken(z) {
@@ -1150,7 +1231,7 @@
     shell.showResult({
       label: "Punkte", points: punkte,
       // Wie die Zahl zustande kam: [{ was, mal, punkte }], zusammen genau die Punkte – oder null
-      rechnung: [["treffer", "Treffer"], ["luft", "Bälle abgeschossen"], ["platz", "Plätze geräumt"]].filter(([k]) => S.zahl[k]).map(([k, was]) => ({ was, mal: S.zahl[k], punkte: S.teile[k] })),
+      rechnung: [["treffer", "Treffer"], ["luft", "Bälle abgeschossen"], ["platz", "Plätze geschafft"]].filter(([k]) => S.zahl[k]).map(([k, was]) => ({ was, mal: S.zahl[k], punkte: S.teile[k] })),
       detail: [GRUND[state.grund], `${Math.round(state.dauer)} s`].filter(Boolean).join(" · "),
       geist,
     });
@@ -1165,8 +1246,8 @@
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "snowFight", fassung: "z1", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "snowFight", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z1", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "snowFight", fassung: "z2", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "snowFight", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z2", zufall }) || null; }
   startRun(); zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
   window.addEventListener("resize", messen); window.addEventListener("orientationchange", messen); window.addEventListener("pagehide", () => { clearStep(); stopLoop(); kulissenAus(); });
   window.addEventListener("pageshow", (event) => { if (event.persisted && !frame && state.phase !== "ende") { last = performance.now(); frame = window.requestAnimationFrame(loop); } });
@@ -1176,8 +1257,10 @@
 
   // Für die Prüfskripte und die Vorführung.
   window.LernappSchneeballschlacht = {
-    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, mauerHaelt, zuBild, zuWelt, anfang, schluss, bild, ich, vormalen,
+    K, kern, state, view, takt, zeichnen, messen, losGehts, finish, stopLoop, kursText, fingerAn, fingerZug, fingerAus, mauerHaelt, zuBild, zuWelt, anfang, schluss, ich, vormalen,
     bereit: () => Boolean(g && view.cssW > 0),
+    // Zieht gerade eine Böe durch, und ist der nächste Platz schon gemalt?
+    uebergang: () => ({ wischt: Boolean(altBild), bereit: Boolean(naechstes?.fertig) }),
     // Der eingebaute Pilot spielt ({ guete, saat }) oder die Hände (false).
     autopilot(an) { state.autopilotArt = typeof an === "string" ? { guete: an } : an && typeof an === "object" ? an : {}; state.autopilot = an ? kern.pilotNeu(state.autopilotArt) : null; },
     halte: (saat) => zufall.halte?.(saat),
