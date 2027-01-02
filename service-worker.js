@@ -189,7 +189,7 @@ const CORE_ASSETS = [
   "./highscore.js?v=66531cc083",
   "./cloud.js?v=603357af1d",
   "./klang.js?v=c2b62362c7",
-  "./mini-games.js?v=dadd5f8b8c",
+  "./mini-games.js?v=c44d5bcb8c",
   "./turnier.js?v=a0135ca396",
   "./pwa.js?v=3c81c9e45f",
   "./live.js?v=77161cd17e",
@@ -380,7 +380,7 @@ const CORE_ASSETS = [
   "./ohne-bremsen.js?v=3bbf2d8837",
   "./doener.js?v=6a9fd6f082",
   "./goliath.js?v=5d70ac54ea",
-  "./riss.js?v=7caf8910ab",
+  "./riss.js?v=f521bb3b77",
   "./schwarzes-loch.js?v=838480d4a9",
   "./drehtuer.js?v=68644a8cca",
   "./schlafwandler.js?v=0c1e5690a0",
@@ -823,7 +823,7 @@ const SPIEL_DATEIEN = {
   ],
   "riss": [
     "./riss.html",
-    "./riss.js?v=7caf8910ab"
+    "./riss.js?v=f521bb3b77"
   ],
   "schwarzes-loch": [
     "./schwarzes-loch.html",

@@ -9246,6 +9246,11 @@ den Augenblick an. Punkte von früher sind nicht vergleichbar (Strecke statt
 Hindernisse); der Admin leert die Liste beim Veröffentlichen («Bestenliste
 leeren»), Läufe der Fassung `z2` werden nicht mehr abgespielt.
 
+Seit dem 2. Januar 2027 ist es schwerer (Fassung `z4`): Ketten dicht
+hintereinander, mehr Bewegtes, mehr Tempo, kürzere Pausen. Gewählt hat der
+Auftraggeber die Mischung auf einer Probeseite mit Reglern. Wie der Riss wächst
+und zugeht, blieb dabei genau gleich. Auch hier gilt: Liste leeren.
+
 **Ein Knopf, zwei Fragen: wann und wie lange.** Gedrückt wird irgendwo im Bild,
 mit Finger, Maus oder Leertaste.
 
@@ -9278,36 +9283,44 @@ ihrer Aufgabe (`REIHE`), beim ersten Mal für sich und mit mehr Abstand.
 
 | Aufgabe | neu |
 | --- | --- |
-| 10–16 | Hängendes, langes Loch, breit dann kurz und umgekehrt, drei Wände |
-| 18–25 | Pendelndes, Entgegenkommendes, Loch dann Wand, Haufen dann Wand |
-| 28–41 | eng und dann gleich noch eine Wand, Wand dann Haufen, kurz–lang–kurz, vier Wände |
+| 10–16 | Hängendes, Pendelndes, **zwei und drei Ketten**, Entgegenkommendes, langes Loch, zwei Wände, die zusammenrücken (`zange`), breit dann kurz und umgekehrt, drei Wände |
+| 18–25 | Pendel dann Wand, Ketten dann Breites, eine Wand, die zurückweicht (`schere`), **vier Ketten**, Loch dann Wand, zwei Entgegenkommende, Haufen dann Wand |
+| 28–45 | Breites dann Ketten, eng und dann gleich noch eine Wand, zwei Pendel, Wand dann Haufen, Kette–Wand–Kette, kurz–lang–kurz, vier Wände |
+
+**Ketten** (je Welt Kette, Liane, Tau, Kabel, Efeu) sind ganz schmal und stehen
+Schlag auf Schlag. Der Abstand (`freiKette`) ist so gross, dass ein Antippen von
+0,13 s (`TIPP`) noch dazwischenpasst. Man darf auch lange halten und mehrere auf
+einmal überbrücken, das zählt aber nur je einen Punkt.
 
 Wie weit Dichtes auseinandersteht, rechnet die Strecke aus (`dicht`): so weit,
 wie der Riss mindestens reicht, so lange er zuwächst, und dazu eine Frist für die
-Hand. Es ist also immer zu schaffen, auch wenn sie später schneller fährt. Diese
-Frist (`FREI_KURZ`, `FREI_LANG`), die Pausen (`PAUSE`) und das Tempo (`TEMPO`,
-3,9 bis 8,2 Einheiten je Sekunde) sind die Schwierigkeit; wie schnell sie
-anzieht, steht in `STUFE`: neun Aufgaben lang gar nicht, dann stetig.
+Hand. Auch die Pause nach einer Aufgabe ist nie kürzer als das, was der letzte
+Riss zum Zuwachsen braucht. Es ist also zu schaffen, auch wenn sie später
+schneller fährt. Diese Frist (`FREI_KURZ`, `FREI_LANG`, `FREI_KETTE`), die Pausen
+(`PAUSE`) und das Tempo (`TEMPO`, 3,9 bis 9,8 Einheiten je Sekunde) sind die
+Schwierigkeit; wie schnell sie anzieht, steht in `STUFE`: acht Aufgaben lang gar
+nicht, dann stetig.
 
 **Punkte:** eins für jedes Hindernis, dazu eins oder zwei, wenn der Riss knapp
 sitzt (`KNAPP`: vor und hinter dem Hindernis zusammen höchstens 0,6 oder 0,27 s
-zu weit).
+zu weit). Eine Kette mit eigenem Riss zählt drei. Die Tafel nennt beide Zuschläge
+getrennt.
 
 Simuliert mit je 200 Läufen und Händen, die Zeit zum Lesen brauchen und
 danebentreffen (`kern.pilot`, jeweils die Mitte):
 
 | Hand | Sekunden | Punkte | Welten |
 | --- | --- | --- | --- |
-| zum ersten Mal | 20 | 13 | 1 |
-| Neuling | 48 | 46 | 2 |
-| geübt | 104 | 150 | 6 |
-| Könner | 150 | 286 | 9 |
-| fast fehlerlos | 232 | 626 | 17 |
+| zum ersten Mal | 25 | 18 | 1 |
+| Neuling | 42 | 43 | 2 |
+| geübt | 88 | 147 | 4 |
+| Könner | 123 | 279 | 7 |
+| fast fehlerlos | 159 | 463 | 10 |
 
-Auch eine Hand, die immer trifft, ist nach fünfeinhalb Minuten am Ende. Nichts
-tun oder in festem Takt drücken endet nach 2 bis 8 s mit höchstens 4 Punkten,
-immer gleich lang halten nach höchstens 14 s mit 10. Möglichst lang zu halten
-bringt keinen Vorteil.
+Auch eine Hand, die immer trifft, ist nach gut dreieinhalb Minuten am Ende.
+Nichts tun oder in festem Takt drücken endet nach 2 bis 8 s mit höchstens 6
+Punkten, immer gleich lang halten nach höchstens 14 s mit 10. Möglichst lang zu
+halten bringt keinen Vorteil.
 
 **Das Bild** (`bilder/riss/`, WebP, `STAND` im Skript erhöhen, wenn eine Datei
 unter gleichem Namen neu ist). Je Welt fünf Dateien: `-hinten`
@@ -9349,7 +9362,7 @@ es hörbar:** ein Rauschen, das immer höher wird (`riss.reisst`). Am Schluss sa
 die Tafel, woran es lag: zu spät gedrückt, zu kurz, der letzte war noch nicht zu,
 oder er reichte bis ins nächste Hindernis (`warum`).
 
-**Aufzeichnung** (Fassung `z3`): Drücken und Loslassen als Züge, a der Schritt
+**Aufzeichnung** (Fassung `z4`): Drücken und Loslassen als Züge, a der Schritt
 (120 je Sekunde), b was, c die Nummer. Im Multiplayer trägt jeder Zug die zwei
 vorigen mit, denn Drücken und Loslassen liegen oft keine Zehntelsekunde
 auseinander; kommt einer zu spät, wird von vorn gerechnet. Bei weniger Bewegung

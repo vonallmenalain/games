@@ -31492,9 +31492,9 @@ try {
       for (const t of [0.05, 0.2, 0.35, 0.6, 1]) blind[`immer ${t}`] = () => { let ab = -1; return (S) => { const R = kern.rat(S); if (ab < 0 && R && !S.riss && !S.wechsel && R.a - S.x < 0.6) ab = S.tick; if (ab >= 0 && S.tick - ab >= t * HZ) { ab = -1; return false; } return ab >= 0; }; };
       const ohne = Object.entries(blind).map(([n, f]) => [n, Math.max(...saaten.slice(0, 12).map((s) => muster(s, /^immer/.test(n) ? f() : f)))]);
 
-      // Jede Figur für sich, früh und ganz spät: Wer trifft, kommt durch.
-      const schwer = [], laeufe = saaten.slice(0, 16).map((s) => { const S = kern.neuerLauf(welt(s)), l = []; while (S.x < 2600) { l.push(...S.dinge); S.dinge = []; S.x = S.bis; kern.nachlegen(S); } return l; }), figuren = new Set();
-      for (const f of Object.keys(kern.FIGUREN)) for (const [von, bis] of [[0, 400], [900, 2600]]) {
+      // Jede Figur für sich, früh und so spät, wie jemand kommt: Wer trifft, kommt durch.
+      const schwer = [], laeufe = saaten.slice(0, 16).map((s) => { const S = kern.neuerLauf(welt(s)), l = []; while (S.x < 1600) { l.push(...S.dinge); S.dinge = []; S.x = S.bis; kern.nachlegen(S); } return l; }), figuren = new Set();
+      for (const f of Object.keys(kern.FIGUREN)) for (const [von, bis] of [[0, 400], [800, 1200]]) {
         let da = 0, n = 0; for (const l of laeufe) for (const nr of new Set(l.filter((h) => h.figur === f && h.x > von && h.x < bis).map((h) => h.nr))) { if (n >= 24) break; const g = l.filter((h) => h.nr === nr); figuren.add(f); n += 1;
           const S = kern.neuerLauf(welt(1)), P = kern.pilotNeu({ guete: "perfekt", hand: 0.012, irrt: 0, saat: n }); S.x = g[0].x - 7; S.v = kern.tempo(S.x); S.bis = 1e9; S.welt = g[0].welt; S.dinge = g.map((h) => ({ ...h, tor: false, durch: false })); const ziel = g[g.length - 1].x + g[g.length - 1].w + 2; while (!S.aus && S.x < ziel) { for (const e of kern.pilot(S, P)) kern.tu(S, e.art); kern.schritt(S); } da += S.aus ? 0 : 1; }
         if (n && da < n * (von ? 0.8 : 0.9)) schwer.push([f, von, da, n]);
@@ -31504,19 +31504,22 @@ try {
 
       // Die Regeln einzeln, ein Hindernis bei 6: Drücken bei x (vom Start an), so lange
       const D = (art, x, w, m = {}) => ({ art, x, w, welt: 0, gr: Math.round(x), nr: 0, id: Math.round(x * 10), ...m });
-      const probe = (dinge, taten, bis = 14) => { const S = kern.neuerLauf(welt(1)), art = []; S.bis = 1e9; S.dinge = dinge.map((h) => ({ ...h })); const l = taten.map((q) => [...q]); let los = -1; while (!S.aus && S.x < bis) { if (l.length && S.x >= l[0][0]) { los = S.tick + Math.round(l.shift()[1] * HZ); kern.tu(S, TU.AUS); kern.tu(S, TU.AN); } if (los >= 0 && S.tick >= los) { kern.tu(S, TU.AUS); los = -1; } kern.schritt(S); for (const e of S.ereignis) art.push(e.art); S.ereignis.length = 0; } return { da: !S.aus, grund: S.grund, warum: S.warum, punkte: S.punkte, durch: S.durch, knapp: S.knapp, welt: S.welt, risse: S.nrRiss, art: art.join(" ") }; };
+      const probe = (dinge, taten, bis = 14) => { const S = kern.neuerLauf(welt(1)), art = []; S.bis = 1e9; S.dinge = dinge.map((h) => ({ ...h })); const l = taten.map((q) => [...q]); let los = -1; while (!S.aus && S.x < bis) { if (l.length && S.x >= l[0][0]) { los = S.tick + Math.round(l.shift()[1] * HZ); kern.tu(S, TU.AUS); kern.tu(S, TU.AN); } if (los >= 0 && S.tick >= los) { kern.tu(S, TU.AUS); los = -1; } kern.schritt(S); for (const e of S.ereignis) art.push(e.art); S.ereignis.length = 0; } return { da: !S.aus, grund: S.grund, warum: S.warum, punkte: S.punkte, durch: S.durch, knapp: S.knapp, einzeln: S.einzeln, welt: S.welt, risse: S.nrRiss, art: art.join(" ") }; };
       const wand = D("wand", 6, 1.2), breit = D("breit", 6, 3), regel = {
         ohne: probe([wand], []), kurz: probe([wand], [[5.5, 0.05]]), frueh: probe([wand], [[4.2, 0.05]]), spaet: probe([wand], [[6.1, 0.05]]), breitkurz: probe([breit], [[5.5, 0.05]]), breitlang: probe([breit], [[5.5, 0.3]]), weit: probe([wand, D("wand", 9.5, 1.2)], [[5.5, 0.32]]),
         zwei: probe([wand, D("wand", 9.8, 1.2)], [[5.5, 0.05], [9.3, 0.05]]), zulang: probe([wand, D("wand", 9.8, 1.2)], [[5.5, 0.24], [9.3, 0.05]]), merkt: probe([wand, D("wand", 8.9, 1.2)], [[5.5, 0.05], [8.0, 0.05]]), loch: probe([D("loch", 6, 2)], []), lochkurz: probe([D("loch", 6, 2)], [[5.6, 0.08]]),
+        ketten: probe([D("kette", 6, 0.42), D("kette", 10.6, 0.42)], [[5.5, 0.08], [10.1, 0.08]]), kettenlang: probe([D("kette", 6, 0.42), D("kette", 10.6, 0.42)], [[5.5, 0.5]]),
         tor: probe([{ ...wand, tor: true }, D("wand", 8, 1.2)], [[5.5, 0.05]], 12), ewig: probe([D("wand", 40, 1.2)], [[3, 9]], 30),
       };
       return { lauf, nochmal, tabelle, ohneFehl, ohne, schwer, figuren: figuren.size, soll: Object.keys(kern.FIGUREN).length, anfang, tore, regel, welten: G.welten() };
     });
     pruefe(JSON.stringify(befund.lauf) === JSON.stringify(befund.nochmal) && befund.lauf.punkte >= 25 && befund.lauf.punkte === befund.lauf.summe, `Riss: Dieselbe Saat und dasselbe Drücken geben andere Punkte, oder Hindernisse und Zuschläge ergeben sie nicht: ${JSON.stringify([befund.lauf, befund.nochmal])}`);
     // Schwieriger werden soll es, aber nicht zu früh: Wer zum ersten Mal spielt,
-    // hat Zeit, es zu begreifen; wer sicher ist, steht nicht minutenlang da.
+    // hat Zeit, es zu begreifen; wer sicher ist, steht nicht minutenlang da. Wer
+    // nie danebentrifft, kommt deutlich weiter: Sonst stünde da eine Stelle, die
+    // nicht zu schaffen ist (so war es nach Ketten mit zu kurzer Pause).
     const [erstmals, neu, geuebt, koenner, perfekt] = befund.tabelle;
-    pruefe(erstmals.mitte >= 13 && erstmals.mitte <= 32 && neu.mitte >= 35 && neu.mitte <= 65 && neu.frueh >= 12 && geuebt.mitte >= 80 && geuebt.mitte <= 130 && koenner.mitte >= 120 && koenner.mitte <= 185 && perfekt.max <= 330 && Math.max(...befund.ohneFehl) <= 380 && erstmals.punkte < neu.punkte && neu.punkte < geuebt.punkte && geuebt.punkte < koenner.punkte && koenner.punkte < perfekt.punkte && geuebt.welt >= 3,
+    pruefe(erstmals.mitte >= 13 && erstmals.mitte <= 32 && neu.mitte >= 35 && neu.mitte <= 65 && neu.frueh >= 12 && geuebt.mitte >= 70 && geuebt.mitte <= 104 && koenner.mitte >= 106 && koenner.mitte <= 145 && perfekt.mitte >= 145 && perfekt.max <= 240 && Math.min(...befund.ohneFehl) >= 170 && Math.max(...befund.ohneFehl) <= 280 && erstmals.punkte < neu.punkte && neu.punkte < geuebt.punkte && geuebt.punkte < koenner.punkte && koenner.punkte < perfekt.punkte && geuebt.welt >= 3,
       `Riss: Die Läufe dauern nicht so lange wie gedacht (Sekunden: zehnt, Mitte, längster; Punkte; Welten): ${JSON.stringify(befund.tabelle)}, fehlerlos ${befund.ohneFehl}`);
     pruefe(befund.ohne.every(([, p]) => p < neu.punkte / 2) && befund.ohne.slice(0, 2).every(([, p]) => p <= 2), `Riss: Nichts tun, blind drücken oder immer gleich lang halten kommt zu weit (Muster, beste Punkte): ${JSON.stringify(befund.ohne)}, Neuling ${neu.punkte}`);
     pruefe(befund.schwer.length === 0 && befund.figuren === befund.soll, `Riss: Eine Figur ist auch mit sicherer Hand kaum zu schaffen oder kommt nie (Figur, ab, geschafft, von): ${JSON.stringify([befund.schwer, befund.figuren, befund.soll])}`);
@@ -31526,6 +31529,7 @@ try {
     pruefe(!r.breitkurz.da && r.breitkurz.warum === "kurz" && r.breitlang.da, `Riss: Durch das Breite führt ein kurzer Riss, oder ein gehaltener nicht: ${JSON.stringify([r.breitkurz, r.breitlang])}`);
     pruefe(!r.weit.da && r.weit.warum === "weit" && r.zwei.da && r.zwei.risse === 2 && !r.zulang.da && r.zulang.warum === "zu" && r.merkt.risse === 2, `Riss: Wer vor dicht Stehendem zu lange hält, kommt trotzdem durch, oder zweimal kurz reicht nicht: ${JSON.stringify([r.weit, r.zwei, r.zulang, r.merkt])}`);
     pruefe(!r.loch.da && r.loch.grund === "loch" && r.lochkurz.da, `Riss: Das Loch verschlingt nicht oder lässt sich nicht überbrücken: ${JSON.stringify([r.loch, r.lochkurz])}`);
+    pruefe(r.ketten.da && r.ketten.durch === 2 && r.ketten.punkte === 6 && r.ketten.einzeln === 4 && r.ketten.knapp === 0 && r.kettenlang.da && r.kettenlang.durch === 2 && r.kettenlang.punkte === 2 && r.kettenlang.risse === 1, `Riss: Zwei Ketten lassen sich nicht einzeln antippen (je drei Punkte) oder mit einem langen Riss überbrücken (je einer): ${JSON.stringify([r.ketten, r.kettenlang])}`);
     pruefe(r.tor.da && r.tor.welt === 1 && /durch kipp/.test(r.tor.art) && r.ewig.risse === 1 && r.ewig.art === "riss fest zu heil", `Riss: Das letzte Hindernis einer Welt führt nicht in die nächste, oder wer ewig hält, reisst mehrmals: ${JSON.stringify([r.tor, r.ewig])}`);
 
     // Mit dem Finger, auf fünf Bildschirmen: gleich weit voraus, und überall
@@ -31619,10 +31623,10 @@ try {
     await seite.waitForSelector(".cm-result-score", { timeout: 9000 }).catch(() => {});
     await seite.waitForFunction(() => [...(window.__miniGeister?.keys?.() || [])].some((x) => x.startsWith("worldRift_")), null, { timeout: 4000 }).catch(() => {});
     const gespielt = await seite.evaluate(() => { const st = window.LernappRiss.state, kennung = localStorage.getItem("mini.id"), geist = window.__miniGeister?.get(`worldRift_${kennung}`) || null, z = window.LernappGeist.entpackeZuege(geist?.bahn); return { kennung, saat: z?.s ?? null, level: geist?.level || "", zuege: z?.proben.length || 0, ticks: z?.proben.map((q) => q.a) || [], punkte: st.punkte, tick: st.S.tick, grund: st.S.grund, welt: st.S.welt, kurs: window.LernappRiss.kursText(30) }; });
-    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z3" && gespielt.zuege > 40 && gespielt.punkte >= 40 && gespielt.welt >= 1, `Riss: Der Lauf wird nicht mit Saat, Drücken und Loslassen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, ticks: undefined })}`);
+    pruefe(gespielt.kennung && Number.isInteger(gespielt.saat) && gespielt.level === "z4" && gespielt.zuege > 40 && gespielt.punkte >= 40 && gespielt.welt >= 1, `Riss: Der Lauf wird nicht mit Saat, Drücken und Loslassen hinterlegt: ${JSON.stringify({ ...gespielt, kurs: undefined, ticks: undefined })}`);
     // Auch ein sehr langer Lauf passt in die Datenbank, ohne Verlust.
     const lang = await seite.evaluate(() => {
-      const G = window.LernappGeist, k = window.LernappRiss.kern, a = G.zuege({ fassung: "z3", zufall: { saat: () => 7 } }), z = k.wuerfel(9); window.__uhr = 1000; a.los(); const l = [];
+      const G = window.LernappGeist, k = window.LernappRiss.kern, a = G.zuege({ fassung: "z4", zufall: { saat: () => 7 } }), z = k.wuerfel(9); window.__uhr = 1000; a.los(); const l = [];
       for (let i = 0; i < 1400; i += 1) { window.__uhr += i % 2 ? 60 + z() * 300 : 200 + z() * 500; const p = { a: Math.round(window.__uhr * 0.12), b: 1 + i % 2, c: i }; l.push(p); a.zug(i * 7, p); }
       const g = a.ende(null), bahn = String(g?.bahn || ""), q = G.entpackeZuege(bahn); window.__uhr = null; return { zeichen: bahn.length, n: q?.proben.length, gleich: Boolean(q) && q.proben.every((p, i) => p.a === l[i].a && p.b === l[i].b && p.c === i) };
     });

@@ -15,7 +15,7 @@
  *
  * Es ist immer nur eine Welt zu sehen; die andere zeigt sich im Riss, ohne ein
  * einziges Hindernis. Punkte: eins für jedes Hindernis, dazu eins oder zwei,
- * wenn der Riss knapp sitzt.
+ * wenn der Riss knapp sitzt – und zwei für jede Kette, die ihren eigenen bekommt.
  *
  * Aufbau dieser Datei:
  *
@@ -51,12 +51,13 @@
       MERKT: S_(0.13),                 // zu früh gedrückt, gilt es so lange noch
       WECHSEL: S_(0.65),
       ANLAUF: 9,
-      TEMPO: [[0, 3.9], [60, 4.55], [130, 5.15], [220, 5.65], [360, 6.1], [600, 6.5], [1200, 7.1], [2400, 8.2]],
+      TEMPO: [[0, 3.9], [45, 4.39], [60, 4.63], [130, 5.67], [215, 6.75], [360, 7.32], [600, 7.8], [1200, 8.52], [2400, 9.84]],
       // Wie schwer es ist (0 bis 1 und darüber), nach der Zahl der Aufgaben
-      STUFE: [[0, 0], [9, 0], [16, 0.2], [28, 0.49], [42, 0.72], [63, 0.89], [91, 1], [140, 1.1], [210, 1.2], [300, 1.25]],
+      STUFE: [[0, 0], [8.5, 0], [13.5, 0.2], [22, 0.49], [32, 0.72], [47.5, 0.89], [68, 1], [103, 1.1], [154, 1.2], [219, 1.25]],
       // Bei Stufe 0 und bei Stufe 1, in Sekunden: die Pause nach einer Aufgabe,
       // und was nach einem kurzen oder langen Riss bis zum nächsten bleibt
-      PAUSE: [1.5, 0.62], FREI_KURZ: [0.55, 0.08], FREI_LANG: [1, 0.2],
+      PAUSE: [1.5, 0.42], FREI_KURZ: [0.55, 0.08], FREI_LANG: [1, 0.2], FREI_KETTE: [0.22, 0.06],
+      TIPP: 0.13,                      // so lange gedrückt (Sekunden) passt ein Riss noch zwischen zwei Ketten
       KNAPP: [0.6, 0.27],              // so viel zu weit gerissen (Sekunden Fahrt): dafür 1, 2 Punkte dazu
       LUFT: 0.45,
     };
@@ -83,9 +84,10 @@
     // welt  die wievielte Welt; nur die gezeigte ist fest
     // tor   das letzte einer Welt
     // Wo es gerade ist, wenn die Kurierin bei x ist – nur davon hängt es ab.
-    // Ein Renner kommt ihr entgegen und ist genau bei h.x, wenn sie dort ist.
+    // Was entgegenkommt (q: so viel mal so schnell wie sie; unter null weicht es
+    // zurück), ist genau bei h.x, wenn sie dort ist.
     function ort(h, x) {
-      if (h.art === "renner") return h.x + Math.max(0, h.x - x) * h.q;
+      if (h.q) return h.x + Math.max(0, h.x - x) * h.q;
       if (h.art === "pendel") return h.x + Math.sin((x - h.x) / h.t + h.p) * h.a;
       return h.x;
     }
@@ -93,13 +95,19 @@
     // steht so weit auseinander, dass es geht (dicht) – je schwerer, desto knapper.
     const FIGUREN = {
       wand: (F) => F.wand(), haenger: (F) => F.setz("haenger", 1.1), loch: (F) => F.setz("loch", 0.55 * F.v), langloch: (F) => F.setz("loch", F.von(0.9, 1.15) * F.v),
-      breit: (F) => F.breit(), halde: (F) => F.halde(), renner: (F) => F.setz("renner", 1.5, { q: 0.35 }), pendel: (F) => F.setz("pendel", 0.9, { a: 0.55, t: 0.95, p: F.z() < 0.5 ? 0 : Math.PI }),
+      breit: (F) => F.breit(), halde: (F) => F.halde(), renner: (F) => F.renner(), pendel: (F) => F.pendel(),
       eng: (F) => F.eng(),
       zwei: (F) => { F.wand(); F.dicht(); F.wand(); }, drei: (F) => { F.wand(); F.dicht(); F.wand(); F.dicht(); F.wand(); },
       lochwand: (F) => { F.setz("loch", 0.55 * F.v); F.dicht(); F.wand(); }, wandloch: (F) => { F.wand(); F.dicht(); F.setz("loch", 0.7 * F.v); },
       breitwand: (F) => { F.breit(); F.dicht(); F.wand(); }, wandbreit: (F) => { F.wand(); F.dicht(); F.breit(); },
       haldewand: (F) => { F.halde(); F.dicht(1.35); F.wand(); }, wandhalde: (F) => { F.wand(); F.dicht(); F.halde(); }, engwand: (F) => { F.eng(); F.dicht(); F.wand(); },
       kurzlangkurz: (F) => { F.wand(); F.dicht(); F.breit(); F.dicht(1.25); F.wand(); }, vier: (F) => { F.wand(); F.dicht(); F.wand(); F.dicht(); F.wand(); F.dicht(); F.wand(); },
+      // Ketten: schmal und Schlag auf Schlag, jede will ihren eigenen kurzen Riss
+      kette2: (F) => F.ketten(2), kette3: (F) => F.ketten(3), kette4: (F) => F.ketten(4), kettebreit: (F) => { F.ketten(2); F.dicht(); F.breit(); }, breitkette: (F) => { F.breit(); F.dicht(); F.ketten(2); },
+      kettewandkette: (F) => { F.ketten(1); F.dicht(); F.wand(); F.dicht(); F.ketten(1); },
+      // Bewegtes: zwei Wände rücken zusammen (ein Riss) oder auseinander (zwei), ein Pendel vor einer Wand, zwei Pendel, zwei Entgegenkommende
+      zange: (F) => { F.wand(); F.zurueck(0.5); F.wand({ q: 0.42 }); }, schere: (F) => { F.wand(); F.dicht(); F.wand({ q: -0.26 }); },
+      pendelwand: (F) => { F.pendel(); F.dicht(1.3); F.wand(); }, pendelpaar: (F) => { F.pendel(); F.dicht(1.6); F.pendel(); }, rennerpaar: (F) => { F.renner(); F.dicht(); F.renner(); },
     };
     // Die ersten Aufgaben kommen in fester Reihe: Neues immer einzeln.
     const ANFANG = ["wand", "wand", "breit", "loch", "halde", "wand", "zwei", "breit", "eng"];
@@ -107,8 +115,10 @@
     // sich, mit Abstand. g: wie oft
     const REIHE = [
       { f: "wand", ab: 0, g: 2, bis: 60 }, { f: "loch", ab: 0, g: 1.5 }, { f: "breit", ab: 0, g: 2 }, { f: "halde", ab: 0, g: 2 }, { f: "zwei", ab: 0, g: 2 }, { f: "eng", ab: 0, g: 2 },
-      { f: "haenger", ab: 9, g: 1, bis: 60 }, { f: "langloch", ab: 10, g: 1.5 }, { f: "breitwand", ab: 12, g: 2.5 }, { f: "wandbreit", ab: 14, g: 2.5 }, { f: "drei", ab: 16, g: 2.5 }, { f: "pendel", ab: 18, g: 1 },
-      { f: "renner", ab: 21, g: 1 }, { f: "lochwand", ab: 23, g: 2 }, { f: "haldewand", ab: 25, g: 2.5 }, { f: "engwand", ab: 28, g: 2.5 }, { f: "wandhalde", ab: 31, g: 2.5 }, { f: "wandloch", ab: 33, g: 2 }, { f: "kurzlangkurz", ab: 38, g: 3 }, { f: "vier", ab: 44, g: 3 },
+      { f: "haenger", ab: 9, g: 1, bis: 60 }, { f: "pendel", ab: 9, g: 3 }, { f: "kette2", ab: 9, g: 3 }, { f: "langloch", ab: 10, g: 1.5 }, { f: "renner", ab: 10, g: 3 }, { f: "zange", ab: 11, g: 3 }, { f: "breitwand", ab: 12, g: 2.5 },
+      { f: "kette3", ab: 13, g: 4 }, { f: "wandbreit", ab: 14, g: 2.5 }, { f: "drei", ab: 16, g: 2.5 }, { f: "pendelwand", ab: 17, g: 2.5 }, { f: "kettebreit", ab: 19, g: 2.5 }, { f: "schere", ab: 20, g: 3 }, { f: "kette4", ab: 22, g: 4 },
+      { f: "lochwand", ab: 23, g: 2 }, { f: "rennerpaar", ab: 24, g: 3 }, { f: "haldewand", ab: 25, g: 2.5 }, { f: "breitkette", ab: 27, g: 2.5 }, { f: "engwand", ab: 28, g: 2.5 }, { f: "pendelpaar", ab: 29, g: 2.5 }, { f: "wandhalde", ab: 31, g: 2.5 },
+      { f: "kettewandkette", ab: 32, g: 2.5 }, { f: "wandloch", ab: 33, g: 2 }, { f: "kurzlangkurz", ab: 38, g: 3 }, { f: "vier", ab: 44, g: 3 },
     ];
     // Was eine Welt gern hinstellt, der Reihe nach wie die Welten im Bild: Eis,
     // Dschungel, Meer, Salz, Neon, Morgen. Es kommt dort VORZUG mal so oft.
@@ -116,14 +126,14 @@
       ["wand", "zwei", "drei"], ["haenger", "breit", "breitwand", "pendel"], ["loch", "langloch", "lochwand", "wandloch", "wandbreit"],
       ["eng", "renner", "engwand"], ["zwei", "drei", "vier", "engwand"], ["halde", "haldewand", "wandhalde", "kurzlangkurz"],
     ];
-    const WAND = [1.2, 1.3, 1.22, 1.5, 1.2, 1.36];
+    const WAND = [1.2, 1.3, 1.22, 1.5, 1.2, 1.36], KETTE = 0.42;
     // Ein Lauf braucht vom Zufall nur seine Saat: Dieselbe Saat gibt dieselbe
     // Strecke, und dasselbe Drücken denselben Lauf.
     function neueWelt(zahl) { return { saat: Math.floor(zahl() * 4294967296) >>> 0 }; }
 
     function neuerLauf(W) {
       const S = {
-        W, tick: 0, x: 0, v: tempo(0), welt: 0, aus: false, grund: "", warum: "", punkte: 0, durch: 0, bonus: 0, knapp: 0,
+        W, tick: 0, x: 0, v: tempo(0), welt: 0, aus: false, grund: "", warum: "", punkte: 0, durch: 0, bonus: 0, knapp: 0, einzeln: 0,
         dinge: [], nr: 0, gr: 0, bau: 0, seit: 0, bis: K.ANLAUF, nrDing: 0, z: wuerfel(W.saat ^ 0x51ed270b), alt: "", gab: new Set(),
         riss: null, nrRiss: 0, an: false, will: -1, seitZu: -999, stockt: -999, wechsel: 0, ereignis: [],
       };
@@ -146,17 +156,23 @@
         const F = {
           v, z, von: (a, b) => a + (b - a) * z(),
           setz(art, w, mehr = null) { l.push({ art, x: S.bis + weit, w, welt: S.bau, gr: S.gr, nr: S.nr, id: (S.nrDing += 1), ...mehr }); weit += w; },
-          wand: () => F.setz("wand", WAND[S.bau % K.WELTEN]), breit: () => F.setz("breit", F.von(0.62, 0.8) * v), halde: () => F.setz("halde", Math.min(6.4, F.von(1.05, 1.4) * v)),
-          eng() { F.wand(); weit += 0.64; F.wand(); },
+          wand: (mehr) => F.setz("wand", WAND[S.bau % K.WELTEN], mehr), renner: () => F.setz("renner", 1.5, { q: 0.5 }), pendel: () => F.setz("pendel", 0.9, { a: 0.68, t: 0.95, p: z() < 0.5 ? 0 : Math.PI }), breit: () => F.setz("breit", F.von(0.62, 0.8) * v), halde: () => F.setz("halde", Math.min(6.4, F.von(1.05, 1.4) * v)),
+          eng() { F.wand(); weit += 0.64; F.wand(); }, zurueck(d) { weit -= d; },
           // Nach einer Gruppe darf die nächste erst so spät kommen, dass eine
           // Hand es schafft: So weit reicht der Riss mindestens, so lange wächst
-          // er zu, und dazu kommt Zeit für die Hand.
-          dicht(mehr = 1) { const b = weit - gruppe, kurz = K.VORN - 0.35 + 0.06 * wuchs(v), ende = Math.max(b + 0.2, kurz); weit = gruppe + ende + (schliesst(ende + 0.62, v) + 0.03 + zw(b + 0.2 > kurz ? K.FREI_LANG : K.FREI_KURZ, k) * mehr) * v + 0.35; S.gr += 1; gruppe = weit; },
+          // er zu, und dazu kommt Zeit für die Hand. Eine Kette ist schmal, der
+          // Riss davor nicht: Hier zählt, wie weit ein Antippen reicht.
+          frei(mehr = 1) { const b = weit - gruppe, kurz = K.VORN - 0.35 + 0.06 * wuchs(v), ende = Math.max(b + 0.2, kurz); return gruppe + ende + (schliesst(ende + 0.62, v) + 0.03 + zw(b + 0.2 > kurz ? K.FREI_LANG : K.FREI_KURZ, k) * mehr) * v + 0.35; },
+          freiKette() { const e = K.VORN + wuchs(v) * K.TIPP; return gruppe + e + (schliesst(e + K.HINTEN, v) + zw(K.FREI_KETTE, k)) * v; },
+          weiter(x) { weit = gruppe = x; S.gr += 1; }, dicht(mehr = 1) { F.weiter(F.frei(mehr)); },
+          // Halten über mehrere Ketten hinweg geht auch, zählt aber weniger (werten).
+          ketten(n) { for (let i = 0; i < n; i += 1) { if (i) F.weiter(F.freiKette()); F.setz("kette", KETTE); } },
         };
         FIGUREN[f](F); S.gr += 1; S.nr += 1; S.seit += 1; for (const h of l) { h.figur = f; S.dinge.push(h); }
-        S.bis += weit + v * zw(K.PAUSE, k) + (neu ? 0.3 * v : 0);
+        // Die Pause – nie kürzer, als der letzte Riss braucht, um zuzuwachsen.
+        const ende = l[l.length - 1]; S.bis += Math.max(weit + v * zw(K.PAUSE, k), ende.art === "kette" ? F.freiKette() : F.frei()) + (neu ? 0.3 * v : 0);
         // Das letzte einer Welt steht still, damit man das Tor kommen sieht.
-        if (S.seit >= K.AUFGABEN && f !== "renner" && f !== "pendel") { S.seit = 0; l[l.length - 1].tor = true; S.bau += 1; S.bis += 0.9 * v; }
+        if (S.seit >= K.AUFGABEN && !ende.q && !ende.a) { S.seit = 0; ende.tor = true; S.bau += 1; S.bis += 0.9 * v; }
       }
     }
 
@@ -173,12 +189,13 @@
     const zaehle = (S) => { S.punkte = S.durch + S.bonus; };
     const offen = (S) => Boolean(S.riss) && S.riss.zu < 0;
     function festmachen(S) { const r = S.riss; if (r && r.haelt) { r.haelt = false; S.ereignis.push({ art: "fest", r }); } }
-    // Je knapper der Riss sitzt, desto mehr zählt er.
+    // Je knapper der Riss sitzt, desto mehr zählt er. Bei Ketten zählt, dass jede
+    // ihren eigenen bekommt.
     function werten(S) {
       const r = S.riss, v = tempo(S.x), da = S.dinge.filter((h) => { if (h.durch || h.welt !== S.welt) return false; const l = ort(h, S.x); return l > r.s - 0.1 && l + h.w < Math.max(r.e, S.x) + 0.17; }); if (!da.length) return;
       let l = 1e9, q = -1e9; for (const h of da) { h.durch = true; const a = ort(h, S.x); l = Math.min(l, a); q = Math.max(q, a + h.w); }
-      const rest = l - r.s + (r.e - q) - K.LUFT, plus = rest < K.KNAPP[1] * v ? 2 : rest < K.KNAPP[0] * v ? 1 : 0;
-      r.zaehlt = da[0].gr; S.durch += da.length; S.bonus += plus; if (plus === 2) S.knapp += 1; zaehle(S); S.ereignis.push({ art: "durch", dinge: da, p: da.length + plus, plus });
+      const rest = l - r.s + (r.e - q) - K.LUFT, kette = da.every((h) => h.art === "kette"), plus = kette ? (da.length > 1 ? 0 : 2) : rest < K.KNAPP[1] * v ? 2 : rest < K.KNAPP[0] * v ? 1 : 0;
+      r.zaehlt = da[0].gr; S.durch += da.length; S.bonus += plus; if (kette) S.einzeln += plus; else if (plus === 2) S.knapp += 1; zaehle(S); S.ereignis.push({ art: "durch", dinge: da, p: da.length + plus, plus });
     }
     // Was vom Leib nicht im Riss steckt, kann anstossen.
     function stoss(S) {
@@ -626,6 +643,9 @@ void main(){
       for (let z = 0; z < 3; z += 1) { const nz = Math.round(h.w / [1.5, 1.25, 1.45][z]); for (let i = 0; i < nz; i += 1) { const n = [["breit", "wand"], ["wand", "breit"], ["niedrig", "renner", "breit"]][z], art = n[(i + h.nr) % n.length], f = [1.42, 1.12, 0.92][z] * (0.92 + 0.16 * streu(i + z * 5 + h.nr)), b = (teilVon(bg, art)?.b || 1) * f / 2, q = clamp(lerp(0.2, h.w - 0.2, (i + 0.5) / nz) + (streu(i * 9 + z + h.nr) - 0.5) * 0.4, b * 0.94, h.w - b * 0.94); teil(bg, art, px + q, -0.05 + [0.5, 0.1, -0.03][z], f, { kehrt: W.id !== "salz" && streu(i * 3 + z + h.nr) > 0.5 }); } }
       return;
     }
+    // Eine Kette, Liane, ein Tau oder Kabel: vom Boden bis weit hinauf
+    if (h.art === "kette") { schattenUnter(mx, 0.75, 0.55); strang(W, mx, -0.06, mx + 0.02, L.fo + 0.4, 2.25); return; }
+    if (h.art === "wand" && h.q && !state.endet && h.x > fahrtX()) staubwolke(W, mx + (h.q > 0 ? h.w / 2 : -h.w / 2), 0.05, 0.5);
     if (h.art === "wand") { schattenUnter(mx, h.w); breitWie(bg, "wand", mx, h.w * (W.id === "dschungel" ? 1.4 : 1.07), { sy: 0.96 + 0.1 * r, kehrt: W.id !== "salz" && r > 0.5 }); return; }
     if (h.art === "breit") {
       // Was sehr breit ist, sind drei dicht beieinander, eines dahinter: Es darf
@@ -876,7 +896,7 @@ void main(){
       if (bau && BOGEN[`${W.id}-ebene`]) ebene(W, m, cam, ZUG.mitte, 5.4, 3.1, (name, x, k) => teil2(`${W.id}-ebene`, name, x, -0.12, k * (L.hochkant ? 1.5 : 0.9)));
       for (const g of S.dinge) {
         if (g.welt !== m) continue; const x = kern.ort(g, fahrtX()) - cam, mx = x + g.w / 2; if (x > K.VORAUS + 3 || x + g.w < -L.links - 3) continue; const eins = (art, qx, w, y = 0) => { const t = BOGEN[b]?.[art]; if (t) teil2(b, art, qx, y, w / t[4]); };
-        if (g.art === "halde") for (let i = 0; i < 5; i += 1) eins(i % 2 ? "wand" : "breit", x + g.w * (i + 0.5) / 5, i % 2 ? 1.3 : 2.4); else if (g.art === "loch") teil2(b, "loch", mx, -0.35, 1, (g.w + 0.4) / 2.1); else if (g.art === "breit" && g.w > 3.9) { eins("breit", x + g.w * 0.25, g.w * 0.54); eins("breit", x + g.w * 0.75, g.w * 0.54); }
+        if (g.art === "halde") for (let i = 0; i < 5; i += 1) eins(i % 2 ? "wand" : "breit", x + g.w * (i + 0.5) / 5, i % 2 ? 1.3 : 2.4); else if (g.art === "loch") teil2(b, "loch", mx, -0.35, 1, (g.w + 0.4) / 2.1); else if (g.art === "kette") { const z = BOGEN[b]?.strang; if (z) for (let y = -0.06; y < L.fo; y += z[5] * 2.25 / 1.16) teil2(b, "strang", mx, y, 2.25); } else if (g.art === "breit" && g.w > 3.9) { eins("breit", x + g.w * 0.25, g.w * 0.54); eins("breit", x + g.w * 0.75, g.w * 0.54); }
         else { const t = BOGEN[b]?.[g.art], z = BOGEN[b]?.strang, hoch = g.art === "haenger" ? 0.5 : 0; if (t && z && (g.art === "haenger" || g.art === "pendel")) for (const o of g.art === "pendel" ? [0] : ANSATZ[W.id][0]) for (let y = hoch + t[5] * g.w * 1.1 / t[4] - 0.15; y < L.fo; y += z[5] / 1.16) teil2(b, "strang", mx + o * g.w * 1.1, y); eins(g.art, mx, g.w * 1.1, hoch); }
       }
       teil2("kurier", POSE[state.pose], state.vorn, 0.1);
@@ -1201,12 +1221,12 @@ void main(){
   }
   // Woran es lag, mit dem Namen des Dings in seiner Welt
   const NAME = {
-    eis: { wand: "in den Eisblock", breit: "in die eingefrorene Strassenbahn", loch: "ins Eisloch", haenger: "ins Fallgitter", pendel: "in die Eiskugel", renner: "in den Schneepflug", halde: "in den Haufen" },
-    dschungel: { wand: "in den Baumgeist", breit: "in den Felsen", loch: "in den Wasserfall", haenger: "in die Fangblüte", pendel: "in die Stachelfrucht", renner: "in den Käfer", halde: "in den Haufen" },
-    meer: { wand: "in die Säule", breit: "in den Marmorkopf", loch: "in den Tiefseegraben", haenger: "in den Anker", pendel: "in die Mine", renner: "in den Krebs", halde: "in den Haufen" },
-    salz: { wand: "in den Schiffsbug", breit: "in die Container", loch: "ins Salzloch", haenger: "in die Kiste am Haken", pendel: "in die Schiffsglocke", renner: "ins Segelboot auf Rädern", halde: "in den Haufen" },
-    neon: { wand: "in den Automaten", breit: "in den Imbisswagen", loch: "in den Schacht", haenger: "in den Leuchtfisch", pendel: "in den Lampion", renner: "in den Putzroboter", halde: "in den Haufen" },
-    morgen: { wand: "in den Bus", breit: "in den steinernen Löwen", loch: "in den Brunnen", haenger: "in die Ampel", pendel: "in den Reifen", renner: "ins Wildschwein", halde: "in den Haufen" },
+    eis: { wand: "in den Eisblock", breit: "in die eingefrorene Strassenbahn", loch: "ins Eisloch", haenger: "ins Fallgitter", pendel: "in die Eiskugel", renner: "in den Schneepflug", halde: "in den Haufen", kette: "in die Kette" },
+    dschungel: { wand: "in den Baumgeist", breit: "in den Felsen", loch: "in den Wasserfall", haenger: "in die Fangblüte", pendel: "in die Stachelfrucht", renner: "in den Käfer", halde: "in den Haufen", kette: "in die Liane" },
+    meer: { wand: "in die Säule", breit: "in den Marmorkopf", loch: "in den Tiefseegraben", haenger: "in den Anker", pendel: "in die Mine", renner: "in den Krebs", halde: "in den Haufen", kette: "in die Kette" },
+    salz: { wand: "in den Schiffsbug", breit: "in die Container", loch: "ins Salzloch", haenger: "in die Kiste am Haken", pendel: "in die Schiffsglocke", renner: "ins Segelboot auf Rädern", halde: "in den Haufen", kette: "ins Tau" },
+    neon: { wand: "in den Automaten", breit: "in den Imbisswagen", loch: "in den Schacht", haenger: "in den Leuchtfisch", pendel: "in den Lampion", renner: "in den Putzroboter", halde: "in den Haufen", kette: "ins Kabel" },
+    morgen: { wand: "in den Bus", breit: "in den steinernen Löwen", loch: "in den Brunnen", haenger: "in die Ampel", pendel: "in den Reifen", renner: "ins Wildschwein", halde: "in den Haufen", kette: "in den Efeu" },
   };
   const WARUM = { spaet: "zu spät gedrückt", kurz: "der Riss war zu kurz", zu: "der letzte Riss war noch nicht zu", weit: "der Riss reichte bis ins nächste Hindernis" };
   function grundText() { const S = state.S, t = NAME[weltVon(S.welt).id][state.grund]; if (!t) return ""; return `${t[0].toUpperCase()}${t.slice(1)} ${state.grund === "loch" ? "gestürzt" : "gefahren"}: ${WARUM[S.warum] || WARUM.spaet}`; }
@@ -1220,7 +1240,7 @@ void main(){
     store.update((old) => ({ runs: (Number(old.runs) || 0) + 1, scores: [...(old.scores || []), punkte].sort((x, y) => y - x).slice(0, TOP_COUNT) }));
     shell.showResult({
       label: "Punkte", points: punkte,
-      rechnung: S.bonus ? [{ was: S.durch === 1 ? "1 Hindernis" : `${S.durch} Hindernisse`, punkte: S.durch }, { was: "Knapp gerissen", punkte: S.bonus }] : null,
+      rechnung: S.bonus ? [{ was: S.durch === 1 ? "1 Hindernis" : `${S.durch} Hindernisse`, punkte: S.durch }, { was: "Knapp gerissen", punkte: S.bonus - S.einzeln }, { was: "Ketten einzeln", punkte: S.einzeln }].filter((z) => z.punkte) : null,
       detail: [grundText(), `${Math.round(state.dauer || S.tick / HZ)} s`].filter(Boolean).join(" · "),
       geist,
     });
@@ -1235,8 +1255,8 @@ void main(){
     onRestart: () => (zuschauer ? zuschauenStarten() : startRun()),
     live: { los: losGehts, stopp: () => finish(), zuschauen: (quelle) => { zuschauer = quelle; zuschauenStarten(); }, halten: true },
   });
-  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "worldRift", fassung: "z3", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
-  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "worldRift", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z3", zufall }) || null; }
+  zuschauer = window.LernappGeist?.zuschauer?.({ host, spiel: "worldRift", fassung: "z4", zufall, zuege: true, einheit: "Punkte", nochmal: zuschauenStarten }) || null;
+  if (!zuschauer) { gegner = window.LernappGeist?.fuer?.({ spiel: "worldRift", host, art: "ziel" }) || null; aufnahme = window.LernappGeist?.zuege?.({ fassung: "z4", zufall }) || null; }
   startRun();
   ersteBilder = ladeErste().then(geladen);
   zuschauer?.laden.then((da) => { if (da) zuschauenStarten(); });
