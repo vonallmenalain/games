@@ -34799,8 +34799,8 @@ try {
     // Ein Strich nach dem anderen, ohne hinzusehen: f(n, z) gibt [x0, y0, x1, y1] in Zellen; nach m Strichen kommt die Flut
     const striche = (f, lang = 20, pause = 8, m = 5) => (nr, k) => { const z = k.wuerfel(nr * 31 + 7); let n = 0, t = 0, q = f(0, z), tal = -1; return (S) => { if (S.phase !== k.K.BAU) return { c: 0 }; if (tal !== S.k) { tal = S.k; n = t = 0; } if (n >= m) return { c: 4 }; if (t >= lang + pause) { t = 0; n += 1; q = f(n, z); if (n >= m) return { c: 4 }; } const p = Math.min(1, t / lang); t += 1; return { a: Math.round((q[0] + (q[2] - q[0]) * p) * 4), b: Math.round((q[1] + (q[3] - q[1]) * p) * 4), c: t <= lang ? 1 : 0 }; }; };
     const { kern, rein } = await kernSpiel({
-      pfad: "hochwasser", name: "Hochwasser", id: "floodDam", global: "LernappHochwasser", vor: "hws", art: "h", fassung: "h4",
-      // Sekunden (Median) von bis, je Güte des Piloten; gemessen 67, 74, 97 und 150. Ein Mensch schaut länger, bevor er baut.
+      pfad: "hochwasser", name: "Hochwasser", id: "floodDam", global: "LernappHochwasser", vor: "hws", art: "h", fassung: "h5",
+      // Sekunden (Median) von bis, je Güte des Piloten; gemessen rund 50, 75, 120 und 140. Ein Mensch schaut länger, bevor er baut.
       kurve: { neuling: [40, 95], geuebt: [50, 110], koenner: [70, 140], perfekt: [100, 200] },
       // Ohne Plan: wie weit das höchstens trägt (Punkte im Median, gemessen am Neuling)
       blind: {
@@ -34824,6 +34824,16 @@ try {
       pruefe(n > 0 && Math.abs(bau - kern.bauzeit(0)) < 0.1 && ruhig.gleich === 0 && !ruhig.punkte && !ruhig.voll && nichts && (S.aus || (sek < 14 && erdeDa(S) === 0)), `Hochwasser: Vor der Flut geschieht schon etwas, sie kommt nicht von selbst, man kann noch eingreifen, oder das Zuschauen dauert zu lange: ${JSON.stringify({ ...ruhig, nichts, sek: rund(sek), aus: S.grund })}`);
       // Nirgends steht beim Bauen schon ein Haus im Wasser.
       const nass = []; for (let nr = 1; nr <= 8; nr += 1) for (let k = 0; k <= 8; k += 1) { const T = neu(nr, k); lauf(T, s(4)); for (const q of T.dinge) if (q.art === "haus" && q.k === k && q.tief > 0.03) nass.push([nr, k, q.name, rund(q.tief)]); } pruefe(!nass.length, `Hochwasser: Ein Haus steht schon vor der Flut im Wasser: ${JSON.stringify(nass)}`);
+    }
+    // Zuerst schauen: In jedem Tal steht die Uhr still, bis die erste Erde fällt, höchstens zehn Sekunden; dann bleibt die ganze Bauzeit. Im
+    // Garten fällt keine, zurücknehmen hält die Uhr nicht wieder an, und wer bereit ist, hat die Flut sofort.
+    {
+      const l = []; for (const k of [0, 4, 9]) {
+        const bis = (S) => lauf(S, s(60), still, (q) => q.phase !== BAU) / kern.HZ, ohne = bis(neu(3, k)), S = neu(3, k), D = S.dinge.find((q) => q.art === "haus" && q.k === k); lauf(S, s(3)); lauf(S, s(0.2), ort(S, D.hx + 0.5, D.hy + 0.5)); const steht = S.t, liegt = S.geschuettet;
+        lauf(S, 1, ort(S, 2, 6)); lauf(S, 1); lauf(S, 1, { a: 0, b: 0, c: 2 }); const leer = S.geschuettet, mit = bis(S), F = neu(3, k); lauf(F, s(2)); lauf(F, 1, los); l.push({ k, ohne: rund(ohne - kern.bauzeit(k)), steht, liegt, leer, mit: rund(mit - kern.bauzeit(k)), bereit: F.phase === FLUT });
+        // Im nächsten Tal steht sie wieder.
+        const N = neu(3, k); lauf(N, 1, ort(N, 2, 6)); flutAb(N); lauf(N, s(9), still, (q) => q.phase === BAU); if (!N.aus) { lauf(N, s(5)); l[l.length - 1].weiter = [N.k - k, N.t]; } }
+      pruefe(K.PLAN_S === 10 && l.every((q) => Math.abs(q.ohne - K.PLAN_S) < 0.1 && q.steht === 0 && q.liegt === 0 && q.leer === 0 && Math.abs(q.mit) < 0.1 && q.bereit && (!q.weiter || q.weiter.join() === "1,0")) && l.some((q) => q.weiter), `Hochwasser: Die Uhr steht nicht still, bis die erste Erde fällt, oder sie läuft danach nicht richtig: ${JSON.stringify(l)}`);
     }
     // In den ersten drei Tälern bleiben zwanzig Sekunden zum Bauen, danach nie mehr als vorher, aber immer wenigstens zehn. Wer
     // vorher bereit ist, hat sie sofort: Nach einer Sekunde ist am oberen Ende die volle Flut, nach spätestens vier ist sie am unteren.
@@ -34919,8 +34929,9 @@ try {
       const vorStart = await seite.evaluate(() => document.querySelector(".hws-steuer").hidden); await seite.mouse.move(200, 400); await seite.mouse.down(); await seite.mouse.up(); await seite.waitForFunction(() => window.LernappHochwasser.state.phase === "spiel" && window.LernappHochwasser.state.S.tick > 20, null, { timeout: 5000 }).catch(() => {});
       const bild = (x, y) => seite.evaluate(([x, y]) => { const G = window.LernappHochwasser, r = document.querySelector(".hws-canvas").getBoundingClientRect(), [a, b] = G.zuBild(x, y + G.state.S.cam); return [a + r.left, b + r.top]; }, [x, y]);
       const erde = (x, y) => seite.evaluate(([x, y]) => { const S = window.LernappHochwasser.state.S; return Math.round(S.e[((Math.floor(y) & 127) * 48) + Math.floor(x)] * 100) / 100; }, [x, y]);
-      const stand = () => seite.evaluate(() => { const G = window.LernappHochwasser, S = G.state.S, k = (q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return { zu: e.disabled || !r.width, b: Math.round(Math.min(r.width, r.height)), drin: r.right <= innerWidth && r.bottom <= innerHeight, text: e.textContent }; }; return { tick: S.tick, phase: S.phase, wege: S.wege.length, liegt: Math.round(S.geschuettet * 10) / 10, hinweis: G.bildwert.hinweis, zu: S.hc, fertig: k(".hws-fertig"), zurueck: k(".hws-zurueck") }; });
-      const vorher = await stand(), [ax, ay] = await bild(3, 5), [bx, by] = await bild(13, 5); await seite.mouse.move(ax, ay); await seite.mouse.down(); await seite.waitForTimeout(70); const punkt = await erde(3, 5); await seite.mouse.move(bx, by, { steps: 2 }); await seite.waitForTimeout(90); const wall = [await erde(5, 5), await erde(8, 5), await erde(12, 5)], beim = await stand(); await seite.mouse.up(); await seite.waitForTimeout(90); const losgelassen = await stand(); await seite.waitForTimeout(400); const nachher = await stand();
+      const stand = () => seite.evaluate(() => { const G = window.LernappHochwasser, S = G.state.S, k = (q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return { zu: e.disabled || !r.width, b: Math.round(Math.min(r.width, r.height)), drin: r.right <= innerWidth && r.bottom <= innerHeight, text: e.textContent }; }; return { tick: S.tick, phase: S.phase, wege: S.wege.length, liegt: Math.round(S.geschuettet * 10) / 10, hinweis: G.bildwert.hinweis, zu: S.hc, fertig: k(".hws-fertig"), zurueck: k(".hws-zurueck"), uhr: [document.querySelector(".hws-zahl").textContent, document.querySelector(".hws-zahl").style.getPropertyValue("--rest"), S.t] }; });
+      await seite.waitForTimeout(1300); const vorher = await stand(), [ax, ay] = await bild(3, 5), [bx, by] = await bild(13, 5); await seite.mouse.move(ax, ay); await seite.mouse.down(); await seite.waitForTimeout(70); const punkt = await erde(3, 5); await seite.mouse.move(bx, by, { steps: 2 }); await seite.waitForTimeout(90); const wall = [await erde(5, 5), await erde(8, 5), await erde(12, 5)], beim = await stand(); await seite.mouse.up(); await seite.waitForTimeout(90); const losgelassen = await stand(); await seite.waitForTimeout(400); const nachher = await stand();
+      pruefe(vorher.uhr.join() === "20,1,0" && vorher.tick > 60 && nachher.uhr[2] > 0.4, `Hochwasser: Vor der ersten Erde steht die Uhr nicht still, oder danach läuft sie nicht: ${JSON.stringify({ vorher: [vorher.tick, vorher.uhr], nachher: [nachher.tick, nachher.uhr] })}`);
       pruefe(vorStart && vorher.liegt === 0 && vorher.hinweis === 1 && vorher.zurueck.zu && !vorher.fertig.zu && punkt >= 0.28 && wall.every((e) => e >= 0.28) && beim.zu === 1 && losgelassen.zu === 0 && nachher.liegt === losgelassen.liegt && nachher.hinweis < 0.1 && nachher.wege === 1, `Hochwasser: Ziehen mit der Maus schüttet nicht sofort einen Wall, es hört beim Loslassen nicht auf, oder der Hinweis bleibt: ${JSON.stringify({ vorStart, vorher, punkt, wall, beim, losgelassen, nachher })}`);
       // Tasten: Die Pfeile führen die Schaufel, mit der Leertaste schüttet sie. Der Knopf «Zurück» nimmt ihren Strich wieder weg, dann den ersten.
       const sch = () => seite.evaluate(() => { const q = window.LernappHochwasser.schaufel; return [q.an, Math.round(q.x * 10) / 10, Math.round(q.y * 10) / 10]; }), s0 = await sch(); await seite.keyboard.down("ArrowRight"); await seite.waitForTimeout(260); await seite.keyboard.up("ArrowRight"); const s1 = await sch(), l1 = await stand(); await seite.keyboard.down("Space"); await seite.keyboard.down("KeyS"); await seite.waitForTimeout(260); await seite.keyboard.up("KeyS"); await seite.keyboard.up("Space"); await seite.waitForTimeout(80); const s2 = await sch(), l2 = await stand();
@@ -34934,6 +34945,26 @@ try {
       const demos = await seite.evaluate(() => { const G = window.LernappHochwasser, st = G.state, l = []; for (let i = 0; i < 3; i += 1) { document.querySelector(".cm-bar-left .cm-icon-again").click(); G.stopLoop(); let da = null; for (let n = 0; n < 60 * 11; n += 1) { G.takt(1 / 60); da ||= st.demo?.S; if (st.demo?.S !== da) break; } l.push([da?.k, da?.aus, da?.phase, da?.talPunkte]); } return l; });
       pruefe(new Set(demos.map((d) => d.join())).size === 3 && demos.every(([k, aus, phase, p]) => k > 0 && !aus && phase === 1 && p > 5), `Hochwasser: Die Vorführung beginnt im ersten Tal oder geht schief: ${JSON.stringify(demos)}`);
       await kontext.close();
+    }
+    // Das Bild malt die Grafikkarte, ein Handy lädt die halbe Grösse, ein grosser Schirm die ganze. Jede Gegend, Regen, Nacht und Flut malt
+    // es ohne Fehler (neueSeite zählt sie), und kein Bild bleibt leer. Ohne Grafikkarte – wie auf diesem Prüfrechner, darum ?gl – oder
+    // ohne die Bilder malt das Spiel selbst und läuft trotzdem.
+    {
+      const farben = (seite) => seite.evaluate(() => { const G = window.LernappHochwasser, B = G.bild(), c = document.createElement("canvas"), g = c.getContext("2d", { willReadFrequently: true }), l = []; c.width = c.height = 24; G.stopLoop(); if (B) B.fest = true;
+        for (let k = 0; k < 5; k += 1) { G.state.demo = null; G.state.S = G.kern.neuerLauf(G.kern.neueWelt(G.kern.wuerfel(77)), k); G.anfang(G.state.S); G.losGehts(); for (let n = 0; n < 150; n += 1) { if (n === 30) G.state.S.plan = 0, G.state.S.t = 99; G.takt(1 / 60); if (n % 30 === 0) G.zeichnen(); } G.zeichnen(); g.drawImage(B ? B.canvas : document.querySelector(".hws-canvas"), 0, 0, 24, 24); const d = g.getImageData(0, 0, 24, 24).data, t = new Set(); let hell = 0; for (let i = 0; i < d.length; i += 4) { t.add((d[i] >> 4) * 256 + (d[i + 1] >> 4) * 16 + (d[i + 2] >> 4)); hell += d[i] + d[i + 1] + d[i + 2]; } l.push([k, G.state.S.phase, t.size, Math.round(hell / 24 / 24 / 3)]); G.state.phase = "bereit"; } return { gl: Boolean(B), fein: B?.fein, l }; });
+      const gut = (r) => r.l.every(([, phase, n, hell]) => phase === 1 && n > 40 && hell > 30 && hell < 220), raus = [];
+      for (const [width, height, art] of [[390, 664, "klein"], [1920, 1100, "gross"], [390, 664, "ohne"]]) {
+        const { kontext, seite } = await neueSeite({ width, height }), geholt = []; seite.on("request", (r) => { if (/bilder\/hochwasser\//.test(r.url())) geholt.push(r.url().split("/").pop()); });
+        await seite.goto(`${BASIS}/hochwasser${art === "ohne" ? "" : "?gl"}`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappHochwasser?.bereit?.(), null, { timeout: 30000 }); raus.push({ art, ...(await farben(seite)), geholt: geholt.length, g: geholt.filter((d) => /-g\.webp/.test(d)).length, laden: await seite.evaluate(() => document.querySelectorAll(".hws-laden").length) });
+        // Kommt das Gerät nicht nach, wird das Bild gröber; hilft es nicht, wird es wieder scharf, und geht es gar nicht, malt das Spiel selbst.
+        if (art === "gross") raus[1].tempo = await seite.evaluate(() => { const G = window.LernappHochwasser, l = [], B = G.bild(), f = (dt) => { for (let i = 0; i < 70; i += 1) G.bild()?.tempo(dt); l.push(G.bild() ? B.stufe : -1); }; B.fest = false; f(0.016); f(0.033); f(0.033); f(0.033); B.fest = false; f(0.05); f(0.03); f(0.015); f(0.1); G.zeichnen(); return [...l, document.querySelectorAll(".hws-canvas").length].join(); });
+        // Wird das Fenster gross, kommt die ganze Grösse nach.
+        if (art === "klein") { await seite.setViewportSize({ width: 1920, height: 1100 }); raus[0].waechst = await seite.waitForFunction(() => { const G = window.LernappHochwasser; G.messen(); return G.bild().fein && G.bild().bereit; }, null, { timeout: 20000 }).then(() => true, () => false); } await kontext.close();
+      }
+      const [klein, gross, ohne] = raus; pruefe(klein.waechst && gross.tempo === "0,1,0,0,1,2,2,-1,1" && raus.every((r) => gut(r) && !r.laden) && klein.gl && !klein.fein && klein.geholt === 7 && klein.g === 0 && gross.gl && gross.fein && gross.geholt === 7 && gross.g === 7 && !ohne.gl && ohne.geholt === 0, `Hochwasser: Das Bild fehlt, ist leer, oder es lädt die falsche Grösse: ${JSON.stringify(raus)}`);
+      const { kontext, seite } = await neueSeite({ width: 390, height: 664 }); await seite.addInitScript(() => Object.defineProperty(Navigator.prototype, "onLine", { get: () => false })); await seite.route("**/bilder/hochwasser/**", (r) => r.fulfill({ contentType: "image/webp", body: "kaputt" }));
+      await seite.goto(`${BASIS}/hochwasser?gl`, { waitUntil: "load" }); await seite.waitForFunction(() => window.LernappHochwasser?.bereit?.(), null, { timeout: 30000 }); const notfall = { ...(await farben(seite)), balken: await seite.evaluate(() => [document.querySelectorAll(".hws-laden").length, document.querySelectorAll(".hws-canvas").length, document.querySelector(".hws-prompt").hidden]) };
+      pruefe(!notfall.gl && gut(notfall) && notfall.balken.join() === "0,1,false", `Hochwasser: Ohne die Bilder malt das Spiel nicht selbst weiter: ${JSON.stringify(notfall)}`); await kontext.close();
     }
   }
   // Hochwasser: Ende.
@@ -39902,7 +39933,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1390, `klang.js kennt nicht alle 1390 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1393, `klang.js kennt nicht alle 1393 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

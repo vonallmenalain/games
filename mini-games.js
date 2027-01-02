@@ -948,7 +948,7 @@
     // Hochwasser: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // hochwasser.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu. Bis h2 schüttete man, während die Flut schon lief,
     // in h3 war die Erde begrenzt.
-    floodDam: { fassung: "h4", eingabe: "abc" },
+    floodDam: { fassung: "h5", eingabe: "abc" },
     // Stosszeit: a, b und c halten je zwei Schritte (33 ms), was die Hand tut (c mal 2, dazu 1 am Ende) –
     // stosszeit.js, meldeHand. Aus Saat und Hand entsteht der Lauf neu.
     liftRush: { fassung: "h2", eingabe: "abc" },
