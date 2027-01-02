@@ -12456,20 +12456,32 @@ beides zugleich: Dann schaut man nur für einen Wurf hervor.
   mit Werferinnen, dem Grosi am Fenster und dem Schlitten, der sechs Bälle
   bringt; Waldrand mit dem Grossen (sein Riesenball fegt die Mauer leer) und
   Schneemännern, die keine sind; Gasse bei Nacht mit Pfannendeckeln, die nur
-  beim Werfen sinken; Talstation mit Skifahrern. Nach 10, 13, 16 … Treffern
-  rutscht das Dach leer, und es geht weiter; nach dem fünften Platz von vorn zu
-  einer andern Stunde.
-- **Schwierigkeit:** Alles hängt an einer Zahl (`druck`) aus Platz und Zeit auf
-  dem Platz; `stufe` macht daraus, wie viele da sind, wie viele miteinander
-  werfen, wie lange die Ruhe dazwischen dauert und wie schnell sie schleichen.
-- **Lernkurve** (Median des Piloten): Neuling 40 s und 200 Punkte, geübt 70 s und
-  420, Könner 110 s und 950, fast fehlerlos gut drei Minuten und 1900. Blind
-  tippen, nur ducken oder im Takt auf und ab bringt fast nichts.
+  beim Werfen sinken; Talstation mit Skifahrern. Nach dem fünften kommen
+  dieselben Plätze zu einer andern Stunde.
+- **Kein Unterbruch zwischen den Plätzen** (seit 2.1.2027): Nach 10, 13, 16 …
+  Treffern zieht hinten eine Schneeböe quer durchs Bild, und hinter ihr steht
+  die neue Kulisse (`weiter`, `umzug`, `K.BOE`). Wer da ist, bleibt da, und was
+  fliegt, fliegt. Jede alte Deckung versinkt erst im Schnee, wenn niemand mehr
+  dahinter ist; die neuen wachsen heraus. Vorher gaben alle auf, eine
+  Dachlawine räumte das Bild, und 1,8 Sekunden lang geschah nichts – das wirkte
+  wie ein Neustart. Die Böe liegt hinter den Leuten, darum verdeckt sie nichts,
+  was zählt.
+- **Schwierigkeit:** Alles hängt an einer Zahl (`druck`) aus Treffern und Zeit.
+  Sie steigt durchgehend und geht nie zurück, auch nicht beim Wechsel; `stufe`
+  macht daraus, wie viele da sind, wie viele miteinander werfen, wie lange die
+  Ruhe dazwischen dauert und wie schnell sie schleichen.
+- **Lernkurve** (Median des Piloten): Neuling 35 s und 190 Punkte, geübt 60 s und
+  430, Könner 107 s und 880, fast fehlerlos gut drei Minuten und 2100, also wie
+  vor dem Umbau. Blind tippen, nur ducken oder im Takt auf und ab bringt fast
+  nichts.
 - **Aufzeichnung:** Züge DUCKEN, AUF und WURF; p ist beim Wurf der Ort im Feld
   (zweimal 12 Bit, `packe`). Das Feld ist auf jedem Bildschirm dasselbe; quer
-  liegen die Leute nur weiter auseinander (`view.st`).
+  liegen die Leute nur weiter auseinander (`view.st`). Fassung z2, seit es
+  zwischen den Plätzen weitergeht; ältere Läufe lassen sich nicht mehr ansehen.
 - **Bild:** Alles von Hand in Canvas. Himmel, Häuser und Boden werden je Platz
-  einmal gemalt (`vormalen`), jede Deckung ist ein eigenes Bild davor; nur die
+  einmal gemalt (`maleSchritte`), der nächste Platz schon im Voraus, in jedem Bild
+  ein Stück (`vorarbeiten`), damit beim Wechsel nichts stockt. Jede Deckung ist
+  ein eigenes Bild davor (`deckBild`); nur die
   Leute (`mensch`, eine `haltung` je Zustand) entstehen in jedem Bild neu.
 
 ### Gruppenfoto (Januar 2027)

@@ -40376,12 +40376,12 @@ try {
   // neue Bälle. Geprüft: die Regeln einzeln am Kern (die Serie im Stehen, die
   // Mütze und der zweite Treffer, Formen, Abschiessen, wer heranschleicht, der
   // Pfannendeckel, der Riesenball, der Dieb mit der Mütze, der Schlitten, der
-  // nächste Platz), dass Mut mehr bringt als der Daumen auf der Mauer, und die
+  // nächste Platz ohne Unterbruch), dass Mut mehr bringt als der Daumen auf der Mauer, und die
   // Hand: Maus mit beiden Tasten, Leertaste, zwei Finger, Hinunterrutschen.
   {
     const streu = (nr, kern) => { const z = kern.wuerfel(nr * 31); return (h = 5) => kern.packe(z() * 9 - 4.5, z() * h - 1); };
     const { kern, rein } = await kernSpiel({
-      pfad: "schneeballschlacht", name: "Schneeballschlacht", id: "snowFight", global: "LernappSchneeballschlacht", vor: "sbs", art: "z", fassung: "z1",
+      pfad: "schneeballschlacht", name: "Schneeballschlacht", id: "snowFight", global: "LernappSchneeballschlacht", vor: "sbs", art: "z", fassung: "z2",
       // Sekunden (Median) von bis, je Güte des Piloten
       kurve: { neuling: [25, 60], geuebt: [42, 95], koenner: [75, 190] },
       // Ohne Plan: nichts tun, nur ducken, immerzu irgendwohin, im Takt auf und ab, aus der Deckung blind
@@ -40394,7 +40394,7 @@ try {
     });
     const { K, TU, ART, ZUST } = kern;
     // Ein leerer Platz, auf dem nichts von selbst geschieht; dazu Leute und Bälle nach Wunsch
-    const leer = (platz = 0) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))); S.platz = platz; for (const k of ["naechster", "rennerAb", "schlittenAb", "querAb", "wurfAb"]) S[k] = 1e9; S.leute = []; S.ereignis.length = 0; return S; };
+    const leer = (platz = 0) => { const S = kern.neuerLauf(kern.neueWelt(kern.wuerfel(3))); kern.aufPlatz(S, platz); for (const k of ["naechster", "rennerAb", "schlittenAb", "querAb", "wurfAb"]) S[k] = 1e9; S.leute = []; S.ereignis.length = 0; return S; };
     const steht = (S, i, art = ART.KIND, o = {}) => { const d = S.W.plaetze[S.platz].d[i], q = kern.neuer(S, art, { x: d.x, z: d.z, deck: d, hoch: 1, zust: ZUST.SCHAUT, t: 1e6, ...o }); q.phoch = q.hoch; return q; };
     const fliegt = (S, o = {}) => { const b = { nr: S.nr, von: 0, wer: ART.KIND, x: -2, y: 1, z: 0.7, t: 0, T: 30, bogen: 1, leben: 1, riesig: false, oben: false, ...o }; S.nr += 1; S.kommt.push(b); return b; };
     const lauf = (S, n) => { const l = []; for (let i = 0; i < n && !S.aus; i += 1) { kern.schritt(S); l.push(...S.ereignis); S.ereignis.length = 0; } return l; };
@@ -40422,10 +40422,18 @@ try {
     // Die verlorene Mütze trägt bald einer der andern. Wer ihn trifft, hat sie wieder. Und der Schlitten bringt sechs Bälle.
     { const S = leer(1); fliegt(S); lauf(S, 40); S.naechster = S.diebAb = S.tick + 1; let n = 0; while (!S.leute.some((q) => q.deine) && n < 900) { lauf(S, 1); n += 1; S.wurfAb = 1e9; } const q = S.leute.find((p) => p.deine); while (q && !kern.zuSehen(q) && n < 999) { lauf(S, 1); n += 1; } if (q) auf(S, q); S.naechster = 1e9; lauf(S, 40); const zurueck = S.muetze;
       S.baelle = 1; S.leute.length = 0; const s = kern.neuer(S, ART.SCHLITTEN, { x: 0, z: 0.44, hoch: 1, zust: ZUST.QUER, vx: 0 }); auf(S, s); lauf(S, 30); pruefe(Boolean(q) && zurueck && S.baelle === 6, `Schneeballschlacht: Die Mütze kommt nicht zurück, oder der Schlitten bringt keine Bälle: ${JSON.stringify([Boolean(q), zurueck, S.baelle])}`); }
-    // Genug getroffen: der nächste Platz, mit vollem Kamm, und die Serie läuft weiter, solange man steht.
-    { const S = leer(); S.geholt = kern.sollTreffer(0) - 1; S.serie = 4; S.baelle = 2; auf(S, steht(S, 1)); const l = lauf(S, 30), p = S.punkte; lauf(S, K.PAUSE); pruefe(hat(l, "geraeumt")[0]?.punkte === 10 && S.platz === 1 && S.baelle === 6 && S.serie === 5 && S.teile.platz === 10 && p === S.punkte, `Schneeballschlacht: Der nächste Platz kommt nicht, wie er soll: ${JSON.stringify([S.platz, S.baelle, S.serie, S.teile])}`); }
+    // Genug getroffen: Der nächste Platz kommt, während es weitergeht. Der Kamm ist voll, die Serie läuft weiter, wer da ist,
+    // bleibt da, und was fliegt, fliegt. Die alten Deckungen gehen erst, wenn niemand mehr dahinter ist; dann steht alles neu.
+    { const S = leer(); S.geholt = kern.sollTreffer(0) - 1; S.serie = 4; S.baelle = 2; const q = steht(S, 3), h = steht(S, 5, ART.KIND, { zust: ZUST.UNTEN, hoch: 0 }), alt = h.deck; auf(S, steht(S, 1)); const l = lauf(S, 30), p = S.punkte; fliegt(S, { T: 90 }); S.halt = false; const da = S.leute.includes(q) && S.kommt.length === 1, neu = [S.platz, S.baelle, S.serie, S.teile.platz];
+      kern.tu(S, TU.DUCKEN, 0); const m = lauf(S, 420), noch = S.decken.filter((e) => e.platz === 0).map((e) => e.d), wo = h.deck, hinter = q.deck; q.zust = ZUST.SINKT; lauf(S, 200); const P = S.W.plaetze[1].d, steht1 = S.decken.length === P.length && P.every((d) => S.decken.some((e) => e.d === d && e.h === K.AUF));
+      pruefe(hat(l, "platz")[0]?.punkte === 10 && JSON.stringify(neu) === "[1,6,5,10]" && p === S.punkte && da && hat(m, "mauer").length === 1 && noch.length === 1 && noch[0] === hinter, `Schneeballschlacht: Der nächste Platz kommt nicht fliessend: ${JSON.stringify({ neu, da, noch: noch.map((d) => d.was) })}`);
+      pruefe(steht1 && !kern.imUmzug(S) && wo !== alt && !S.aus, `Schneeballschlacht: Nach dem Wechsel stehen nicht alle neuen Deckungen, oder wer geduckt wartet, bleibt ohne Deckung: ${JSON.stringify(S.decken.map((e) => [e.d.was, e.platz, e.h]))}`); }
+    // Nie ein Unterbruch, und nie wird es wieder leichter: In ganzen Runden steht das Feld nach dem Anfang nie eine Sekunde lang leer,
+    // und auch während des Wechsels gibt es fast immer mindestens zwei Deckungen, hinter denen einer auftauchen kann.
+    { const l = [1, 2, 3, 4, 5, 6].map((nr) => { const P = kern.pilotNeu({ guete: "perfekt", saat: nr + 1 }); let leerT = 0, lang = 0, druck = 0, fiel = 0, umzug = 0, knapp = 0; const S = rein(nr, (s) => { const d = kern.druck(s); if (d < druck - 1e-9) fiel += 1; druck = d; leerT = s.tick > 200 && !s.leute.length && !s.kommt.length ? leerT + 1 : 0; lang = Math.max(lang, leerT); if (kern.imUmzug(s)) { umzug += 1; if (s.decken.filter((e) => e.h >= K.AUF && !e.geht).length < 2) knapp += 1; } return kern.pilot(s, P); }); return { lang, fiel, umzug, knapp, platz: S.platz }; }), summe = (k) => l.reduce((a, x) => a + x[k], 0);
+      pruefe(l.every((x) => x.lang < 60 && x.fiel === 0) && summe("knapp") < 0.12 * summe("umzug") && l.some((x) => x.platz >= 5), `Schneeballschlacht: Zwischen zwei Plätzen steht das Spiel still, oder es wird wieder leichter: ${JSON.stringify(l)}`); }
     // Dieselbe Hand, aber den Daumen immer auf der Mauer: höchstens ein Drittel. Mut lohnt sich.
-    { const med = (l) => l.sort((a, b) => a - b)[Math.floor(l.length / 2)], mutig = [], bang = []; for (let nr = 1; nr <= 15; nr += 1) { const P = kern.pilotNeu({ guete: "koenner", saat: nr + 1 }), Q = kern.pilotNeu({ guete: "koenner", saat: nr + 1 }); let w = 0; mutig.push(rein(nr, (S) => kern.pilot(S, P)).punkte); bang.push(rein(nr, (S) => { if (!S.halt) return [{ art: 1, p: 0 }]; w -= 1; if (w > 0 || S.pause || !S.baelle) return []; S.halt = false; const e = kern.pilot(S, Q).filter((x) => x.art === 3); S.halt = true; if (e.length) w = 40; return e; }).punkte); }
+    { const med = (l) => l.sort((a, b) => a - b)[Math.floor(l.length / 2)], mutig = [], bang = []; for (let nr = 1; nr <= 15; nr += 1) { const P = kern.pilotNeu({ guete: "koenner", saat: nr + 1 }), Q = kern.pilotNeu({ guete: "koenner", saat: nr + 1 }); let w = 0; mutig.push(rein(nr, (S) => kern.pilot(S, P)).punkte); bang.push(rein(nr, (S) => { if (!S.halt) return [{ art: 1, p: 0 }]; w -= 1; if (w > 0 || !S.baelle) return []; S.halt = false; const e = kern.pilot(S, Q).filter((x) => x.art === 3); S.halt = true; if (e.length) w = 40; return e; }).punkte); }
       const a = med(mutig), b = med(bang); pruefe(b * 3 < a, `Schneeballschlacht: Nur aus der Deckung zu werfen bringt fast so viel wie zu stehen: ${b} gegen ${a} Punkte`); }
     // Auch der Beste kommt ans Ende, und die Teile geben die Punkte.
     { const l = [1, 3, 5].map((nr) => { const P = kern.pilotNeu({ guete: "perfekt", saat: nr }), S = rein(nr, (s) => kern.pilot(s, P)); return [S.aus, S.teile.treffer + S.teile.luft + S.teile.platz === S.punkte, S.platz >= 2, S.tick]; }); pruefe(l.every((x) => x[0] && x[1] && x[2]), `Schneeballschlacht: Der beste Pilot kommt nie ans Ende, oder die Teile geben nicht die Punkte: ${JSON.stringify(l)}`); }
@@ -40455,6 +40463,9 @@ try {
       const finger = (typ, id, x, y) => seite.evaluate(([typ, id, x, y]) => { (typ === "pointerdown" ? document.querySelector(".sbs-canvas") : window).dispatchEvent(new PointerEvent(typ, { pointerId: id, pointerType: "touch", clientX: x, clientY: y, bubbles: true, button: 0, buttons: typ === "pointerup" ? 0 : 1 })); }, [typ, id, x, y]);
       await finger("pointerdown", 21, ...mauer); const l = await stand(); await finger("pointerdown", 22, ...feld); const n = await stand(); await finger("pointerup", 22, ...feld); await finger("pointerup", 21, ...mauer); const o = await stand(); await finger("pointerdown", 23, ...feld); await finger("pointermove", 23, ...mauer); const p = await stand(); await finger("pointerup", 23, ...mauer); const q = await stand();
       pruefe(l.unten && n.halt && !n.unten && n.baelle === l.baelle - 1 && !o.halt && p.halt && p.unten && !q.halt, `Schneeballschlacht: Zwei Finger oder das Hinunterrutschen gehen nicht: ${JSON.stringify([l, n, o, p, q])}`);
+      // Der nächste Platz ist fertig gemalt, bevor es so weit ist (sonst stockte das Bild), und die Böe wischt ihn hinein.
+      const wechsel = await seite.evaluate(() => { const G = window.LernappSchneeballschlacht, S = G.state.S; G.stopLoop(); G.takt(1 / 60); G.zeichnen(); let n = 0; while (!G.uebergang().bereit && n < 600) { S.leute.length = S.kommt.length = 0; G.takt(1 / 60); G.zeichnen(); n += 1; } const vorher = G.uebergang(); S.geholt = G.kern.sollTreffer(S.platz); for (let i = 0; i < 60; i += 1) { G.takt(1 / 60); G.zeichnen(); } const mitten = G.uebergang(), platz = S.platz; for (let i = 0; i < 400; i += 1) { S.leute.length = S.kommt.length = 0; G.takt(1 / 60); G.zeichnen(); } return { n, vorher, mitten, platz, nachher: G.uebergang(), umzug: G.kern.imUmzug(S) }; });
+      pruefe(wechsel.vorher.bereit && !wechsel.vorher.wischt && wechsel.mitten.wischt && wechsel.platz === 1 && !wechsel.nachher.wischt && !wechsel.umzug, `Schneeballschlacht: Der nächste Platz ist nicht vorgemalt, oder die Böe bringt ihn nicht: ${JSON.stringify(wechsel)}`);
       await kontext.close();
     }
   }
@@ -44887,7 +44898,7 @@ try {
       K.stille();
       return { ids: ids.length, stumm, laeuft: K.laeuft("huegel.wind"), dateien: new Set(ids.map((i) => K.PLAETZE[i].d).filter(Boolean)).size };
     });
-    pruefe(klang && klang.ids === 1462, `klang.js kennt nicht alle 1462 Plätze: ${JSON.stringify(klang)}`);
+    pruefe(klang && klang.ids === 1461, `klang.js kennt nicht alle 1461 Plätze: ${JSON.stringify(klang)}`);
     pruefe(klang && klang.stumm.length === 0, `Diese Klänge erzeugen keinen Ton: ${klang?.stumm?.join(", ")}`);
     pruefe(klang && !klang.laeuft, "stille() hält die Kulissen nicht an.");
     pruefe(klang && dateien.filter((d) => d.ok).length >= klang.dateien && dateien.every((d) => d.ok),

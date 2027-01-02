@@ -1591,7 +1591,6 @@
     "schneeballschlacht.schritt": { s: "sbs-schritt" },
     "schneeballschlacht.schaben": { s: "sbs-schaben" },
     "schneeballschlacht.geraeumt": { s: "sbs-geraeumt" },
-    "schneeballschlacht.lawine": { s: "sbs-lawine" },
     "schneeballschlacht.seife": { s: "sbs-seife" },
     "schneeballschlacht.ende": { s: "sbs-ende" },
     "schneeballschlacht.jubel": { s: "sbs-jubel" },
@@ -3777,7 +3776,6 @@
     // Der Platz gehört einem: ein tiefer Dreiklang auf Holz
     "sbs-geraeumt": (t) => { [[147, 0], [196, 0.09], [247, 0.18], [294, 0.27]].forEach(([f, s], i) => { ton(f, t + s, { a: 0.003, r: i === 3 ? 0.8 : 0.45, laut: 0.28 }); ton(f * 2, t + s, { a: 0.002, r: 0.22, laut: 0.07 }); ton(f * 3.93, t + s, { a: 0.001, r: 0.05, laut: 0.04 }); }); },
     // Dann rutscht das Dach leer.
-    "sbs-lawine": (t) => { rausch(t + 0.2, { dauer: 1.35, typ: "lowpass", f: 240, f2: 900, a: 0.35, r: 0.7, laut: 0.6 }); ton(62, t + 0.42, { f2: 36, gleit: 0.5, a: 0.05, r: 0.6, laut: 0.4 }); rausch(t + 0.5, { dauer: 0.9, f: 620, f2: 300, q: 0.7, a: 0.1, r: 0.7, laut: 0.2 }); },
     // Eingeseift: rundherum Schnee ins Gesicht
     "sbs-seife": (t) => { for (let i = 0; i < 8; i += 1) { const auf = i % 2 === 0; rausch(t + 0.1 + i * 0.13, { dauer: 0.15, f: auf ? 380 : 760, f2: auf ? 760 : 400, q: 1.2, a: 0.05, r: 0.07, laut: 0.44 - i * 0.02 }); } ton(118, t + 1.25, { f2: 62, gleit: 0.1, a: 0.002, r: 0.18, laut: 0.5 }); },
     // Der letzte Ball: satt mitten ins Bild, dann rutscht es hinunter
@@ -4150,7 +4148,6 @@
     "sbs-schritt": 11,
     "sbs-schaben": 11,
     "sbs-geraeumt": 0.5,
-    "sbs-lawine": -0.5,
     "sbs-seife": 5,
     "sbs-ende": -2.5,
     "sbs-jubel": 8,

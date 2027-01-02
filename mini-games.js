@@ -1092,7 +1092,7 @@
     roundabout: { fassung: "z1" },
     // Schneeballschlacht: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // schneeballschlacht.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
-    snowFight: { fassung: "z1" },
+    snowFight: { fassung: "z2" },
     // Gruppenfoto: Die Züge sind die Handlungen, a der Schritt (60 je Sekunde), b was dazugehört, c Nummer und Art –
     // gruppenfoto.js, meldeZug. Aus Saat und Zügen entsteht derselbe Lauf neu.
     groupPhoto: { fassung: "z2" },
