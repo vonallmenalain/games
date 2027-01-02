@@ -12276,17 +12276,29 @@ eigene Figur ist die rote, sonst trägt niemand Rot.
   länger gehalten hoch. Gerannt wird von selbst, immer gleich schnell. Zu früh
   geschlagen geht ins Leere und darf wiederholt werden; wer noch unterwegs ist
   und rechtzeitig loslässt, trifft im Hechtsprung.
+- **Aufschlag:** Wer jemanden hinauswirft, schlägt den nächsten Ball auf; niemand
+  wirft von aussen ein. Einmal tippen wirft den Ball auf (`aufwerfen`), das zweite
+  Tippen schlägt ihn. Daneben gehauen darf man noch einmal, beim zweiten Mal ist
+  Schluss (`WUERFE`, Grund «aufschlag»). Wer 8 Sekunden nichts tut, wirft von selbst
+  auf (`WARTET`). Ins Netz geht ein Aufschlag nie.
 - **Einspielen:** Solange man noch keinen Ball getroffen hat, kostet ein verpasster
-  nichts: Zweimal kommt gleich ein neuer, etwas gemütlicher geworfen (`GESCHENKT`).
+  nichts: Zweimal schlägt drüben gleich der Nächste neu auf (`GESCHENKT`).
+- **An der Reihe:** Über der eigenen Figur hängt ein Schild «DU». Klein und blass
+  heisst warten, weiss heisst gleich, gross und rot heisst dran. Solange der Ball zu
+  einem selbst fliegt, ist zudem die eigene Tischhälfte hell und seine Spur rot
+  (`dranStufe`, `maleSchild`, `maleHaelfte`). Beim ersten eigenen Aufschlag steht
+  dort einmal «Tippen: aufwerfen» und «Tippen: schlagen».
 - **Die eine Regel, aus der alles folgt:** An jedem Ende steht man an. Steht
   drüben niemand mehr, kommt der eigene Ball zu einem selbst. Zu zweit ist das
   jeder zweite Schlag, allein jeder – dann reicht ein flacher Ball nicht mehr zum
   Hinüberrennen. Von sechs Kindern bis zum Spiel gegen sich selbst braucht es
   darum keine weitere Regel.
-- **Wartezeit:** Der erste eigene Ball ist keine zwei Sekunden nach dem Start da,
-  zu sechst ist man im Mittel alle 2,5 bis 3 Sekunden wieder dran. Dafür spielen die
-  andern unter sich zügig (`unter`), der Ball zu einem selbst bleibt am Anfang
-  gemütlich (`zuMir`).
+- **Tempo:** Der Ball fliegt für alle gleich schnell, ob die andern unter sich
+  spielen oder zu einem selbst (`flugZeit`), am Anfang rund 0,75 Sekunden je Schlag,
+  mit jedem eigenen Treffer etwas schneller. Bis Januar 2027 spielten die andern
+  unter sich viermal so schnell wie zu einem selbst; das wirkte wie eine Zeitlupe,
+  sobald man dran war. Der erste eigene Ball ist nach knapp zwei Sekunden da, zu
+  sechst ist man im Mittel alle drei bis vier Sekunden wieder dran.
 - **Punkte:** je Schlag 1 (ganz hoch) bis 4 (flach), mal die Hitze des
   Ballwechsels, genau getroffen doppelt; je Hinauswurf 10, an jedem Ort 5 mehr;
   allein 5, 10, 15 … Die Tafel zeigt die drei Teile einzeln.
